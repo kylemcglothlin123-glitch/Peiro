@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 6;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 7;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -123,6 +123,20 @@ function act(admin, m) {
   if (m.a === 'unbanall') { MOD.bans = []; MOD.revoked = {}; saveMod(); return send(admin, { t: 'actok', msg: 'Everyone is unbanned and roles are restored.' }); }
   const o = findClient(String(m.id || ''));
   if (!o) return send(admin, { t: 'actok', msg: 'That player already left.' });
+  const nm0 = nameOf(o);
+  if (m.a === 'givemod' || m.a === 'giveowner') {
+    const what = m.a === 'givemod' ? 'mod' : 'owner';
+    if (o.did && MOD.revoked[o.did]) { MOD.revoked[o.did] = MOD.revoked[o.did].filter(w => w !== what); if (!MOD.revoked[o.did].length) delete MOD.revoked[o.did]; saveMod(); }
+    send(o, { t: 'grant', what }); return send(admin, { t: 'actok', msg: nm0 + (what === 'mod' ? ' is a Mod now.' : ' is an Owner now.') });
+  }
+  if (m.a === 'gift') {
+    const x = m.x && typeof m.x === 'object' ? m.x : {};
+    const egg = Number.isInteger(x.egg) && x.egg >= 1 && x.egg <= 5 ? x.egg : 0;
+    const bird = typeof x.bird === 'string' && /^[a-z]{1,16}$/.test(x.bird) ? x.bird : '';
+    if (!egg && !bird) return;
+    send(o, { t: 'gift', egg: egg || undefined, bird: bird || undefined });
+    return send(admin, { t: 'actok', msg: 'Sent to ' + nm0 + '.' });
+  }
   if (o.admin) return send(admin, { t: 'actok', msg: nameOf(o) + ' has your Sky Crown code, so the panel can\'t change them.' });
   const nm = nameOf(o);
   if (m.a === 'kick') { send(o, { t: 'kicked' }); o.close(); return send(admin, { t: 'actok', msg: nm + ' was kicked.' }); }
