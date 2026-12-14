@@ -179,7 +179,7 @@ const KEY='peiro-save-v1';
 const S={owned:{},nest:[],pending:[],lv:[0,0,0,0],buddy:null,vars:{},pick:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s);}catch(e){}
 const shelf=[];let CARRY=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
 
 // ---------- three setup ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -267,7 +267,7 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
   for(let k=0;k<7;k++){const q=rnd(0,PI*2),d=rnd(1,R0*.6);addI(GD,0x6f5a48,[x+Math.cos(q)*d,y-3-rnd(1,R0*1.1),z+Math.sin(q)*d],[rnd(.8,1.7),rnd(.8,1.5),rnd(.8,1.7)],[rnd(0,3),rnd(0,3),0]);}
   for(let k=0;k<16;k++){const q=k/16*PI*2+rnd(-.1,.1),L=rnd(1.2,3.8),vx=x+Math.cos(q)*(R0*.9),vz=z+Math.sin(q)*(R0*.9);addI(GY,k%3?0x3f8f3a:0x2f7a35,[vx,y-1.4-L/2,vz],[.05,L,.05]);addI(GS0,0x4fa850,[vx,y-1.4-L,vz],[.12,.12,.12]);}
   const hx=x-Math.cos(a)*4.6,hz=z-Math.sin(a)*4.6,sa=a-1.6,sx=x+Math.cos(sa)*3.5,sz=z+Math.sin(sa)*3.5;
-  const free=(px,pz,pad=0)=>{const dn=Math.hypot(px-x,pz-z);return dn>2.3+pad&&dn<R0-.6-pad&&Math.hypot(px-hx,pz-hz)>2.7+pad&&Math.hypot(px-sx,pz-sz)>1.5+pad;};
+  const cx2=hx-Math.sin(a)*2.9,cz2=hz+Math.cos(a)*2.9;const free=(px,pz,pad=0)=>{const dn=Math.hypot(px-x,pz-z);return dn>2.3+pad&&dn<R0-.6-pad&&Math.hypot(px-hx,pz-hz)>2.7+pad&&Math.hypot(px-cx2,pz-cz2)>1.9+pad&&Math.hypot(px-sx,pz-sz)>1.5+pad;};
   const spot=(pad=0)=>{for(let t=0;t<30;t++){const q=rnd(0,PI*2),d=rnd(2.3,R0-.6),px=x+Math.cos(q)*d,pz=z+Math.sin(q)*d;if(free(px,pz,pad))return [px,pz];}return null;};
   const itree=(px,pz,s,t)=>{TREES.push({x:px,z:pz,s,y0:top});
    if(t===0){addI(GY,0x6a4428,[px,top+.75*s,pz],[.18*s,1.5*s,.18*s]);for(let k=0;k<3;k++)addI(GC,k%2?0x2f7d4a:0x3a8f55,[px,top+(1.8+k*1.05)*s,pz],[(1.35-k*.35)*s,1.7*s,(1.35-k*.35)*s],[0,k,0]);}
@@ -543,6 +543,82 @@ const PW=1.3,PH=.867;
  const pn=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:HEDGE.tex,transparent:true}));pn.position.copy(sp).addScaledVector(u,.125);pn.position.y=y+.82;pn.lookAt(pn.position.clone().add(u));scene.add(pn);HEDGE.pn=pn;
  const lb=label(420,80);lb.set('Stone hedge','#cfe3ff');lb.position.copy(c).add(new V3(0,2.5,0));lb.scale.multiplyScalar(1.4);scene.add(lb);
  HEDGE.list=[];HEDGE.hover=-1;HEDGE.armed=[true,true];HEDGE.trig=[false,false];}
+// ---- cosmetics: a small stone hedge beside the bird hedge; pick a hat your monkey wears ----
+const isOwner=()=>!!(S.owned.skycrown||S.owned.mooncrown);
+const COS=[
+ {id:'none',n:'No hat',c:'#c9d3e8'},
+ {id:'party',n:'Party Hat',c:'#ff7ad9'},
+ {id:'tophat',n:'Top Hat',c:'#e8e8e8'},
+ {id:'flower',n:'Flower Crown',c:'#ffd84a'},
+ {id:'crown',n:'Owner Crown',c:'#ffd23a',lock:'Owner only',ok:isOwner},
+ {id:'modcap',n:'Mod Cap',c:'#3fd0ff',lock:'Mod only',ok:()=>!!S.owned.modhawk},
+ {id:'moon',n:'Moon Halo',c:'#bfe0ff',lock:'Moon Crown only',ok:()=>!!S.owned.mooncrown},
+];
+const COSBY=Object.fromEntries(COS.map(c=>[c.id,c]));
+const cosOk=id=>{const c=COSBY[id];return !!c&&(!c.ok||c.ok());};
+function myCos(){const id=S.cos||'none';return cosOk(id)?id:'none';}
+// builds the hat around a head of radius ~0.2 centered at the group's origin
+function buildCos(id){const g=new THREE.Group();g.userData.spin=[];
+ if(id==='party'){P(GC,mat(0xff5fb0),[.1,.26,.1],[0,.3,0],g,[0,0,.15]);P(GS,mat(0xffe04a),[.04,.04,.04],[-.02,.44,0],g);for(let k=0;k<4;k++)P(GS0,mat([0x7fe0ff,0xffe04a,0x8aff7a,0xffffff][k]),[.018,.018,.018],[Math.cos(k*1.6)*.07,.24+k*.04,Math.sin(k*1.6)*.07+.02],g);}
+ else if(id==='tophat'){const bk=mat(0x1a1a22);P(GY,bk,[.19,.02,.19],[0,.17,0],g);P(GY,bk,[.12,.22,.12],[0,.29,0],g);P(GY,mat(0xd83a3a),[.125,.04,.125],[0,.2,0],g);}
+ else if(id==='flower'){const FC=[0xff7aa0,0xffd84a,0xffffff,0xb48cff,0xff9a3c,0x7fd0ff];P(new THREE.TorusGeometry(1,.12,5,14),mat(0x3f8f3a),[.17,.17,.17],[0,.13,0],g,[PI/2,0,0]);
+  for(let k=0;k<9;k++){const q=k/9*PI*2;P(GS0,mat(FC[k%6]),[.045,.03,.045],[Math.cos(q)*.17,.15,Math.sin(q)*.17],g,[0,q,0]);P(GS0,mat(0xffe04a),[.015,.015,.015],[Math.cos(q)*.17,.175,Math.sin(q)*.17],g);}}
+ else if(id==='crown'){const au=mat(0xffc81a,0x5a3c00);P(GY,au,[.15,.07,.15],[0,.19,0],g);
+  for(let k=0;k<6;k++){const q=k/6*PI*2;P(GC,au,[.04,.11,.04],[Math.cos(q)*.13,.27,Math.sin(q)*.13],g);P(GS,au,[.02,.02,.02],[Math.cos(q)*.13,.33,Math.sin(q)*.13],g);P(GS0,mat(k%2?0xff3fa8:0x5fd0ff,k%2?0x500030:0x003050),[.025,.025,.012],[Math.cos(q)*.152,.19,Math.sin(q)*.152],g,[0,PI/2-q,0]);}}
+ else if(id==='modcap'){const bl=mat(0x1f6fd0);P(GS,bl,[.205,.12,.205],[0,.09,0],g);P(GB,bl,[.2,.02,.14],[0,.1,.2],g,[.15,0,0]);
+  P(GB,mat(0x3fd0ff,0x0a6a90),[.07,.08,.015],[0,.16,.19],g,[-.5,0,0]);P(GY,mat(0x888888),[.008,.12,.008],[.08,.25,-.04],g);const lt=P(GS,mat(0x3fd0ff,0x3fd0ff),[.025,.025,.025],[.08,.32,-.04],g);lt.userData.blink=true;g.userData.blink=lt;}
+ else if(id==='moon'){const gl=mat(0xdfeaff,0x4a6aa0);const halo=P(new THREE.TorusGeometry(1,.06,6,24),gl,[.17,.17,.17],[0,.34,0],g,[PI/2,0,0]);
+  const mo=P(new THREE.TorusGeometry(1,.32,6,16,PI*1.25),mat(0xfff4c0,0x8a7a30),[.07,.07,.07],[.17,.38,0],g,[0,0,.6]);
+  const orb=new THREE.Group();orb.position.y=.34;g.add(orb);for(let k=0;k<3;k++){const q=k/3*PI*2;P(GS0,mat(0x9fd8ff,0x5fa0ff),[.022,.022,.022],[Math.cos(q)*.24,0,Math.sin(q)*.24],orb);}g.userData.spin.push(orb);}
+ return g;}
+function animCos(g,t){if(!g)return;for(const o of g.userData.spin)o.rotation.y=t*1.2;if(g.userData.blink)g.userData.blink.visible=(t*2%1)<.6;}
+const COSH={hover:-1,armed:[true,true],trig:[false,false],dirty:true,hat:null,hatId:''};
+{const u0=HEDGE.u,c=HEDGE.c.clone().addScaledVector(HEDGE.v,2.9);COSH.c=c;const u=NEST.clone().sub(c);u.y=0;u.normalize();COSH.u=u;
+ const y=NEST.y,g=new THREE.Group();scene.add(g);const SC=[0x9c978d,0x8d897f,0xa8a398],GCY=new THREE.CylinderGeometry(1,1,1,16),rune=mat(0xff9ef0,0xa03a90),moss=mat(0x5c9c46);
+ const stone=(px,pz,rot,h,w,d=.2)=>{const st=new THREE.Group();st.position.set(px,y,pz);st.rotation.y=rot;g.add(st);const m=mat(SC[(Math.random()*3)|0]);
+  P(GB,m,[w,h,d],[0,h/2,0],st);P(GCY,m,[w/2,d,w/2],[0,h,0],st,[PI/2,0,0]);P(GB,rune,[w*.5,.03,.012],[0,h*.6,d/2+.004],st);P(GS0,rune,[w*.12,w*.12,.012],[0,h*.78,d/2+.004],st);
+  P(GS0,moss,[w*.7,.06,d*1.1],[0,.03,0],st);return st;};
+ const tw=Math.atan2(u.x,u.z);
+ for(let k=0;k<6;k++){const ang=tw+(k+.5)/6*PI*2;if(Math.abs(Math.atan2(Math.sin(ang-tw),Math.cos(ang-tw)))<.6)continue;if(Math.abs(Math.atan2(Math.sin(ang-tw-PI),Math.cos(ang-tw-PI)))<.6)continue;
+  stone(c.x+Math.sin(ang)*1.15,c.z+Math.cos(ang)*1.15,ang+PI,rnd(.6,.78),.3);}
+ // pedestal with a stone monkey head that wears your pick
+ const ped=new THREE.Group();ped.position.set(c.x-u.z*.62+u.x*.15,y,c.z+u.x*.62+u.z*.15);g.add(ped);P(GY,mat(0x8d897f),[.22,.5,.22],[0,.25,0],ped);P(GY,mat(0x9c978d),[.28,.06,.28],[0,.52,0],ped);
+ const bust=new THREE.Group();bust.position.y=.78;bust.rotation.y=tw;ped.add(bust);COSH.bust=bust;const br=mat(0x6b4428),tn=mat(0xd9b48a),dk=mat(0x111111);
+ P(GS,br,[.2,.19,.19],[0,0,0],bust);P(GS,tn,[.14,.12,.07],[0,-.03,.14],bust);for(const sd of[-1,1]){P(GS,dk,[.025,.028,.02],[sd*.06,.04,.17],bust);P(GS,tn,[.06,.07,.03],[sd*.2,.02,0],bust);}
+ // panel stone on the far side, facing the nest
+ const sp=c.clone().addScaledVector(u,-.75);stone(sp.x,sp.z,tw,1.15,1.25,.2);
+ const hc=document.createElement('canvas');hc.width=768;hc.height=512;COSH.cv=hc;COSH.tex=new THREE.CanvasTexture(hc);COSH.tex.colorSpace=THREE.SRGBColorSpace;
+ COSH.W=1.08;COSH.H=.72;const pn=new THREE.Mesh(new THREE.PlaneGeometry(COSH.W,COSH.H),new THREE.MeshBasicMaterial({map:COSH.tex,transparent:true}));pn.position.copy(sp).addScaledVector(u,.11);pn.position.y=y+.72;pn.lookAt(pn.position.clone().add(u));scene.add(pn);COSH.pn=pn;
+ const lb=label(420,80);lb.set('Cosmetics','#ffb3f0');lb.position.copy(c).add(new V3(0,2,0));lb.scale.multiplyScalar(1.2);scene.add(lb);}
+const cosXY=k=>[18+(k%4)*186,80+Math.floor(k/4)*212];
+function cosIcon(x,id,cx,cy){x.save();x.translate(cx,cy);x.fillStyle='#6b4428';x.beginPath();x.arc(0,10,34,0,PI*2);x.fill();x.fillStyle='#d9b48a';x.beginPath();x.ellipse(0,18,22,17,0,0,PI*2);x.fill();x.fillStyle='#111';x.beginPath();x.arc(-10,6,3.5,0,PI*2);x.arc(10,6,3.5,0,PI*2);x.fill();
+ if(id==='party'){x.fillStyle='#ff5fb0';x.beginPath();x.moveTo(-18,-20);x.lineTo(18,-20);x.lineTo(4,-66);x.fill();x.fillStyle='#ffe04a';x.beginPath();x.arc(4,-68,7,0,PI*2);x.fill();}
+ else if(id==='tophat'){x.fillStyle='#1a1a22';x.fillRect(-32,-26,64,8);x.fillRect(-20,-64,40,40);x.fillStyle='#d83a3a';x.fillRect(-20,-32,40,7);}
+ else if(id==='flower'){const FC=['#ff7aa0','#ffd84a','#fff','#b48cff','#ff9a3c','#7fd0ff'];for(let k=0;k<7;k++){x.fillStyle=FC[k%6];x.beginPath();x.arc(-30+k*10,-22-Math.sin(k/6*PI)*6,7,0,PI*2);x.fill();}}
+ else if(id==='crown'){x.fillStyle='#ffc81a';x.beginPath();x.moveTo(-28,-18);x.lineTo(-28,-48);x.lineTo(-14,-32);x.lineTo(0,-56);x.lineTo(14,-32);x.lineTo(28,-48);x.lineTo(28,-18);x.fill();x.fillStyle='#ff3fa8';x.beginPath();x.arc(0,-26,5,0,PI*2);x.fill();x.fillStyle='#5fd0ff';x.beginPath();x.arc(-17,-24,4,0,PI*2);x.arc(17,-24,4,0,PI*2);x.fill();}
+ else if(id==='modcap'){x.fillStyle='#1f6fd0';x.beginPath();x.ellipse(0,-16,34,20,0,PI,PI*2);x.fill();x.fillRect(0,-20,44,7);x.fillStyle='#3fd0ff';x.fillRect(-7,-30,14,12);x.strokeStyle='#888';x.lineWidth=2;x.beginPath();x.moveTo(16,-32);x.lineTo(18,-52);x.stroke();x.beginPath();x.arc(18,-54,5,0,PI*2);x.fill();}
+ else if(id==='moon'){x.strokeStyle='#dfeaff';x.lineWidth=5;x.beginPath();x.ellipse(0,-40,30,8,0,0,PI*2);x.stroke();x.fillStyle='#fff4c0';x.beginPath();x.arc(30,-52,12,0,PI*2);x.fill();x.fillStyle='rgba(29,42,68,1)';x.beginPath();x.arc(36,-56,10,0,PI*2);x.fill();x.fillStyle='#9fd8ff';for(const [a,b] of [[-34,-58],[-14,-62],[8,-30]]){x.beginPath();x.arc(a,b,3,0,PI*2);x.fill();}}
+ x.restore();}
+function drawCos(){const x=COSH.cv.getContext('2d');x.clearRect(0,0,768,512);x.fillStyle='rgba(29,42,68,.94)';x.beginPath();x.roundRect(0,0,768,512,30);x.fill();x.textBaseline='middle';
+ x.textAlign='left';x.fillStyle='#ffb3f0';x.font='800 36px Nunito,sans-serif';x.fillText('Cosmetics',24,40);x.textAlign='right';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('tap one to wear it',744,40);x.textAlign='center';
+ const cur=myCos();
+ for(let k=0;k<8;k++){const [cx,cy]=cosXY(k);const c=COS[k];const ok=c&&cosOk(c.id);x.fillStyle=!c?'#1a2238':k===COSH.hover&&ok?'#4a6290':ok?'#2a3a5c':'#1a2238';x.beginPath();x.roundRect(cx,cy,174,200,14);x.fill();if(!c)continue;
+  x.globalAlpha=ok?1:.35;cosIcon(x,c.id,cx+87,cy+92);x.globalAlpha=1;x.fillStyle=ok?c.c:'#6f7da6';x.font='800 21px Nunito,sans-serif';x.fillText(c.n,cx+87,cy+160);
+  if(!ok){x.font='700 16px Nunito,sans-serif';x.fillStyle='#ff9a9a';x.fillText('🔒 '+c.lock,cx+87,cy+184);}else if(c.lock){x.font='700 16px Nunito,sans-serif';x.fillStyle=c.c;x.fillText('★ '+c.lock,cx+87,cy+184);}
+  if(cur===c.id){x.strokeStyle='#ffb35c';x.lineWidth=6;x.beginPath();x.roundRect(cx+3,cy+3,168,194,12);x.stroke();}}
+ COSH.tex.needsUpdate=true;COSH.dirty=false;}
+function cosCell(px,py){for(let k=0;k<COS.length;k++){const [cx,cy]=cosXY(k);if(px>=cx&&px<=cx+174&&py>=cy&&py<=cy+200)return k;}return -1;}
+function cosAct(k){const c=COS[k];if(!c)return false;if(!cosOk(c.id)){toast(`${c.n}: ${c.lock}.`,2.5,'#ff9a9a');sfx(220,.08,'square',.03);return true;}
+ S.cos=c.id;save();COSH.dirty=true;chime();burst(COSH.bust.getWorldPosition(new V3()).add(new V3(0,.4,0)),parseInt(c.c.slice(1),16),16,2);toast(c.id==='none'?'Hat off.':`You are wearing the ${c.n}.`,2.5,c.c);return true;}
+let cosLast='';
+function cosUpdate(vr){const cur=myCos(),key=cur+'|'+isOwner()+!!S.owned.modhawk+!!S.owned.mooncrown;if(key!==cosLast){cosLast=key;COSH.dirty=true;}
+ if(COSH.hatId!==cur){if(COSH.hat)COSH.bust.remove(COSH.hat);COSH.hat=cur==='none'?null:buildCos(cur);if(COSH.hat)COSH.bust.add(COSH.hat);COSH.hatId=cur;}
+ animCos(COSH.hat,T);if(COSH.dirty)drawCos();
+ if(vr){let hov=-1;COSH.pn.updateMatrixWorld(true);hands.forEach((c,hi)=>{const src=c.userData.src;if(!src)return;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);
+   const lp=COSH.pn.worldToLocal(tmp.clone());let h=-1;if(Math.abs(lp.z)<.08&&Math.abs(lp.x)<COSH.W/2&&Math.abs(lp.y)<COSH.H/2)h=cosCell((lp.x+COSH.W/2)/COSH.W*768,(COSH.H/2-lp.y)/COSH.H*512);
+   if(h!==-1)hov=h;if(lp.z>.12)COSH.armed[hi]=true;const trig=!!(src.gamepad&&src.gamepad.buttons[0]&&src.gamepad.buttons[0].pressed);
+   if(h!==-1&&((COSH.armed[hi]&&lp.z<.03)||(trig&&!COSH.trig[hi]))){COSH.armed[hi]=false;if(cosAct(h))haptic(src,.6,40);}COSH.trig[hi]=trig;});
+  if(hov!==COSH.hover){COSH.hover=hov;drawCos();}}}
 const cellXY=k=>[18+(k%6)*124,80+Math.floor(k/6)*142];
 function drawHedge(){const x=HEDGE.cv.getContext('2d');x.clearRect(0,0,768,512);x.fillStyle='rgba(29,42,68,.94)';x.beginPath();x.roundRect(0,0,768,512,30);x.fill();
  const L=HEDGE.list=BIRDS.filter(b=>S.owned[b.id]);x.textBaseline='middle';
@@ -574,9 +650,10 @@ function grabShelf(e,hand){shelf.splice(shelf.indexOf(e),1);layoutShelf();CARRY=
  if(hand){hand.add(e.g);e.g.position.set(0,-.05,-.06);e.g.scale.setScalar(.7);}else{camera.add(e.g);e.g.position.set(.3,-.32,-.75);e.g.scale.setScalar(.7);}sfx(600,.08,'triangle',.05);
  if(!hand)toast('Carry the egg to your nest.',2.5,'#ffd27a');}
 function hedgeClick(){if(!running)return false;const rc=HEDGE.rc||(HEDGE.rc=new THREE.Raycaster());rc.setFromCamera(new THREE.Vector2(0,0),camera);rc.far=7;
- const ready=nest.filter(e=>e.readyAt<=Date.now());const hits=rc.intersectObjects([HEDGE.pn,...shelf.map(e=>e.g),...ready.map(e=>e.g)],true);if(!hits.length)return false;const h=hits[0];
+ const ready=nest.filter(e=>e.readyAt<=Date.now());const hits=rc.intersectObjects([HEDGE.pn,COSH.pn,...shelf.map(e=>e.g),...ready.map(e=>e.g)],true);if(!hits.length)return false;const h=hits[0];
  {const ne=ready.find(q=>{let o=h.object;while(o){if(o===q.g)return true;o=o.parent;}return false;});if(ne){hatch(ne);return true;}}
  if(h.object===HEDGE.pn){const k=hedgeCell(h.uv.x*768,(1-h.uv.y)*512);return k!==-1&&hedgeAct(k);}
+ if(h.object===COSH.pn){const k=cosCell(h.uv.x*768,(1-h.uv.y)*512);return k!==-1&&cosAct(k);}
  if(CARRY)return true;const e=shelf.find(q=>{let o=h.object;while(o){if(o===q.g)return true;o=o.parent;}return false;});if(e){grabShelf(e,null);return true;}return false;}
 function hedgeUpdate(vr){if(hedgeDirty)drawHedge();
  if(vr){let hov=-1;HEDGE.pn.updateMatrixWorld(true);hands.forEach((c,hi)=>{const src=c.userData.src;if(!src)return;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);
@@ -1033,7 +1110,7 @@ function update(dt,vr){
   if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} went to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
   else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${fmt(HATCH[e.tier])}.`,3.5,'#ffd27a');chime();save();}
    else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}
- hedgeUpdate(vr);
+ hedgeUpdate(vr);cosUpdate(vr);
  // --- nest
  if(K.KeyE&&!PL.eHatch){const ne=nest.find(q=>q.readyAt<=Date.now()&&Math.hypot(feet.x-q.p.x,feet.z-q.p.z)<2.5&&Math.abs(feet.y-NEST.y)<2.5);if(ne)hatch(ne);}PL.eHatch=!!K.KeyE;
  const warmKey=K.KeyE&&Math.hypot(feet.x-NEST.x,feet.z-NEST.z)<3.5&&Math.abs(feet.y-NEST.y)<2.5;
@@ -1165,7 +1242,7 @@ setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.u
 const AV_T=new V3(),AV_Q=new V3();
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
  if(T-NET.last>1/12){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
-  const P0={v:1,ro:myRole()||undefined,nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0};
+  const P0={v:1,ro:myRole()||undefined,cs:myCos()!=='none'?myCos():undefined,nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0};
   if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;c.getWorldPosition(tmp2);if(src.handedness==='left')P0.L=v3(tmp2);else P0.R=v3(tmp2);}
   if(RIDE.on&&RIDE.m){P0.rb=RIDE.b.id;P0.rv=S.pick[RIDE.b.id]||0;P0.mp=v3(RIDE.m.position);P0.my=r2(RIDE.m.rotation.y);}
   room.presence(P0).catch(()=>{});}
@@ -1173,6 +1250,7 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
  for(const pr of room.peers()){if(pr.isMe||pr.kind!=='viewer')continue;const ps=pr.presence||{};const h=sanV(ps.h);if(ps.v!==1||!h)continue;seen.add(pr.peer);
   let a=NET.peers.get(pr.peer);if(!a){a=makeAvatar();NET.peers.set(pr.peer,a);updOnline();a.base='Player';a.tag=()=>a.lb.set((a.ro?a.ro+' ':'')+a.base,a.ro?ROLE_C[a.ro]:'#ffffff');a.tag();nameOf(pr.by).then(n=>{if(n){a.base=n.slice(0,24);a.tag();}});}
   {const ro=ps.ro==='Owner'||ps.ro==='Mod'?ps.ro:'';if(a.ro!==ro){a.ro=ro;a.tag();}}
+  {const cs=typeof ps.cs==='string'&&COSBY[ps.cs]?ps.cs:'none';if(a.cs!==cs){if(a.hat)a.body.remove(a.hat);a.hat=cs==='none'?null:buildCos(cs);if(a.hat)a.body.add(a.hat);a.cs=cs;}animCos(a.hat,T);}
   if(NET.ws){const nm=typeof ps.nm==='string'?ps.nm.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16):'';if(nm&&a.nm!==nm){a.nm=nm;a.base=nm;a.tag();}}
   AV_T.fromArray(h);const fa=sanN(ps.fa);if(!a.init){a.h.copy(AV_T);a.fa=fa;}else{a.h.lerp(AV_T,k);let d=fa-a.fa;d=Math.atan2(Math.sin(d),Math.cos(d));a.fa+=d*k;}
   a.body.position.copy(a.h);a.body.rotation.y=a.fa;a.body.updateMatrixWorld(true);a.lb.position.copy(a.h).add(AV_Q.set(0,.45,0));
