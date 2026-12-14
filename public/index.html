@@ -354,7 +354,14 @@ function label(w=320,h=80,fs=44){const c=document.createElement('canvas');c.widt
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,fog:false}));sp.renderOrder=20;sp.scale.set(w/h*.3,.3,1);let last='';
  sp.set=(txt,col='#fff')=>{if(last===txt+col)return;last=txt+col;x.clearRect(0,0,w,h);x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='rgba(20,28,46,.85)';x.strokeText(txt,w/2,h/2);x.fillStyle=col;x.fillText(txt,w/2,h/2);t.needsUpdate=true;};return sp;}
 RNG=Math.random;
+// Owner / Mod badge: owner birds win over the mod bird.
+const ROLE={sign:null};
+function myRole(){const o=S.owned||{};return (o.skycrown||o.mooncrown)?'Owner':o.modhawk?'Mod':'';}
+const ROLE_C={Owner:'#ffd23a',Mod:'#3fd0ff'};
+function updRole(){const r=myRole();if(!ROLE.sign)return;ROLE.sign.visible=!!r;if(r)ROLE.sign.set(r,ROLE_C[r]);}
+setInterval(updRole,1000);
 {const l=label(400,80);l.set('Your nest','#ffd27a');l.position.set(NEST.x,NEST.y+6.5,NEST.z);l.scale.multiplyScalar(6);world.add(l);
+ const rb=label(240,80,50);rb.position.copy(l.position);rb.scale.multiplyScalar(5);rb.center.set(-.3,-.55);rb.visible=false;world.add(rb);ROLE.sign=rb;
  for(const d of BOSSES){const l2=label(560,80);l2.set(`${d.name}'s lair ${'★'.repeat(d.tier)}`,'#ffcf8a');l2.position.set(d.at[0],12,d.at[1]);l2.scale.multiplyScalar(9);world.add(l2);d.sign=l2;}}
 
 // ---------- invisible-ish walls around the islands ----------
@@ -1158,14 +1165,15 @@ setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.u
 const AV_T=new V3(),AV_Q=new V3();
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
  if(T-NET.last>1/12){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
-  const P0={v:1,nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0};
+  const P0={v:1,ro:myRole()||undefined,nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0};
   if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;c.getWorldPosition(tmp2);if(src.handedness==='left')P0.L=v3(tmp2);else P0.R=v3(tmp2);}
   if(RIDE.on&&RIDE.m){P0.rb=RIDE.b.id;P0.rv=S.pick[RIDE.b.id]||0;P0.mp=v3(RIDE.m.position);P0.my=r2(RIDE.m.rotation.y);}
   room.presence(P0).catch(()=>{});}
  const seen=new Set(),k=1-Math.exp(-12*dt);
  for(const pr of room.peers()){if(pr.isMe||pr.kind!=='viewer')continue;const ps=pr.presence||{};const h=sanV(ps.h);if(ps.v!==1||!h)continue;seen.add(pr.peer);
-  let a=NET.peers.get(pr.peer);if(!a){a=makeAvatar();NET.peers.set(pr.peer,a);updOnline();a.lb.set('Player','#ffffff');nameOf(pr.by).then(n=>{if(n)a.lb.set(n.slice(0,24),pr.guest?'#cfe3ff':'#ffffff');});}
-  if(NET.ws){const nm=typeof ps.nm==='string'?ps.nm.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16):'';if(nm&&a.nm!==nm){a.nm=nm;a.lb.set(nm,'#ffffff');}}
+  let a=NET.peers.get(pr.peer);if(!a){a=makeAvatar();NET.peers.set(pr.peer,a);updOnline();a.base='Player';a.tag=()=>a.lb.set((a.ro?a.ro+' ':'')+a.base,a.ro?ROLE_C[a.ro]:'#ffffff');a.tag();nameOf(pr.by).then(n=>{if(n){a.base=n.slice(0,24);a.tag();}});}
+  {const ro=ps.ro==='Owner'||ps.ro==='Mod'?ps.ro:'';if(a.ro!==ro){a.ro=ro;a.tag();}}
+  if(NET.ws){const nm=typeof ps.nm==='string'?ps.nm.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16):'';if(nm&&a.nm!==nm){a.nm=nm;a.base=nm;a.tag();}}
   AV_T.fromArray(h);const fa=sanN(ps.fa);if(!a.init){a.h.copy(AV_T);a.fa=fa;}else{a.h.lerp(AV_T,k);let d=fa-a.fa;d=Math.atan2(Math.sin(d),Math.cos(d));a.fa+=d*k;}
   a.body.position.copy(a.h);a.body.rotation.y=a.fa;a.body.updateMatrixWorld(true);a.lb.position.copy(a.h).add(AV_Q.set(0,.45,0));
   [ps.L,ps.R].forEach((hv,i)=>{const hh=sanV(hv);if(hh)AV_T.fromArray(hh);else{AV_T.set((i?-1:1)*-.25,-.5,.38);a.body.localToWorld(AV_T);}
