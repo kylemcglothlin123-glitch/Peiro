@@ -19,7 +19,7 @@ const DATA = path.join(__dirname, 'data', 'mod.json');
 let MOD = { bans: [], revoked: {}, orders: {}, deliver: {}, done: [] };
 try { MOD = Object.assign(MOD, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch {}
 // Cash App orders (website only): the game can't check payments, so the owner marks each order paid in the owner panel
-const ORDER_ITEMS = { b0: '400 Pecs · $4.99', b1: '1,000 Pecs · $9.99', b2: '2,200 Pecs · $19.99', b3: '5,000 Pecs · $39.99', gold: 'Golden Bundle · $4.99' };
+const ORDER_ITEMS = { b0: '400 Pecs · $1.99', b1: '1,000 Pecs · $4.99', b2: '2,200 Pecs · $9.99', b3: '5,000 Pecs · $19.99', gold: 'Golden Bundle · $1.99' };
 function addOrder(c, o) {
   if (!o || typeof o !== 'object' || !c.did) return;
   const code = String(o.c || '').toUpperCase(); if (!/^P[A-Z0-9]{5}$/.test(code) || !ORDER_ITEMS[o.i]) return;

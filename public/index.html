@@ -1011,8 +1011,8 @@ const CHB=uiPanel({W:1.3,H:.95,cw:768,ch:560,draw:(x,bt)=>{const ch=chToday();rr
 setInterval(()=>{CHB.dirty=true;},1000);updGold();chToday();
 
 // ---------- Pecs Store: a small gold stone hedge across the market from the Daily Shop ----------
-const GOLDB={ids:['gkhelm','gkvisor','gkmedal','gkwings'],bird:'goldking',price:2500,usd:'$4.99',confirm:null,msg:'',msgT:0};
-const PBUN=[[400,'$4.99'],[1000,'$9.99'],[2200,'$19.99'],[5000,'$39.99']];
+const GOLDB={ids:['gkhelm','gkvisor','gkmedal','gkwings'],bird:'goldking',price:2500,usd:'$1.99',confirm:null,msg:'',msgT:0};
+const PBUN=[[400,'$1.99'],[1000,'$4.99'],[2200,'$9.99'],[5000,'$19.99']];
 // Real-money buying on the website: pay the owner on Cash App with an order code in the note; the owner marks it paid in the owner panel.
 // Never shown in the Meta store app (Meta doesn't allow outside payments there).
 const CASH='peiro13',STOREAPP=(()=>{try{if(String(document.referrer).startsWith('android-app://'))sessionStorage.setItem('peiro-app','1');return sessionStorage.getItem('peiro-app')==='1';}catch(e){return false;}})();
@@ -1059,7 +1059,7 @@ function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){
  const ask=(k,i,what)=>{if(GOLDB.bconf!==k){GOLDB.bconf=k;GOLDB.msg=`Tap again to buy ${what} with Cash App`;GOLDB.msgT=T+4;setTimeout(()=>{if(GOLDB.bconf===k)GOLDB.bconf=null;},4000);return;}GOLDB.bconf=null;GOLDB.msg='';makeOrder(i);};
  if(a[0]==='bun'){if(!canCash()){GOLDB.msg='Real-money Pecs open when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}const b=PBUN[a[1]];ask('b'+a[1],'b'+a[1],`${b[0].toLocaleString()} Pecs for ${b[1]}`);return;}
  if(a[0]==='gold'&&!S.adm&&canCash()){ask('gold','gold','the Golden Bundle for '+GOLDB.usd);return;}
- if(a[0]==='gold'){if(!S.adm){GOLDB.msg='The Golden Bundle ($4.99) opens when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}if(!GOLDB.confirm){GOLDB.confirm=1;setTimeout(()=>{GOLDB.confirm=null;GOLDB.ui.dirty=true;},4000);return;}GOLDB.confirm=null;buyGold();}}
+ if(a[0]==='gold'){if(!S.adm){GOLDB.msg='The Golden Bundle ($1.99) opens when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}if(!GOLDB.confirm){GOLDB.confirm=1;setTimeout(()=>{GOLDB.confirm=null;GOLDB.ui.dirty=true;},4000);return;}GOLDB.confirm=null;buyGold();}}
 {const MX=-15,MZ=4,q=PI*5/4+.55,R=12.2,bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=Math.atan2(MX-bx,MZ-bz);scene.add(g);GOLDB.g=g;
  const SC=[0x9c978d,0x8d897f,0xa8a398],rune=mat(0xffd23a,0xa07000),moss=mat(0x5c9c46),GCY=new THREE.CylinderGeometry(1,1,1,16);
  for(let k=0;k<7;k++){const a=-PI*.62+k/6*PI*1.24,x=Math.sin(a)*2.5,z=-Math.cos(a)*2.5,h=1.3+(k%2)*.35;const st=new THREE.Group();st.position.set(x,0,z);st.rotation.y=-a;g.add(st);
