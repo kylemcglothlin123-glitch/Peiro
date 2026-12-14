@@ -196,7 +196,7 @@ const cvs=renderer.domElement;
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xf3b98a,70,340);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,500);
-const rig=new THREE.Group();rig.add(camera);scene.add(rig);
+const rig=new THREE.Group();const VOFS=new THREE.Group();rig.add(VOFS);VOFS.add(camera);scene.add(rig);// VOFS lowers your view in VR to monkey height
 camera.position.y=1.6;rig.position.copy(START);
 
 const MC=new Map();
@@ -445,7 +445,7 @@ $('strip').innerHTML=['pigeon','mockingbird','parrot','peacock','pterodactyl','p
 const PL={hp:100,inv:0,lastHurt:-9,vel:new V3(),grounded:true,holding:false,pushVel:new V3(),turned:false,punchCd:0,punchT:0,yaw:0,pitch:0,fullMsg:0};
 const fist=P(GS,mat(0x6b4428),[.05,.045,.065],[.3,-.3,-.6],camera);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],fist);P(GY,mat(0x6b4428),[.55,6,.55],[.15,-.6,3.2],fist,[-1.35,0,.1]);
 // VR hands
-const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);rig.add(c);
+const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);VOFS.add(c);
  const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,.03],c);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.15,.85],f);const th=P(GS,mat(0x5a3820),[.25,.25,.45],[.8,-.1,.4],f);f.visible=false;
  c.userData={src:null,prev:new V3(),vel:new V3(),cd:0,contact:false,fist:f,th};
  c.addEventListener('connected',e=>{c.userData.src=e.data;f.visible=true;th.position.x=e.data.handedness==='left'?.8:-.8;if(e.data.handedness==='left'){c.add(wrist);c.add(tab);c.add(kp);}else c.add(admP);});
@@ -921,31 +921,28 @@ function eggUpdate(dt,vr){
 // eggs left lying around come back next time near your stone hedge
 (S.loose||[]).forEach((t,i)=>{if(!HATCH[t])return;const g=makeEgg(t);g.scale.setScalar(.7);g.position.copy(HEDGE.c).addScaledVector(HEDGE.u,1.4).addScaledVector(HEDGE.v,(i-1)*.5);g.position.y=NEST.y+1;scene.add(g);LOOSE.push({tier:t,g,vel:new V3(),rest:false,spin:0});});
 
-// ---------- rope reins for flying birds in VR: grab the two handles (grip), push forward to go, pull back to slow / reverse, lift to climb, twist or lean to turn ----------
-const REINS={g:new THREE.Group(),h:[],y0:0};rig.add(REINS.g);REINS.g.visible=false;
-{const wood=mat(0x8a5a2c),rope=new THREE.LineBasicMaterial({color:0xe8d6a0});
- for(const sd of[-1,1]){const k=new THREE.Group();P(GY,wood,[.035,.12,.035],[0,0,0],k);P(GS0,mat(sd<0?0x3b6fe0:0xe0525a,sd<0?0x0a1a40:0x40080c),[.05,.05,.05],[0,.075,0],k);REINS.g.add(k);
-  const geo=new THREE.BufferGeometry().setFromPoints([new V3(),new V3()]),ln=new THREE.Line(geo,rope);REINS.g.add(ln);
-  REINS.h.push({sd,k,ln,geo,rest:new V3(),off:new V3(),hand:null});}}
-function reinNear(c){if(!(RIDE.on&&RIDE.fly)||!REINS.g.visible)return false;c.getWorldPosition(tmp3);return REINS.h.some(h=>h.k.getWorldPosition(new V3()).distanceTo(tmp3)<.2);}
-function reinsUpdate(dt){const g=REINS.g;g.visible=true;
- // the handles sit in front of your chest, facing the way your bird flies
+// ---------- leash for flying birds in VR: grab the handle (grip) and push it forward / back to go, sideways to turn, up / down to climb ----------
+const REINS={g:new THREE.Group(),h:[]};VOFS.add(REINS.g);REINS.g.visible=false;
+{const k=new THREE.Group();P(new THREE.TorusGeometry(.055,.014,6,16),mat(0x8a5a2c),[1,1,1],[0,0,0],k,[PI/2,0,0]);P(GS0,mat(0xffd23a,0x604000),[.035,.035,.035],[0,0,0],k);REINS.g.add(k);
+ const geo=new THREE.BufferGeometry().setFromPoints([new V3(),new V3()]),ln=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xe8d6a0}));REINS.g.add(ln);
+ REINS.h.push({k,ln,geo,rest:new V3(),off:new V3(),hand:null});}
+function reinNear(c){if(!(RIDE.on&&RIDE.fly)||!REINS.g.visible)return false;return c.position.distanceTo(REINS.h[0].k.position)<.22;}
+function reinsUpdate(dt){REINS.g.visible=true;const h=REINS.h[0];
  const yl=RIDE.yaw-rig.rotation.y,fx=Math.sin(yl),fz=Math.cos(yl),rx=-fz,rz=fx,cp=camera.position;
- const base=new V3(cp.x+fx*.34,cp.y-.52,cp.z+fz*.34);let fw=0,up=0,tw=0,lean=0,n=0,F=[];
- for(const h of REINS.h){h.rest.set(base.x+rx*h.sd*-.2,base.y,base.z+rz*h.sd*-.2);
-  if(h.hand){const gp=h.hand.userData.src&&h.hand.userData.src.gamepad;if(!(gp&&gp.buttons[1]&&gp.buttons[1].pressed)){h.hand=null;}}
-  if(!h.hand){for(const c of hands){const src=c.userData.src,gp=src&&src.gamepad,gr=!!(gp&&gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!c.userData.rgr&&!(CARRY&&CARRY.hand===c)&&c.position.distanceTo(h.rest.clone().add(h.off))<.2&&!REINS.h.some(o=>o.hand===c)){h.hand=c;haptic(src,.5,40);}}}
-  if(h.hand)h.off.copy(h.hand.position).sub(h.rest).clampLength(0,.24);else h.off.multiplyScalar(Math.exp(-8*dt));
-  h.k.position.copy(h.rest).add(h.off);const a=new V3(base.x+fx*.35+rx*h.sd*-.08,base.y-.25,base.z+fz*.35+rz*h.sd*-.08);h.geo.setFromPoints([a,h.k.position.clone().add(new V3(0,-.06,0))]);
-  if(h.hand){const of=h.off.x*fx+h.off.z*fz,os=h.off.x*rx+h.off.z*rz;fw+=of;up+=h.off.y;lean+=os;F.push([h.sd,of]);n++;}}
- for(const c of hands){const gp=c.userData.src&&c.userData.src.gamepad;c.userData.rgr=!!(gp&&gp.buttons[1]&&gp.buttons[1].pressed);}
- if(!n){if(!REINS.tip||T>REINS.tip){REINS.tip=T+12;toast('Grab the two rope handles to fly: push forward to go, pull back to stop, lift to climb, twist to turn.',5,'#7fe0ff');}return;}
- fw/=n;up/=n;lean/=n;if(F.length===2){const L=F.find(f=>f[0]<0),R=F.find(f=>f[0]>0);tw=(L[1]-R[1])/.2;}
- const sp=Math.max(-.5,Math.min(1,fw/.14)),cl=Math.max(-1,Math.min(1,up/.12)),turn=Math.max(-1,Math.min(1,tw+lean/.14));
- const dy=-turn*1.4*dt;RIDE.yaw+=dy;{camera.getWorldPosition(tmp);rig.rotation.y+=dy;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
+ h.rest.set(cp.x+fx*.38,cp.y-.42,cp.z+fz*.38);
+ const gpr=c=>{const gp=c.userData.src&&c.userData.src.gamepad;return !!(gp&&gp.buttons[1]&&gp.buttons[1].pressed);};
+ if(h.hand&&!gpr(h.hand))h.hand=null;
+ if(!h.hand)for(const c of hands){const gr=gpr(c);if(gr&&!c.userData.rgr&&!(CARRY&&CARRY.hand===c)&&c.position.distanceTo(h.k.position)<.22){h.hand=c;h.grab=c.position.clone().sub(h.rest);haptic(c.userData.src,.5,40);}}
+ for(const c of hands)c.userData.rgr=gpr(c);
+ if(h.hand){h.off.copy(h.hand.position).sub(h.rest).sub(h.grab||new V3()).clampLength(0,.25);}else h.off.multiplyScalar(Math.exp(-8*dt));
+ h.k.position.copy(h.rest).add(h.off);const nose=new V3(cp.x+fx*.75,cp.y-.62,cp.z+fz*.75);h.geo.setFromPoints([nose,h.k.position]);
+ if(!h.hand){if(!REINS.tip||T>REINS.tip){REINS.tip=T+15;toast('Grab the leash in front of you to fly: push it forward to go, pull back to stop, push sideways to turn, lift to climb.',5,'#7fe0ff');}return;}
+ const dz=.03,ax=v=>Math.abs(v)<dz?0:(v-Math.sign(v)*dz);
+ const of=ax(h.off.x*fx+h.off.z*fz),os=ax(h.off.x*rx+h.off.z*rz),ou=ax(h.off.y);
+ const sp=Math.max(-.5,Math.min(1,of/.13)),turn=Math.max(-1,Math.min(1,os/.12)),cl=Math.max(-1,Math.min(1,ou/.11));
+ if(turn){const dy=-turn*1.5*dt;RIDE.yaw+=dy;camera.getWorldPosition(tmp);rig.rotation.y+=dy;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
  const v=(sp>0?20:10)*sp;rig.position.x+=Math.sin(RIDE.yaw)*v*dt;rig.position.z+=Math.cos(RIDE.yaw)*v*dt;rig.position.y+=cl*8*dt;
- }
-
+ if(Math.random()<dt*8)haptic(h.hand.userData.src,.15+Math.abs(sp)*.2,15);}
 // ---------- daily challenges board next to your nest (3 a day, 100 Pecs each; the only free way to get Pecs) ----------
 if(typeof S.gold!=='number')S.gold=0;
 const CHP=[{k:'boss',t:n=>`Beat ${n} bosses`,n:[2,3]},{k:'hatch',t:n=>`Hatch ${n} egg${n>1?'s':''}`,n:[1,2]},{k:'nest',t:n=>`Put ${n} egg${n>1?'s':''} in your nest`,n:[1,2]},
@@ -1346,7 +1343,7 @@ else vrUnavailable('No VR support in this browser, so this plays with mouse and 
 vrBtn.addEventListener('click',async()=>{initAudio();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(s);}catch(e){vrUnavailable('VR could not start here ('+(e.message||e.name)+'). Try opening the game page on its own in your headset browser.');}});
 renderer.xr.addEventListener('sessionstart',()=>{$('menu').hidden=true;$('hud').hidden=true;paused=false;fist.visible=false;camera.rotation.set(0,0,0);rig.rotation.y=PL.yaw;
  if(!running)running=true;toast('Welcome to Peiro! Look at your left wrist.',4);for(const c of hands)c.userData.prev.copy(c.position);});
-renderer.xr.addEventListener('sessionend',()=>{camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
+renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
 function drawWrist(){const x=wx;x.clearRect(0,0,512,256);x.fillStyle='rgba(29,42,68,.92)';x.beginPath();x.roundRect(0,0,512,256,28);x.fill();
  x.font='800 30px Nunito,sans-serif';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('You',20,34);x.fillStyle='#000';x.fillRect(110,22,380,24);x.fillStyle='#7cc95b';x.fillRect(110,22,380*Math.max(0,PL.hp)/100,24);
  x.fillStyle='#fff';x.fillText(focus?(focusD<40?focus.d.name:`${focus.d.name}: ${Math.round(focusD)} m`):'No bosses awake',20,84);if(focus&&focusD<40){x.fillStyle='#000';x.fillRect(260,72,230,24);x.fillStyle='#ff5d3b';x.fillRect(260,72,230*Math.max(0,focus.hp)/focus.max,24);}
@@ -1425,6 +1422,7 @@ function skipTut(){goMain();}
 let T=0,hurtA=0,hudT=0;const clock=new THREE.Clock();
 function groundAt(p){return Math.hypot(p.x,p.z)<ISLAND-.5||Math.hypot(p.x-TI.x,p.z-TI.z)<TIR-.5;}
 function update(dt,vr){
+ if(vr){const cy=camera.position.y;if(cy>.6)PL.standY=Math.max(cy,(PL.standY||cy)-dt*.01);VOFS.position.y=-Math.max(0,(PL.standY||cy)-.95);}else VOFS.position.y=0;
  camera.getWorldPosition(headW);
  // --- movement
  let wasHolding=PL.holding;PL.holding=false;const px=rig.position.x,pz=rig.position.z,py=rig.position.y;
@@ -1801,7 +1799,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=13;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=14;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
