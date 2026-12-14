@@ -1320,8 +1320,8 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
  const lines=L.slice(0,9).map(l=>(l.pub?l.n:'Code '+l.n)+': '+l.c);if(L.length>9)lines.push(`+${L.length-9} more lobbies`);
  el.textContent=`Owner panel · ${st.total} online\n`+(lines.length?lines.join('\n'):'No one in a lobby')+(st.total>inL?`\nIn menus: ${st.total-inL}`:'')+'\nK to manage players';
  // html panel (desktop / phone)
- $('asum').textContent=`${st.total} playing · ${L.length} lobbies · ${st.bans||0} banned`;$('amsg').textContent=ADM.msg;
- const sig=JSON.stringify(L)+ADM.confirm+JSON.stringify(st.orders||[]),box=$('aplist');if(ADM.sig!==sig){ADM.sig=sig;box.textContent='';
+ $('asum').textContent=`${st.total} playing · ${L.length} lobbies · ${(st.bans||[]).length} banned`;$('amsg').textContent=ADM.msg;
+ const BN=Array.isArray(st.bans)?st.bans:[];const sig=JSON.stringify(L)+ADM.confirm+JSON.stringify(st.orders||[])+JSON.stringify(BN)+st.ev,box=$('aplist');if(ADM.sig!==sig){ADM.sig=sig;box.textContent='';
  {const O=st.orders||[];const h=document.createElement('div');h.className='alob';h.textContent=O.length?`💵 Cash App orders (${O.length}): find the code in a Cash App payment note, then press Payment found to give it.`:'💵 No Cash App orders to check';box.appendChild(h);
   for(const o of O){const r=document.createElement('div');r.className='apl';const b=document.createElement('b');b.textContent=`${o.c} · ${o.nm} · ${o.it}${o.g?' · already given':''}`;r.appendChild(b);
    for(const [a,t,dz] of (o.g?[['ordclear','Payment found'],['ordback',ADM.confirm==='ordback'+o.c?'Sure? Take back':'Take back',1]]:[['ordgive','Payment found: give it'],['orddel',ADM.confirm==='orddel'+o.c?'Sure? Delete':'Delete',1]])){const bt=document.createElement('button');bt.type='button';bt.textContent=t;if(dz)bt.className='dz';bt.onclick=()=>admDo(a,o.c);r.appendChild(bt);}box.appendChild(r);}}
@@ -1333,14 +1333,22 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
     const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;se.appendChild(o);};add('','Spawn...');for(const [v,t] of [['p1000','+1,000 Pecs'],['p10000','+10,000 Pecs'],['p100000','+100,000 Pecs'],['pinf','Infinite Pecs ∞'],['pnoinf','Stop infinite Pecs']])add(v,t);for(let t=1;t<=5;t++)add('e'+t,EGGN[t]);for(const b of GIFTB)add('b'+b.id,b.name);
     se.onchange=()=>{const v=se.value;se.value='';if(!v)return;if(v[0]==='p'){const q=v.slice(1);admDo('gift',p.id,{pecs:/^\d+$/.test(q)?+q:q});}else if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});};r.appendChild(se);}
    box.appendChild(r);}}
+ {const h=document.createElement('div');h.className='alob';h.textContent=BN.length?`🚫 Banned players (${BN.length})`:'🚫 No one is banned';box.appendChild(h);
+  for(const b of BN){const r=document.createElement('div');r.className='apl';const t=document.createElement('b');t.textContent=b.nm;r.appendChild(t);const bt=document.createElement('button');bt.type='button';bt.textContent='Unban';bt.onclick=()=>admDo('unban',b.d);r.appendChild(bt);box.appendChild(r);}}
  {const bt=document.createElement('button');bt.id='aunban';bt.type='button';bt.textContent=ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone';bt.onclick=()=>admDo('unbanall');box.appendChild(bt);}
- {const bt=document.createElement('button');bt.id='aevs';bt.type='button';bt.textContent=ADM.confirm==='evstart'?'Sure? Start Sky Boss now':'Start Sky Boss now';bt.style.cssText='margin:8px 0 0 6px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#6a2a8a;color:#fff';bt.onclick=()=>admDo('evstart');box.appendChild(bt);const b2=document.createElement('button');b2.type='button';b2.textContent='🎁 Drop a present now';b2.style.cssText=bt.style.cssText.replace('#6a2a8a','#a8282e');b2.onclick=()=>admDo('xdrop');box.appendChild(b2);}}
+ {const bt=document.createElement('button');bt.id='aevs';bt.type='button';bt.textContent=ADM.confirm==='evstart'?'Sure? Start Sky Boss now':'Start Sky Boss now';bt.style.cssText='margin:8px 0 0 6px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#6a2a8a;color:#fff';bt.onclick=()=>admDo('evstart');box.appendChild(bt);const b2=document.createElement('button');b2.type='button';b2.textContent='🎁 Drop a present now';b2.style.cssText=bt.style.cssText.replace('#6a2a8a','#a8282e');b2.onclick=()=>admDo('xdrop');box.appendChild(b2);
+  const b3=document.createElement('button');b3.type='button';b3.textContent='⛔ Stop Sky Boss';b3.style.cssText=bt.style.cssText.replace('#6a2a8a','#8a2e3a');b3.onclick=()=>admDo('evstop');box.appendChild(b3);
+  const b4=document.createElement('button');b4.type='button';b4.textContent='⛔ Stop Santa event';b4.style.cssText=b3.style.cssText;b4.onclick=()=>admDo('xstop');box.appendChild(b4);}}
  // VR card on the right controller (tap with your left hand)
  const x=admC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.96)';x.beginPath();x.roundRect(0,0,512,400,26);x.fill();x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(3,3,506,394,24);x.stroke();
  x.textBaseline='middle';const B=ADM.btns=[];const btn=(bx,by,bw,bh,t,act,col='#2a3a5c',fs=22)=>{const k=B.length;B.push({x:bx,y:by,w:bw,h:bh,act});x.fillStyle=ADM.hover===k?'#4a6290':col;x.beginPath();x.roundRect(bx,by,bw,bh,10);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.fillText(t,bx+bw/2,by+bh/2+1);};
  const P=admPlayers();let sel=ADM.view&&P.find(p=>p.id===ADM.view);if(ADM.view&&!sel)ADM.view=null;
- x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 30px Nunito,sans-serif';x.fillText(sel?sel.nm.slice(0,16):'Owner panel',20,32);const OR=st.orders||[];if(!sel&&!ADM.ord&&OR.length)btn(300,10,200,42,`💵 Orders: ${OR.length}`,['ord',1],'#2e8a4a',22);else if(!ADM.ord){x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 26px Nunito,sans-serif';x.fillText(`${st.total} playing`,492,32);}
- if(ADM.ord){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 17px Nunito,sans-serif';x.fillText('Code in a Cash App note? Tap Give.',20,66);
+ x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 30px Nunito,sans-serif';x.fillText(sel?sel.nm.slice(0,16):ADM.more?'Bans & events':'Owner panel',20,32);const OR=st.orders||[];if(!sel&&!ADM.ord&&!ADM.more&&OR.length)btn(300,10,200,42,`💵 Orders: ${OR.length}`,['ord',1],'#2e8a4a',22);else if(!ADM.ord){x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 26px Nunito,sans-serif';x.fillText(`${st.total} playing`,492,32);}
+ if(ADM.more&&!ADM.ord&&!sel){btn(14,60,236,50,'Stop Sky Boss',['evstop'],'#8a2e3a',21);btn(262,60,236,50,'Stop Santa',['xstop'],'#8a2e3a',21);
+  const per=3,pages=Math.max(1,Math.ceil(BN.length/per));ADM.bpage=Math.min(ADM.bpage,pages-1);x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 20px Nunito,sans-serif';x.fillText(BN.length?`Banned players (${BN.length})`:'No one is banned',20,134);
+  BN.slice(ADM.bpage*per,ADM.bpage*per+per).forEach((b,i)=>{const y=152+i*50;x.fillStyle='#2a3a5c';x.beginPath();x.roundRect(14,y,484,44,10);x.fill();x.textAlign='left';x.fillStyle='#fff';x.font='800 21px Nunito,sans-serif';x.fillText(b.nm.slice(0,18),26,y+23);btn(368,y+4,124,36,'Unban',['unban',b.d],'#2e8a4a',20);});
+  btn(14,330,120,50,'Back',['more',0]);if(pages>1){btn(144,330,60,50,'<',['bpg',-1]);btn(212,330,60,50,'>',['bpg',1]);}btn(282,330,216,50,ADM.confirm==='unbanall'?'Sure?':'Unban all',['unbanall'],'#2a3a5c',19);}
+ else if(ADM.ord){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 17px Nunito,sans-serif';x.fillText('Code in a Cash App note? Tap Give.',20,66);
   OR.slice(0,5).forEach((o,i)=>{const y=84+i*48;x.fillStyle='#2a3a5c';x.beginPath();x.roundRect(14,y,484,44,10);x.fill();x.textAlign='left';x.fillStyle='#fff';x.font='800 19px Nunito,sans-serif';x.fillText(o.c+' '+o.nm.slice(0,10),22,y+13);x.fillStyle='#ffd23a';x.font='700 16px Nunito,sans-serif';x.fillText(o.it,22,y+33);
    if(o.g){btn(312,y+4,92,36,'Paid',['ordclear',o.c],'#2e8a4a',20);btn(410,y+4,82,36,ADM.confirm==='ordback'+o.c?'Sure?':'Take',['ordback',o.c],'#8a2e3a',18);}else{btn(312,y+4,92,36,'Give',['ordgive',o.c],'#2e8a4a',20);btn(410,y+4,82,36,ADM.confirm==='orddel'+o.c?'Sure?':'Delete',['orddel',o.c],'#8a2e3a',18);}});
   if(!OR.length){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No orders waiting',22,110);}
@@ -1350,7 +1358,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
    x.textAlign='left';x.font='800 22px Nunito,sans-serif';x.fillStyle=p.ro==='Owner'?'#ffd23a':p.ro==='Mod'?'#3fd0ff':'#fff';x.fillText((p.nm+(p.me?' (you)':'')).slice(0,20),26,y+21);x.textAlign='right';x.fillStyle=p.lob.startsWith('Code')?'#ff9ef0':'#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText(p.lob,488,y+21);});
   if(!P.length){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No one in a lobby yet',22,80);}
   if(pages>1){btn(14,330,70,50,'<',['pg',-1]);btn(94,330,70,50,'>',['pg',1]);}btn(172,330,104,50,ADM.confirm==='evstart'?'Sure?':'Sky Boss',['evstart'],'#6a2a8a',19);btn(282,330,104,50,'Present',['xdrop'],'#a8282e',19);
-  btn(392,330,106,50,ADM.confirm==='unbanall'?'Sure?':'Unban all',['unbanall'],'#2a3a5c',19);}
+  btn(392,330,106,50,'More',['more',1],'#2a3a5c',19);}
  else{x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText(sel.lob+(sel.ro?' · '+sel.ro:''),22,72);
   if(ADM.sub==='pecs'){[[1000,'+1,000'],[10000,'+10,000'],[100000,'+100,000'],['inf','Infinite ∞'],['noinf','Stop infinite']].forEach(([v,t],i)=>btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,t,['gift',sel.id,{pecs:v}],v==='inf'?'#a07a10':v==='noinf'?'#8a2e3a':'#2a3a5c',22));btn(262,244,236,66,'Back',['sub',null]);}
   else if(ADM.sub==='egg'){for(let t=1;t<=5;t++){const i=t-1;btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,EGGN[t],['gift',sel.id,{egg:t}],'#2a3a5c',22);}btn(14,330,160,50,'Back',['sub',null]);}
@@ -1363,7 +1371,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
  if(ADM.msg){x.textAlign='left';x.fillStyle='#ffe9a8';x.font='700 18px Nunito,sans-serif';x.fillText(ADM.msg.slice(0,30),sel?(ADM.sub==='bird'?284:190):14,sel?362:312);}
  admT.needsUpdate=true;}
 function admPress(k){const b=ADM.btns[k];if(!b||!b.act)return;const [a,v]=b.act;sfx(900,.04,'square',.03);
- if(a==='sel'){ADM.view=v;ADM.sub=null;ADM.confirm=null;ADM.msg='';}else if(a==='back'){ADM.view=null;ADM.sub=null;ADM.confirm=null;}else if(a==='sub'){ADM.sub=v;ADM.bpage=0;}else if(a==='ord'){ADM.ord=!!v;ADM.confirm=null;}else if(a==='pg'){ADM.page=Math.max(0,ADM.page+v);}else if(a==='bpg'){ADM.bpage=Math.max(0,ADM.bpage+v);}else{admDo(a,v,b.act[2]);return;}admDraw();}
+ if(a==='sel'){ADM.view=v;ADM.sub=null;ADM.confirm=null;ADM.msg='';}else if(a==='back'){ADM.view=null;ADM.sub=null;ADM.confirm=null;}else if(a==='sub'){ADM.sub=v;ADM.bpage=0;}else if(a==='ord'){ADM.ord=!!v;ADM.confirm=null;}else if(a==='more'){ADM.more=!!v;ADM.bpage=0;ADM.confirm=null;}else if(a==='pg'){ADM.page=Math.max(0,ADM.page+v);}else if(a==='bpg'){ADM.bpage=Math.max(0,ADM.bpage+v);}else{admDo(a,v,b.act[2]);return;}admDraw();}
 function admUpdate(){if(!admP.visible||!admP.parent)return;admP.updateMatrixWorld(true);let hov=-1;
  for(const c of hands){const src=c.userData.src;if(!src||src.handedness!=='left')continue;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);const lp=admP.worldToLocal(tmp.clone());
   if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<ADMW/2&&Math.abs(lp.y)<ADMH/2){const px=(lp.x+ADMW/2)/ADMW*512,py=(ADMH/2-lp.y)/ADMH*400;hov=ADM.btns.findIndex(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);}
@@ -1995,7 +2003,7 @@ function onEvMsg(m){
    if(me.cos&&!S.cosOwn.includes('tempest')){S.cosOwn.push('tempest');lines.push('the Tempest Crown (exclusive hat!)');}
    if(me.bird&&BY[me.bird.id]){birdAdd(me.bird.id,Math.max(0,Math.min(VARS.length-1,me.bird.v|0)));lines.push(`a ${vname(BY[me.bird.id],me.bird.v|0)}!`);}
    save();setTimeout(()=>toast(`You were #${me.rank} with ${Math.round(me.d).toLocaleString()} damage. You got ${lines.join(', ')}`,8,'#ffd23a'),6500);}}
- else if(m.t==='evlose'){EV.on=false;if(EVB.alive&&EVB.state!=='dead'){EVB.state='flee';EVB.dieT=0;EVB.atk=null;evClearMarks();}evDrawRes({won:false,top:m.top});EV.keepT=Date.now()+12e3;if(nearArena()||Math.hypot(feet.x-EVX,feet.z-EVZ)<80)toast('The Tempest King flew away... It will be back in 90 minutes.',5,'#ffb3a3');}}
+ else if(m.t==='evlose'){EV.on=false;if(EVB.alive&&EVB.state!=='dead'){EVB.state='flee';EVB.dieT=0;EVB.atk=null;evClearMarks();}evDrawRes({won:false,top:m.top});EV.keepT=Date.now()+12e3;if(m.stopped)toast('The owner stopped the Sky Boss. It will be back in 90 minutes.',5,'#ffb3a3');else if(nearArena()||Math.hypot(feet.x-EVX,feet.z-EVZ)<80)toast('The Tempest King flew away... It will be back in 90 minutes.',5,'#ffb3a3');}}
 // ---- every frame ----
 const fmtMS=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(ss).padStart(2,'0');};
 const EVL={mode:null,cool:false};
@@ -2061,7 +2069,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=27;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=28;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2122,6 +2130,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='ordack'){S.orders=S.orders.filter(o=>o.c!==m.c);save();}
    else if(m.t==='ordback')takeBack(m);
    else if(m.t==='xdrop'){if(typeof m.at==='number')XMASL.force=m.at;}
+   else if(m.t==='xstop'){if(typeof m.at==='number'){const was=XMASL.cancel!==m.at&&Date.now()-m.at<5000;XMASL.cancel=m.at;if(was&&XM&&running)toast('🎅 The owner stopped the Santa event.',4,'#ffb3a3');}}
    else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);
    else if(/^ev(|atk|win|lose)$/.test(m.t))onEvMsg(m);};
   ws.onclose=()=>{if(EV.on){EV.on=false;evDespawn();}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
@@ -2161,20 +2170,50 @@ const XM=(()=>{if(!XMAS)return null;const g=new THREE.Group();scene.add(g);
  for(const sx of[-1,1])P(GS0,gold,[.2,.13,.1],[sx*.14,.82,0],pr,[0,0,sx*.5]);
  const chute=new THREE.Group();pr.add(chute);P(new THREE.SphereGeometry(1,10,6,0,PI*2,0,PI/2),mat(0xffffff),[1.3,.8,1.3],[0,2.4,0],chute);for(const q of[0,1,2,3]){const a=q*PI/2+.78;P(GY,wh,[.015,1.7,.015],[Math.cos(a)*.6,1.6,Math.sin(a)*.6],chute,[Math.sin(a)*.45,0,-Math.cos(a)*.45]);}
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,40,10,1,true),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=20;pr.add(beam);
- pr.visible=false;return {g,deer,pr,chute,beam,last:-1,base:XMASL.mats?XMASL.mats.map(m=>m.color.getHex()):[]};})();
+ pr.visible=false;chute.userData.k='ch';beam.userData.k='bm';const prs=[0,1,2,3,4,5].map(()=>{const c=pr.clone(true);scene.add(c);c.visible=false;c.userData.ch=c.children.find(o=>o.userData.k==='ch');c.userData.bm=c.children.find(o=>o.userData.k==='bm');return c;});return {g,deer,pr,prs,chute,beam,last:-1,base:XMASL.mats?XMASL.mats.map(m=>m.color.getHex()):[]};})();
 const XPOS=new V3(0,0,2);
 function xmasUpdate(dt){if(!XM)return;const now=Date.now()+TOFF,t=now/1000,w=PI*2/150,R=75,q=w*t;
  const x=R*Math.sin(q),z=R/2*Math.sin(2*q),dx=Math.cos(q),dz=Math.cos(2*q);XM.g.position.set(x,56+Math.sin(t*.7)*2,z);XM.g.rotation.set(0,Math.atan2(dx,dz),-Math.sin(q)*.25);
  for(const d of XM.deer){d.d.position.y=.95+Math.sin(t*6+d.ph)*.12;d.legs.forEach((L,i)=>L.rotation.x=Math.sin(t*9+d.ph+(i%2?0:PI))*.7);}
  XMASL.mats&&XMASL.mats.forEach((m,i)=>{m.color.setHex(XM.base[i]).multiplyScalar(Math.sin(t*2.2+i*1.7)>-.2?1:.35);});
- let slot=Math.floor(now/3600000),s=(now%3600000)/1000;const gy=groundY(XPOS.x,XPOS.z,0);const fa=XMASL.force;if(fa&&now-fa<3600000&&now-fa<s*1000+1){slot='f'+fa;s=Math.max(0,(now-fa)/1000);}
- if(slot!==XM.last){const fresh=XM.last!==-1&&s<20;XM.last=slot;if(fresh&&running&&S.gft!==slot)toast('🎅 Santa dropped a present in the middle of the island! Grab it for 100 Pecs.',5,'#7dff9a');}
- const have=S.gft===slot;XM.pr.visible=!have;if(have)return;
- const fall=Math.min(1,s/8);XM.pr.position.set(XPOS.x,gy+(56-gy)*(1-fall)*(1-fall)*(fall<1?1:0),XPOS.z);XM.chute.visible=fall<1;XM.beam.visible=fall>=1;XM.pr.rotation.y=t*.8;
- if(fall<1)return;
- let near=Math.hypot(rig.position.x-XPOS.x,rig.position.z-XPOS.z)<1.7&&Math.abs(rig.position.y-gy)<2.5;
- if(!near&&renderer.xr.isPresenting)for(const c of hands){c.getWorldPosition(tmp2);if(tmp2.distanceTo(AV_T.set(XPOS.x,gy+.4,XPOS.z))<.8){near=true;break;}}
- if(near){S.gft=slot;save();addPecs(100,'Christmas present');sfx(880,.15,'triangle',.08,2);burst(AV_T.set(XPOS.x,gy+.6,XPOS.z),0xffd23a,14,3);}}
+ let slot=Math.floor(now/3600000),s=(now%3600000)/1000;const fa=XMASL.force;if(fa&&now-fa<3600000&&now-fa<s*1000+1){slot='f'+fa;s=Math.max(0,(now-fa)/1000);}
+ const start=now-s*1000,stopped=XMASL.cancel&&XMASL.cancel>=start-1&&XMASL.cancel<=now+1;
+ if(slot!==XM.last){XM.last=slot;XM.spots=null;XM.dropT=false;}
+ // part 1: Santa flies over the island for 2 minutes with music (Ho ho ho! at the start)
+ const flying=!stopped&&s<XFLY&&running;
+ if(flying&&XM.hoSlot!==slot){XM.hoSlot=slot;if(s<5){hoHoHo();toast('🎅 Ho ho ho! Santa is flying over the island. He drops presents in 2 minutes!',6,'#7dff9a');}}
+ xmMusic(flying);
+ // part 2: presents parachute down at random spots around the island (the same spots for everyone); grab one for 100 Pecs
+ const show=!stopped&&s>=XFLY&&S.gft!==slot;for(const p of XM.prs)p.visible=false;if(!show)return;
+ if(!XM.spots)XM.spots=xmSpots(String(slot));
+ if(!XM.dropT&&s<XFLY+30){XM.dropT=true;if(running)toast(`🎁 Santa dropped ${XM.spots.length} presents around the island! Find one for 100 Pecs.`,6,'#7dff9a');}
+ const fall=Math.min(1,(s-XFLY)/8);let got=null;
+ XM.spots.forEach((sp,i)=>{const p=XM.prs[i];p.visible=true;p.position.set(sp.x,sp.y+(56-sp.y)*(1-fall)*(1-fall),sp.z);p.rotation.y=t*.8+i;p.userData.ch.visible=fall<1;p.userData.bm.visible=fall>=1;
+  if(fall<1||got)return;if(Math.hypot(rig.position.x-sp.x,rig.position.z-sp.z)<1.7&&Math.abs(rig.position.y-sp.y)<2.5)got=sp;
+  else if(renderer.xr.isPresenting)for(const c of hands){c.getWorldPosition(tmp2);if(tmp2.distanceTo(AV_T.set(sp.x,sp.y+.4,sp.z))<.8){got=sp;break;}}});
+ if(got){S.gft=slot;save();addPecs(100,'Christmas present');sfx(880,.15,'triangle',.08,2);burst(AV_T.set(got.x,got.y+.6,got.z),0xffd23a,14,3);for(const p of XM.prs)p.visible=false;}}
+const XFLY=120;
+function xmSpots(seed){let h=2166136261;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),16777619);const rn=()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return (h>>>0)/4294967296;};
+ const out=[];for(let k=0;k<300&&out.length<6;k++){const a=rn()*PI*2,r=12+rn()*86,x=Math.cos(a)*r,z=Math.sin(a)*r;if(groundY(x,z,0)>.3||solidAt(x,z,0,1.6)||Math.hypot(x,z-11)<6||out.some(o=>Math.hypot(o.x-x,o.z-z)<20))continue;out.push({x,y:groundY(x,z,0),z});}return out;}
+// Christmas music (Jingle Bells, public domain) made with simple synth sounds, plus sleigh bells
+const XMM={on:false};
+const JBN={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99},JBQ='E1E1E2E1E1E2E1G1C1.5D.5E4F1F1F1.5F.5F1E1E1E.5E.5E1D1D1E1D2G2E1E1E2E1E1E2E1G1C1.5D.5E4F1F1F1.5F.5F1E1E1E.5E.5G1G1F1D1C4';
+const JB=[...JBQ.matchAll(/([A-G])([\d.]+)/g)].map(m=>[JBN[m[1]],+m[2]]),JBBAR=[130.81,130.81,130.81,130.81,174.61,130.81,146.83,196,130.81,130.81,130.81,130.81,174.61,130.81,196,130.81];
+function xmTone(f,t,d,type,v,dest){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.05);}
+function xmBell(t,dest){if(!XMM.nb){const b=AC.createBuffer(1,AC.sampleRate*.12,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);XMM.nb=b;}
+ const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=XMM.nb;f.type='highpass';f.frequency.value=6000;g.gain.value=.05;s.connect(f);f.connect(g);g.connect(dest);s.start(t);}
+function xmMusic(on){if(!AC)return;if(!on){if(XMM.on){XMM.on=false;XMM.g.gain.setTargetAtTime(0,AC.currentTime,.3);}return;}
+ if(!XMM.on){XMM.on=true;XMM.g=AC.createGain();XMM.g.gain.value=1;XMM.g.connect(AC.destination);XMM.t=AC.currentTime+.15;XMM.i=0;XMM.b=0;}
+ const beat=.3;while(XMM.t<AC.currentTime+.6){const [f,d]=JB[XMM.i],b=XMM.b;xmTone(f,XMM.t,d*beat*.92,'triangle',.07,XMM.g);xmTone(f*2,XMM.t,d*beat*.5,'sine',.015,XMM.g);
+  for(let k=Math.ceil(b-1e-6);k<b+d-1e-6;k++)xmBell(XMM.t+(k-b)*beat,XMM.g);
+  for(let k=Math.ceil((b-1e-6)/2)*2;k<b+d-1e-6;k+=2){const bf=JBBAR[Math.floor(k/4)%16];xmTone(bf/2,XMM.t+(k-b)*beat,beat*1.9,'triangle',.08,XMM.g);xmTone(bf*1.5/2*2,XMM.t+(k-b)*beat+beat,beat*.8,'triangle',.025,XMM.g);}
+  XMM.t+=d*beat;XMM.b+=d;XMM.i++;if(XMM.i>=JB.length){XMM.i=0;XMM.b=0;}}}
+// a big deep "Ho ho ho!"
+function hoHoHo(){if(!AC)return;const t0=AC.currentTime+.05,out=AC.createGain();out.gain.value=.9;out.connect(AC.destination);
+ for(let k=0;k<3;k++){const t=t0+k*.42,d=.34,o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(k===2?118:128,t);o.frequency.exponentialRampToValueAtTime(k===2?82:96,t+d);
+  const sum=AC.createGain();for(const [fq,q,v] of [[520,6,1],[880,8,.6],[2500,10,.15]]){const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=q;const bg=AC.createGain();bg.gain.value=v;o.connect(bp);bp.connect(bg);bg.connect(sum);}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1.4,t+.04);g.gain.setValueAtTime(1.4,t+d*.55);g.gain.exponentialRampToValueAtTime(.001,t+d);sum.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05);
+  if(XMM.nb||true){const b=AC.createBuffer(1,AC.sampleRate*.08,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length)*.5;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),hg=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=1200;hg.gain.value=.25;s.connect(f);f.connect(hg);hg.connect(out);s.start(t-.04);}}}
 // ---------- voice chat (website only): your mic goes through the game server to players in your lobby; closer players are louder ----------
 const VCI=(()=>{const mk=(c1,mut)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(20,28,46,.85)';x.beginPath();x.arc(64,64,60,0,7);x.fill();
  x.fillStyle=c1;x.beginPath();x.moveTo(30,50);x.lineTo(48,50);x.lineTo(72,28);x.lineTo(72,100);x.lineTo(48,78);x.lineTo(30,78);x.closePath();x.fill();
