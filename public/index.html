@@ -132,6 +132,8 @@ const V3=THREE.Vector3, PI=Math.PI;
 const HW=new V3(),tmp=new V3(),tmp2=new V3(),tmp3=new V3(),headW=new V3(),feet=new V3(),fwd=new V3();
 const ISLAND=115, NEST=new V3(0,0,5), START=new V3(0,0,11);
 const XMAS=(()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6);})(),XMASL={};
+const ROOM={m:null,ok:false,g:null};
+function roomIn(m,x,z){const R=m.room,dx=x-m.x,dz=z-m.z;if(dx*dx+dz*dz<R.r*R.r)return true;const al=dx*R.ux+dz*R.uz,pe=Math.abs(-dx*R.uz+dz*R.ux);return al>0&&al<R.len&&pe<R.w;}
 const EVX=-15,EVZ=4,EVTOP=48,EVR=22,EVLA=-3*PI/4,EVLR=25;// Sky Boss Island
 const ORIGIN=new V3(0,0,0),TI=new V3(300,0,300),TIR=24,TSTART=new V3(300,0,316),TM1=new V3(300,0,307),TRING=new V3(300,8,297);
 let RNG=(()=>{let a=20261214;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})();
@@ -226,7 +228,7 @@ function solidAt(x,z,fy,tall){const hy=fy+tall;
  for(const m of MT){if(!m.float)continue;const d=Math.hypot(x-m.x,z-m.z);if(d>=m.r+.3)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);if(fy<m.h-1.6&&hy>bot)return true;}
  for(const t of TREES){const dx=x-t.x,dz=z-t.z;if(Math.abs(dx)>3.2*t.s||Math.abs(dz)>3.2*t.s)continue;const d=Math.hypot(dx,dz),b=t.y0||0,s=t.s;
   if(d<.28*s+.3&&fy<b+1.6*s&&hy>b)return true;if(d<1.25*s&&fy<b+4.4*s&&hy>b+1.9*s)return true;}return false;}
-function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=m.r)continue;if(m.flat){if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}return y;}
+function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=m.r)continue;if(m.flat){if(m.room&&ROOM.ok&&cy<m.room.top-.3&&roomIn(m,x,z))continue;if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}return y;}
 {
  const isl=new THREE.CylinderGeometry(ISLAND,ISLAND*.55,14,44,2);
  const pos=isl.attributes.position;
@@ -254,7 +256,8 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
  for(let i=0;i<300;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-20);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,2)&&!onMt(x,z))tree(x,z,rnd(.9,1.9),[0,0,1,2][i%4]);}
  for(const m of MT)for(let k=0;k<6;k++){const a=rnd(0,PI*2),d=m.r+rnd(1,6),x=m.x+Math.cos(a)*d,z=m.z+Math.sin(a)*d;if(Math.hypot(x,z)<ISLAND-3&&!clear(x,z,1)&&!onMt(x,z,0))tree(x,z,rnd(1,1.7),1);}
  tree(10,14,1.4,0);tree(13,-4,1.1,0);tree(-14,-6,1.3,2);
- for(let i=0;i<5;i++){const a=i*1.3+.4,r=rnd(30,90),cx=Math.cos(a)*r,cz=Math.sin(a)*r;if(clear(cx,cz,8)||onMt(cx,cz,8))continue;const h=rnd(5,12),tr=rnd(5,8);P(new THREE.CylinderGeometry(tr,tr+rnd(3,5),h,7),mat(0x8f8a7e),[1,1,1],[cx,h/2-.5,cz],world);P(new THREE.CylinderGeometry(tr-.5,tr,1.2,7),mat(0x79c45a),[1,1,1],[cx,h,cz],world);MT.push({x:cx,z:cz,r:tr,h:h+.6,flat:1});}
+ const PLATS=[];for(let i=0;i<5;i++){const a=i*1.3+.4,r=rnd(30,90),cx=Math.cos(a)*r,cz=Math.sin(a)*r;if(clear(cx,cz,8)||onMt(cx,cz,8))continue;const h=rnd(5,12),tr=rnd(5,8),br=tr+rnd(3,5);const side=P(new THREE.CylinderGeometry(tr,br,h,7),mat(0x8f8a7e),[1,1,1],[cx,h/2-.5,cz],world);P(new THREE.CylinderGeometry(tr-.5,tr,1.2,7),mat(0x79c45a),[1,1,1],[cx,h,cz],world);MT.push({x:cx,z:cz,r:tr,h:h+.6,flat:1});PLATS.push({cx,cz,h,tr,br,side,mt:MT[MT.length-1]});}
+ {let best=null,bd=1e9;for(const p of PLATS){const d=Math.hypot(p.cx,p.cz+42);if(d<bd){bd=d;best=p;}}if(best){ROOM.pending=best;const R2=best.tr+1.8;for(const v of IN.values())v.l=v.l.filter(t=>Math.hypot(t[0][0]-best.cx,t[0][2]-best.cz)>R2);for(let k=TREES.length-1;k>=0;k--)if(Math.hypot(TREES[k].x-best.cx,TREES[k].z-best.cz)<R2)TREES.splice(k,1);}}
  for(let i=0;i<110;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-4),x=Math.cos(a)*r,z=Math.sin(a)*r;if(onMt(x,z,0))continue;if(Math.hypot(x+15,z-4)<9)continue;addI(GD,i%3?0x9a9a92:0x7f7c78,[x,.3,z],[rnd(.6,1.8),rnd(.5,1.2),rnd(.6,1.5)],[rnd(0,3),rnd(0,3),0]);}
  const oct=new THREE.OctahedronGeometry(1,0);
  // rivers and waterfalls off the island edge
@@ -1078,6 +1081,7 @@ function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){
  const mn=makeMann();mn.position.set(1.55,1.5,-.9);mn.scale.setScalar(1.5);g.add(mn);const fit=buildFit(GOLDB.ids);mn.add(fit);GOLDB.fit=fit;GOLDB.mn=mn;
  const ui=uiPanel({W:1.75,H:1.23,cw:1024,ch:720,draw:drawGold,press:goldPress});ui.pn.position.set(0,1.45,.35);g.add(ui.pn);GOLDB.ui=ui;}
 setInterval(()=>{GOLDB.ui.dirty=true;},1000);
+if(ROOM.pending)buildRoom(ROOM.pending);
 function goldUpdate(){if(!GOLDB.gk)return;GOLDB.gk.rotation.y=T*.6;flap(GOLDB.gk,T,.3,4);GOLDB.mn.rotation.y=-T*.6;animFit(GOLDB.fit,T);}
 
 
@@ -1549,6 +1553,65 @@ function goMain(){S.tut=TUT.length;save();$('tut').hidden=true;tutS.visible=fals
  toast(nest.length?'Welcome! This sky island is your own nest. Your egg is in it. Hold E next to it to hatch it faster.':'Welcome! This sky island is your own nest. Fly down to find the bosses.',6,'#ffd27a');}
 function skipTut(){goMain();}
 
+// ---------- secret owner & mod room, carved into the rock hill next to Mud Hen's lair ----------
+// Only players with an owner or mod bird (or the owner panel code) can walk through the door; everyone else hits rock.
+function buildRoom(p){const{cx,cz,h,tr,br}=p;world.remove(p.side);
+ const dx=0-cx,dz=-42-cz,dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,th0=Math.atan2(ux,uz);
+ const DH=2.7,ri=Math.max(3.6,Math.min(tr-1.3,5.2)),RH=Math.min(3.6,h-1.4),rock=mat(0x8f8a7e),gm=Math.atan(1.05/tr);
+ const rAt=y=>br+(tr-br)*((y+.5)/h);
+ P(new THREE.CylinderGeometry(tr,br,h,28,1,true,th0+gm,PI*2-2*gm),rock,[1,1,1],[cx,h/2-.5,cz],world);
+ {const hl=h-.5-DH;P(new THREE.CylinderGeometry(tr,rAt(DH),hl,3,1,true,th0-gm,2*gm),rock,[1,1,1],[cx,DH+hl/2,cz],world);}
+ const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=Math.atan2(ux,uz);world.add(g);ROOM.g=g;// local +z points out of the door
+ const wallM=new THREE.MeshLambertMaterial({color:0x3a2f5a,side:THREE.BackSide,flatShading:true}),gr=Math.atan(.95/ri);
+ P(new THREE.CylinderGeometry(ri,ri,RH,28,1,true,gr,PI*2-2*gr),wallM,[1,1,1],[0,RH/2,0],g);
+ P(new THREE.CylinderGeometry(ri,ri,RH-DH,4,1,true,-gr,2*gr),wallM,[1,1,1],[0,DH+(RH-DH)/2,0],g);
+ P(new THREE.CircleGeometry(ri,28),mat(0x2a2240),[1,1,1],[0,RH-.01,0],g,[PI/2,0,0]);
+ P(new THREE.CircleGeometry(ri,28),mat(0x4a3a2a),[1,1,1],[0,.02,0],g,[-PI/2,0,0]);
+ // tunnel from the room to the door
+ const tl=br+.4-ri+.3,tz=ri-.3+tl/2;for(const sx of[-1,1])P(GB,rock,[.5,DH,tl],[sx*1.2,DH/2,tz],g);P(GB,rock,[2.9,.5,tl],[0,DH+.25,tz],g);P(GB,mat(0x4a3a2a),[1.9,.04,tl],[0,.02,tz],g);
+ // magic door glow (owners and mods walk through)
+ const dm=new THREE.MeshBasicMaterial({color:0xb04cff,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});ROOM.door=P(new THREE.PlaneGeometry(1.9,DH),dm,[1,1,1],[0,DH/2,br-.2],g);
+ // lights: glowing strips round the ceiling and floor, changing colour
+ ROOM.led=[0,1,2].map(()=>new THREE.MeshBasicMaterial({color:0xff00ff}));
+ P(new THREE.TorusGeometry(ri-.08,.05,6,48),ROOM.led[0],[1,1,1],[0,RH-.18,0],g,[PI/2,0,0]);P(new THREE.TorusGeometry(ri-.08,.04,6,48),ROOM.led[1],[1,1,1],[0,.12,0],g,[PI/2,0,0]);
+ P(new THREE.CylinderGeometry(1.6,1.6,.02,28),ROOM.led[2],[1,1,1],[0,.04,-.2],g);P(new THREE.CylinderGeometry(1.45,1.45,.03,28),mat(0x1c1630),[1,1,1],[0,.05,-.2],g);
+ {const ball=P(new THREE.IcosahedronGeometry(.28,1),mat(0xdddddd,0x666666),[1,1,1],[0,RH-.55,0],g);P(GY,mat(0x222222),[.01,.3,.01],[0,RH-.2,0],g);ROOM.ball=ball;}
+ // TV on the back wall
+ const tvC=document.createElement('canvas');tvC.width=512;tvC.height=288;ROOM.tvC=tvC;ROOM.tvT=new THREE.CanvasTexture(tvC);ROOM.tvT.colorSpace=THREE.SRGBColorSpace;
+ const tz2=-(ri-.35);P(GB,mat(0x111111),[2.3,1.35,.12],[0,1.75,tz2],g);P(new THREE.PlaneGeometry(2.15,1.21),new THREE.MeshBasicMaterial({map:ROOM.tvT}),[1,1,1],[0,1.75,tz2+.065],g);
+ P(GB,mat(0x3a2a1c),[2.4,.45,.5],[0,.23,tz2+.15],g);
+ // couch facing the TV
+ {const c=new THREE.Group();c.position.set(0,0,1.0);g.add(c);const cm=mat(0x7a2a9a),cm2=mat(0x9a3aba);P(GB,cm,[2.3,.42,.85],[0,.25,0],c);P(GB,cm,[2.3,.75,.25],[0,.6,.42],c);
+  for(const sx of[-1,1])P(GB,cm,[.25,.6,.85],[sx*1.15,.4,0],c);for(const sx of[-.55,.55])P(GB,cm2,[1.05,.14,.75],[sx,.52,-.02],c);for(const sx of[-.75,.75])P(GB,mat(0xffd23a),[.32,.32,.12],[sx,.75,.28],c,[.2,0,.3*sx]);
+}
+ // gold chair (owner's throne) and a comfy chair
+ {const c=new THREE.Group();c.position.set(-(ri-1.1),0,-.4);c.rotation.y=.9;g.add(c);const au=mat(0xf2c230,0x403000),rd=mat(0xc8202a);P(GB,au,[.8,.45,.75],[0,.23,0],c);P(GB,au,[.8,1.3,.15],[0,.85,.35],c);P(GB,rd,[.65,.1,.6],[0,.5,-.02],c);P(GB,rd,[.6,.9,.06],[0,.95,.27],c);for(const sx of[-1,1])P(GS0,mat(0xff3b6b,0xa01030),[.08,.08,.08],[sx*.32,1.55,.35],c);P(GS0,mat(0x3bd0ff,0x1060a0),[.11,.11,.11],[0,1.6,.35],c);}
+ {const c=new THREE.Group();c.position.set(ri-1.2,0,.2);c.rotation.y=-1.0;g.add(c);const cm=mat(0x2a6a9a);P(GB,cm,[.85,.42,.8],[0,.25,0],c);P(GB,cm,[.85,.7,.2],[0,.6,.36],c);for(const sx of[-1,1])P(GB,cm,[.18,.55,.8],[sx*.42,.38,0],c);}
+ // coffee table, plant, sign
+ P(GY,mat(0x3a2a1c),[.55,.05,.55],[0,.45,0],g);P(GY,mat(0x3a2a1c),[.08,.42,.08],[0,.22,0],g);P(GY,mat(0xff6ad5,0xa02080),[.06,.12,.06],[.15,.53,.05],g);P(GS0,mat(0xffd23a,0x806000),[.1,.1,.1],[-.15,.55,-.05],g);
+ {const px=-(ri-.7)*.7,pz=-(ri-.7)*.7;P(GY,mat(0x8a4a2a),[.25,.4,.25],[px,.2,pz],g);for(let k=0;k<5;k++)P(GC,mat(0x3a9a4a),[.15,.7,.15],[px+Math.cos(k*1.3)*.12,.7,pz+Math.sin(k*1.3)*.12],g,[Math.cos(k*1.3)*.3,0,Math.sin(k*1.3)*.3]);}
+ {const lb=label(720,110,64);lb.position.set(0,RH-.6,tz2+.1);lb.scale.multiplyScalar(1.2);g.add(lb);lb.set('OWNER & MOD ROOM','#ffd23a');}
+ // mod station (panel)
+ const st=new THREE.Group();st.position.set(ri-.75,0,-(ri-1.3)*.8);st.rotation.y=-PI/2+.5;g.add(st);P(GB,mat(0x222a44),[.7,1.0,.4],[0,.5,0],st);P(GB,mat(0x3bd0ff,0x1a70a0),[.72,.05,.42],[0,1.02,0],st);
+ const ui=uiPanel({W:1.0,H:.62,cw:800,ch:500,draw:drawStation,press:stationPress});ui.pn.position.set(0,1.45,.05);ui.pn.rotation.x=-.25;st.add(ui.pn);ROOM.ui=ui;
+ // collision: carve the room and tunnel (only for owners and mods, see groundY)
+ p.mt.room={r:ri-.3,top:RH,ux,uz,w:.72,len:br+.6};ROOM.m=p.mt;ROOM.door0=new V3(cx+ux*(br+.3),0,cz+uz*(br+.3));ROOM.RH=RH;}
+function drawStation(x,bt){x.fillStyle='rgba(16,22,44,.97)';x.beginPath();x.roundRect(0,0,800,500,30);x.fill();x.strokeStyle='#3bd0ff';x.lineWidth=6;x.beginPath();x.roundRect(3,3,794,494,28);x.stroke();
+ x.textBaseline='middle';x.textAlign='center';x.fillStyle='#3bd0ff';x.font='800 46px Nunito,sans-serif';x.fillText('Mod Station',400,50);
+ const B=(by,t,act,col)=>{const h=bt(80,by,640,80,act);x.fillStyle=h?'#4a6290':col;x.beginPath();x.roundRect(80,by,640,80,18);x.fill();x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText(t,400,by+41);};
+ B(100,S.owned&&S.owned.modhawk?'You are a Mod ✓':'Become a Mod',['mod'],'#2a6a9a');B(200,S.adm?'Open owner panel':'Owner panel: owners only',['panel'],'#6a4a10');
+ B(300,'Drop a Christmas present',['xdrop'],'#a8282e');if(ROOM.msg&&T<ROOM.msgT){x.fillStyle='#ffe9a8';x.font='700 24px Nunito,sans-serif';x.fillText(ROOM.msg,400,440);}}
+function stationPress(a){sfx(800,.04,'square',.03);const say=m=>{ROOM.msg=m;ROOM.msgT=T+5;};
+ if(!ROOM.ok){say('Only owners and mods can use this.');return;}
+ if(a[0]==='mod'){if(S.owned.modhawk){say('You already have Mod Hawk.');return;}grantRole('mod');say('You are a Mod now!');}
+ else if(a[0]==='panel'){if(!S.adm){say('Only the owner has the owner panel.');return;}if(renderer.xr.isPresenting)say('Your owner panel is on your right controller.');else toggleCodes(true);}
+ else if(a[0]==='xdrop'){if(NET.admin){admDo('xdrop');say('Santa is dropping a present!');}else say('Only the owner can drop presents.');}}
+function roomUpdate(){if(!ROOM.m)return;ROOM.ok=!!myRole()||!!S.adm;const near=Math.hypot(feet.x-ROOM.m.x,feet.z-ROOM.m.z)<ROOM.m.room.len+8;if(!near)return;
+ const t=T;ROOM.led.forEach((m,i)=>m.color.setHSL((t*.08+i*.33)%1,1,.55));ROOM.ball.rotation.y=t*.8;ROOM.door.material.opacity=.25+Math.sin(t*3)*.1;
+ if(!ROOM.ok&&feet.distanceTo(tmp.set(ROOM.door0.x,feet.y,ROOM.door0.z))<1.6&&!(ROOM.warnT>T)){ROOM.warnT=T+5;toast('🔒 Only owners and mods can go in here.',3,'#ffb3a3');}
+ if(((t*2)|0)!==ROOM.tvk){ROOM.tvk=(t*2)|0;const x=ROOM.tvC.getContext('2d');for(let k=0;k<8;k++){x.fillStyle=`hsl(${(k*45+t*60)%360},80%,${30+k%2*10}%)`;x.fillRect(k*64,0,64,288);}
+  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,70,512,150);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='800 64px Nunito,sans-serif';x.fillText('PEIRO TV',256,125);
+  x.font='700 30px Nunito,sans-serif';const on=NET.room&&NET.room.peers?NET.room.peers().filter(p=>p.kind==='viewer').length:1;x.fillText(`${on} player${on===1?'':'s'} here · ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`,256,185);ROOM.tvT.needsUpdate=true;}}
 // ---------- arm-powered VR movement: your hands collide with the world; pushing a hand into a surface moves your body the other way ----------
 // Each hand has a "physical" position that can't go through ground, walls, trees or island undersides. When it's blocked,
 // the body moves by (physical hand - real hand), so you can walk, jump, climb and launch with your arms. Settings in S.mv.
@@ -1561,6 +1624,7 @@ const GT={hist:[],had:false,hn:new V3()};
 const GTN=new V3(),GTQ=new V3(),GTP=new V3();
 // does a hand sphere at p touch something? sets GTN to the surface normal and returns how deep it is (0 = no touch)
 function handHit(p,r){
+ {const RM=ROOM.m;if(RM&&ROOM.ok&&p.y<RM.room.top+.6&&roomIn(RM,p.x,p.z)){if(p.y+r>RM.room.top){GTN.set(0,-1,0);return Math.min(.3,p.y+r-RM.room.top);}if(p.y-r<0){GTN.set(0,1,0);return Math.min(.5,r-p.y);}}}
  if(groundAt(p)){const gy=groundY(p.x,p.z,p.y+.3);if(p.y-r<gy){const e=.12,ax=groundY(p.x-e,p.z,p.y+.3)-groundY(p.x+e,p.z,p.y+.3),az=groundY(p.x,p.z-e,p.y+.3)-groundY(p.x,p.z+e,p.y+.3);GTN.set(ax,2*e,az).normalize();return Math.min(.5,gy-(p.y-r));}}
  for(const m of MT){if(!m.float)continue;const dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz);if(d>=m.r+r)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);
   if(p.y<m.h-1.4&&p.y+r>bot){if(d>m.r-.5){GTN.set(dx/d,0,dz/d);return m.r+r-d;}GTN.set(dx/(d||1)*.4,-1,dz/(d||1)*.4).normalize();return Math.min(.3,p.y+r-bot);}}
@@ -1744,7 +1808,7 @@ function update(dt,vr){
   if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} went to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
   else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${fmt(HATCH[e.tier])}.`,3.5,'#ffd27a');chime();save();}
    else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}
- hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);goldUpdate();
+ hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);goldUpdate();roomUpdate();
  // --- nest
  if(K.KeyE&&!PL.eHatch){const ne=nest.find(q=>q.readyAt<=Date.now()&&Math.hypot(feet.x-q.p.x,feet.z-q.p.z)<2.5&&Math.abs(feet.y-NEST.y)<2.5);if(ne)hatch(ne);}PL.eHatch=!!K.KeyE;
  const warmKey=K.KeyE&&Math.hypot(feet.x-NEST.x,feet.z-NEST.z)<3.5&&Math.abs(feet.y-NEST.y)<2.5;
@@ -1997,7 +2061,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=26;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=27;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
