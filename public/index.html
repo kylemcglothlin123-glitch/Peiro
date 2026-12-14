@@ -1015,7 +1015,7 @@ const GOLDB={ids:['gkhelm','gkvisor','gkmedal','gkwings'],bird:'goldking',price:
 const PBUN=[[400,'$4.99'],[1000,'$9.99'],[2200,'$19.99'],[5000,'$39.99']];
 // Real-money buying on the website: pay the owner on Cash App with an order code in the note; the owner marks it paid in the owner panel.
 // Never shown in the Meta store app (Meta doesn't allow outside payments there).
-const CASH='KyleMcglothlin12',STOREAPP=(()=>{try{if(String(document.referrer).startsWith('android-app://'))sessionStorage.setItem('peiro-app','1');return sessionStorage.getItem('peiro-app')==='1';}catch(e){return false;}})();
+const CASH='peiro13',STOREAPP=(()=>{try{if(String(document.referrer).startsWith('android-app://'))sessionStorage.setItem('peiro-app','1');return sessionStorage.getItem('peiro-app')==='1';}catch(e){return false;}})();
 const canCash=()=>NET.ws&&!STOREAPP;
 if(!Array.isArray(S.orders))S.orders=[];if(!Array.isArray(S.ordDone))S.ordDone=[];
 function makeOrder(i){const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='P';for(let k=0;k<5;k++)c+=AB[Math.floor(Math.random()*AB.length)];
