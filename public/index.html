@@ -181,7 +181,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',vc:S.vc||{},pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
 
 // ---------- three setup ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -300,7 +300,7 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
    for(const lx of[-1.3,1.3])P(GB,st,[.35,.75,.9],[lx,.45,0],tt);P(GB,mat(0x8d877d),[3.3,.16,1.3],[0,.9,0],tt);
    P(GB,mat(0x3b6fe0,0x0a1a40),[1.55,.05,1.15],[-.8,1,0],tt);P(GB,mat(0xe0525a,0x40080c),[1.55,.05,1.15],[.8,1,0],tt);P(GB,mat(0xf3ead8),[.08,.09,1.2],[0,1.02,0],tt);
    for(const sx of[-1,1]){P(new THREE.CylinderGeometry(.22,.22,.04,16),mat(0xffffff,0x333333),[1,1,1],[sx*.8,1.05,0],tt);P(GB,mat(0x4a3220),[.5,.5,.5],[sx*2.1,.25,.2],tt,[0,.4*sx,0]);}
-   const tl=label(420,80);tl.set('Trading table','#ffffff');tl.position.set(0,2,0);tl.scale.multiplyScalar(1.5);tt.add(tl);}
+   const tl=label(420,80);tl.set('Trading table','#ffffff');tl.position.set(0,2.75,0);tl.scale.multiplyScalar(1.5);tt.add(tl);}
   // rock canopy: four dark rock beams leaning into a peak, with a boulder hanging in a rope net
   const rockM=mat(0x3a3836),rope=mat(0x2c5a5a),bulb=[mat(0xff3b3b,0xff2020),mat(0x3bff6a,0x20ff40)],apex=new V3(0,8.2,0);
   for(let k=0;k<4;k++){const q=k/4*PI*2,f=new V3(Math.cos(q)*7.3,0,Math.sin(q)*7.3),dir=apex.clone().sub(f),L=dir.length();dir.normalize();
@@ -509,7 +509,7 @@ function rollBird(tier){const w=ODDS[tier];let r=Math.random()*w.reduce((a,b)=>a
  if(S.owned[b.id]&&Math.random()<.5)b=pool[Math.floor(Math.random()*pool.length)];return b;}
 function rollVar(tier){const w=VARS.map(x=>tier>=5?x.sw:x.w);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i;}return 0;}
 function hatch(e){setTimeout(()=>addPecs(5,'hatched an egg'),2500);scene.remove(e.g);scene.remove(e.lb);nest.splice(nest.indexOf(e),1);
- const b=rollBird(e.tier),v=rollVar(e.tier),isNew=!S.owned[b.id];S.owned[b.id]=(S.owned[b.id]||0)+1;
+ const b=rollBird(e.tier),v=rollVar(e.tier),isNew=!S.owned[b.id];S.owned[b.id]=(S.owned[b.id]||0)+1;{const m=S.vc[b.id]||(S.vc[b.id]={});m[v]=(m[v]|0)+1;}
  TUTF.hatch=true;const vs=S.vars[b.id]||(S.vars[b.id]=[]);const newCol=!vs.includes(v);if(newCol)vs.push(v);S.pick[b.id]=v;
  burst(e.p.clone().add(new V3(0,.4,0)),parseInt(RAR[b.r].c.slice(1),16),30,3.5);chime();
  let pet=pets.find(p=>p.b.id===b.id);if(pet)setPetVar(pet,v);else pet=addPet(b,HEDGE.c.clone().add(new V3(0,1,0)));burst(HEDGE.c.clone().add(new V3(0,1.2,0)),parseInt(RAR[b.r].c.slice(1),16),24,3);hedgeDirty=true;
@@ -777,6 +777,91 @@ function shopUpdate(){const d=shopDay();if(SHOPB.day!==d){SHOPB.day=d;SHOPB.item
  const sec=Math.floor(srvNow()/1000);if(sec!==SHOPB.sec){SHOPB.sec=sec;SHOPB.dirty=true;}
  SHOPB.cases.forEach((cs,k)=>{if(!cs.fit)return;cs.holder.rotation.y=T*.8+k;cs.holder.position.y=1.62+Math.sin(T*1.5+k)*.03;if(cs.fit.p.userData.anim)cs.fit.p.userData.anim(T,cs.fit.p);});}
 updPecs();
+// ---------- bird instances: S.vc[species][color] = how many you have (lets trading move exact birds) ----------
+if(!S.vc||typeof S.vc!=='object')S.vc={};
+function vcFix(){for(const id in S.owned){const tot=S.owned[id]|0;if(!BY[id]||tot<=0)continue;const m=S.vc[id]||(S.vc[id]={});for(const v of (S.vars[id]||[0]))if(!(m[v]>0))m[v]=1;
+  let sum=0;for(const v in m)sum+=m[v];if(sum<tot){const v0=(S.vars[id]||[0])[0]||0;m[v0]=(m[v0]||0)+tot-sum;}else if(sum>tot)S.owned[id]=sum;}
+ for(const id in S.vc)if(!S.owned[id])delete S.vc[id];}
+vcFix();
+const birdN=(id,v)=>(S.vc[id]&&S.vc[id][v])|0;
+function birdAdd(id,v){const b=BY[id];if(!b)return;const isNew=!S.owned[id];S.owned[id]=(S.owned[id]|0)+1;const m=S.vc[id]||(S.vc[id]={});m[v]=(m[v]|0)+1;const vs=S.vars[id]||(S.vars[id]=[]);if(!vs.includes(v))vs.push(v);
+ if(isNew){S.pick[id]=v;addPet(b,HEDGE.c.clone().add(new V3(0,1,0)));}hedgeDirty=true;}
+function birdRemove(id,v){const m=S.vc[id];if(!m||!(m[v]>0))return false;m[v]--;S.owned[id]=Math.max(0,(S.owned[id]|0)-1);
+ if(!m[v]){delete m[v];S.vars[id]=(S.vars[id]||[]).filter(x=>x!==v);if((S.pick[id]|0)===v)S.pick[id]=(S.vars[id]||[0])[0]||0;}
+ if(!S.owned[id]){delete S.owned[id];delete S.vars[id];delete S.vc[id];if(RIDE.on&&RIDE.b&&RIDE.b.id===id)dismount();const k=pets.findIndex(p=>p.b.id===id);if(k>=0){scene.remove(pets[k].m);if(buddy===pets[k])buddy=null;pets.splice(k,1);}if(S.buddy===id)S.buddy=null;}
+ else{const p=pets.find(q=>q.b.id===id);if(p&&p.v!==(S.pick[id]|0))setPetVar(p,S.pick[id]|0);}hedgeDirty=true;return true;}
+const tradeable=b=>b&&b.r!=='owner'&&b.r!=='mod';
+function myBirdList(){const out=[];for(const b of BIRDS){if(!tradeable(b)||!S.vc[b.id])continue;for(const v of Object.keys(S.vc[b.id]).map(Number).sort((a,c)=>a-c))if(birdN(b.id,v)>0)out.push([b.id,v,birdN(b.id,v)]);}return out;}
+const totalBirds=()=>Object.values(S.owned).reduce((a,n)=>a+(n|0),0);
+// can I give this offer away right now?
+function canGive(o){if(!o)return false;const need={};for(const [id,v] of o.birds||[]){const k=id+':'+v;need[k]=(need[k]|0)+1;if(!tradeable(BY[id])||need[k]>birdN(id,v))return false;}
+ if((o.birds||[]).length>=totalBirds())return false;return (o.pecs|0)>=0&&(o.pecs|0)<=(S.pecs|0);}
+// ---------- trading table (server runs the trade; both players must accept, then confirm) ----------
+const TRD={view:'idle',st:null,reqs:[],mine:{birds:[],pecs:0},pick:0,msg:'',msgT:0,panels:[]};
+function tSend(m){if(NET.ws&&NET.room&&NET.room.raw)NET.room.raw(m);}
+function tOffer(){tSend({t:'toffer',birds:TRD.mine.birds,pecs:TRD.mine.pecs});}
+function tMsg(s,col='#ffe9a8'){TRD.msg=s;TRD.msgC=col;TRD.msgT=T+6;tDirty();}
+function tDirty(){for(const p of TRD.panels)p.dirty=true;}
+function onTradeMsg(m){
+ if(m.t==='treq'){if(!TRD.reqs.some(r=>r.from===m.from))TRD.reqs.push({from:m.from,nm:String(m.nm||'Player').slice(0,16)});toast(`${String(m.nm||'Someone').slice(0,16)} wants to trade! Go to the Trading table in the market.`,5,'#7fe0ff');tDirty();}
+ else if(m.t==='treqgone'){TRD.reqs=TRD.reqs.filter(r=>r.from!==m.from);tDirty();}
+ else if(m.t==='tstate'){const was=TRD.st;TRD.st=m;if(!was){TRD.mine={birds:[],pecs:0};TRD.view='offer';toast(`Trading with ${m.them.nm}.`,3,'#7fe0ff');}if(m.stage==='confirm'&&TRD.view!=='confirm')TRD.view='confirm';if(m.stage==='offer'&&TRD.view==='confirm')TRD.view='offer';tDirty();}
+ else if(m.t==='tprep'){const ok=canGive(m.give);tSend({t:'tready',ok});if(!ok)tMsg("You don't have everything in your offer anymore.",'#ff9a9a');}
+ else if(m.t==='tdone'){const g=m.give||{},r=m.get||{};let fine=canGive(g);if(fine){for(const [id,v] of g.birds||[])birdRemove(id,v);S.pecs=(S.pecs|0)-(g.pecs|0);
+   for(const [id,v] of r.birds||[])if(BY[id]&&tradeable(BY[id]))birdAdd(id,Math.max(0,Math.min(VARS.length-1,v|0)));S.pecs=(S.pecs|0)+Math.max(0,r.pecs|0);save();updPecs();chime();
+   burst(camera.getWorldPosition(new V3()).add(new V3(0,-.3,0)),0x7fe0ff,30,3);toast('Trade complete! New birds are in your stone hedge.',5,'#7dff9a');}
+  TRD.st=null;TRD.view='idle';TRD.mine={birds:[],pecs:0};tMsg(fine?'Trade complete!':'Trade failed.',fine?'#7dff9a':'#ff9a9a');}
+ else if(m.t==='tend'){if(TRD.st)toast(String(m.why||'Trade cancelled.'),4,'#ffb3a3');TRD.st=null;TRD.view='idle';TRD.mine={birds:[],pecs:0};tMsg(String(m.why||'Trade cancelled.'),'#ffb3a3');}
+ else if(m.t==='tmsg')tMsg(String(m.msg||''));}
+function lobbyPeople(){const out=[];for(const [id,a] of NET.peers)out.push({id,nm:(a.base||'Player').slice(0,16)});return out;}
+function slotCard(x,bt,cx,cy,w,h,bird,act,empty){const hv=bt(cx,cy,w,h,act);rr(x,cx,cy,w,h,12,hv?'#4a6290':bird?'#2a3a5c':'#1d2640');
+ if(bird){const [id,v]=bird,b=BY[id];if(!b)return;x.drawImage(icon(id,v).c,cx+(w-86)/2,cy+2,86,86);x.textAlign='center';x.fillStyle='#fff';x.font='800 15px Nunito,sans-serif';x.fillText(vname(b,v).slice(0,16),cx+w/2,cy+h-30);
+  x.fillStyle=RAR[b.r].c;x.font='800 13px Nunito,sans-serif';x.fillText(RAR[b.r].n,cx+w/2,cy+h-12);}
+ else{x.textAlign='center';x.fillStyle='#55618a';x.font='800 '+(empty?'40':'18')+'px Nunito,sans-serif';x.fillText(empty||'empty',cx+w/2,cy+h/2);}}
+function drawTrade(x,bt){rr(x,0,0,1024,640,30,'rgba(20,28,50,.96)');x.strokeStyle='#4fb3ff';x.lineWidth=6;x.beginPath();x.roundRect(4,4,1016,632,28);x.stroke();x.textBaseline='middle';
+ const B=(bx,by,bw,bh,t,act,col='#2a3a5c',fs=24)=>{const h=bt(bx,by,bw,bh,act);rr(x,bx,by,bw,bh,12,h?'#4a6290':col);x.textAlign='center';x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.fillText(t,bx+bw/2,by+bh/2+1);};
+ x.textAlign='left';x.fillStyle='#7fe0ff';x.font='800 36px Nunito,sans-serif';x.fillText('Trading table',26,40);x.textAlign='right';x.fillStyle='#ffd23a';x.font='800 28px Nunito,sans-serif';x.fillText(`🪙 ${S.pecs|0}`,996,40);
+ if(TRD.msg&&T<TRD.msgT){x.textAlign='center';x.fillStyle=TRD.msgC||'#ffe9a8';x.font='800 22px Nunito,sans-serif';x.fillText(TRD.msg.slice(0,60),512,612);}
+ const st=TRD.st;
+ if(!NET.ws||!NET.room||!NET.room.raw){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 30px Nunito,sans-serif';x.fillText('Trading works when you play on the Peiro website.',512,300);return;}
+ if(!st){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 24px Nunito,sans-serif';x.fillText('Trade birds and Pecs with someone in your server. Up to 5 birds each.',26,92);
+  let y=130;for(const r of TRD.reqs.slice(0,3)){rr(x,26,y,972,64,14,'#2e4a7a');x.textAlign='left';x.fillStyle='#fff';x.font='800 26px Nunito,sans-serif';x.fillText(`${r.nm} wants to trade with you`,46,y+32);B(650,y+8,160,48,'Accept',['tans',r.from,true],'#2e8a4a');B(822,y+8,160,48,'No',['tans',r.from,false],'#8a2e3a');y+=74;}
+  const P=lobbyPeople();x.textAlign='left';x.fillStyle='#ffb35c';x.font='800 26px Nunito,sans-serif';x.fillText(P.length?'Ask someone to trade:':'Nobody else is in your server right now.',26,y+26);y+=56;
+  P.slice(0,8).forEach((p,i)=>B(26+(i%4)*244,y+Math.floor(i/4)*72,232,60,p.nm,['treq',p.id],'#2a3a5c',24));return;}
+ // offer / confirm screens
+ const me=st.me||{},th=st.them||{};
+ if(TRD.view==='pick'){x.textAlign='left';x.fillStyle='#ffb35c';x.font='800 28px Nunito,sans-serif';x.fillText('Pick a bird to offer',26,92);
+  const L=myBirdList().filter(([id,v,n])=>TRD.mine.birds.filter(q=>q[0]===id&&q[1]===v).length<n),per=12,pages=Math.max(1,Math.ceil(L.length/per));TRD.pick=Math.min(TRD.pick,pages-1);
+  L.slice(TRD.pick*per,TRD.pick*per+per).forEach(([id,v,n],k)=>{const cx=26+(k%6)*164,cy=116+Math.floor(k/6)*196;slotCard(x,bt,cx,cy,154,186,[id,v],['add',id,v]);if(n>1){x.textAlign='right';x.fillStyle='#ffd23a';x.font='800 18px Nunito,sans-serif';x.fillText('x'+n,cx+146,cy+16);}});
+  if(!L.length){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 26px Nunito,sans-serif';x.fillText('No more birds you can trade.',512,300);}
+  B(26,520,170,56,'Back',['view','offer']);if(pages>1){B(210,520,80,56,'<',['ppg',-1]);B(300,520,80,56,'>',['ppg',1]);}return;}
+ const half=(ox,title,off,mine,acc)=>{x.textAlign='left';x.fillStyle=mine?'#7dff9a':'#ff9ec7';x.font='800 26px Nunito,sans-serif';x.fillText(title,ox,84);if(acc){x.textAlign='right';x.fillStyle='#7dff9a';x.fillText('✓ Accepted',ox+478,84);}
+  for(let k=0;k<5;k++){const bd=(off.birds||[])[k],cx=ox+(k%3)*162,cy=104+Math.floor(k/3)*180;slotCard(x,bt,cx,cy,154,170,bd,mine&&TRD.view==='offer'?(bd?['rem',k]:['view','pick']):null,mine&&!bd&&TRD.view==='offer'?'+':null);}
+  x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 26px Nunito,sans-serif';x.fillText(`🪙 ${off.pecs|0} Pecs`,ox+330,330);
+  if(mine&&TRD.view==='offer'){B(ox+324,360,70,44,'-100',['pec',-100],'#2a3a5c',18);B(ox+400,360,70,44,'-10',['pec',-10],'#2a3a5c',18);B(ox+324,410,70,44,'+10',['pec',10],'#2a3a5c',18);B(ox+400,410,70,44,'+100',['pec',100],'#2a3a5c',18);}};
+ half(26,'Your offer',TRD.view==='offer'?TRD.mine:me,true,me.acc);half(520,`${th.nm||'Them'}'s offer`,th,false,th.acc);
+ x.fillStyle='#3a4870';x.fillRect(510,70,3,400);
+ if(TRD.view==='offer'){const same=JSON.stringify(TRD.mine)===JSON.stringify({birds:me.birds||[],pecs:me.pecs|0});
+  B(26,520,250,64,me.acc?'Waiting...':'Accept',me.acc?['none']:['acc'],me.acc?'#4a4f60':'#2e8a4a',28);B(290,520,200,64,'Cancel',['cancel'],'#8a2e3a',26);
+  x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 18px Nunito,sans-serif';x.fillText(same?'Both players must accept. Any change resets it.':'Sending your offer...',520,552);}
+ else if(TRD.view==='confirm'){rr(x,26,480,972,120,16,'#1d3a2a');x.textAlign='left';x.fillStyle='#7dff9a';x.font='800 26px Nunito,sans-serif';x.fillText('Final check: is this the trade you want?',46,512);
+  x.fillStyle='#c9d3e8';x.font='700 18px Nunito,sans-serif';x.fillText(`You give ${(me.birds||[]).length} bird(s) + ${me.pecs|0} Pecs, you get ${(th.birds||[]).length} bird(s) + ${th.pecs|0} Pecs.`,46,546);
+  B(640,494,180,90,me.conf?'Waiting...':'Confirm',me.conf?['none']:['conf'],me.conf?'#4a4f60':'#2e8a4a',28);B(830,494,150,90,'Cancel',['cancel'],'#8a2e3a',24);}}
+function tradePress(a){const [k,v,w]=a;sfx(800,.04,'square',.03);
+ if(k==='treq'){tSend({t:'treq',to:v});tMsg('Trade request sent!');}
+ else if(k==='tans'){tSend({t:'tans',from:v,ok:!!w});TRD.reqs=TRD.reqs.filter(r=>r.from!==v);}
+ else if(k==='view'){if(v==='pick'&&TRD.mine.birds.length>=5)return;TRD.view=v;TRD.pick=0;}
+ else if(k==='ppg')TRD.pick=Math.max(0,TRD.pick+v);
+ else if(k==='add'){if(TRD.mine.birds.length<5){TRD.mine.birds.push([v,w]);if(TRD.mine.birds.length>=totalBirds()){TRD.mine.birds.pop();tMsg('You have to keep at least one bird.','#ff9a9a');}else tOffer();}TRD.view='offer';}
+ else if(k==='rem'){TRD.mine.birds.splice(v,1);tOffer();}
+ else if(k==='pec'){TRD.mine.pecs=Math.max(0,Math.min(S.pecs|0,(TRD.mine.pecs|0)+v));tOffer();}
+ else if(k==='acc'){if(!canGive(TRD.mine)){tMsg("You can't give that offer.",'#ff9a9a');return;}tSend({t:'tacc'});}
+ else if(k==='conf'){if(!canGive(TRD.mine)){tMsg("You can't give that offer.",'#ff9a9a');return;}tSend({t:'tconf'});}
+ else if(k==='cancel')tSend({t:'tcancel'});}
+{// two panels back to back above the trading table
+ for(const sd of[-1,1]){const p=uiPanel({W:1.5,H:.94,cw:1024,ch:640,draw:drawTrade,press:tradePress});p.pn.position.set(-15+sd*.02,1.62,4);p.pn.rotation.y=sd*PI/2;scene.add(p.pn);TRD.panels.push(p);}
+ setInterval(()=>{if(TRD.msg&&T>TRD.msgT)TRD.msg='';tDirty();},1500);}
+
 
 const cellXY=k=>[18+(k%6)*124,80+Math.floor(k/6)*142];
 function drawHedge(){const x=HEDGE.cv.getContext('2d');x.clearRect(0,0,768,512);x.fillStyle='rgba(29,42,68,.94)';x.beginPath();x.roundRect(0,0,768,512,30);x.fill();
@@ -996,7 +1081,7 @@ function revokeRole(what){const ids=what==='mod'?['modhawk']:what==='owner'?['sk
  if(what==='mod')S.noMod=1;else{S.noOwner=1;S.adm='';}
  for(const id of ids){if(!S.owned[id])continue;delete S.owned[id];delete S.vars[id];if(RIDE.on&&RIDE.b&&RIDE.b.id===id)dismount();const k=pets.findIndex(p=>p.b.id===id);if(k>=0){scene.remove(pets[k].m);if(buddy===pets[k])buddy=null;pets.splice(k,1);}if(S.buddy===id)S.buddy=null;}
  hedgeDirty=true;save();toast(what==='mod'?'The owner took away your Mod status.':'The owner took away your Owner status.',5,'#ff9a9a');}
-function giveBird(id,v=0){const b=BY[id];if(!b)return false;if(!S.owned[id]){S.owned[id]=1;S.vars[id]=[v];addPet(b,HEDGE.c.clone().add(new V3(0,1,0)));}else{S.owned[id]++;S.vars[id]=S.vars[id]||[0];if(!S.vars[id].includes(v))S.vars[id].push(v);}hedgeDirty=true;save();return true;}
+function giveBird(id,v=0){if(!BY[id])return false;birdAdd(id,v);save();return true;}
 function grantRole(what){if(what==='mod'){S.noMod=0;giveBird('modhawk');toast('The owner made you a Mod! Mod Hawk is in your stone hedge.',5,'#3fd0ff');}
  else if(what==='owner'){S.noOwner=0;giveBird('mooncrown');toast('The owner made you an Owner! Moon Crown is in your stone hedge.',5,'#ffd23a');}chime();}
 function getGift(m){const t=m.egg|0;if(t>=1&&t<=5){giveEgg(t);toast(`The owner gave you a ${EGGN[t]}! It's at your stone hedge.`,5,'#ffd27a');chime();return;}
@@ -1428,7 +1513,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=8;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=9;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -1488,13 +1573,14 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='grant')grantRole(m.what);
    else if(m.t==='gift')getGift(m);
    else if(m.t==='slot'){NET.slot=m.n;setHome(m.n);}
-   else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}};
-  ws.onclose=()=>{const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
+   else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}
+   else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);};
+  ws.onclose=()=>{if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
  const base={peers:()=>snap,connected:()=>con,onPeers:(f)=>{pcb.add(f);setTimeout(()=>f({peers:snap,joined:snap,left:[],updated:[]}),0);return()=>pcb.delete(f);},onConnection:(f)=>{ccb.add(f);setTimeout(()=>f(con),0);return()=>ccb.delete(f);}};
  const setP=d=>{myP=Object.assign({},myP||{},d);me={...me,presence:myP};rebuild();sendRaw({t:'p',d:myP});return Promise.resolve();};
  const room={...base,presence:d=>cur==='public'?setP(d):Promise.resolve(),
   join:async name=>{cur=String(name);sendRaw({t:'join',lobby:cur});return {...base,name,presence:d=>cur===name?setP(d):Promise.resolve(),leave:async()=>{if(cur===name){cur='public';sendRaw({t:'join',lobby:'public'});}}};}};
- room.admin=k=>sendRaw({t:'admin',key:k});room.act=(a,id,x)=>sendRaw({t:'act',a,id,x});
+ room.admin=k=>sendRaw({t:'admin',key:k});room.raw=m=>sendRaw(m);room.act=(a,id,x)=>sendRaw({t:'act',a,id,x});
  open();return room;}
 NET.ws=false;
 NET.onFull=lob=>{const code=String(lob||'').replace(/^peiro-/,'').toUpperCase();const n=NET.named;if(n){NET.named=null;NET.ch=NET.room;NET.lobby='';S.lobby='';save();n.leave&&n.leave();}for(const id of [...NET.peers.keys()])dropPeer(id);updOnline();toast(`Lobby ${code} is full (6 players max). You are in a public lobby.`,5,'#ffb3a3');if(codesOpen)lobbyUI({t:`Lobby ${code} is full (6 max).`,c:'#ffb3a3'});};

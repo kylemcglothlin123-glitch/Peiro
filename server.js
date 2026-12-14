@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 8;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 9;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -48,6 +48,7 @@ function publicLobby() {
   for (let i = 1; ; i++) { const n = 'public-' + i; if (members(n).size < MAX) return n; }
 }
 function leave(c) {
+  tradeDrop(c);
   if (!c.lobby) return;
   const set = lobbies.get(c.lobby);
   if (set) { set.delete(c); for (const o of set) send(o, { t: 'left', id: c.id }); if (!set.size) lobbies.delete(c.lobby); }
@@ -96,6 +97,7 @@ wss.on('connection', (c, req) => {
       if (isBanned(c)) { send(c, { t: 'banned' }); return c.close(); }
       join(c, m.lobby);
     }
+    else if (m.t && m.t[0] === 't' && TRADE_MSGS.has(m.t) && c.lobby) tradeMsg(c, m);
     else if (m.t === 'act' && c.admin) act(c, m);
     else if (m.t === 'revoked' && c.pendingRevoke) {
       const p = c.pendingRevoke; c.pendingRevoke = null; clearTimeout(p.timer);
@@ -117,6 +119,93 @@ wss.on('connection', (c, req) => {
   c.on('close', () => leave(c));
   c.isAlive = true; c.on('pong', () => { c.isAlive = true; });
 });
+
+// ---------- bird trading: up to 5 birds + Pecs each side; both accept, both confirm, then both games check and swap ----------
+const TRADE_MSGS = new Set(['treq', 'tans', 'toffer', 'tacc', 'tconf', 'tready', 'tcancel']);
+const emptyOffer = () => ({ birds: [], pecs: 0 });
+function cleanOffer(m) {
+  if (!Array.isArray(m.birds) || m.birds.length > 5) return null;
+  const birds = [];
+  for (const b of m.birds) {
+    if (!Array.isArray(b) || typeof b[0] !== 'string' || !/^[a-z]{1,16}$/.test(b[0]) || !Number.isInteger(b[1]) || b[1] < 0 || b[1] > 17) return null;
+    if (b[0] === 'skycrown' || b[0] === 'mooncrown' || b[0] === 'modhawk') return null;
+    birds.push([b[0], b[1]]);
+  }
+  const pecs = Number.isInteger(m.pecs) && m.pecs >= 0 && m.pecs <= 1e7 ? m.pecs : null;
+  if (pecs === null) return null;
+  return { birds, pecs };
+}
+function tradeSync(tr) {
+  for (const [me, th] of [[tr.a, tr.b], [tr.b, tr.a]]) send(me, { t: 'tstate', stage: tr.stage,
+    me: { ...tr.off.get(me), acc: tr.acc.has(me), conf: tr.conf.has(me) },
+    them: { nm: nameOf(th), ...tr.off.get(th), acc: tr.acc.has(th), conf: tr.conf.has(th) } });
+}
+function tradeEnd(tr, why) {
+  if (tr.timer) clearTimeout(tr.timer);
+  for (const c of [tr.a, tr.b]) { if (c.trade === tr) c.trade = null; send(c, { t: 'tend', why }); }
+}
+function tradeDrop(c) {
+  if (c.trade) tradeEnd(c.trade, nameOf(c) + ' left, so the trade was cancelled.');
+  for (const o of wss.clients) if (o.treqs && o.treqs.delete(c.id)) send(o, { t: 'treqgone', from: c.id });
+  c.treqs = null;
+}
+function tradeMsg(c, m) {
+  const tr = c.trade;
+  if (m.t === 'treq') {
+    const o = findClient(String(m.to || ''));
+    if (!o || o === c || o.lobby !== c.lobby) return send(c, { t: 'tmsg', msg: 'That player is not in your server.' });
+    if (c.trade) return;
+    if (o.trade) return send(c, { t: 'tmsg', msg: nameOf(o) + ' is already trading. Try again soon.' });
+    o.treqs = o.treqs || new Set(); o.treqs.add(c.id);
+    return send(o, { t: 'treq', from: c.id, nm: nameOf(c) });
+  }
+  if (m.t === 'tans') {
+    const o = findClient(String(m.from || ''));
+    if (c.treqs) c.treqs.delete(String(m.from || ''));
+    if (!o) return send(c, { t: 'tmsg', msg: 'That player left.' });
+    if (!m.ok) return send(o, { t: 'tmsg', msg: nameOf(c) + ' said no to trading.' });
+    if (o.lobby !== c.lobby) return send(c, { t: 'tmsg', msg: 'That player is not in your server.' });
+    if (c.trade || o.trade) return send(c, { t: 'tmsg', msg: 'Someone is already trading.' });
+    const t2 = { a: o, b: c, stage: 'offer', off: new Map([[o, emptyOffer()], [c, emptyOffer()]]), acc: new Set(), conf: new Set(), ready: new Map(), timer: null };
+    o.trade = c.trade = t2;
+    return tradeSync(t2);
+  }
+  if (!tr) return;
+  const other = tr.a === c ? tr.b : tr.a;
+  if (m.t === 'tcancel') return tradeEnd(tr, nameOf(c) + ' cancelled the trade.');
+  if (tr.stage === 'swap') {
+    if (m.t !== 'tready' || tr.ready.has(c)) return;
+    tr.ready.set(c, !!m.ok);
+    if (tr.ready.size < 2) return;
+    clearTimeout(tr.timer); tr.timer = null;
+    if (![...tr.ready.values()].every(Boolean)) return tradeEnd(tr, 'Trade cancelled: someone no longer had everything they offered.');
+    const A = tr.off.get(tr.a), B = tr.off.get(tr.b);
+    tr.a.trade = tr.b.trade = null;
+    send(tr.a, { t: 'tdone', give: A, get: B });
+    send(tr.b, { t: 'tdone', give: B, get: A });
+    return;
+  }
+  if (m.t === 'toffer') {
+    const o = cleanOffer(m); if (!o) return;
+    tr.off.set(c, o); tr.acc.clear(); tr.conf.clear(); tr.stage = 'offer';
+    return tradeSync(tr);
+  }
+  if (m.t === 'tacc' && tr.stage === 'offer') {
+    const A = tr.off.get(tr.a), B = tr.off.get(tr.b);
+    if (!A.birds.length && !B.birds.length && !A.pecs && !B.pecs) return send(c, { t: 'tmsg', msg: 'Put something in the trade first.' });
+    tr.acc.add(c);
+    if (tr.acc.size === 2) tr.stage = 'confirm';
+    return tradeSync(tr);
+  }
+  if (m.t === 'tconf' && tr.stage === 'confirm') {
+    tr.conf.add(c);
+    if (tr.conf.size < 2) return tradeSync(tr);
+    tr.stage = 'swap'; tr.ready.clear();
+    send(tr.a, { t: 'tprep', give: tr.off.get(tr.a) });
+    send(tr.b, { t: 'tprep', give: tr.off.get(tr.b) });
+    tr.timer = setTimeout(() => tradeEnd(tr, 'Trade cancelled: no answer from the other player.'), 8000);
+  }
+}
 
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
 function act(admin, m) {
