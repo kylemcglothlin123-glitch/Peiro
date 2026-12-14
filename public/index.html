@@ -35,7 +35,7 @@ h1,h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;lin
 #topC{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(380px,48vw);text-align:center}
 #topR{position:absolute;right:16px;top:14px;font-size:17px;text-shadow:0 2px 3px rgba(0,0,0,.6)}
 #evHud{margin-top:10px;text-align:center}#evN{font-weight:800;font-size:17px;color:#ffd23a;text-shadow:0 2px 4px rgba(0,0,0,.6)}#evT{font-size:13px;color:#fff;opacity:.9}.bar.evb{height:18px;border:2px solid #ffd23a}.bar.evb i{background:linear-gradient(90deg,#ff3b5c,#ff8a3a)}#evHud.low .bar.evb{animation:evp .5s infinite alternate}@keyframes evp{from{box-shadow:0 0 4px #f00}to{box-shadow:0 0 16px #f00}}
-#topR{text-align:right}#wx{font-size:14px;opacity:.9}#online{font-size:14px;color:#7dff9a}#pecs{margin-top:6px;font-size:16px;font-weight:800;color:#ffd23a;text-shadow:0 2px 4px rgba(0,0,0,.5)}#apanel{margin-top:14px;max-height:45vh;overflow:auto}#apanel h2{color:#ffd23a!important}#asum,#amsg{color:#c9d3e8;font-size:14px;margin:4px 0}.alob{color:#ff9ef0;font-weight:800;margin:8px 0 2px}.apl{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid #2a3a5c}.apl b{flex:1 1 100%;color:#fff;font-size:15px}.apl button{font-size:12px;padding:4px 7px;border-radius:8px;border:0;background:#2a3a5c;color:#fff;cursor:pointer}.apl button.dz{background:#c0392b}#aunban{margin-top:8px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#2a3a5c;color:#fff}#adm{margin-top:6px;font-size:13px;color:#ffe9a8;background:rgba(29,42,68,.85);border:2px solid #ffd23a;border-radius:10px;padding:6px 9px;text-align:left;white-space:pre;line-height:1.35}
+#topR{text-align:right}#wx{font-size:14px;opacity:.9}#online{font-size:14px;color:#7dff9a}#gold{font-size:15px;font-weight:800;color:#ffcf3a;text-shadow:0 2px 4px rgba(0,0,0,.5)}#pecs{margin-top:6px;font-size:16px;font-weight:800;color:#ffd23a;text-shadow:0 2px 4px rgba(0,0,0,.5)}#apanel{margin-top:14px;max-height:45vh;overflow:auto}#apanel h2{color:#ffd23a!important}#asum,#amsg{color:#c9d3e8;font-size:14px;margin:4px 0}.alob{color:#ff9ef0;font-weight:800;margin:8px 0 2px}.apl{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid #2a3a5c}.apl b{flex:1 1 100%;color:#fff;font-size:15px}.apl button{font-size:12px;padding:4px 7px;border-radius:8px;border:0;background:#2a3a5c;color:#fff;cursor:pointer}.apl button.dz{background:#c0392b}#aunban{margin-top:8px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#2a3a5c;color:#fff}#adm{margin-top:6px;font-size:13px;color:#ffe9a8;background:rgba(29,42,68,.85);border:2px solid #ffd23a;border-radius:10px;padding:6px 9px;text-align:left;white-space:pre;line-height:1.35}
 #topR b{font-family:'Lilita One';font-weight:400;font-size:26px;color:var(--sun)}
 #abil{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(29,42,68,.8);border-radius:12px;padding:6px 14px;font-size:15px;white-space:nowrap}
 #abil:empty{display:none}
@@ -111,7 +111,7 @@ body.touch #hint,body.touch #cross{display:none}
       <li>Eggs hatch on their own (40 seconds to 2 minutes). Stand at the nest and hold E, or rub the egg with your hands in VR, to hatch it six times faster.</li>
       <li>Bosses wait in their lairs around the island and only fight when you come close. Jump over their shockwave rings and punch fireballs back at them.</li>
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
-      <li>In VR: swing your fists to punch, push the ground with your hands to run and leap, left stick to walk, right stick to turn, squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
+      <li>In VR: swing your fists to punch, push the ground with your hands to run and leap, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying grab the two rope handles to steer (push forward, pull back, lift, twist to turn), squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
     </ul>
   </div>
 </section>
@@ -128,7 +128,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 {
 const $=id=>document.getElementById(id);
 const V3=THREE.Vector3, PI=Math.PI;
-const tmp=new V3(),tmp2=new V3(),tmp3=new V3(),headW=new V3(),feet=new V3(),fwd=new V3();
+const HW=new V3(),tmp=new V3(),tmp2=new V3(),tmp3=new V3(),headW=new V3(),feet=new V3(),fwd=new V3();
 const ISLAND=115, NEST=new V3(0,0,5), START=new V3(0,0,11);
 const EVX=-15,EVZ=4,EVTOP=48,EVR=22,EVLA=-3*PI/4,EVLR=25;// Sky Boss Island
 const ORIGIN=new V3(0,0,0),TI=new V3(300,0,300),TIR=24,TSTART=new V3(300,0,316),TM1=new V3(300,0,307),TRING=new V3(300,8,297);
@@ -182,8 +182,8 @@ const S={owned:{},nest:[],pending:[],lv:[0,0,0,0],buddy:null,vars:{},pick:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s);}catch(e){}
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
-const shelf=[];let CARRY=null;
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',vc:S.vc||{},pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
+const shelf=[];let CARRY=null;const LOOSE=[];
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',vc:S.vc||{},pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch}));}catch(e){}}
 
 // ---------- three setup ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -271,7 +271,7 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
   for(let k=0;k<7;k++){const q=rnd(0,PI*2),d=rnd(1,R0*.6);addI(GD,0x6f5a48,[x+Math.cos(q)*d,y-3-rnd(1,R0*1.1),z+Math.sin(q)*d],[rnd(.8,1.7),rnd(.8,1.5),rnd(.8,1.7)],[rnd(0,3),rnd(0,3),0]);}
   for(let k=0;k<16;k++){const q=k/16*PI*2+rnd(-.1,.1),L=rnd(1.2,3.8),vx=x+Math.cos(q)*(R0*.9),vz=z+Math.sin(q)*(R0*.9);addI(GY,k%3?0x3f8f3a:0x2f7a35,[vx,y-1.4-L/2,vz],[.05,L,.05]);addI(GS0,0x4fa850,[vx,y-1.4-L,vz],[.12,.12,.12]);}
   const hx=x-Math.cos(a)*4.6,hz=z-Math.sin(a)*4.6,sa=a-1.6,sx=x+Math.cos(sa)*3.5,sz=z+Math.sin(sa)*3.5;
-  const cx2=hx-Math.sin(a)*2.9,cz2=hz+Math.cos(a)*2.9;const free=(px,pz,pad=0)=>{const dn=Math.hypot(px-x,pz-z);return dn>2.3+pad&&dn<R0-.6-pad&&Math.hypot(px-hx,pz-hz)>2.7+pad&&Math.hypot(px-cx2,pz-cz2)>1.9+pad&&Math.hypot(px-sx,pz-sz)>1.5+pad;};
+  const cx2=hx-Math.sin(a)*2.9,cz2=hz+Math.cos(a)*2.9;const free=(px,pz,pad=0)=>{const dn=Math.hypot(px-x,pz-z);return dn>2.3+pad&&dn<R0-.6-pad&&Math.hypot(px-hx,pz-hz)>2.7+pad&&Math.hypot(px-cx2,pz-cz2)>1.9+pad&&Math.hypot(px-sx,pz-sz)>1.5+pad&&Math.hypot(px-(hx+Math.sin(a)*2.9),pz-(hz-Math.cos(a)*2.9))>1.9+pad;};
   const spot=(pad=0)=>{for(let t=0;t<30;t++){const q=rnd(0,PI*2),d=rnd(2.3,R0-.6),px=x+Math.cos(q)*d,pz=z+Math.sin(q)*d;if(free(px,pz,pad))return [px,pz];}return null;};
   const itree=(px,pz,s,t)=>{TREES.push({x:px,z:pz,s,y0:top});
    if(t===0){addI(GY,0x6a4428,[px,top+.75*s,pz],[.18*s,1.5*s,.18*s]);for(let k=0;k<3;k++)addI(GC,k%2?0x2f7d4a:0x3a8f55,[px,top+(1.8+k*1.05)*s,pz],[(1.35-k*.35)*s,1.7*s,(1.35-k*.35)*s],[0,k,0]);}
@@ -504,7 +504,7 @@ function rollBird(tier){const w=ODDS[tier];let r=Math.random()*w.reduce((a,b)=>a
  const pool=BIRDS.filter(b=>b.r===RKEYS[Math.min(ri,4)]);if(!pool.length)return BIRDS[0];let b=pool[Math.floor(Math.random()*pool.length)];
  if(S.owned[b.id]&&Math.random()<.5)b=pool[Math.floor(Math.random()*pool.length)];return b;}
 function rollVar(tier){const w=VARS.map(x=>tier>=5?x.sw:x.w);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i;}return 0;}
-function hatch(e){scene.remove(e.g);scene.remove(e.lb);nest.splice(nest.indexOf(e),1);
+function hatch(e){chAdd('hatch',1);scene.remove(e.g);scene.remove(e.lb);nest.splice(nest.indexOf(e),1);
  const b=rollBird(e.tier),v=rollVar(e.tier),isNew=!S.owned[b.id];S.owned[b.id]=(S.owned[b.id]||0)+1;{const m=S.vc[b.id]||(S.vc[b.id]={});m[v]=(m[v]|0)+1;}
  TUTF.hatch=true;const vs=S.vars[b.id]||(S.vars[b.id]=[]);const newCol=!vs.includes(v);if(newCol)vs.push(v);S.pick[b.id]=v;
  burst(e.p.clone().add(new V3(0,.4,0)),parseInt(RAR[b.r].c.slice(1),16),30,3.5);chime();
@@ -887,6 +887,86 @@ for(const sd of[-1,1]){const p=uiPanel({W:.9,H:.6,cw:768,ch:512,draw:drawTB,pres
 function ttUpdate(){const d=Math.hypot(feet.x+15,feet.z-4),near=d<7;for(const p of TTB.panels)p.pn.visible=near&&Math.abs(feet.y-1)<4;
  if(near&&Math.abs(feet.x+15)>.3)TTB.side=feet.x<-15?-1:1;ttBuild();for(const m of TTB.g.children){m.position.y=1.08+Math.abs(Math.sin(T*3+m.userData.k))*.03;flap(m,T+m.userData.k,.15,6);}}
 
+// ---------- pick up and drop eggs (VR: hold grip to hold an egg, let go to drop or throw it; desktop: click to pick up, G to drop) ----------
+function holdEgg(tier,g,hand){CARRY={tier,g,hand};if(g.parent)g.parent.remove(g);g.rotation.set(0,0,0);
+ if(hand){hand.add(g);g.position.set(0,-.05,-.06);g.scale.setScalar(.7);}else{camera.add(g);g.position.set(.3,-.32,-.75);g.scale.setScalar(.7);}sfx(600,.08,'triangle',.05);sfx(900,.06,'sine',.04);}
+function grabLoose(e,hand){LOOSE.splice(LOOSE.indexOf(e),1);holdEgg(e.tier,e.g,hand);if(!hand)toast('Carry the egg to your nest. Press G to drop it.',2.5,'#ffd27a');}
+function dropCarry(vel){if(!CARRY)return;const g=CARRY.g,wp=g.getWorldPosition(new V3());if(g.parent)g.parent.remove(g);g.position.copy(wp);g.scale.setScalar(.7);scene.add(g);
+ LOOSE.push({tier:CARRY.tier,g,vel:(vel||new V3()).clone().clampLength(0,14),rest:false,spin:rnd(-3,3)});CARRY=null;sfx(380,.07,'triangle',.05);save();}
+function eggNear(c){c.getWorldPosition(tmp3);for(const e of shelf)if(tmp3.distanceTo(e.g.position)<.32)return true;for(const e of LOOSE)if(tmp3.distanceTo(e.g.position)<.32)return true;return false;}
+function eggToNest(tier,at){const sl=freeSlot();if(sl<0){if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}return false;}
+ putInNest(tier,0,sl);burst(NEST.clone().add(new V3(0,.5,0)),EGGC[tier][0],14,3);toast(`${EGGN[tier]} is in your nest. It hatches in ${fmt(HATCH[tier])}.`,3.5,'#ffd27a');chime();chAdd('nest',1);save();return true;}
+const NESTC=()=>NEST.clone().add(new V3(0,.35,0));
+let EGP=null;
+function eggUpdate(dt,vr){
+ {if(EGP){const d=Math.hypot(feet.x-EGP.x,feet.z-EGP.z);if(d<3&&running){if(RIDE.on&&RIDE.fly)chAddFly(d);moveAcc+=d;if(moveAcc>=10){chAdd('move',Math.floor(moveAcc));moveAcc%=1;}}}EGP=feet.clone();}
+ // VR grip grab / release
+ if(vr)hands.forEach(c=>{const src=c.userData.src,u=c.userData;if(!src)return;const gp=src.gamepad,gr=!!(gp&&gp.buttons[1]&&gp.buttons[1].pressed),was=!!u.egr;u.egr=gr;
+  if(gr&&!was&&!CARRY&&!IDX.open&&!reinNear(c)){c.getWorldPosition(tmp3);let best=null,bd=.32;
+   for(const e of shelf){const d=tmp3.distanceTo(e.g.position);if(d<bd){bd=d;best=['s',e];}}for(const e of LOOSE){const d=tmp3.distanceTo(e.g.position);if(d<bd){bd=d;best=['l',e];}}
+   if(best){if(best[0]==='s')grabShelf(best[1],c);else grabLoose(best[1],c);haptic(src,.7,60);}}
+  if(!gr&&was&&CARRY&&CARRY.hand===c){haptic(src,.3,30);dropCarry(u.vel?u.vel.clone():new V3());}});
+ else if(CARRY&&CARRY.hand){camera.add(CARRY.g);CARRY.g.position.set(.3,-.32,-.75);CARRY.hand=null;}
+ // carried egg goes in when you bring it to the nest
+ if(CARRY){CARRY.g.getWorldPosition(tmp);const nc=NESTC(),d=Math.hypot(tmp.x-nc.x,tmp.z-nc.z);
+  const close=CARRY.hand?(d<.9&&tmp.y-nc.y<1.1&&tmp.y-nc.y>-.6):(d<2.6&&Math.abs(tmp.y-NEST.y-.4)<2.4);
+  if(close){const g=CARRY.g,t=CARRY.tier;if(freeSlot()>=0){g.parent&&g.parent.remove(g);CARRY=null;eggToNest(t);}else eggToNest(t);}}
+ // dropped eggs fall, bounce and rest; landing in the nest puts them in
+ for(let i=LOOSE.length-1;i>=0;i--){const e=LOOSE[i],p=e.g.position;
+  if(!e.rest){e.vel.y-=12*dt;p.addScaledVector(e.vel,dt);e.g.rotation.z+=e.spin*dt;const fl=(groundAt(p)?groundY(p.x,p.z,p.y+.2):-999)+.12;
+   if(p.y<=fl){p.y=fl;if(e.vel.y<-2.5){e.vel.y=-e.vel.y*.3;e.vel.x*=.5;e.vel.z*=.5;sfx(240,.05,'triangle',.04);}else{e.rest=true;e.vel.set(0,0,0);e.g.rotation.z=0;sfx(160,.08,'triangle',.05);}}
+   if(p.y<-25){scene.remove(e.g);LOOSE.splice(i,1);const ok=addShelf(e.tier);toast(ok?'The egg fell off the island! It went back to your stone hedge.':'The egg fell off the island and broke.',3.5,'#ffb3a3');save();continue;}}
+  else{const fl=(groundAt(p)?groundY(p.x,p.z,p.y+.2):-999)+.12;if(p.y>fl+.05)e.rest=false;}
+  const nc=NESTC();if(Math.hypot(p.x-nc.x,p.z-nc.z)<1.25&&p.y-NEST.y<1.3&&p.y-NEST.y>-.5&&(e.rest||e.vel.y<0)&&freeSlot()>=0){scene.remove(e.g);LOOSE.splice(i,1);eggToNest(e.tier);}}}
+// eggs left lying around come back next time near your stone hedge
+(S.loose||[]).forEach((t,i)=>{if(!HATCH[t])return;const g=makeEgg(t);g.scale.setScalar(.7);g.position.copy(HEDGE.c).addScaledVector(HEDGE.u,1.4).addScaledVector(HEDGE.v,(i-1)*.5);g.position.y=NEST.y+1;scene.add(g);LOOSE.push({tier:t,g,vel:new V3(),rest:false,spin:0});});
+
+// ---------- rope reins for flying birds in VR: grab the two handles (grip), push forward to go, pull back to slow / reverse, lift to climb, twist or lean to turn ----------
+const REINS={g:new THREE.Group(),h:[],y0:0};rig.add(REINS.g);REINS.g.visible=false;
+{const wood=mat(0x8a5a2c),rope=new THREE.LineBasicMaterial({color:0xe8d6a0});
+ for(const sd of[-1,1]){const k=new THREE.Group();P(GY,wood,[.035,.12,.035],[0,0,0],k);P(GS0,mat(sd<0?0x3b6fe0:0xe0525a,sd<0?0x0a1a40:0x40080c),[.05,.05,.05],[0,.075,0],k);REINS.g.add(k);
+  const geo=new THREE.BufferGeometry().setFromPoints([new V3(),new V3()]),ln=new THREE.Line(geo,rope);REINS.g.add(ln);
+  REINS.h.push({sd,k,ln,geo,rest:new V3(),off:new V3(),hand:null});}}
+function reinNear(c){if(!(RIDE.on&&RIDE.fly)||!REINS.g.visible)return false;c.getWorldPosition(tmp3);return REINS.h.some(h=>h.k.getWorldPosition(new V3()).distanceTo(tmp3)<.2);}
+function reinsUpdate(dt){const g=REINS.g;g.visible=true;
+ // the handles sit in front of your chest, facing the way your bird flies
+ const yl=RIDE.yaw-rig.rotation.y,fx=Math.sin(yl),fz=Math.cos(yl),rx=-fz,rz=fx,cp=camera.position;
+ const base=new V3(cp.x+fx*.34,cp.y-.52,cp.z+fz*.34);let fw=0,up=0,tw=0,lean=0,n=0,F=[];
+ for(const h of REINS.h){h.rest.set(base.x+rx*h.sd*-.2,base.y,base.z+rz*h.sd*-.2);
+  if(h.hand){const gp=h.hand.userData.src&&h.hand.userData.src.gamepad;if(!(gp&&gp.buttons[1]&&gp.buttons[1].pressed)){h.hand=null;}}
+  if(!h.hand){for(const c of hands){const src=c.userData.src,gp=src&&src.gamepad,gr=!!(gp&&gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!c.userData.rgr&&!(CARRY&&CARRY.hand===c)&&c.position.distanceTo(h.rest.clone().add(h.off))<.2&&!REINS.h.some(o=>o.hand===c)){h.hand=c;haptic(src,.5,40);}}}
+  if(h.hand)h.off.copy(h.hand.position).sub(h.rest).clampLength(0,.24);else h.off.multiplyScalar(Math.exp(-8*dt));
+  h.k.position.copy(h.rest).add(h.off);const a=new V3(base.x+fx*.35+rx*h.sd*-.08,base.y-.25,base.z+fz*.35+rz*h.sd*-.08);h.geo.setFromPoints([a,h.k.position.clone().add(new V3(0,-.06,0))]);
+  if(h.hand){const of=h.off.x*fx+h.off.z*fz,os=h.off.x*rx+h.off.z*rz;fw+=of;up+=h.off.y;lean+=os;F.push([h.sd,of]);n++;}}
+ for(const c of hands){const gp=c.userData.src&&c.userData.src.gamepad;c.userData.rgr=!!(gp&&gp.buttons[1]&&gp.buttons[1].pressed);}
+ if(!n){if(!REINS.tip||T>REINS.tip){REINS.tip=T+12;toast('Grab the two rope handles to fly: push forward to go, pull back to stop, lift to climb, twist to turn.',5,'#7fe0ff');}return;}
+ fw/=n;up/=n;lean/=n;if(F.length===2){const L=F.find(f=>f[0]<0),R=F.find(f=>f[0]>0);tw=(L[1]-R[1])/.2;}
+ const sp=Math.max(-.5,Math.min(1,fw/.14)),cl=Math.max(-1,Math.min(1,up/.12)),turn=Math.max(-1,Math.min(1,tw+lean/.14));
+ const dy=-turn*1.4*dt;RIDE.yaw+=dy;{camera.getWorldPosition(tmp);rig.rotation.y+=dy;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
+ const v=(sp>0?20:10)*sp;rig.position.x+=Math.sin(RIDE.yaw)*v*dt;rig.position.z+=Math.cos(RIDE.yaw)*v*dt;rig.position.y+=cl*8*dt;
+ }
+
+// ---------- daily challenges board next to your nest (3 a day, 100 Pecs each; the only free way to get Pecs) ----------
+if(typeof S.gold!=='number')S.gold=0;
+const CHP=[{k:'boss',t:n=>`Beat ${n} bosses`,n:[2,3]},{k:'hatch',t:n=>`Hatch ${n} egg${n>1?'s':''}`,n:[1,2]},{k:'nest',t:n=>`Put ${n} egg${n>1?'s':''} in your nest`,n:[1,2]},
+ {k:'fly',t:n=>`Fly ${n} meters on a bird`,n:[400,800]},{k:'hits',t:n=>`Hit bosses ${n} times`,n:[40,80]},{k:'move',t:n=>`Travel ${n} meters`,n:[400,800]}];
+function chToday(){const d=shopDay();if(!S.ch||S.ch.day!==d){const r=seeded(d*7919+17),pool=[...CHP];const list=[];for(let i=0;i<3;i++){const c=pool.splice(Math.floor(r()*pool.length),1)[0];const [a,b]=c.n;let n=Math.round((a+r()*(b-a))/(a>=100?100:1))*(a>=100?100:1);list.push({k:c.k,n,p:0,done:false});}S.ch={day:d,list};CHB.dirty=true;}return S.ch;}
+function addGold(n,why){S.gold=(S.gold|0)+n;updGold();save();if(n>0)toast(`+${n} Gold${why?' · '+why:''}`,3,'#ffcf3a');}
+function updGold(){const el=$('gold');if(el)el.textContent=`🟡 ${S.gold|0} Gold`;}
+function chAdd(k,amt){const ch=chToday();for(const c of ch.list){if(c.k!==k||c.done)continue;c.p=Math.min(c.n,c.p+amt);if(c.p>=c.n){c.done=true;const P0=CHP.find(q=>q.k===k);setTimeout(()=>{addPecs(100,'challenge done!');toast(`✅ Challenge done: ${P0.t(c.n)}! +100 Pecs`,4,'#7dff9a');chime();},600);save();}CHB.dirty=true;}}
+let flyAcc=0,moveAcc=0;function chAddFly(m){flyAcc+=m;if(flyAcc>=10){chAdd('fly',Math.floor(flyAcc));flyAcc%=1;}}
+const CHB=uiPanel({W:1.3,H:.95,cw:768,ch:560,draw:(x,bt)=>{const ch=chToday();rr(x,0,0,768,560,26,'rgba(28,36,24,.95)');x.strokeStyle='#ffcf3a';x.lineWidth=6;x.beginPath();x.roundRect(4,4,760,552,24);x.stroke();x.textBaseline='middle';
+  x.textAlign='left';x.fillStyle='#ffcf3a';x.font='800 40px Nunito,sans-serif';x.fillText('Daily Challenges',26,46);x.textAlign='right';x.fillStyle='#fff';x.font='800 24px Nunito,sans-serif';x.fillText(`🪙 ${S.pecs|0} Pecs`,742,46);
+  ch.list.forEach((c,i)=>{const y=96+i*134,P0=CHP.find(q=>q.k===c.k);rr(x,22,y,724,118,16,c.done?'#245a32':'#2a3a2c');x.textAlign='left';x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(P0.t(c.n),44,y+34);
+   x.textAlign='right';x.fillStyle=c.done?'#7dff9a':'#ffcf3a';x.font='800 24px Nunito,sans-serif';x.fillText(c.done?'✓ Done!':'+100 Pecs',724,y+34);
+   rr(x,44,y+68,680,26,13,'#1a2418');rr(x,44,y+68,Math.max(26,680*c.p/c.n),26,13,c.done?'#7dff9a':'#ffb35c');x.textAlign='center';x.fillStyle='#fff';x.font='800 18px Nunito,sans-serif';x.fillText(`${Math.floor(c.p)} / ${c.n}`,384,y+81);});
+  x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 20px Nunito,sans-serif';x.fillText(`New challenges in ${fmtLeft(shopLeft())}`,384,526);},press:()=>{}});
+{const c=HEDGE.c.clone().addScaledVector(HEDGE.v,-2.9),g=new THREE.Group();g.position.copy(c);scene.add(g);HOME.push(g);
+ const st=mat(0x8d897f),wd=mat(0x7a5232);for(const sx of[-.72,.72])P(GB,wd,[.12,1.9,.12],[sx,.95,0],g);P(GB,wd,[1.6,.12,.14],[0,1.95,0],g);P(GB,st,[1.7,.18,.5],[0,.09,0],g);
+ const l=label(420,80);l.set('Daily Challenges','#ffcf3a');l.position.set(0,2.35,0);l.scale.multiplyScalar(1.3);g.add(l);
+ CHB.pn.position.set(0,1.15,.07);g.add(CHB.pn);g.lookAt(NEST.x,c.y,NEST.z);}
+setInterval(()=>{CHB.dirty=true;},1000);updGold();chToday();
+
 
 
 const cellXY=k=>[18+(k%6)*124,80+Math.floor(k/6)*142];
@@ -918,25 +998,22 @@ function layoutShelf(){shelf.forEach((e,i)=>e.g.position.copy(shelfPos(i)));}
 function addShelf(t){if(shelf.length>=6)return false;const g=makeEgg(t);g.scale.setScalar(.55);scene.add(g);shelf.push({tier:t,g});layoutShelf();burst(g.position.clone().add(new V3(0,.3,0)),EGGC[t][0],12,2);return true;}
 function grabShelf(e,hand){shelf.splice(shelf.indexOf(e),1);layoutShelf();CARRY={tier:e.tier,g:e.g,hand};scene.remove(e.g);
  if(hand){hand.add(e.g);e.g.position.set(0,-.05,-.06);e.g.scale.setScalar(.7);}else{camera.add(e.g);e.g.position.set(.3,-.32,-.75);e.g.scale.setScalar(.7);}sfx(600,.08,'triangle',.05);
- if(!hand)toast('Carry the egg to your nest.',2.5,'#ffd27a');}
+ if(!hand)toast('Carry the egg to your nest. Press G to drop it.',2.5,'#ffd27a');}
 function hedgeClick(){if(!running)return false;const rc=HEDGE.rc||(HEDGE.rc=new THREE.Raycaster());rc.setFromCamera(new THREE.Vector2(0,0),camera);rc.far=7;
- const ready=nest.filter(e=>e.readyAt<=Date.now());const hits=rc.intersectObjects([HEDGE.pn,...UIP.map(o=>o.pn),...shelf.map(e=>e.g),...ready.map(e=>e.g)],true);if(!hits.length)return false;const h=hits[0];
+ const ready=nest.filter(e=>e.readyAt<=Date.now());const hits=rc.intersectObjects([HEDGE.pn,...UIP.map(o=>o.pn),...shelf.map(e=>e.g),...LOOSE.map(e=>e.g),...ready.map(e=>e.g)],true);if(!hits.length)return false;const h=hits[0];
  {const ne=ready.find(q=>{let o=h.object;while(o){if(o===q.g)return true;o=o.parent;}return false;});if(ne){hatch(ne);return true;}}
  if(h.object===HEDGE.pn){const k=hedgeCell(h.uv.x*768,(1-h.uv.y)*512);return k!==-1&&hedgeAct(k);}
  if(uiClickHit(h))return true;
- if(CARRY)return true;const e=shelf.find(q=>{let o=h.object;while(o){if(o===q.g)return true;o=o.parent;}return false;});if(e){grabShelf(e,null);return true;}return false;}
+ if(CARRY)return true;const own=q=>{let o=h.object;while(o){if(o===q.g)return true;o=o.parent;}return false;};const e=shelf.find(own);if(e){grabShelf(e,null);return true;}const le=LOOSE.find(own);if(le){grabLoose(le,null);return true;}return false;}
 function hedgeUpdate(vr){if(hedgeDirty)drawHedge();
  if(vr){let hov=-1;HEDGE.pn.updateMatrixWorld(true);hands.forEach((c,hi)=>{const src=c.userData.src;if(!src)return;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);
    const lp=HEDGE.pn.worldToLocal(tmp.clone());let h=-1;if(Math.abs(lp.z)<.08&&Math.abs(lp.x)<PW/2&&Math.abs(lp.y)<PH/2)h=hedgeCell((lp.x+PW/2)/PW*768,(PH/2-lp.y)/PH*512);
    if(h!==-1)hov=h;if(lp.z>.12)HEDGE.armed[hi]=true;const trig=!!(src.gamepad&&src.gamepad.buttons[0]&&src.gamepad.buttons[0].pressed);
    if(h!==-1&&((HEDGE.armed[hi]&&lp.z<.03)||(trig&&!HEDGE.trig[hi]))){HEDGE.armed[hi]=false;if(hedgeAct(h))haptic(src,.6,40);}HEDGE.trig[hi]=trig;
-   if(!CARRY)for(const e of [...shelf]){if(tmp.distanceTo(e.g.position.clone().add(new V3(0,.18,0)))<.25){grabShelf(e,c);haptic(src,.6,60);break;}}});
+   });
   if(hov!==HEDGE.hover){HEDGE.hover=hov;drawHedge();}}
  else if(CARRY&&CARRY.hand){camera.add(CARRY.g);CARRY.g.position.set(.3,-.32,-.75);CARRY.hand=null;}
- if(CARRY){CARRY.g.getWorldPosition(tmp);const d=Math.hypot(tmp.x-NEST.x,tmp.z-NEST.z),dy=Math.abs(tmp.y-NEST.y-.4);
-  if(d<(CARRY.hand?1:2.6)&&dy<(CARRY.hand?1:2.2)){const sl=freeSlot();if(sl>=0){CARRY.g.parent.remove(CARRY.g);putInNest(CARRY.tier,0,sl);burst(NEST.clone().add(new V3(0,.5,0)),EGGC[CARRY.tier][0],14,3);
-    toast(`${EGGN[CARRY.tier]} is in your nest. It hatches in ${fmt(HATCH[CARRY.tier])}.`,3.5,'#ffd27a');CARRY=null;chime();save();}
-   else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}}
+}
 
 // ---------- bosses ----------
 const orbs=[],waves=[];
@@ -962,9 +1039,9 @@ function spawnBoss(b,rise){const lv=S.lv[b.i]||0,k=1+.5*lv;Object.assign(b,makeB
  b.g.position.copy(b.home);if(rise)b.g.position.y=-4;b.g.rotation.y=Math.atan2(-b.home.x,-b.home.z);b.g.scale.setScalar(b.d.sc);scene.add(b.g);
  b.bar.l.set(b.d.name+(lv?`  lv ${lv+1}`:''),'#fff');b.d.sign.visible=true;}
 function bossCenter(b,v){return v.set(b.g.position.x,b.g.position.y+1.5*b.d.sc,b.g.position.z);}
-function hitBoss(b,n,pt){if(b.ev)return evHit(b,n,pt);if(!b.alive||b.state==='rise')return false;{const ab=S.buddy&&BY[S.buddy];if(ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id])n=b.hp+1;}b.hp-=n;b.flash=.18;if(b.state==='idle'||b.state==='home')b.state='walk';b.awake=true;sfx(rnd(200,300),.08,'square',.07,.6);burst(pt,b.d.accent,7,3);
+function hitBoss(b,n,pt){if(b.ev){const r=evHit(b,n,pt);if(r)chAdd('hits',1);return r;}if(!b.alive||b.state==='rise')return false;if(!b.tut)chAdd('hits',1);{const ab=S.buddy&&BY[S.buddy];if(ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id])n=b.hp+1;}b.hp-=n;b.flash=.18;if(b.state==='idle'||b.state==='home')b.state='walk';b.awake=true;sfx(rnd(200,300),.08,'square',.07,.6);burst(pt,b.d.accent,7,3);
  if(b.hp<=0)killBoss(b);return true;}
-function killBoss(b){b.alive=false;const p=b.g.position.clone();burst(p.clone().add(new V3(0,1.5,0)),b.d.color,40,6);burst(p.clone().add(new V3(0,1.5,0)),b.d.accent,25,5);
+function killBoss(b){b.alive=false;if(!b.tut)chAdd('boss',1);const p=b.g.position.clone();burst(p.clone().add(new V3(0,1.5,0)),b.d.color,40,6);burst(p.clone().add(new V3(0,1.5,0)),b.d.accent,25,5);
  scene.remove(b.g);b.bar.g.visible=false;b.d.sign.visible=false;const rr=S.tut<6?1:Math.random();let et=0;if(rr>=.45){const q0=S.tut<6;const q=Math.random();et=q0?b.d.tier:q<.01?5:q<.09?Math.min(4,b.d.tier+1):q<.39?Math.max(1,b.d.tier-1):b.d.tier;dropEgg(et,new V3(p.x,0,p.z));}
  toast(et?`${b.d.name} is down! It dropped a ${EGGN[et]}.`:`${b.d.name} is down, but it didn't drop an egg this time.`,4,et?'#ffd27a':'#ffb3a3');[392,523,659].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'square',.06),i*120));
  S.lv[b.i]=(S.lv[b.i]||0)+1;b.respawnAt=b.tut?Infinity:T+60;if(b.tut)TUTF.kill=true;save();}
@@ -974,7 +1051,7 @@ function respawn(msg){dismount();rig.position.copy(S.tut<TUT.length?TSTART:START
 
 // ---------- input ----------
 const K={};let locked=false,paused=true,running=false,bookOpen=false;
-addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape')toggleCodes(false);return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
+addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape')toggleCodes(false);return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!pickOpen&&!codesOpen&&!renderer.xr.isPresenting)showMenu();});
@@ -1079,7 +1156,7 @@ function idxInput(mx){return;if(T<IDX.mv||Math.abs(mx)<.6)return;const pages=Mat
 function setHome(i,tele){i=i|0;if(i<0||i>5||i===CUR_HOME)return;const o=ISL[CUR_HOME],n=ISL[i],da=n.a-o.a,q=new THREE.Quaternion().setFromAxisAngle(UPV,-da);
  const mv=v=>{v.sub(o).applyAxisAngle(UPV,-da).add(n);};const rd=v=>v.applyAxisAngle(UPV,-da);
  for(const ob of HOME){mv(ob.position);ob.quaternion.premultiply(q);}
- for(const e of nest)if(e.g){mv(e.g.position);}
+ for(const e of nest){if(e.p)mv(e.p);if(e.g)e.g.position.copy(e.p||e.g.position);if(e.lb)mv(e.lb.position);}for(const e of LOOSE){mv(e.g.position);e.rest=false;e.vel=new V3();}
  for(const v of [HEDGE.c,COSH.c])mv(v);for(const v of [HEDGE.u,HEDGE.v,COSH.u])rd(v);
  const wasHome=Math.hypot(rig.position.x-NEST.x,rig.position.z-NEST.z)<12;
  NEST.copy(n);{const a=n.a-1.6;START.set(NEST.x+Math.cos(a)*3.5,NEST.y,NEST.z+Math.sin(a)*3.5);}layoutShelf();CUR_HOME=i;
@@ -1201,7 +1278,7 @@ $('pgrid').addEventListener('click',e=>{const bt=e.target.closest('button');if(!
 const RIDE={on:false,b:null,m:null,s:1,pet:null};
 function canFly(b){return !b.walk;}
 function rideBird(b,v){if(RIDE.on)dismount();if(v===undefined)v=S.pick[b.id]||0;if(!S.owned[b.id]){toast(`You haven't hatched a ${b.name} yet!`,2.5,'#ffb3a3');return;}
- RIDE.on=true;RIDE.b=b;RIDE.fly=canFly(b);RIDE.m=makeBird(b,v);S.pick[b.id]=v;RIDE.s=(b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1);RIDE.m.scale.setScalar(RIDE.s);
+ RIDE.on=true;RIDE.b=b;RIDE.fly=canFly(b);{camera.getWorldDirection(tmp);RIDE.yaw=Math.atan2(tmp.x,tmp.z);}RIDE.m=makeBird(b,v);S.pick[b.id]=v;RIDE.s=(b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1);RIDE.m.scale.setScalar(RIDE.s);
  RIDE.back=(b.upright?1.05:.64+(b.longLegs?.9:.2))*RIDE.s;scene.add(RIDE.m);
  RIDE.pet=pets.find(p=>p.b.id===b.id);if(RIDE.pet){if(RIDE.pet.v!==v)setPetVar(RIDE.pet,v);RIDE.pet.m.visible=false;buddy=RIDE.pet;}S.buddy=b.id;save();
  PL.vel.set(0,0,0);rig.position.y+=RIDE.back+(RIDE.fly?.8:0);sfx(400,.3,'triangle',.08,2);
@@ -1210,7 +1287,7 @@ function toggleRide(){if(RIDE.on){dismount();return;}
  let b=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:BIRDS.find(x=>S.owned[x.id]);
  if(b&&S.tut<TUT.length&&!canFly(b))b=BIRDS.find(x=>S.owned[x.id]&&canFly(x))||b;
  if(!b){toast('Hatch a bird first!',3,'#ffb3a3');return;}rideBird(b);}
-function dismount(){if(!RIDE.on)return;scene.remove(RIDE.m);if(RIDE.pet){RIDE.pet.m.visible=true;RIDE.pet.m.position.copy(RIDE.m.position);}RIDE.on=false;RIDE.m=null;PL.vel.set(0,0,0);}
+function dismount(){if(!RIDE.on)return;if(REINS.g)REINS.g.visible=false;for(const h of REINS.h)h.hand=null;scene.remove(RIDE.m);if(RIDE.pet){RIDE.pet.m.visible=true;RIDE.pet.m.position.copy(RIDE.m.position);}RIDE.on=false;RIDE.m=null;PL.vel.set(0,0,0);}
 
 // ---------- menus ----------
 function showMenu(){paused=true;$('menu').hidden=false;$('play').textContent=running?'Resume':'Play';}
@@ -1355,19 +1432,19 @@ function update(dt,vr){
   let mx=0,mz=0,turn=0,ry=0,jump=false;const push=new V3();
   for(const c of hands){const u=c.userData,lp=c.position;
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
-   const pen=.04+(PL.gy||0)-(rig.position.y+lp.y);
-   if(!RIDE.on&&u.src&&pen>0&&groundAt(headW)&&rig.position.y>-1){PL.holding=true;rig.position.x-=tmp.x;rig.position.z-=tmp.z;rig.position.y+=pen;push.add(tmp3.set(-u.vel.x,Math.max(0,-u.vel.y),-u.vel.z));if(!u.contact)haptic(u.src,.25,25);u.contact=true;}else u.contact=false;
+   c.getWorldPosition(HW);const hgy=groundAt(HW)?groundY(HW.x,HW.z,HW.y+.3):-999,pen=.04+hgy-HW.y,wall=!RIDE.on&&solidAt(HW.x,HW.z,HW.y-.04,.08);
+   if(!RIDE.on&&u.src&&!(CARRY&&CARRY.hand===c)&&(pen>0||wall||(u.contact&&pen>-.03))&&rig.position.y>-1){PL.holding=true;rig.position.x-=tmp.x;rig.position.z-=tmp.z;if(wall&&pen<=0)rig.position.y-=tmp.y;else rig.position.y+=Math.max(0,pen);push.add(tmp3.set(-u.vel.x,wall?-u.vel.y:Math.max(0,-u.vel.y),-u.vel.z));if(!u.contact)haptic(u.src,.3,25);u.contact=true;}else u.contact=false;
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
-   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(!IDX.open&&gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&!PL.bb)useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;openKP();}else PL.rsT=T;}PL.rs=rs;}}}
+   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(!IDX.open&&gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&!PL.bb)useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;openKP();}else PL.rsT=T;}PL.rs=rs;}}}
   if(PL.holding){PL.pushVel.lerp(push,.5);PL.vel.set(0,0,0);}
-  else if(wasHolding){PL.vel.copy(PL.pushVel).multiplyScalar(1.25).clampLength(0,10);PL.pushVel.set(0,0,0);}
+  else if(wasHolding){PL.vel.copy(PL.pushVel).multiplyScalar(1.3).clampLength(0,11);PL.pushVel.set(0,0,0);}
   if(Math.abs(turn)>.7&&!PL.turned){PL.turned=true;camera.getWorldPosition(tmp);rig.rotation.y-=Math.sign(turn)*PI/4;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
   if(Math.abs(turn)<.3)PL.turned=false;
   if(IDX.open){idxInput(mx);tabUpdate();mx=mz=0;jump=false;}
   if(vr)admUpdate();
   if(KP.open){kpUpdate();mx=mz=0;jump=false;}
   {const pm=PL.frozeT>T?0:PL.slowT>T?.45:1;mx*=pm;mz*=pm;}
-  if(RIDE.on&&RIDE.fly){camera.getWorldDirection(fwd);if(Math.hypot(mx,mz)>.15){tmp.set(-fwd.z,0,fwd.x).normalize();rig.position.addScaledVector(fwd,-mz*15*dt).addScaledVector(tmp,mx*15*dt);}if(Math.abs(ry)>.3&&Math.abs(turn)<.5)rig.position.y-=ry*8*dt;}
+  if(RIDE.on&&RIDE.fly){reinsUpdate(dt);mx=mz=0;}
   camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
   const ws=RIDE.on?11:3.5;if(!(RIDE.on&&RIDE.fly)&&Math.hypot(mx,mz)>.15){rig.position.x+=(fwd.x*-mz+-fwd.z*mx)*ws*dt;rig.position.z+=(fwd.z*-mz+fwd.x*mx)*ws*dt;}
   if(jump&&PL.grounded&&!(RIDE.on&&RIDE.fly))PL.vel.y=RIDE.on?8:6;
@@ -1395,7 +1472,7 @@ function update(dt,vr){
  if(gy>-999&&rig.position.y<=gy+lift&&rig.position.y>gy+lift-Math.max(1.2,-PL.vel.y*dt*1.6)){rig.position.y=gy+lift;if(PL.vel.y<0)PL.vel.y=0;const fr=Math.exp(-7*dt);PL.vel.x*=fr;PL.vel.z*=fr;PL.grounded=true;}else PL.grounded=PL.holding;
  if(rig.position.y<-30)respawn('You fell off the island!');
  feet.set(headW.x,rig.position.y,headW.z);
- if(RIDE.on){const m=RIDE.m;camera.getWorldDirection(tmp);const want=Math.atan2(tmp.x,tmp.z);let dy=want-m.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));m.rotation.y+=dy*Math.min(1,dt*8);
+ if(RIDE.on){const m=RIDE.m;camera.getWorldDirection(tmp);const want=vr&&RIDE.fly?RIDE.yaw:Math.atan2(tmp.x,tmp.z);let dy=want-m.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));m.rotation.y+=dy*Math.min(1,dt*8);
   m.position.set(feet.x+Math.sin(m.rotation.y)*.15*RIDE.s,rig.position.y-RIDE.back,feet.z+Math.cos(m.rotation.y)*.15*RIDE.s);m.rotation.x=0;m.rotation.z=0;const air=!PL.grounded;
   const mv=Math.hypot(rig.position.x-px,rig.position.z-pz)>.01;
   if(RIDE.b.ptero)flap(m,T,air?.5:.1,5);else if(RIDE.fly)flap(m,T,air?.9:.15,air?12:4);else{flap(m,T,.2,6);m.rotation.z=mv?Math.sin(T*10)*.06:0;}m.userData.body.rotation.x=RIDE.b.upright?-1.1:(air&&RIDE.fly?-.1:0);}
@@ -1471,7 +1548,7 @@ function update(dt,vr){
   if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} went to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
   else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${fmt(HATCH[e.tier])}.`,3.5,'#ffd27a');chime();save();}
    else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}
- hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();
+ hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);
  // --- nest
  if(K.KeyE&&!PL.eHatch){const ne=nest.find(q=>q.readyAt<=Date.now()&&Math.hypot(feet.x-q.p.x,feet.z-q.p.z)<2.5&&Math.abs(feet.y-NEST.y)<2.5);if(ne)hatch(ne);}PL.eHatch=!!K.KeyE;
  const warmKey=K.KeyE&&Math.hypot(feet.x-NEST.x,feet.z-NEST.z)<3.5&&Math.abs(feet.y-NEST.y)<2.5;
@@ -1724,7 +1801,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=12;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=13;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
