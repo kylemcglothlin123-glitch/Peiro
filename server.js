@@ -7,6 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
+const GAME_VER = 6;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -25,7 +26,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || '/').split('?')[0]);
-  if (p === '/version') { res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-cache' }); return res.end('peiro islands-6'); }
+  if (p === '/version') { res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-cache' }); return res.end('peiro v' + GAME_VER); }
   if (p === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (p === '/' || p === '') p = '/index.html';
   const file = path.normalize(path.join(PUB, p));
@@ -74,7 +75,7 @@ wss.on('connection', (c, req) => {
   c.ip = String((req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')).split(',')[0].trim();
   c.id = 'p' + (nextId++).toString(36);
   c.state = null; c.lobby = null; c.win = Date.now(); c.n = 0;
-  send(c, { t: 'hello', id: c.id });
+  send(c, { t: 'hello', id: c.id, ver: GAME_VER });
   c.on('message', raw => {
     const now = Date.now();
     if (now - c.win > 1000) { c.win = now; c.n = 0; }
@@ -82,13 +83,19 @@ wss.on('connection', (c, req) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hi') {
+      c.v = Number(m.v) || 0;
       c.did = String(m.did || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32) || null;
       c.home = Number.isInteger(m.home) && m.home >= 0 && m.home < 6 ? m.home : 0;
       if (isBanned(c)) { send(c, { t: 'banned' }); return c.close(); }
       const r = c.did && MOD.revoked[c.did];
       if (r) for (const what of r) send(c, { t: 'revoke', what });
     }
-    else if (m.t === 'join') join(c, m.lobby);
+    else if (m.t === 'join') {
+      // only up-to-date games with a device id may play online, so bans and panel actions always apply
+      if ((c.v || 0) < GAME_VER || !c.did) { send(c, { t: 'reload' }); return c.close(); }
+      if (isBanned(c)) { send(c, { t: 'banned' }); return c.close(); }
+      join(c, m.lobby);
+    }
     else if (m.t === 'act' && c.admin) act(c, m);
     else if (m.t === 'revoked' && c.pendingRevoke) {
       const p = c.pendingRevoke; c.pendingRevoke = null; clearTimeout(p.timer);

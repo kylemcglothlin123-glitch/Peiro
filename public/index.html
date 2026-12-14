@@ -178,6 +178,8 @@ const BOSSES=[
 const KEY='peiro-save-v1';
 const S={owned:{},nest:[],pending:[],lv:[0,0,0,0],buddy:null,vars:{},pick:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s);}catch(e){}
+// device id for multiplayer bans: made once and saved right away
+if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
 
@@ -1240,7 +1242,10 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');}
+const GAME_VER=6;// bump with server.js GAME_VER on every multiplayer change
+function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
+ if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
+ else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
 const NET={room:null,user:null,peers:new Map(),last:0,names:{},n:0};
 const sanV=a=>Array.isArray(a)&&a.length===3&&a.every(n=>typeof n==='number'&&isFinite(n)&&Math.abs(n)<5000)?a:null;
 const sanN=(n,d=0)=>typeof n==='number'&&isFinite(n)?n:d;
@@ -1271,7 +1276,7 @@ $('ljoin').addEventListener('click',async()=>{const v=$('lcode').value;if(!v.tri
 $('lcode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('ljoin').click();}});
 $('lnew').addEventListener('click',async()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];$('lmsg').textContent='Joining...';lobbyUI(await joinLobby(c));});
 $('lpub').addEventListener('click',async()=>{lobbyUI(await joinLobby(''));});
-function updOnline(){const el=$('online');queueMicrotask(()=>{const m=$('onlineM');if(m){m.textContent=el.textContent;m.style.color=el.style.color;}});if(NET.blocked){el.textContent=NET.blocked==='kicked'?'Kicked from multiplayer (reload to rejoin)':'Banned from multiplayer';el.style.color='#ff9a9a';return;}if(NET.ws&&!NET.room.connected()){el.textContent='Connecting to the game server...';el.style.color='#c9d3e8';return;}if(!NET.room){el.textContent=NET.off?'Multiplayer: play at peiro-qi6x.onrender.com':'Multiplayer: connecting...';el.style.color=NET.off?'#ffb3a3':'#c9d3e8';return;}
+function updOnline(){const el=$('online');queueMicrotask(()=>{const m=$('onlineM');if(m){m.textContent=el.textContent;m.style.color=el.style.color;}});if(NET.blocked){el.textContent=NET.blocked==='update'?'Game updated: reload to play online':NET.blocked==='kicked'?'Kicked from multiplayer (reload to rejoin)':'Banned from multiplayer';el.style.color='#ff9a9a';return;}if(NET.ws&&!NET.room.connected()){el.textContent='Connecting to the game server...';el.style.color='#c9d3e8';return;}if(!NET.room){el.textContent=NET.off?'Multiplayer: play at peiro-qi6x.onrender.com':'Multiplayer: connecting...';el.style.color=NET.off?'#ffb3a3':'#c9d3e8';return;}
  const all=(NET.ch||NET.room).peers().filter(p=>!p.isMe&&p.kind==='viewer').length,shown=NET.peers.size;el.style.color='#7dff9a';
  el.textContent=(NET.lobby?`Lobby ${NET.lobby}: `:'')+(!NET.room.connected()?'reconnecting...':all===0?'only you here':`${all+1} players here`)+(all>shown?` (${all-shown} still loading in)`:'');}
 async function nameOf(by){if(!by||!NET.user)return null;if(by in NET.names)return NET.names[by];NET.names[by]=null;try{const ps=await NET.user.profiles([by]);NET.names[by]=(ps&&ps[by]&&ps[by].name)||null;}catch(e){}return NET.names[by];}
@@ -1283,7 +1288,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.onopen=()=>{con=true;sendRaw({t:'hi',did:S.did,home:S.home});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
+  ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
@@ -1292,6 +1297,8 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='actok'){ADM.msg=String(m.msg||'').slice(0,80);ADM.confirm=null;admDraw();}
    else if(m.t==='kicked'||m.t==='banned'){NET.blocked=m.t;stop=true;toast(m.t==='kicked'?'You were kicked from multiplayer.':'You are banned from multiplayer.',5,'#ff9a9a');updOnline();}
    else if(m.t==='revoke'){revokeRole(m.what);sendRaw({t:'revoked',what:m.what});}
+   else if(m.t==='hello'){if((m.ver|0)>GAME_VER){stop=true;needUpdate();}}
+   else if(m.t==='reload'){stop=true;needUpdate();}
    else if(m.t==='slot'){NET.slot=m.n;setHome(m.n);}
    else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}};
   ws.onclose=()=>{const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
