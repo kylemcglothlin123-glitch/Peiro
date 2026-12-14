@@ -1019,9 +1019,16 @@ const CASH='peiro13',STOREAPP=(()=>{try{if(String(document.referrer).startsWith(
 const canCash=()=>NET.ws&&!STOREAPP;
 if(!Array.isArray(S.orders))S.orders=[];if(!Array.isArray(S.ordDone))S.ordDone=[];
 function makeOrder(i){const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='P';for(let k=0;k<5;k++)c+=AB[Math.floor(Math.random()*AB.length)];
- const usd=i==='gold'?GOLDB.usd:PBUN[+i.slice(1)][1];S.orders.push({c,i,t:Date.now()});if(S.orders.length>20)S.orders.shift();save();
- if(NET.room&&NET.room.raw)NET.room.raw({t:'order',o:{c,i}});GOLDB.order={c,usd,what:i==='gold'?'the Golden Bundle':PBUN[+i.slice(1)][0].toLocaleString()+' Pecs'};GOLDB.orderT=T+120;
+ const usd=i==='gold'?GOLDB.usd:PBUN[+i.slice(1)][1];GOLDB.order={c,i,usd,what:i==='gold'?'the Golden Bundle':PBUN[+i.slice(1)][0].toLocaleString()+' Pecs'};GOLDB.orderT=T+120;
  if(!renderer.xr.isPresenting)try{window.open(`https://cash.app/$${CASH}/${usd.slice(1)}`,'_blank','noopener');}catch(e){}}
+// buyer tapped "I paid": give it right away (Kyle's choice) and log it on the owner panel, where he can take it back if no payment shows up
+function payOrder(){const od=GOLDB.order;if(!od)return;GOLDB.order=null;if(S.ordDone.includes(od.c))return;S.ordDone.push(od.c);if(S.ordDone.length>50)S.ordDone.shift();
+ S.orders.push({c:od.c,i:od.i,paid:1,t:Date.now()});if(S.orders.length>20)S.orders.shift();save();if(NET.room&&NET.room.raw)NET.room.raw({t:'order',o:{c:od.c,i:od.i,paid:1}});
+ if(od.i==='gold')buyGold();else{const b=PBUN[+od.i.slice(1)];addPecs(b[0],'thank you for buying!');}if(GOLDB.ui)GOLDB.ui.dirty=true;}
+function takeBack(m){const c='back'+String(m.c||'');if(S.ordDone.includes(c))return;S.ordDone.push(c);save();
+ if(m.i==='gold'){delete S.owned.goldking;S.cosOwn=S.cosOwn.filter(id=>!GOLDB.ids.includes(id));for(const k of Object.keys(S.cosEq||{}))if(GOLDB.ids.includes(S.cosEq[k]))S.cosEq[k]='';if(S.buddy==='goldking')S.buddy=null;save();setTimeout(()=>location.reload(),4000);}
+ else{const b=PBUN[+String(m.i).slice(1)];if(b&&!S.infP){S.pecs=Math.max(0,(S.pecs|0)-b[0]);save();updPecs();}}
+ toast('Order '+String(m.c)+' was taken back because the owner did not get the payment.',6,'#ffb3a3');}
 function orderArrived(m){const c=String(m.c||'');if(!c||S.ordDone.includes(c))return;S.ordDone.push(c);if(S.ordDone.length>50)S.ordDone.shift();S.orders=S.orders.filter(o=>o.c!==c);save();
  if(m.i==='gold'){buyGold();}else{const b=PBUN[+String(m.i).slice(1)];if(b)addPecs(b[0],'Cash App order '+c);}toast('Thank you! Your order '+c+' is here.',5,'#7dff9a');if(GOLDB.ui)GOLDB.ui.dirty=true;}
 const goldOwned=()=>!!S.owned.goldking&&GOLDB.ids.every(id=>S.cosOwn.includes(id));
@@ -1032,7 +1039,7 @@ function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle=
  // Pecs bundles (real money: only through the Meta Quest store, not here yet)
  PBUN.forEach(([n,pr],i)=>{const cx=28+i*246,cy=96;const h=bt(cx,cy,230,170,['bun',i]);rr(x,cx,cy,230,170,18,h?'#6a5418':'#4a3a10');x.textAlign='center';x.fillStyle='#ffd23a';x.font='800 40px Nunito,sans-serif';x.fillText('🪙'.repeat(Math.min(4,i+1)),cx+115,cy+44);
   x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText(`${n.toLocaleString()} Pecs`,cx+115,cy+96);x.fillStyle='#c9b98a';x.font='800 26px Nunito,sans-serif';x.fillText(pr,cx+115,cy+138);});
- x.textAlign='center';x.fillStyle='#c9b98a';x.font='700 20px Nunito,sans-serif';x.fillText(canCash()?(S.orders.length?`Waiting for the owner to check: ${S.orders.map(o=>o.c).slice(-3).join(', ')}`:`Tap a bundle to buy it with Cash App ($${CASH})`):'Buying Pecs with real money opens when Peiro is on the Meta Quest store.',512,292);
+ x.textAlign='center';x.fillStyle='#c9b98a';x.font='700 20px Nunito,sans-serif';x.fillText(canCash()?`Tap a bundle to buy it with Cash App ($${CASH})`:'Buying Pecs with real money opens when Peiro is on the Meta Quest store.',512,292);
  // Golden Bundle
  const own=goldOwned();rr(x,28,318,968,330,22,own?'#2e5a2a':'#5a4410');x.strokeStyle='#ffe066';x.lineWidth=4;x.beginPath();x.roundRect(28,318,968,330,22);x.stroke();
  x.drawImage(icon('goldking',0).c,44,334,200,200);GOLDB.ids.forEach((id,k)=>x.drawImage(cosIconC(id),262+k*150,350,140,140));
@@ -1044,10 +1051,11 @@ function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle=
  const od=GOLDB.order;if(od&&T<GOLDB.orderT){rr(x,40,80,944,580,26,'rgba(18,40,24,.98)');x.strokeStyle='#00d64f';x.lineWidth=6;x.beginPath();x.roundRect(40,80,944,580,26);x.stroke();x.textAlign='center';
   x.fillStyle='#7dff9a';x.font='800 40px Nunito,sans-serif';x.fillText('Your order code: '+od.c,512,140);x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';
   x.fillText(`1. In Cash App, send ${od.usd} to $${CASH}`,512,220);x.fillText(`2. Type ${od.c} in the note`,512,275);x.font='700 26px Nunito,sans-serif';x.fillStyle='#c9e8d0';
-  x.fillText(`3. You get ${od.what} when the owner checks it.`,512,330);x.fillText('You can keep playing. It arrives even if you leave and come back.',512,372);
-  x.fillStyle='#ffb3a3';x.font='700 22px Nunito,sans-serif';x.fillText('Ask a grown-up before you spend money. No refunds once it arrives.',512,430);
-  const h=bt(362,520,300,90,['okord']);rr(x,362,520,300,90,20,h?'#3ad070':'#2e8a4a');x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.fillText('Got it',512,566);}}
-function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){if(a[0]==='okord'){GOLDB.order=null;}return;}
+  x.fillText(`3. Tap I paid to get ${od.what} right away.`,512,330);x.fillText('The owner checks every order. Items with no payment get taken back.',512,372);
+  x.fillStyle='#ffb3a3';x.font='700 22px Nunito,sans-serif';x.fillText('Ask a grown-up before you spend money.',512,430);
+  {const h=bt(212,520,300,90,['paid']);rr(x,212,520,300,90,20,h?'#3ad070':'#2e8a4a');x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.fillText('I paid ✓',362,566);}
+  {const h=bt(532,520,280,90,['cancelord']);rr(x,532,520,280,90,20,h?'#b04050':'#8a2e3a');x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText('Cancel',672,566);}}}
+function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){if(a[0]==='paid')payOrder();else if(a[0]==='cancelord')GOLDB.order=null;return;}
  const ask=(k,i,what)=>{if(GOLDB.bconf!==k){GOLDB.bconf=k;GOLDB.msg=`Tap again to buy ${what} with Cash App`;GOLDB.msgT=T+4;setTimeout(()=>{if(GOLDB.bconf===k)GOLDB.bconf=null;},4000);return;}GOLDB.bconf=null;GOLDB.msg='';makeOrder(i);};
  if(a[0]==='bun'){if(!canCash()){GOLDB.msg='Real-money Pecs open when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}const b=PBUN[a[1]];ask('b'+a[1],'b'+a[1],`${b[0].toLocaleString()} Pecs for ${b[1]}`);return;}
  if(a[0]==='gold'&&!S.adm&&canCash()){ask('gold','gold','the Golden Bundle for '+GOLDB.usd);return;}
@@ -1296,7 +1304,7 @@ function getGift(m){if(m.pecs!==undefined){if(m.pecs==='inf'){S.infP=1;updPecs()
 const GIFTB=BIRDS.filter(b=>b.r!=='owner'&&b.r!=='mod');
 const ADM={view:null,sub:null,bpage:0,page:0,msg:'',confirm:null,btns:[],hover:-1,armed:true,trig:false};
 function admPlayers(){const out=[];for(const l of (NET.stats&&NET.stats.lobbies)||[])for(const p of l.players||[])out.push({...p,lob:l.pub?l.n:'Code '+l.n});return out;}
-function admDo(a,id,xx){if(!NET.admin||!NET.room||!NET.room.act)return;if((a==='ban'||a==='unbanall'||a==='evstart'||a==='orddel')&&ADM.confirm!==a+(id||'')){ADM.confirm=a+(id||'');ADM.msg=a==='orddel'?'Tap Delete again to be sure.':a==='ban'?'Tap Ban again to be sure.':a==='evstart'?'Tap again to start the Sky Boss now.':'Tap again to unban everyone.';admDraw();return;}
+function admDo(a,id,xx){if(!NET.admin||!NET.room||!NET.room.act)return;if((a==='ban'||a==='unbanall'||a==='evstart'||a==='orddel'||a==='ordback')&&ADM.confirm!==a+(id||'')){ADM.confirm=a+(id||'');ADM.msg=a==='ordback'?'Tap Take back again to be sure.':a==='orddel'?'Tap Delete again to be sure.':a==='ban'?'Tap Ban again to be sure.':a==='evstart'?'Tap again to start the Sky Boss now.':'Tap again to unban everyone.';admDraw();return;}
  ADM.confirm=null;ADM.msg='...';NET.room.act(a,id,xx);if(a==='kick'||a==='ban')ADM.view=null;admDraw();}
 function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel').hidden=!on;const el=$('adm');el.hidden=!on;if(!on)return;const st=NET.stats,L=st.lobbies||[],inL=L.reduce((a,b)=>a+b.c,0);
  const lines=L.slice(0,9).map(l=>(l.pub?l.n:'Code '+l.n)+': '+l.c);if(L.length>9)lines.push(`+${L.length-9} more lobbies`);
@@ -1304,9 +1312,9 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
  // html panel (desktop / phone)
  $('asum').textContent=`${st.total} playing · ${L.length} lobbies · ${st.bans||0} banned`;$('amsg').textContent=ADM.msg;
  const sig=JSON.stringify(L)+ADM.confirm+JSON.stringify(st.orders||[]),box=$('aplist');if(ADM.sig!==sig){ADM.sig=sig;box.textContent='';
- {const O=st.orders||[];const h=document.createElement('div');h.className='alob';h.textContent=O.length?`💵 Cash App orders (${O.length}): check Cash App for the code in the note, then press Paid`:'💵 No Cash App orders waiting';box.appendChild(h);
-  for(const o of O){const r=document.createElement('div');r.className='apl';const b=document.createElement('b');b.textContent=`${o.c} · ${o.nm} · ${o.it}`;r.appendChild(b);
-   for(const [a,t,dz] of [['ordgive','Paid: give it'],['orddel',ADM.confirm==='orddel'+o.c?'Sure? Delete':'Delete',1]]){const bt=document.createElement('button');bt.type='button';bt.textContent=t;if(dz)bt.className='dz';bt.onclick=()=>admDo(a,o.c);r.appendChild(bt);}box.appendChild(r);}}
+ {const O=st.orders||[];const h=document.createElement('div');h.className='alob';h.textContent=O.length?`💵 Cash App orders (${O.length}): find the code in a Cash App note. Payment found = done. No payment = Take back.`:'💵 No Cash App orders to check';box.appendChild(h);
+  for(const o of O){const r=document.createElement('div');r.className='apl';const b=document.createElement('b');b.textContent=`${o.c} · ${o.nm} · ${o.it}${o.g?' · already given':''}`;r.appendChild(b);
+   for(const [a,t,dz] of (o.g?[['ordclear','Payment found'],['ordback',ADM.confirm==='ordback'+o.c?'Sure? Take back':'Take back',1]]:[['ordgive','Paid: give it'],['orddel',ADM.confirm==='orddel'+o.c?'Sure? Delete':'Delete',1]])){const bt=document.createElement('button');bt.type='button';bt.textContent=t;if(dz)bt.className='dz';bt.onclick=()=>admDo(a,o.c);r.appendChild(bt);}box.appendChild(r);}}
  for(const l of L){const h=document.createElement('div');h.className='alob';h.textContent=(l.pub?l.n:'Code '+l.n)+' · '+l.c+(l.c===1?' player':' players');box.appendChild(h);
   for(const p of l.players||[]){const r=document.createElement('div');r.className='apl';const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':'')+(p.me?' · you':'');r.appendChild(b);
    const acts=[['givemod','Give Mod'],['giveowner','Give Owner']];if(!p.me)acts.unshift(['kick','Kick'],['ban',ADM.confirm==='ban'+p.id?'Sure? Ban':'Ban',1],['unmod','Remove Mod'],['unowner','Remove Owner']);
@@ -1322,9 +1330,9 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
  x.textBaseline='middle';const B=ADM.btns=[];const btn=(bx,by,bw,bh,t,act,col='#2a3a5c',fs=22)=>{const k=B.length;B.push({x:bx,y:by,w:bw,h:bh,act});x.fillStyle=ADM.hover===k?'#4a6290':col;x.beginPath();x.roundRect(bx,by,bw,bh,10);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.fillText(t,bx+bw/2,by+bh/2+1);};
  const P=admPlayers();let sel=ADM.view&&P.find(p=>p.id===ADM.view);if(ADM.view&&!sel)ADM.view=null;
  x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 30px Nunito,sans-serif';x.fillText(sel?sel.nm.slice(0,16):'Owner panel',20,32);const OR=st.orders||[];if(!sel&&!ADM.ord&&OR.length)btn(300,10,200,42,`💵 Orders: ${OR.length}`,['ord',1],'#2e8a4a',22);else if(!ADM.ord){x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 26px Nunito,sans-serif';x.fillText(`${st.total} playing`,492,32);}
- if(ADM.ord){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 17px Nunito,sans-serif';x.fillText('Find the code in your Cash App note, then tap Paid.',20,66);
+ if(ADM.ord){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 17px Nunito,sans-serif';x.fillText('Code in a Cash App note? Paid. Not there? Take back.',20,66);
   OR.slice(0,5).forEach((o,i)=>{const y=84+i*48;x.fillStyle='#2a3a5c';x.beginPath();x.roundRect(14,y,484,44,10);x.fill();x.textAlign='left';x.fillStyle='#fff';x.font='800 19px Nunito,sans-serif';x.fillText(o.c+' '+o.nm.slice(0,10),22,y+13);x.fillStyle='#ffd23a';x.font='700 16px Nunito,sans-serif';x.fillText(o.it,22,y+33);
-   btn(312,y+4,92,36,'Paid',['ordgive',o.c],'#2e8a4a',20);btn(410,y+4,82,36,ADM.confirm==='orddel'+o.c?'Sure?':'Delete',['orddel',o.c],'#8a2e3a',18);});
+   if(o.g){btn(312,y+4,92,36,'Paid',['ordclear',o.c],'#2e8a4a',20);btn(410,y+4,82,36,ADM.confirm==='ordback'+o.c?'Sure?':'Take',['ordback',o.c],'#8a2e3a',18);}else{btn(312,y+4,92,36,'Give',['ordgive',o.c],'#2e8a4a',20);btn(410,y+4,82,36,ADM.confirm==='orddel'+o.c?'Sure?':'Delete',['orddel',o.c],'#8a2e3a',18);}});
   if(!OR.length){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No orders waiting',22,110);}
   btn(14,330,484,50,'Back',['ord',0]);}
  else if(!sel){const per=6,pages=Math.max(1,Math.ceil(P.length/per));ADM.page=Math.min(ADM.page,pages-1);
@@ -1983,7 +1991,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=24;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=25;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2025,7 +2033,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});setTimeout(()=>{if(S.orders&&S.orders.length)sendRaw({t:'orders',list:S.orders.map(o=>({c:o.c,i:o.i}))});},4000);for(const f of ccb)f(true);};
+  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});setTimeout(()=>{if(S.orders&&S.orders.length)sendRaw({t:'orders',list:S.orders.map(o=>({c:o.c,i:o.i,paid:o.paid?1:undefined}))});},4000);for(const f of ccb)f(true);};
   ws.onmessage=e=>{if(typeof e.data!=='string'){vcRecv(e.data);return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
@@ -2041,6 +2049,8 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='slot'){NET.slot=m.n;setHome(m.n);}
    else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}
    else if(m.t==='ordok')orderArrived(m);
+   else if(m.t==='ordack'){S.orders=S.orders.filter(o=>o.c!==m.c);save();}
+   else if(m.t==='ordback')takeBack(m);
    else if(m.t==='xdrop'){if(typeof m.at==='number')XMASL.force=m.at;}
    else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);
    else if(/^ev(|atk|win|lose)$/.test(m.t))onEvMsg(m);};
