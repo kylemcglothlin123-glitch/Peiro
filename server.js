@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 7;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 8;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -75,7 +75,7 @@ wss.on('connection', (c, req) => {
   c.ip = String((req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')).split(',')[0].trim();
   c.id = 'p' + (nextId++).toString(36);
   c.state = null; c.lobby = null; c.win = Date.now(); c.n = 0;
-  send(c, { t: 'hello', id: c.id, ver: GAME_VER });
+  send(c, { t: 'hello', id: c.id, ver: GAME_VER, now: Date.now() });
   c.on('message', raw => {
     const now = Date.now();
     if (now - c.win > 1000) { c.win = now; c.n = 0; }
