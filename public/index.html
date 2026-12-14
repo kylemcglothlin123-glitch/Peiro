@@ -183,10 +183,12 @@ const BOSSES=[
 const KEY='peiro-save-v1';
 const S={owned:{},nest:[],pending:[],lv:[0,0,0,0],buddy:null,vars:{},pick:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s);}catch(e){}
+// voice chat used to save its on/off flag in S.vc by mistake (S.vc is the bird colour counts): move it to S.voice and repair
+if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object')S.vc={};
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[]}));}catch(e){}}
 
 // ---------- three setup ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -1020,7 +1022,7 @@ const canCash=()=>NET.ws&&!STOREAPP;
 if(!Array.isArray(S.orders))S.orders=[];if(!Array.isArray(S.ordDone))S.ordDone=[];
 function makeOrder(i){const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='P';for(let k=0;k<5;k++)c+=AB[Math.floor(Math.random()*AB.length)];
  const usd=i==='gold'?GOLDB.usd:PBUN[+i.slice(1)][1];GOLDB.order={c,i,usd,what:i==='gold'?'the Golden Bundle':PBUN[+i.slice(1)][0].toLocaleString()+' Pecs'};GOLDB.orderT=T+120;
- if(!renderer.xr.isPresenting)try{window.open(`https://cash.app/$${CASH}/${usd.slice(1)}`,'_blank','noopener');}catch(e){}}
+}
 // buyer tapped "I paid": give it right away (Kyle's choice) and log it on the owner panel, where he can take it back if no payment shows up
 function payOrder(){const od=GOLDB.order;if(!od)return;GOLDB.order=null;if(S.ordDone.includes(od.c))return;S.ordDone.push(od.c);if(S.ordDone.length>50)S.ordDone.shift();
  S.orders.push({c:od.c,i:od.i,paid:1,t:Date.now()});if(S.orders.length>20)S.orders.shift();save();if(NET.room&&NET.room.raw)NET.room.raw({t:'order',o:{c:od.c,i:od.i,paid:1}});
@@ -1039,7 +1041,7 @@ function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle=
  // Pecs bundles (real money: only through the Meta Quest store, not here yet)
  PBUN.forEach(([n,pr],i)=>{const cx=28+i*246,cy=96;const h=bt(cx,cy,230,170,['bun',i]);rr(x,cx,cy,230,170,18,h?'#6a5418':'#4a3a10');x.textAlign='center';x.fillStyle='#ffd23a';x.font='800 40px Nunito,sans-serif';x.fillText('🪙'.repeat(Math.min(4,i+1)),cx+115,cy+44);
   x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText(`${n.toLocaleString()} Pecs`,cx+115,cy+96);x.fillStyle='#c9b98a';x.font='800 26px Nunito,sans-serif';x.fillText(pr,cx+115,cy+138);});
- x.textAlign='center';x.fillStyle='#c9b98a';x.font='700 20px Nunito,sans-serif';x.fillText(canCash()?`Tap a bundle to buy it with Cash App ($${CASH})`:'Buying Pecs with real money opens when Peiro is on the Meta Quest store.',512,292);
+ x.textAlign='center';x.fillStyle='#c9b98a';x.font='700 20px Nunito,sans-serif';x.fillText(canCash()?`Tap a bundle to buy it with Cash App ($${CASH})`:STOREAPP?'Buying Pecs with real money opens when Peiro is on the Meta Quest store.':'To buy with Cash App, play on the website: peiro-qi6x.onrender.com',512,292);
  // Golden Bundle
  const own=goldOwned();rr(x,28,318,968,330,22,own?'#2e5a2a':'#5a4410');x.strokeStyle='#ffe066';x.lineWidth=4;x.beginPath();x.roundRect(28,318,968,330,22);x.stroke();
  x.drawImage(icon('goldking',0).c,44,334,200,200);GOLDB.ids.forEach((id,k)=>x.drawImage(cosIconC(id),262+k*150,350,140,140));
@@ -1050,16 +1052,17 @@ function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle=
  // order instructions (covers the store until you tap Got it)
  const od=GOLDB.order;if(od&&T<GOLDB.orderT){rr(x,40,80,944,580,26,'rgba(18,40,24,.98)');x.strokeStyle='#00d64f';x.lineWidth=6;x.beginPath();x.roundRect(40,80,944,580,26);x.stroke();x.textAlign='center';
   x.fillStyle='#7dff9a';x.font='800 40px Nunito,sans-serif';x.fillText('Your order code: '+od.c,512,140);x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';
-  x.fillText(`1. In Cash App, send ${od.usd} to $${CASH}`,512,220);x.fillText(`2. Type ${od.c} in the note`,512,275);x.font='700 26px Nunito,sans-serif';x.fillStyle='#c9e8d0';
+  x.fillText(`1. In Cash App on your phone, send ${od.usd} to $${CASH}`,512,220);x.fillText(`2. Type ${od.c} in the note`,512,275);x.font='700 26px Nunito,sans-serif';x.fillStyle='#c9e8d0';
   x.fillText(`3. Tap I paid to get ${od.what} right away.`,512,330);x.fillText('The owner checks every order. Items with no payment get taken back.',512,372);
   x.fillStyle='#ffb3a3';x.font='700 22px Nunito,sans-serif';x.fillText('Ask a grown-up before you spend money.',512,430);
   {const h=bt(212,520,300,90,['paid']);rr(x,212,520,300,90,20,h?'#3ad070':'#2e8a4a');x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.fillText('I paid ✓',362,566);}
   {const h=bt(532,520,280,90,['cancelord']);rr(x,532,520,280,90,20,h?'#b04050':'#8a2e3a');x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText('Cancel',672,566);}}}
 function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){if(a[0]==='paid')payOrder();else if(a[0]==='cancelord')GOLDB.order=null;return;}
- const ask=(k,i,what)=>{if(GOLDB.bconf!==k){GOLDB.bconf=k;GOLDB.msg=`Tap again to buy ${what} with Cash App`;GOLDB.msgT=T+4;setTimeout(()=>{if(GOLDB.bconf===k)GOLDB.bconf=null;},4000);return;}GOLDB.bconf=null;GOLDB.msg='';makeOrder(i);};
- if(a[0]==='bun'){if(!canCash()){GOLDB.msg='Real-money Pecs open when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}const b=PBUN[a[1]];ask('b'+a[1],'b'+a[1],`${b[0].toLocaleString()} Pecs for ${b[1]}`);return;}
+ const ask=(k,i)=>{GOLDB.msg='';makeOrder(i);}; // one tap opens the order screen (it has its own Cancel)
+ const noCash=()=>{GOLDB.msg=STOREAPP?'Real-money Pecs open when Peiro is on the Meta Quest store!':'To buy, play on the website: peiro-qi6x.onrender.com';GOLDB.msgT=T+8;};
+ if(a[0]==='bun'){if(!canCash()){noCash();return;}const b=PBUN[a[1]];ask('b'+a[1],'b'+a[1],`${b[0].toLocaleString()} Pecs for ${b[1]}`);return;}
  if(a[0]==='gold'&&!S.adm&&canCash()){ask('gold','gold','the Golden Bundle for '+GOLDB.usd);return;}
- if(a[0]==='gold'){if(!S.adm){GOLDB.msg='The Golden Bundle ($1.99) opens when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}if(!GOLDB.confirm){GOLDB.confirm=1;setTimeout(()=>{GOLDB.confirm=null;GOLDB.ui.dirty=true;},4000);return;}GOLDB.confirm=null;buyGold();}}
+ if(a[0]==='gold'){if(!S.adm){noCash();return;}if(!GOLDB.confirm){GOLDB.confirm=1;setTimeout(()=>{GOLDB.confirm=null;GOLDB.ui.dirty=true;},4000);return;}GOLDB.confirm=null;buyGold();}}
 {const MX=-15,MZ=4,q=PI*5/4+.55,R=12.2,bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=Math.atan2(MX-bx,MZ-bz);scene.add(g);GOLDB.g=g;
  const SC=[0x9c978d,0x8d897f,0xa8a398],rune=mat(0xffd23a,0xa07000),moss=mat(0x5c9c46),GCY=new THREE.CylinderGeometry(1,1,1,16);
  for(let k=0;k<7;k++){const a=-PI*.62+k/6*PI*1.24,x=Math.sin(a)*2.5,z=-Math.cos(a)*2.5,h=1.3+(k%2)*.35;const st=new THREE.Group();st.position.set(x,0,z);st.rotation.y=-a;g.add(st);
@@ -1412,7 +1415,7 @@ function dismount(){if(!RIDE.on)return;if(REINS.g)REINS.g.visible=false;for(cons
 
 // ---------- menus ----------
 function showMenu(){paused=true;$('menu').hidden=false;$('play').textContent=running?'Resume':'Play';}
-function startPlay(){initAudio();if(S.vc&&!VC.on)vcSet(true);$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
+function startPlay(){initAudio();if(S.voice&&!VC.on)vcSet(true);$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
  if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 $('play').addEventListener('click',startPlay);
 $('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('vcMenu').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
@@ -1465,7 +1468,7 @@ const vrBtn=$('vr');
 function vrUnavailable(why){$('vrNote').textContent=why;}
 if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){vrBtn.hidden=false;$('vrNote').textContent='Headset found. Press Enter VR.';}else vrUnavailable('No VR headset here, so this plays with mouse and keyboard. Open this page in your headset browser to play in VR.');}).catch(()=>vrUnavailable('VR is blocked in this view. Open the game page on its own in your headset browser to play in VR.'));}
 else vrUnavailable('No VR support in this browser, so this plays with mouse and keyboard. Open this page in your headset browser to play in VR.');
-vrBtn.addEventListener('click',async()=>{initAudio();try{const ss=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(S.vc&&!VC.on)vcSet(true);const s=await ss;await renderer.xr.setSession(s);}catch(e){vrUnavailable('VR could not start here ('+(e.message||e.name)+'). Try opening the game page on its own in your headset browser.');}});
+vrBtn.addEventListener('click',async()=>{initAudio();try{const ss=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(S.voice&&!VC.on)vcSet(true);const s=await ss;await renderer.xr.setSession(s);}catch(e){vrUnavailable('VR could not start here ('+(e.message||e.name)+'). Try opening the game page on its own in your headset browser.');}});
 renderer.xr.addEventListener('sessionstart',()=>{$('menu').hidden=true;$('hud').hidden=true;paused=false;fist.visible=false;camera.rotation.set(0,0,0);rig.rotation.y=PL.yaw;
  if(!running)running=true;toast('Welcome to Peiro! Look at your left wrist.',4);for(const c of hands)c.userData.prev.copy(c.position);});
 renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
@@ -1991,7 +1994,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=25;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=26;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2119,10 +2122,10 @@ async function vcSet(on){if(on===VC.on)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser can\'t use a microphone.',4,'#ffb3a3');return;}
   initAudio();if(!AC){toast('Sound is not working in this browser.',4,'#ffb3a3');return;}
   try{VC.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
-  catch(e){S.vc=0;save();vcUI();toast(renderer.xr.isPresenting?'Mic blocked. Leave VR, press "Voice chat" on the start menu and allow the mic, then Enter VR.':'Mic blocked. Allow the microphone for this site, then try again.',7,'#ffb3a3');return;}
+  catch(e){S.voice=0;save();vcUI();toast(renderer.xr.isPresenting?'Mic blocked. Leave VR, press "Voice chat" on the start menu and allow the mic, then Enter VR.':'Mic blocked. Allow the microphone for this site, then try again.',7,'#ffb3a3');return;}
   try{await vcMic();}catch(e){for(const t of VC.st.getTracks())t.stop();VC.st=null;toast('Could not start the mic ('+(e.message||e.name)+').',5,'#ffb3a3');return;}
-  VC.on=true;VC.heard=false;S.vc=1;save();toast('Voice chat on. Players near you can hear you.',3,'#7dff9a');}
- else{VC.on=false;S.vc=0;save();vcStopMic();toast('Voice chat off.',2);}
+  VC.on=true;VC.heard=false;S.voice=1;save();toast('Voice chat on. Players near you can hear you.',3,'#7dff9a');}
+ else{VC.on=false;S.voice=0;save();vcStopMic();toast('Voice chat off.',2);}
  vcUI();drawTab();}
 async function vcMic(){const src=AC.createMediaStreamSource(VC.st),sink=AC.createGain();sink.gain.value=0;sink.connect(AC.destination);VC.acc=[];VC.pos=0;VC.out=new Float32Array(VFR);VC.on2=0;VC.hang=0;
  const feed=d=>vcFeed(d);
