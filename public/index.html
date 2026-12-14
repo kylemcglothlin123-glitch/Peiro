@@ -679,8 +679,20 @@ function buildCos(id){const c=COSBY[id];const g=new THREE.Group();if(!c)return g
 function buildFit(ids){const g=new THREE.Group();g.userData.parts=[];for(const id of ids)if(id&&COSBY[id]){const p=buildCos(id);g.add(p);g.userData.parts.push(p);}return g;}
 function animFit(g,t){if(!g)return;for(const p of g.userData.parts)if(p.userData.anim)p.userData.anim(t,p);}
 // monkey dummy (head + body) for previews
-function makeMann(){const m=new THREE.Group();const br=mat(0x6b4428),tn=mat(0xd9b48a),dk=mat(0x111111);P(GS,br,[.2,.19,.19],[0,0,0],m);P(GS,tn,[.14,.12,.07],[0,-.03,.14],m);
- for(const sd of[-1,1]){P(GS,dk,[.025,.028,.02],[sd*.06,.04,.17],m);P(GS,tn,[.06,.07,.03],[sd*.2,.02,0],m);P(GS,br,[.09,.09,.09],[sd*.25,-.44,0],m);}P(GS,br,[.24,.3,.19],[0,-.62,0],m);P(GS,tn,[.17,.22,.08],[0,-.64,.13],m);return m;}
+// the monkey: head centre at 0, feet at about -0.9 (cosmetics are built around this head)
+function monkeyParts(m,full){const br=mat(0x6b4428),br2=mat(0x5a3820),tn=mat(0xe2bf95),dk=mat(0x15100c),wh=mat(0xffffff),pk=mat(0xd98a7a);
+ P(GS,br,[.2,.19,.19],[0,0,0],m);P(GS,br2,[.17,.08,.15],[0,.13,-.03],m);
+ P(GS,tn,[.15,.13,.08],[0,-.03,.13],m);P(GS,tn,[.1,.06,.05],[0,-.085,.17],m);
+ for(const sd of[-1,1]){P(GS,wh,[.036,.042,.02],[sd*.058,.035,.18],m);P(GS,dk,[.019,.024,.01],[sd*.058,.035,.197],m);P(GS,wh,[.006,.006,.004],[sd*.052,.045,.205],m);
+  P(GB,br2,[.05,.012,.015],[sd*.06,.085,.17],m,[0,0,-sd*.18]);P(GS,dk,[.009,.007,.005],[sd*.016,-.06,.215],m);
+  P(GS,br,[.072,.078,.035],[sd*.205,.015,-.01],m);P(GS,pk,[.046,.052,.02],[sd*.214,.015,.004],m);}
+ P(new THREE.TorusGeometry(.03,.006,4,10,PI),dk,[1,1,1],[0,-.1,.21],m,[0,0,PI]);
+ P(GS,br,[.2,.24,.17],[0,-.44,0],m);P(GS,tn,[.14,.17,.06],[0,-.46,.12],m);
+ for(const sd of[-1,1])P(GS,br,[.075,.075,.075],[sd*.2,-.33,0],m);
+ if(full){for(const sd of[-1,1]){P(GY,br,[.065,.2,.065],[sd*.09,-.72,0],m);P(GS,tn,[.075,.045,.12],[sd*.09,-.86,.04],m);}
+  for(let k=0;k<10;k++){const a=k/9;P(GS,br,[.038,.038,.038],[Math.sin(a*2.4)*.08,-.62+a*.42,-.16-Math.sin(a*3)*.18-a*.05],m);}}
+ return m;}
+function makeMann(){return monkeyParts(new THREE.Group(),false);}
 // cosmetic portraits (rendered once, cached)
 const CICON={};
 function cosIconC(id){if(CICON[id])return CICON[id];const c=COSBY[id];const m=makeMann(),p=buildCos(id);m.add(p);if(p.userData.anim)p.userData.anim(1.3,p);
@@ -1847,7 +1859,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=17;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=18;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -1855,16 +1867,12 @@ const NET={room:null,user:null,peers:new Map(),last:0,names:{},n:0};
 const sanV=a=>Array.isArray(a)&&a.length===3&&a.every(n=>typeof n==='number'&&isFinite(n)&&Math.abs(n)<5000)?a:null;
 const sanN=(n,d=0)=>typeof n==='number'&&isFinite(n)?n:d;
 const r2=v=>Math.round(v*100)/100,v3=o=>[r2(o.x),r2(o.y),r2(o.z)];
-function makeAvatar(){const g=new THREE.Group();scene.add(g);const br=mat(0x6b4428),tn=mat(0xd9b48a),dk=mat(0x111111);
- const body=new THREE.Group();g.add(body);
- P(GS,br,[.2,.19,.19],[0,0,0],body);P(GS,tn,[.14,.12,.07],[0,-.03,.14],body);for(const sd of[-1,1]){P(GS,dk,[.025,.028,.02],[sd*.06,.04,.17],body);P(GS,tn,[.06,.07,.03],[sd*.2,.02,0],body);}
- P(GS,br,[.24,.3,.19],[0,-.62,0],body);P(GS,tn,[.17,.22,.08],[0,-.64,.13],body);
- for(const sd of[-1,1]){P(GY,br,[.07,.5,.07],[sd*.12,-1.12,0],body);P(GS,tn,[.08,.05,.13],[sd*.12,-1.38,.05],body);P(GS,br,[.09,.09,.09],[sd*.25,-.44,0],body);}
- for(let k=0;k<8;k++){const a=k/7;P(GS,br,[.045,.045,.045],[Math.sin(a*2.5)*.1,-.82+a*.55,-.17-Math.sin(a*3)*.22],body);}
+function makeAvatar(){const g=new THREE.Group();scene.add(g);const br=mat(0x6b4428),tn=mat(0xe2bf95);
+ const body=new THREE.Group();g.add(body);monkeyParts(body,true);
  const hands=[0,1].map(()=>{const f=P(GS,br,[.055,.05,.065],[0,0,0],g);P(GS,tn,[.8,.5,.8],[0,-.45,.15],f);return f;});
- const arms=[0,1].map(()=>{const a=new THREE.Group();P(GY,br,[.045,1,.045],[0,.5,0],a);g.add(a);return a;});
+ const arms=[0,1].map(()=>{const a=new THREE.Group();P(GY,br,[.05,1,.05],[0,.5,0],a);g.add(a);return a;});
  const lb=label(360,80,40);lb.scale.multiplyScalar(1.3);g.add(lb);
- return {g,body,hands,arms,lb,bird:null,bk:'',h:new V3(),fa:0,L:new V3(),R:new V3(),mp:new V3(),my:0,init:false};}
+ return {g,body,hands,arms,lb,yo:0,bird:null,bk:'',h:new V3(),fa:0,L:new V3(),R:new V3(),mp:new V3(),my:0,init:false};}
 function dropPeer(id){const a=NET.peers.get(id);if(!a)return;clearIsland(a);scene.remove(a.g);if(a.bird)scene.remove(a.bird);NET.peers.delete(id);}
 async function joinLobby(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);const room=NET.room;
  if(!room)return {t:'For multiplayer, play at peiro-qi6x.onrender.com',c:'#ffb3a3'};
@@ -1939,10 +1947,10 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
   if(NET.ws)peerIsland(a,ps,dt);
   if(NET.ws){const nm=typeof ps.nm==='string'?ps.nm.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16):'';if(nm&&a.nm!==nm){a.nm=nm;a.base=nm;a.tag();}}
   AV_T.fromArray(h);const fa=sanN(ps.fa);if(!a.init){a.h.copy(AV_T);a.fa=fa;}else{a.h.lerp(AV_T,k);let d=fa-a.fa;d=Math.atan2(Math.sin(d),Math.cos(d));a.fa+=d*k;}
-  a.body.position.copy(a.h);a.body.rotation.y=a.fa;a.body.updateMatrixWorld(true);a.lb.position.copy(a.h).add(AV_Q.set(0,.45,0));
-  [ps.L,ps.R].forEach((hv,i)=>{const hh=sanV(hv);if(hh)AV_T.fromArray(hh);else{AV_T.set((i?-1:1)*-.25,-.5,.38);a.body.localToWorld(AV_T);}
+  {const vrp=!!(sanV(ps.L)||sanV(ps.R)),rid=!!ps.rb;a.yo+=((vrp||rid?0:-.68)-(a.yo||0))*Math.min(1,dt*6)||0;}a.body.position.copy(a.h);a.body.position.y+=a.yo||0;a.body.rotation.y=a.fa;a.body.updateMatrixWorld(true);a.lb.position.copy(a.body.position).add(AV_Q.set(0,.45,0));
+  [ps.L,ps.R].forEach((hv,i)=>{const hh=sanV(hv);if(hh)AV_T.fromArray(hh);else{AV_T.set((i?-1:1)*-.24,-.5,.22);a.body.localToWorld(AV_T);}
    const cur=i?a.R:a.L;if(!a.init)cur.copy(AV_T);else cur.lerp(AV_T,k);a.hands[i].position.copy(cur);a.hands[i].rotation.y=a.fa;
-   AV_Q.set((i?-1:1)*.25,-.44,0);a.body.localToWorld(AV_Q);tmp2.copy(cur).sub(AV_Q);const L=tmp2.length(),arm=a.arms[i];
+   AV_Q.set((i?-1:1)*.2,-.33,0);a.body.localToWorld(AV_Q);tmp2.copy(cur).sub(AV_Q);const L=tmp2.length(),arm=a.arms[i];
    if(L>1.3||L<.05)arm.visible=false;else{arm.visible=true;arm.position.copy(AV_Q);arm.quaternion.setFromUnitVectors(UPV,tmp2.normalize());arm.scale.set(1,L-.04,1);}});
   const rb=typeof ps.rb==='string'&&BY[ps.rb]?ps.rb:null,rv=Math.max(0,Math.min(VARS.length-1,sanN(ps.rv)|0)),mp=sanV(ps.mp);
   const key=rb&&mp?rb+':'+rv:'';if(key!==a.bk){if(a.bird){scene.remove(a.bird);a.bird=null;}a.bk=key;if(key){const b=BY[rb];a.bird=makeBird(b,rv);a.bird.scale.setScalar((b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1));a.bird.userData.fly=!b.walk;a.bird.userData.b=b;scene.add(a.bird);a.mp.fromArray(mp);a.my=sanN(ps.my);}}
