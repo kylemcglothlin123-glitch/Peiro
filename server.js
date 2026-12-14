@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const MAX = 16;              // players per public lobby
+const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
 // Owner panel: only someone who knows the Sky Crown code sees lobby stats (only its SHA-256 is stored here).
@@ -25,7 +25,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || '/').split('?')[0]);
-  if (p === '/version') { res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-cache' }); return res.end('peiro owner-panel-2'); }
+  if (p === '/version') { res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-cache' }); return res.end('peiro islands-6'); }
   if (p === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (p === '/' || p === '') p = '/index.html';
   const file = path.normalize(path.join(PUB, p));
@@ -56,8 +56,15 @@ function join(c, want) {
   leave(c);
   let name = typeof want === 'string' ? want.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) : '';
   if (!name || name === 'public') name = publicLobby();
+  else if (members(name).size >= MAX) { send(c, { t: 'full', lobby: name }); name = publicLobby(); }
   c.lobby = name;
   const set = members(name);
+  // give each player their own sky island (0-5): keep their usual one if it's free
+  const used = new Set([...set].map(o => o.slot));
+  const pref = Number.isInteger(c.home) ? c.home : -1;
+  c.slot = pref >= 0 && !used.has(pref) ? pref : [0, 1, 2, 3, 4, 5].find(i => !used.has(i));
+  if (c.slot === undefined) c.slot = 0;
+  send(c, { t: 'slot', n: c.slot });
   send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].map(o => ({ id: o.id, d: o.state })) });
   set.add(c);
   if (c.state) for (const o of set) if (o !== c) send(o, { t: 'p', id: c.id, d: c.state });
@@ -76,12 +83,17 @@ wss.on('connection', (c, req) => {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hi') {
       c.did = String(m.did || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32) || null;
+      c.home = Number.isInteger(m.home) && m.home >= 0 && m.home < 6 ? m.home : 0;
       if (isBanned(c)) { send(c, { t: 'banned' }); return c.close(); }
       const r = c.did && MOD.revoked[c.did];
       if (r) for (const what of r) send(c, { t: 'revoke', what });
     }
     else if (m.t === 'join') join(c, m.lobby);
     else if (m.t === 'act' && c.admin) act(c, m);
+    else if (m.t === 'revoked' && c.pendingRevoke) {
+      const p = c.pendingRevoke; c.pendingRevoke = null; clearTimeout(p.timer);
+      send(p.admin, { t: 'actok', msg: nameOf(c) + (m.what === 'mod' ? ' is not a mod anymore.' : ' is not an owner anymore.') });
+    }
     else if (m.t === 'admin') {
       if (c.admin || (c.badAdmin || 0) >= 5) return;
       const key = String(m.key || '').toUpperCase().slice(0, 40);
@@ -104,7 +116,7 @@ function act(admin, m) {
   if (m.a === 'unbanall') { MOD.bans = []; MOD.revoked = {}; saveMod(); return send(admin, { t: 'actok', msg: 'Everyone is unbanned and roles are restored.' }); }
   const o = findClient(String(m.id || ''));
   if (!o) return send(admin, { t: 'actok', msg: 'That player already left.' });
-  if (o.admin) return send(admin, { t: 'actok', msg: "You can't do that to an owner with the panel." });
+  if (o.admin) return send(admin, { t: 'actok', msg: nameOf(o) + ' has your Sky Crown code, so the panel can\'t change them.' });
   const nm = nameOf(o);
   if (m.a === 'kick') { send(o, { t: 'kicked' }); o.close(); return send(admin, { t: 'actok', msg: nm + ' was kicked.' }); }
   if (m.a === 'ban') {
@@ -114,7 +126,10 @@ function act(admin, m) {
   if (m.a === 'unmod' || m.a === 'unowner') {
     const what = m.a === 'unmod' ? 'mod' : 'owner';
     if (o.did) { const r = MOD.revoked[o.did] || (MOD.revoked[o.did] = []); if (!r.includes(what)) r.push(what); saveMod(); }
-    send(o, { t: 'revoke', what }); return send(admin, { t: 'actok', msg: nm + (what === 'mod' ? ' is not a mod anymore.' : ' is not an owner anymore.') });
+    send(o, { t: 'revoke', what });
+    if (o.pendingRevoke) clearTimeout(o.pendingRevoke.timer);
+    o.pendingRevoke = { admin, timer: setTimeout(() => { o.pendingRevoke = null; send(admin, { t: 'actok', msg: nm + ' has an old version of the game. Ask them to reload, then try again.' }); }, 4000) };
+    return send(admin, { t: 'actok', msg: 'Removing...' });
   }
 }
 function nameOf(c) { const n = c.state && typeof c.state.nm === 'string' ? c.state.nm.replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 16) : ''; return n || 'Player ' + c.id.slice(1); }

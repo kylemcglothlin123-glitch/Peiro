@@ -355,13 +355,13 @@ function label(w=320,h=80,fs=44){const c=document.createElement('canvas');c.widt
  sp.set=(txt,col='#fff')=>{if(last===txt+col)return;last=txt+col;x.clearRect(0,0,w,h);x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='rgba(20,28,46,.85)';x.strokeText(txt,w/2,h/2);x.fillStyle=col;x.fillText(txt,w/2,h/2);t.needsUpdate=true;};return sp;}
 RNG=Math.random;
 // Owner / Mod badge: owner birds win over the mod bird.
-const ROLE={sign:null};
+const ROLE={sign:null};const HOME=[];let CUR_HOME=S.home;
 function myRole(){const o=S.owned||{};return (o.skycrown||o.mooncrown)?'Owner':o.modhawk?'Mod':'';}
 const ROLE_C={Owner:'#ffd23a',Mod:'#3fd0ff'};
 function updRole(){const r=myRole();if(!ROLE.sign)return;ROLE.sign.visible=!!r;if(r)ROLE.sign.set(r,ROLE_C[r]);}
 setInterval(updRole,1000);
-{const l=label(400,80);l.set('Your nest','#ffd27a');l.position.set(NEST.x,NEST.y+6.5,NEST.z);l.scale.multiplyScalar(6);world.add(l);
- const rb=label(240,80,50);rb.position.copy(l.position);rb.scale.multiplyScalar(5);rb.center.set(-.3,-.55);rb.visible=false;world.add(rb);ROLE.sign=rb;
+{const l=label(400,80);l.set('Your nest','#ffd27a');l.position.set(NEST.x,NEST.y+6.5,NEST.z);l.scale.multiplyScalar(6);world.add(l);HOME.push(l);
+ const rb=label(240,80,50);rb.position.copy(l.position);rb.scale.multiplyScalar(5);rb.center.set(-.3,-.55);rb.visible=false;world.add(rb);ROLE.sign=rb;HOME.push(rb);
  for(const d of BOSSES){const l2=label(560,80);l2.set(`${d.name}'s lair ${'★'.repeat(d.tier)}`,'#ffcf8a');l2.position.set(d.at[0],12,d.at[1]);l2.scale.multiplyScalar(9);world.add(l2);d.sign=l2;}}
 
 // ---------- invisible-ish walls around the islands ----------
@@ -525,7 +525,7 @@ function addPet(b,from){const v=S.pick[b.id]||0;const m=makeBird(b,v);m.scale.se
 const HEDGE={sel:null};let hedgeDirty=true;
 const PW=1.3,PH=.867;
 {const dd=new V3(-NEST.x,0,-NEST.z).normalize(),u=dd.clone().negate(),v=new V3(-u.z,0,u.x),c=NEST.clone().addScaledVector(dd,4.6);HEDGE.c=c;HEDGE.u=u;HEDGE.v=v;
- const y=NEST.y,g=new THREE.Group();scene.add(g);HEDGE.g=g;const SC=[0x9c978d,0x8d897f,0xa8a398],GCY=new THREE.CylinderGeometry(1,1,1,16);
+ const y=NEST.y,g=new THREE.Group();scene.add(g);HEDGE.g=g;HOME.push(g);const SC=[0x9c978d,0x8d897f,0xa8a398],GCY=new THREE.CylinderGeometry(1,1,1,16);
  const rune=mat(0x7ff3ff,0x2aa8c0),moss=mat(0x5c9c46);
  const stone=(px,pz,rot,h,w,d=.24)=>{const st=new THREE.Group();st.position.set(px,y,pz);st.rotation.y=rot;g.add(st);const m=mat(SC[(Math.random()*3)|0]);
   P(GB,m,[w,h,d],[0,h/2,0],st);const cap=P(GCY,m,[w/2,d,w/2],[0,h,0],st,[PI/2,0,0]);
@@ -540,8 +540,8 @@ const PW=1.3,PH=.867;
   for(let k=0;k<9;k++){const q=rnd(0,PI*2),d=rnd(.1,.5);P(GB,mat(0xd8b46a),[.35,.025,.04],[Math.cos(q)*d,.07,Math.sin(q)*d],bed,[0,rnd(0,3),0]);}}
  const sp=c.clone().addScaledVector(u,-.85);const slab=stone(sp.x,sp.z,tw,1.35,1.5,.22);HEDGE.slab=slab;
  const hc=document.createElement('canvas');hc.width=768;hc.height=512;HEDGE.cv=hc;HEDGE.tex=new THREE.CanvasTexture(hc);HEDGE.tex.colorSpace=THREE.SRGBColorSpace;
- const pn=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:HEDGE.tex,transparent:true}));pn.position.copy(sp).addScaledVector(u,.125);pn.position.y=y+.82;pn.lookAt(pn.position.clone().add(u));scene.add(pn);HEDGE.pn=pn;
- const lb=label(420,80);lb.set('Stone hedge','#cfe3ff');lb.position.copy(c).add(new V3(0,2.5,0));lb.scale.multiplyScalar(1.4);scene.add(lb);
+ const pn=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:HEDGE.tex,transparent:true}));pn.position.copy(sp).addScaledVector(u,.125);pn.position.y=y+.82;pn.lookAt(pn.position.clone().add(u));scene.add(pn);HEDGE.pn=pn;HOME.push(pn);
+ const lb=label(420,80);lb.set('Stone hedge','#cfe3ff');lb.position.copy(c).add(new V3(0,2.5,0));lb.scale.multiplyScalar(1.4);scene.add(lb);HOME.push(lb);
  HEDGE.list=[];HEDGE.hover=-1;HEDGE.armed=[true,true];HEDGE.trig=[false,false];}
 // ---- cosmetics: a small stone hedge beside the bird hedge; pick a hat your monkey wears ----
 const isOwner=()=>!!(S.owned.skycrown||S.owned.mooncrown);
@@ -574,7 +574,7 @@ function buildCos(id){const g=new THREE.Group();g.userData.spin=[];
 function animCos(g,t){if(!g)return;for(const o of g.userData.spin)o.rotation.y=t*1.2;if(g.userData.blink)g.userData.blink.visible=(t*2%1)<.6;}
 const COSH={hover:-1,armed:[true,true],trig:[false,false],dirty:true,hat:null,hatId:''};
 {const u0=HEDGE.u,c=HEDGE.c.clone().addScaledVector(HEDGE.v,2.9);COSH.c=c;const u=NEST.clone().sub(c);u.y=0;u.normalize();COSH.u=u;
- const y=NEST.y,g=new THREE.Group();scene.add(g);const SC=[0x9c978d,0x8d897f,0xa8a398],GCY=new THREE.CylinderGeometry(1,1,1,16),rune=mat(0xff9ef0,0xa03a90),moss=mat(0x5c9c46);
+ const y=NEST.y,g=new THREE.Group();scene.add(g);HOME.push(g);const SC=[0x9c978d,0x8d897f,0xa8a398],GCY=new THREE.CylinderGeometry(1,1,1,16),rune=mat(0xff9ef0,0xa03a90),moss=mat(0x5c9c46);
  const stone=(px,pz,rot,h,w,d=.2)=>{const st=new THREE.Group();st.position.set(px,y,pz);st.rotation.y=rot;g.add(st);const m=mat(SC[(Math.random()*3)|0]);
   P(GB,m,[w,h,d],[0,h/2,0],st);P(GCY,m,[w/2,d,w/2],[0,h,0],st,[PI/2,0,0]);P(GB,rune,[w*.5,.03,.012],[0,h*.6,d/2+.004],st);P(GS0,rune,[w*.12,w*.12,.012],[0,h*.78,d/2+.004],st);
   P(GS0,moss,[w*.7,.06,d*1.1],[0,.03,0],st);return st;};
@@ -588,8 +588,8 @@ const COSH={hover:-1,armed:[true,true],trig:[false,false],dirty:true,hat:null,ha
  // panel stone on the far side, facing the nest
  const sp=c.clone().addScaledVector(u,-.75);stone(sp.x,sp.z,tw,1.15,1.25,.2);
  const hc=document.createElement('canvas');hc.width=768;hc.height=512;COSH.cv=hc;COSH.tex=new THREE.CanvasTexture(hc);COSH.tex.colorSpace=THREE.SRGBColorSpace;
- COSH.W=1.08;COSH.H=.72;const pn=new THREE.Mesh(new THREE.PlaneGeometry(COSH.W,COSH.H),new THREE.MeshBasicMaterial({map:COSH.tex,transparent:true}));pn.position.copy(sp).addScaledVector(u,.11);pn.position.y=y+.72;pn.lookAt(pn.position.clone().add(u));scene.add(pn);COSH.pn=pn;
- const lb=label(420,80);lb.set('Cosmetics','#ffb3f0');lb.position.copy(c).add(new V3(0,2,0));lb.scale.multiplyScalar(1.2);scene.add(lb);}
+ COSH.W=1.08;COSH.H=.72;const pn=new THREE.Mesh(new THREE.PlaneGeometry(COSH.W,COSH.H),new THREE.MeshBasicMaterial({map:COSH.tex,transparent:true}));pn.position.copy(sp).addScaledVector(u,.11);pn.position.y=y+.72;pn.lookAt(pn.position.clone().add(u));scene.add(pn);COSH.pn=pn;HOME.push(pn);
+ const lb=label(420,80);lb.set('Cosmetics','#ffb3f0');lb.position.copy(c).add(new V3(0,2,0));lb.scale.multiplyScalar(1.2);scene.add(lb);HOME.push(lb);}
 const cosXY=k=>[18+(k%4)*186,80+Math.floor(k/4)*212];
 function cosIcon(x,id,cx,cy){x.save();x.translate(cx,cy);x.fillStyle='#6b4428';x.beginPath();x.arc(0,10,34,0,PI*2);x.fill();x.fillStyle='#d9b48a';x.beginPath();x.ellipse(0,18,22,17,0,0,PI*2);x.fill();x.fillStyle='#111';x.beginPath();x.arc(-10,6,3.5,0,PI*2);x.arc(10,6,3.5,0,PI*2);x.fill();
  if(id==='party'){x.fillStyle='#ff5fb0';x.beginPath();x.moveTo(-18,-20);x.lineTo(18,-20);x.lineTo(4,-66);x.fill();x.fillStyle='#ffe04a';x.beginPath();x.arc(4,-68,7,0,PI*2);x.fill();}
@@ -805,6 +805,16 @@ function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  if(h>=0&&h<99&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
  IDX.trig=trig;}
 function idxInput(mx){return;if(T<IDX.mv||Math.abs(mx)<.6)return;const pages=Math.max(1,Math.ceil(IDX.list.length/12));IDX.page=(IDX.page+(mx>0?1:-1)+pages)%pages;IDX.mv=T+.3;drawTab();}
+// In a server lobby each player gets their own sky island; this moves your home stuff there.
+function setHome(i,tele){i=i|0;if(i<0||i>5||i===CUR_HOME)return;const o=ISL[CUR_HOME],n=ISL[i],da=n.a-o.a,q=new THREE.Quaternion().setFromAxisAngle(UPV,-da);
+ const mv=v=>{v.sub(o).applyAxisAngle(UPV,-da).add(n);};const rd=v=>v.applyAxisAngle(UPV,-da);
+ for(const ob of HOME){mv(ob.position);ob.quaternion.premultiply(q);}
+ for(const e of nest)if(e.g){mv(e.g.position);}
+ for(const v of [HEDGE.c,COSH.c])mv(v);for(const v of [HEDGE.u,HEDGE.v,COSH.u])rd(v);
+ const wasHome=Math.hypot(rig.position.x-NEST.x,rig.position.z-NEST.z)<12;
+ NEST.copy(n);{const a=n.a-1.6;START.set(NEST.x+Math.cos(a)*3.5,NEST.y,NEST.z+Math.sin(a)*3.5);}layoutShelf();CUR_HOME=i;
+ if((tele||wasHome)&&S.tut>=TUT.length&&!RIDE.on){rig.position.copy(START);PL.vel.set(0,0,0);}
+ if(running)toast('In this server your nest is on a different sky island.',3.5,'#ffd27a');}
 // ---------- owner panel: players and lobbies (website only; the server checks the Sky Crown code) ----------
 function admLogin(){if(NET.ws&&NET.room&&NET.room.admin&&S.adm)NET.room.admin(S.adm);}
 const admC=document.createElement('canvas');admC.width=512;admC.height=400;const admT=new THREE.CanvasTexture(admC);admT.colorSpace=THREE.SRGBColorSpace;
@@ -1273,7 +1283,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.onopen=()=>{con=true;sendRaw({t:'hi',did:S.did});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
+  ws.onopen=()=>{con=true;sendRaw({t:'hi',did:S.did,home:S.home});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
@@ -1281,7 +1291,9 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='admin'){NET.admin=!!m.ok;admDraw();}else if(m.t==='stats'){NET.stats=m;admDraw();}
    else if(m.t==='actok'){ADM.msg=String(m.msg||'').slice(0,80);ADM.confirm=null;admDraw();}
    else if(m.t==='kicked'||m.t==='banned'){NET.blocked=m.t;stop=true;toast(m.t==='kicked'?'You were kicked from multiplayer.':'You are banned from multiplayer.',5,'#ff9a9a');updOnline();}
-   else if(m.t==='revoke')revokeRole(m.what);};
+   else if(m.t==='revoke'){revokeRole(m.what);sendRaw({t:'revoked',what:m.what});}
+   else if(m.t==='slot'){NET.slot=m.n;setHome(m.n);}
+   else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}};
   ws.onclose=()=>{const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
  const base={peers:()=>snap,connected:()=>con,onPeers:(f)=>{pcb.add(f);setTimeout(()=>f({peers:snap,joined:snap,left:[],updated:[]}),0);return()=>pcb.delete(f);},onConnection:(f)=>{ccb.add(f);setTimeout(()=>f(con),0);return()=>ccb.delete(f);}};
  const setP=d=>{myP=Object.assign({},myP||{},d);me={...me,presence:myP};rebuild();sendRaw({t:'p',d:myP});return Promise.resolve();};
@@ -1290,6 +1302,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  room.admin=k=>sendRaw({t:'admin',key:k});room.act=(a,id)=>sendRaw({t:'act',a,id});
  open();return room;}
 NET.ws=false;
+NET.onFull=lob=>{const code=String(lob||'').replace(/^peiro-/,'').toUpperCase();const n=NET.named;if(n){NET.named=null;NET.ch=NET.room;NET.lobby='';S.lobby='';save();n.leave&&n.leave();}for(const id of [...NET.peers.keys()])dropPeer(id);updOnline();toast(`Lobby ${code} is full (6 players max). You are in a public lobby.`,5,'#ffb3a3');if(codesOpen)lobbyUI({t:`Lobby ${code} is full (6 max).`,c:'#ffb3a3'});};
 setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.use!=='function'){if(/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname)){NET.ws=true;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});const room=wsRoom((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');NET.room=room;$('nameRow').hidden=false;
     room.onPeers(ch=>{if(NET.named)return;for(const p of ch.left)dropPeer(p.peer);if(NET.ready&&ch.joined.some(p=>!p.isMe&&p.kind==='viewer'))toast('A player joined the game!',3,'#7dff9a');NET.ready=true;updOnline();});room.onConnection(()=>updOnline());setInterval(updOnline,2000);if(S.lobby)joinLobby(S.lobby);return;}
    NET.off=true;updOnline();return;}const room=await window.claude.use('room');if(!room){NET.off=true;updOnline();return;}NET.room=room;
