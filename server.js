@@ -4,11 +4,14 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
+const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const MAX = 16;              // players per public lobby
 const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
+// Owner panel: only someone who knows the Sky Crown code sees lobby stats (only its SHA-256 is stored here).
+const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655b5dcee9af0d88b0']);
 const PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -63,6 +66,14 @@ wss.on('connection', c => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'join') join(c, m.lobby);
+    else if (m.t === 'admin') {
+      if (c.admin || (c.badAdmin || 0) >= 5) return;
+      const key = String(m.key || '').toUpperCase().slice(0, 40);
+      const ok = ADMIN_HASHES.has(crypto.createHash('sha256').update(key).digest('hex'));
+      if (!ok) c.badAdmin = (c.badAdmin || 0) + 1; else c.admin = true;
+      send(c, { t: 'admin', ok });
+      if (ok) send(c, stats());
+    }
     else if (m.t === 'p' && c.lobby && m.d && typeof m.d === 'object') {
       c.state = m.d;
       for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'p', id: c.id, d: m.d });
@@ -71,6 +82,14 @@ wss.on('connection', c => {
   c.on('close', () => leave(c));
   c.isAlive = true; c.on('pong', () => { c.isAlive = true; });
 });
+
+function stats() {
+  const list = [];
+  for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-') });
+  list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
+  return { t: 'stats', total: wss.clients.size, lobbies: list };
+}
+setInterval(() => { let s = null; for (const c of wss.clients) if (c.admin) send(c, s || (s = stats())); }, 2000);
 
 // drop dead connections
 setInterval(() => { for (const c of wss.clients) { if (!c.isAlive) { c.terminate(); continue; } c.isAlive = false; c.ping(); } }, 25000);

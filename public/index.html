@@ -34,7 +34,7 @@ h1,h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;lin
 #topL{position:absolute;left:16px;top:14px;width:min(220px,34vw)}
 #topC{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(380px,48vw);text-align:center}
 #topR{position:absolute;right:16px;top:14px;font-size:17px;text-shadow:0 2px 3px rgba(0,0,0,.6)}
-#topR{text-align:right}#wx{font-size:14px;opacity:.9}#online{font-size:14px;color:#7dff9a}
+#topR{text-align:right}#wx{font-size:14px;opacity:.9}#online{font-size:14px;color:#7dff9a}#adm{margin-top:6px;font-size:13px;color:#ffe9a8;background:rgba(29,42,68,.85);border:2px solid #ffd23a;border-radius:10px;padding:6px 9px;text-align:left;white-space:pre;line-height:1.35}
 #topR b{font-family:'Lilita One';font-weight:400;font-size:26px;color:var(--sun)}
 #abil{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(29,42,68,.8);border-radius:12px;padding:6px 14px;font-size:15px;white-space:nowrap}
 #abil:empty{display:none}
@@ -88,7 +88,7 @@ body.touch #hint,body.touch #cross{display:none}
 <div id="hud" hidden>
   <div id="topL"><div class="lbl">You</div><div class="bar"><i id="hpF"></i></div></div>
   <div id="topC"><div class="lbl" id="bossN">A boss is coming</div><div class="bar boss"><i id="bossF"></i></div></div>
-  <div id="topR"><b id="cnt">0/14</b> birds<div id="wx"></div><div id="online"></div></div>
+  <div id="topR"><b id="cnt">0/14</b> birds<div id="wx"></div><div id="online"></div><div id="adm" hidden></div></div>
   <div id="tut" hidden><b id="tutN"></b><p id="tutT"></p><button id="tutSkip">Skip tutorial</button></div>
   <div id="nestH"></div>
   <div id="abil"></div>
@@ -179,7 +179,7 @@ const KEY='peiro-save-v1';
 const S={owned:{},nest:[],pending:[],lv:[0,0,0,0],buddy:null,vars:{},pick:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s);}catch(e){}
 const shelf=[];let CARRY=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
 
 // ---------- three setup ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -450,7 +450,7 @@ const fist=P(GS,mat(0x6b4428),[.05,.045,.065],[.3,-.3,-.6],camera);P(GS,mat(0xd9
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);rig.add(c);
  const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,.03],c);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.15,.85],f);const th=P(GS,mat(0x5a3820),[.25,.25,.45],[.8,-.1,.4],f);f.visible=false;
  c.userData={src:null,prev:new V3(),vel:new V3(),cd:0,contact:false,fist:f,th};
- c.addEventListener('connected',e=>{c.userData.src=e.data;f.visible=true;th.position.x=e.data.handedness==='left'?.8:-.8;if(e.data.handedness==='left'){c.add(wrist);c.add(tab);c.add(kp);}});
+ c.addEventListener('connected',e=>{c.userData.src=e.data;f.visible=true;th.position.x=e.data.handedness==='left'?.8:-.8;if(e.data.handedness==='left'){c.add(wrist);c.add(tab);c.add(kp);}else c.add(admP);});
  c.addEventListener('disconnected',()=>{c.userData.src=null;f.visible=false;});return c;});
 const wristC=document.createElement('canvas');wristC.width=512;wristC.height=256;const wx=wristC.getContext('2d');
 const wristT=new THREE.CanvasTexture(wristC);wristT.colorSpace=THREE.SRGBColorSpace;
@@ -805,6 +805,20 @@ function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  if(h>=0&&h<99&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
  IDX.trig=trig;}
 function idxInput(mx){return;if(T<IDX.mv||Math.abs(mx)<.6)return;const pages=Math.max(1,Math.ceil(IDX.list.length/12));IDX.page=(IDX.page+(mx>0?1:-1)+pages)%pages;IDX.mv=T+.3;drawTab();}
+// ---------- owner panel: players and lobbies (website only; the server checks the Sky Crown code) ----------
+function admLogin(){if(NET.ws&&NET.room&&NET.room.admin&&S.adm)NET.room.admin(S.adm);}
+const admC=document.createElement('canvas');admC.width=512;admC.height=400;const admT=new THREE.CanvasTexture(admC);admT.colorSpace=THREE.SRGBColorSpace;
+const admP=new THREE.Mesh(new THREE.PlaneGeometry(.15,.117),new THREE.MeshBasicMaterial({map:admT,transparent:true,depthTest:false}));admP.renderOrder=21;admP.visible=false;admP.position.set(0,.09,.07);admP.rotation.x=-.75;
+function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;const el=$('adm');el.hidden=!on;if(!on)return;const st=NET.stats,L=st.lobbies||[],inL=L.reduce((a,b)=>a+b.c,0);
+ const lines=L.slice(0,9).map(l=>(l.pub?l.n:'Code '+l.n)+': '+l.c);if(L.length>9)lines.push(`+${L.length-9} more lobbies`);
+ el.textContent=`Owner panel · ${st.total} online\n`+(lines.length?lines.join('\n'):'No one in a lobby')+(st.total>inL?`\nIn menus: ${st.total-inL}`:'');
+ const x=admC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,400,26);x.fill();x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(3,3,506,394,24);x.stroke();
+ x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 34px Nunito,sans-serif';x.fillText('Owner panel',22,36);x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 30px Nunito,sans-serif';x.fillText(`${st.total} playing`,490,36);
+ x.textAlign='left';x.font='700 25px Nunito,sans-serif';
+ const rows=L.slice(0,8);rows.forEach((l,i)=>{const y=84+i*36;x.fillStyle=l.pub?'#c9d3e8':'#ff9ef0';x.fillText(l.pub?l.n:'Code '+l.n,22,y);x.textAlign='right';x.fillStyle='#fff';x.fillText(l.c+(l.c===1?' player':' players'),490,y);x.textAlign='left';});
+ if(!rows.length){x.fillStyle='#c9d3e8';x.fillText('No one in a lobby yet',22,84);}
+ x.fillStyle='#8f9bb8';x.font='700 21px Nunito,sans-serif';const foot=(L.length>8?`+${L.length-8} more lobbies  `:'')+(st.total>inL?`${st.total-inL} in menus`:'');if(foot)x.fillText(foot,22,378);
+ admT.needsUpdate=true;}
 // ---------- VR code keypad (floats in front of you) ----------
 const kpC=document.createElement('canvas');kpC.width=800;kpC.height=560;const kpT=new THREE.CanvasTexture(kpC);kpT.colorSpace=THREE.SRGBColorSpace;
 const KPW=.3,KPH=.21;const kp=new THREE.Mesh(new THREE.PlaneGeometry(KPW,KPH),new THREE.MeshBasicMaterial({map:kpT,transparent:true,depthTest:false}));kp.renderOrder=20;kp.visible=false;kp.position.set(0,.14,-.03);kp.rotation.x=-.55;
@@ -882,6 +896,7 @@ function giveEgg(t){if(S.tut>=TUT.length&&addShelf(t))return;const sl=freeSlot()
 $('ccode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();redeemCode();}});$('credeem').addEventListener('click',()=>redeemCode());
 function redeemCode(){const r=tryCode($('ccode').value);$('cmsg').textContent=r.t;$('cmsg').style.color=r.c;if(r.ok)$('ccode').value='';}
 function tryCode(inp){let out={t:'',c:'#fff',ok:false};const v=String(inp).toUpperCase().replace(/[\u2010-\u2015\u2212_]/g,'-').replace(/\s+/g,'');if(!v)return out;const raw=v.replace(/[^A-Z0-9]/g,'');let h=sha256(v);if(!CODES[h])for(const t of[raw,raw.replace(/^(CROWN|MOON|MOD)(?=.)/,'$1-')]){const x=sha256(t);if(CODES[x]){h=x;break;}}const c=CODES[h],say=(t,col)=>{out.t=t;out.c=col;};
+ if(c&&c.bird==='skycrown'){S.adm=v.replace(/[^A-Z0-9]/g,'').replace(/^CROWN/,'CROWN-');admLogin();}
  S.redeemed=S.redeemed||[];
  if(!c){say("That code doesn't work.",'#ffb3a3');return out;}
  if(c.once&&S.redeemed.includes(h)){say('You already used this code.','#ffb3a3');return out;}
@@ -1222,16 +1237,18 @@ function wsRoom(url){let ws=null,con=false,cur='public',myP=null,list=new Map(),
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.onopen=()=>{con=true;sendRaw({t:'join',lobby:cur});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
+  ws.onopen=()=>{con=true;sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
-   else if(m.t==='left'){const id=String(m.id);if(list.delete(id))fire([],[{peer:id}]);}};
-  ws.onclose=()=>{const was=con;con=false;const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);setTimeout(open,2500);};}
+   else if(m.t==='left'){const id=String(m.id);if(list.delete(id))fire([],[{peer:id}]);}
+   else if(m.t==='admin'){NET.admin=!!m.ok;admDraw();}else if(m.t==='stats'){NET.stats=m;admDraw();}};
+  ws.onclose=()=>{const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);setTimeout(open,2500);};}
  const base={peers:()=>snap,connected:()=>con,onPeers:(f)=>{pcb.add(f);setTimeout(()=>f({peers:snap,joined:snap,left:[],updated:[]}),0);return()=>pcb.delete(f);},onConnection:(f)=>{ccb.add(f);setTimeout(()=>f(con),0);return()=>ccb.delete(f);}};
  const setP=d=>{myP=Object.assign({},myP||{},d);me={...me,presence:myP};rebuild();sendRaw({t:'p',d:myP});return Promise.resolve();};
  const room={...base,presence:d=>cur==='public'?setP(d):Promise.resolve(),
   join:async name=>{cur=String(name);sendRaw({t:'join',lobby:cur});return {...base,name,presence:d=>cur===name?setP(d):Promise.resolve(),leave:async()=>{if(cur===name){cur='public';sendRaw({t:'join',lobby:'public'});}}};}};
+ room.admin=k=>sendRaw({t:'admin',key:k});
  open();return room;}
 NET.ws=false;
 setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.use!=='function'){if(/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname)){NET.ws=true;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});const room=wsRoom((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');NET.room=room;$('nameRow').hidden=false;
