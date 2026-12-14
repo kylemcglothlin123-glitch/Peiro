@@ -48,6 +48,7 @@ h1,h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;lin
 #toast.on{opacity:1}
 #hint{position:absolute;right:16px;bottom:14px;font-size:13px;opacity:.85;text-align:right;max-width:46vw;text-shadow:0 2px 3px rgba(0,0,0,.7)}
 #hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 40px rgba(255,30,20,.8);opacity:0}
+#vcHud{color:#7dff9a;font-weight:800;font-size:14px}#vcBtn.on{background:#3a8f55;color:#fff}.vcrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0}.vcrow button{min-height:34px;padding:0 14px}.vcnote{font-size:14px;opacity:.85}
 #tbtns{display:none;position:absolute;right:12px;bottom:60px;gap:8px;flex-direction:column;pointer-events:auto}
 #tbtns button{background:rgba(255,255,255,.85)}
 body.touch #tbtns{display:flex}
@@ -89,14 +90,14 @@ body.touch #hint,body.touch #cross{display:none}
 <div id="hud" hidden>
   <div id="topL"><div class="lbl">You</div><div class="bar"><i id="hpF"></i></div><div id="pecs"></div></div>
   <div id="topC"><div class="lbl" id="bossN">A boss is coming</div><div class="bar boss"><i id="bossF"></i></div><div id="evHud" hidden><div id="evN"></div><div class="bar evb"><i id="evF"></i></div><div id="evT"></div></div></div>
-  <div id="topR"><b id="cnt">0/14</b> birds<div id="wx"></div><div id="online"></div><div id="adm" hidden></div></div>
+  <div id="topR"><b id="cnt">0/14</b> birds<div id="wx"></div><div id="online"></div><div id="vcHud" hidden>🎤 Voice on (V)</div><div id="adm" hidden></div></div>
   <div id="tut" hidden><b id="tutN"></b><p id="tutT"></p><button id="tutSkip">Skip tutorial</button></div>
   <div id="nestH"></div>
   <div id="abil"></div>
   <div id="cross"></div>
   <div id="toast"></div>
-  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · I pick a bird to ride · C bird index · K enter a code · T skip time · Esc menu</div>
-  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button></div>
+  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · I pick a bird to ride · C bird index · K enter a code · V voice chat · T skip time · Esc menu</div>
+  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bVoice">Voice</button></div>
 </div>
 <section id="menu">
   <div class="card">
@@ -116,7 +117,7 @@ body.touch #hint,body.touch #cross{display:none}
   </div>
 </section>
 <div id="picker" hidden><b>Pick a bird to ride</b><div id="pgrid"></div><small>I to close · C for the full bird index</small></div>
-<section id="codes" hidden><div class="cbx"><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><div id="apanel" hidden><h2>Owner panel</h2><p id="asum"></p><div id="aplist"></div><p id="amsg"></p></div><button id="closeCodes">Close</button></div></section>
+<section id="codes" hidden><div class="cbx"><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><h2>Voice chat</h2><button id="vcBtn" type="button">Turn voice chat on</button><p class="vcnote">Players near you are louder. Tap Mute to stop hearing someone.</p><div id="vclist"></div><div id="apanel" hidden><h2>Owner panel</h2><p id="asum"></p><div id="aplist"></div><p id="amsg"></p></div><button id="closeCodes">Close</button></div></section>
 <section id="book" hidden><div class="bk">
   <header><h2>Bird index</h2><span id="bookCnt"></span><button id="codesBtn2" class="cb">Redeem a code</button><button id="closeBook">Close</button></header>
   <div id="grid"></div>
@@ -478,6 +479,8 @@ function placeMonkey(){camera.getWorldPosition(tmp);camera.getWorldDirection(fwd
 let AC=null;
 function sfx(f,d=.12,type='square',v=.07,slide=0){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);}
 function chime(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.25,'triangle',.08),i*110));}
+// voice chat state (code is further down, near multiplayer)
+const VC={on:false,st:null,pcs:new Map(),mute:new Set(),wait:new Map(),ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
 function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}}
 
 // ---------- particles ----------
@@ -1106,7 +1109,7 @@ function respawn(msg){dismount();rig.position.copy(S.tut<TUT.length?TSTART:START
 
 // ---------- input ----------
 const K={};let locked=false,paused=true,running=false,bookOpen=false;
-addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape')toggleCodes(false);return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
+addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape')toggleCodes(false);return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!pickOpen&&!codesOpen&&!renderer.xr.isPresenting)showMenu();});
@@ -1193,19 +1196,21 @@ const IDX={open:false,page:0,hover:-1,mv:0,armed:true,list:[]};
 function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,400,30);x.fill();
  x.fillStyle='#ffb35c';x.font='800 34px Nunito,sans-serif';x.textBaseline='middle';x.textAlign='center';x.fillText('Menu',256,46);
  x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,110,340,130,26);x.fill();x.fillStyle='#fff';x.font='800 46px Nunito,sans-serif';x.fillText('Codes',256,162);x.font='700 24px Nunito,sans-serif';x.fillText('and lobbies',256,206);
- x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('Call birds at the stone hedge by your nest',256,300);x.fillText('X to ride your bird',256,336);
+ x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,258,340,76,22);x.fill();x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,297);
+ x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,362);
  tabT.needsUpdate=true;}
 function openIndex(){IDX.open=true;IDX.list=combos();IDX.hover=-1;drawTab();tab.visible=true;sfx(700,.08,'triangle',.05);}
 function closeIndex(){IDX.open=false;tab.visible=false;}
 function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  let rh=null;for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')rh=c;if(!rh)return;
  rh.getWorldPosition(tmp);rh.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);tab.updateMatrixWorld(true);const lp=tab.worldToLocal(tmp.clone());
- let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=110&&py<=240)h=99;}
+ let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=110&&py<=240)h=99;else if(px>=86&&px<=426&&py>=258&&py<=334)h=98;}
  if(h!==IDX.hover){IDX.hover=h;drawTab();if(h>=0)haptic(rh.userData.src,.2,15);}
  if(lp.z>.05)IDX.armed=true;
  const trig=!!(rh.userData.src.gamepad&&rh.userData.src.gamepad.buttons[0]&&rh.userData.src.gamepad.buttons[0].pressed);
  if(h===99&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);IDX.grip=false;openKP();return;}
- if(h>=0&&h<99&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
+ if(h===98&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);vcSet(!VC.on);return;}
+ if(h>=0&&h<98&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
  IDX.trig=trig;}
 function idxInput(mx){return;if(T<IDX.mv||Math.abs(mx)<.6)return;const pages=Math.max(1,Math.ceil(IDX.list.length/12));IDX.page=(IDX.page+(mx>0?1:-1)+pages)%pages;IDX.mv=T+.3;drawTab();}
 // In a server lobby each player gets their own sky island; this moves your home stuff there.
@@ -1348,9 +1353,10 @@ function dismount(){if(!RIDE.on)return;if(REINS.g)REINS.g.visible=false;for(cons
 
 // ---------- menus ----------
 function showMenu(){paused=true;$('menu').hidden=false;$('play').textContent=running?'Resume':'Play';}
-function startPlay(){initAudio();$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
+function startPlay(){initAudio();if(S.vc&&!VC.on)vcSet(true);$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
  if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 $('play').addEventListener('click',startPlay);
+$('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
 $('tutSkip').addEventListener('click',()=>{skipTut();if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
 $('bookBtn').addEventListener('click',()=>toggleBook(true));
 $('closeBook').addEventListener('click',()=>toggleBook(false));
@@ -1367,7 +1373,7 @@ function sha256(str){const K=[],H=[];let n=2;const isP=x=>{for(let i=2;i*i<=x;i+
 const CODES={'32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655b5dcee9af0d88b0':{bird:'skycrown'},'1d23c1f7760493520f509e4ed611dade93e10d55e72194b95b7998003119f121':{bird:'mooncrown'},'f595559c7f48bcc44c63b62c7faee3ea78c22206925ac390ea0d39ad61300b67':{bird:'modhawk'},
  '89113c59e56c084e40d9752e416f0ca49bd649a751574b753373d9a2ad25e440':{egg:5,once:1},'bfe6d3c4468461b0c5f7792291049afdf862fef2d651d6b5c0a154ace6e92383':{egg:4,once:1}};
 let codesOpen=false;
-function toggleCodes(on=!codesOpen){codesOpen=on;$('codes').hidden=!on;if(on){$('cmsg').textContent='';$('lmsg').textContent='';lobbyUI();$('ccode').value='';setTimeout(()=>$('ccode').focus(),50);if(document.pointerLockElement)document.exitPointerLock();}}
+function toggleCodes(on=!codesOpen){codesOpen=on;$('codes').hidden=!on;if(on){vcUI();$('cmsg').textContent='';$('lmsg').textContent='';lobbyUI();$('ccode').value='';setTimeout(()=>$('ccode').focus(),50);if(document.pointerLockElement)document.exitPointerLock();}}
 $('codesBtn').addEventListener('click',()=>toggleCodes(true));$('codesBtn2').addEventListener('click',()=>toggleCodes(true));$('closeCodes').addEventListener('click',()=>{toggleCodes(false);if(running&&$('menu').hidden&&!bookOpen&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
 function giveEgg(t){if(S.tut>=TUT.length&&addShelf(t))return;const sl=freeSlot();if(sl>=0)putInNest(t,0,sl);else dropEgg(t,NEST.clone().add(new V3(rnd(-2,2),0,4)));}
 $('ccode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();redeemCode();}});$('credeem').addEventListener('click',()=>redeemCode());
@@ -1400,7 +1406,7 @@ const vrBtn=$('vr');
 function vrUnavailable(why){$('vrNote').textContent=why;}
 if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){vrBtn.hidden=false;$('vrNote').textContent='Headset found. Press Enter VR.';}else vrUnavailable('No VR headset here, so this plays with mouse and keyboard. Open this page in your headset browser to play in VR.');}).catch(()=>vrUnavailable('VR is blocked in this view. Open the game page on its own in your headset browser to play in VR.'));}
 else vrUnavailable('No VR support in this browser, so this plays with mouse and keyboard. Open this page in your headset browser to play in VR.');
-vrBtn.addEventListener('click',async()=>{initAudio();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(s);}catch(e){vrUnavailable('VR could not start here ('+(e.message||e.name)+'). Try opening the game page on its own in your headset browser.');}});
+vrBtn.addEventListener('click',async()=>{initAudio();try{const ss=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(S.vc&&!VC.on)vcSet(true);const s=await ss;await renderer.xr.setSession(s);}catch(e){vrUnavailable('VR could not start here ('+(e.message||e.name)+'). Try opening the game page on its own in your headset browser.');}});
 renderer.xr.addEventListener('sessionstart',()=>{$('menu').hidden=true;$('hud').hidden=true;paused=false;fist.visible=false;camera.rotation.set(0,0,0);rig.rotation.y=PL.yaw;
  if(!running)running=true;toast('Welcome to Peiro! Look at your left wrist.',4);for(const c of hands)c.userData.prev.copy(c.position);});
 renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
@@ -1859,7 +1865,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=18;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=19;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -1873,7 +1879,7 @@ function makeAvatar(){const g=new THREE.Group();scene.add(g);const br=mat(0x6b44
  const arms=[0,1].map(()=>{const a=new THREE.Group();P(GY,br,[.05,1,.05],[0,.5,0],a);g.add(a);return a;});
  const lb=label(360,80,40);lb.scale.multiplyScalar(1.3);g.add(lb);
  return {g,body,hands,arms,lb,yo:0,bird:null,bk:'',h:new V3(),fa:0,L:new V3(),R:new V3(),mp:new V3(),my:0,init:false};}
-function dropPeer(id){const a=NET.peers.get(id);if(!a)return;clearIsland(a);scene.remove(a.g);if(a.bird)scene.remove(a.bird);NET.peers.delete(id);}
+function dropPeer(id){vcDrop(id);const a=NET.peers.get(id);if(!a)return;clearIsland(a);scene.remove(a.g);if(a.bird)scene.remove(a.bird);NET.peers.delete(id);}
 async function joinLobby(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);const room=NET.room;
  if(!room)return {t:'For multiplayer, play at peiro-qi6x.onrender.com',c:'#ffb3a3'};
  try{if(NET.named){const n=NET.named;NET.named=null;NET.ch=room;try{await n.leave();}catch(e){}}
@@ -1916,6 +1922,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='gift')getGift(m);
    else if(m.t==='slot'){NET.slot=m.n;setHome(m.n);}
    else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}
+   else if(m.t==='rtc')vcSig(m);
    else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);
    else if(/^ev(|atk|win|lose)$/.test(m.t))onEvMsg(m);};
   ws.onclose=()=>{if(EV.on){EV.on=false;evDespawn();}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
@@ -1933,9 +1940,62 @@ setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.u
   try{NET.user=await window.claude.use('user');}catch(e){}
   room.onPeers(ch=>{if(NET.named)return;for(const p of ch.left)dropPeer(p.peer);if(NET.ready&&ch.joined.some(p=>!p.isMe&&p.kind==='viewer'))toast('A player joined the game!',3,'#7dff9a');NET.ready=true;updOnline();},()=>{updOnline();});room.onConnection(()=>updOnline(),()=>{NET.off=true;NET.room=null;updOnline();});setInterval(updOnline,2000);if(S.lobby)joinLobby(S.lobby);}catch(e){NET.off=true;updOnline();}})();
 const AV_T=new V3(),AV_Q=new V3();
+// ---------- voice chat (website only): talk to players in your lobby, closer players are louder ----------
+const VCI=(()=>{const mk=(c1,mut)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(20,28,46,.85)';x.beginPath();x.arc(64,64,60,0,7);x.fill();
+ x.fillStyle=c1;x.beginPath();x.moveTo(30,50);x.lineTo(48,50);x.lineTo(72,28);x.lineTo(72,100);x.lineTo(48,78);x.lineTo(30,78);x.closePath();x.fill();
+ x.strokeStyle=c1;x.lineWidth=8;x.lineCap='round';if(mut){x.strokeStyle='#ff5a5a';x.beginPath();x.moveTo(84,46);x.lineTo(108,82);x.moveTo(108,46);x.lineTo(84,82);x.stroke();}
+ else{x.beginPath();x.arc(74,64,22,-.8,.8);x.stroke();x.beginPath();x.arc(74,64,38,-.8,.8);x.stroke();}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};return {idle:mk('#c9d3e8'),talk:mk('#6dff8e'),mute:mk('#ff9a9a',1)};})();
+function vcRaw(m){if(NET.room&&NET.room.raw)NET.room.raw(m);}
+async function vcSet(on){if(on===VC.on)return;
+ if(on){if(!NET.ws){toast('Voice chat works on the Peiro website.',3,'#ffb3a3');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser can\'t use a microphone.',3,'#ffb3a3');return;}
+  try{VC.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+  catch(e){S.vc=0;save();toast('Microphone blocked. Allow the mic for this site to use voice chat.',5,'#ffb3a3');vcUI();return;}
+  initAudio();VC.on=true;S.vc=1;save();toast('Voice chat on. Players near you can hear you.',3,'#7dff9a');}
+ else{VC.on=false;S.vc=0;save();for(const id of [...VC.pcs.keys()])vcDrop(id);if(VC.st){for(const t of VC.st.getTracks())t.stop();VC.st=null;}toast('Voice chat off.',2);}
+ vcUI();drawTab();}
+function vcDrop(id){const e=VC.pcs.get(id);if(!e)return;VC.pcs.delete(id);try{e.pc.close();}catch(x){}try{if(e.src)e.src.disconnect();if(e.pn)e.pn.disconnect();}catch(x){}if(e.el){e.el.srcObject=null;}}
+function vcMake(id){const pc=new RTCPeerConnection({iceServers:VC.ice});const e={pc,id,q:[]};VC.pcs.set(id,e);
+ if(VC.st)for(const t of VC.st.getTracks())pc.addTrack(t,VC.st);
+ pc.onicecandidate=ev=>{if(ev.candidate)vcRaw({t:'rtc',to:id,d:{c:ev.candidate.toJSON()}});};
+ pc.ontrack=ev=>{if(!e.src)vcAudio(e,ev.streams&&ev.streams[0]||new MediaStream([ev.track]));};
+ pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed'){vcDrop(id);VC.wait.set(id,T+6);}};
+ return e;}
+function vcAudio(e,stream){if(!AC)return;const el=new Audio();el.srcObject=stream;el.muted=true;el.play().catch(()=>{});e.el=el; // Chrome needs the stream playing in an element
+ const src=AC.createMediaStreamSource(stream),an=AC.createAnalyser(),g=AC.createGain(),pn=AC.createPanner();an.fftSize=256;
+ pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=2.5;pn.rolloffFactor=1.1;pn.maxDistance=80;
+ src.connect(an);src.connect(g);g.connect(pn);pn.connect(AC.destination);Object.assign(e,{src,an,g,pn,buf:new Uint8Array(256),lvl:0});}
+async function vcOffer(id){const e=vcMake(id);try{const o=await e.pc.createOffer();await e.pc.setLocalDescription(o);vcRaw({t:'rtc',to:id,d:{sdp:{type:e.pc.localDescription.type,sdp:e.pc.localDescription.sdp}}});}catch(x){vcDrop(id);VC.wait.set(id,T+6);}}
+async function vcFlush(e){for(const c of e.q.splice(0))try{await e.pc.addIceCandidate(c);}catch(x){}}
+async function vcSig(m){if(!VC.on)return;const id=String(m.from||''),d=m.d&&typeof m.d==='object'?m.d:{};if(!id||!NET.peers.has(id))return;
+ try{if(d.sdp&&d.sdp.type==='offer'){vcDrop(id);const e=vcMake(id);await e.pc.setRemoteDescription(d.sdp);const a=await e.pc.createAnswer();await e.pc.setLocalDescription(a);vcRaw({t:'rtc',to:id,d:{sdp:{type:e.pc.localDescription.type,sdp:e.pc.localDescription.sdp}}});vcFlush(e);}
+  else if(d.sdp&&d.sdp.type==='answer'){const e=VC.pcs.get(id);if(e&&e.pc.signalingState==='have-local-offer'){await e.pc.setRemoteDescription(d.sdp);vcFlush(e);}}
+  else if(d.c){const e=VC.pcs.get(id);if(!e)return;if(e.pc.remoteDescription)await e.pc.addIceCandidate(d.c);else if(e.q.length<40)e.q.push(d.c);}}catch(x){}}
+// called for each other player every frame: connect, place their voice at their head, show the speaker icon
+function vcPeer(id,a,theirs){const want=VC.on&&theirs&&NET.ws&&NET.myId;let e=VC.pcs.get(id);
+ if(want&&!e&&NET.myId<id&&!(VC.wait.get(id)>T)){vcOffer(id);e=VC.pcs.get(id);}
+ if(!want&&e){vcDrop(id);e=null;}
+ if(!a.vi){a.vi=new THREE.Sprite(new THREE.SpriteMaterial({map:VCI.idle,depthTest:false,transparent:true}));a.vi.scale.setScalar(.2);a.vi.renderOrder=15;a.g.add(a.vi);}
+ a.vi.visible=!!theirs;if(!theirs)return;a.vi.position.copy(a.lb.position).add(AV_Q.set(0,.22,0));
+ let talk=false;if(e&&e.an){e.an.getByteTimeDomainData(e.buf);let s=0;for(let i=0;i<e.buf.length;i+=2){const v=(e.buf[i]-128)/128;s+=v*v;}e.lvl=Math.max(Math.sqrt(s/128),e.lvl*.9);talk=e.lvl>.03;
+  const muted=VC.mute.has(id),dist=a.h.distanceTo(tmp.setFromMatrixPosition(camera.matrixWorld));e.g.gain.value=muted||dist>60?0:1;
+  if(e.pn.positionX){e.pn.positionX.value=a.h.x;e.pn.positionY.value=a.h.y;e.pn.positionZ.value=a.h.z;}else e.pn.setPosition(a.h.x,a.h.y,a.h.z);}
+ const tx=VC.mute.has(id)?VCI.mute:talk?VCI.talk:VCI.idle;if(a.vi.material.map!==tx){a.vi.material.map=tx;a.vi.material.needsUpdate=true;}
+ a.vi.scale.setScalar(talk?.24:.2);
+ // VR: touch the speaker icon with a hand to mute/unmute that player
+ if(renderer.xr.isPresenting&&!(a.viT>T))for(const c of hands){if(!c.userData.src)continue;c.getWorldPosition(tmp2);a.vi.getWorldPosition(AV_T);if(tmp2.distanceTo(AV_T)<.16){vcMuteT(id);a.viT=T+1;haptic(c.userData.src,.6,40);break;}}}
+function vcMuteT(id){if(VC.mute.has(id))VC.mute.delete(id);else VC.mute.add(id);const a=NET.peers.get(id);toast((VC.mute.has(id)?'Muted ':'Unmuted ')+(a&&a.base||'player'),2);vcUI();}
+function vcListen(){if(!AC||!VC.on)return;const L=AC.listener;camera.getWorldPosition(tmp);camera.getWorldDirection(tmp2);const up=AV_Q.set(0,1,0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+ if(L.positionX){L.positionX.value=tmp.x;L.positionY.value=tmp.y;L.positionZ.value=tmp.z;L.forwardX.value=tmp2.x;L.forwardY.value=tmp2.y;L.forwardZ.value=tmp2.z;L.upX.value=up.x;L.upY.value=up.y;L.upZ.value=up.z;}
+ else{L.setPosition(tmp.x,tmp.y,tmp.z);L.setOrientation(tmp2.x,tmp2.y,tmp2.z,up.x,up.y,up.z);}}
+function vcUI(){const b=$('vcBtn');if(!b)return;b.textContent=VC.on?'Turn voice chat off':'Turn voice chat on';b.classList.toggle('on',VC.on);$('vcHud').hidden=!VC.on;
+ const L=$('vclist');const rows=[];for(const [id,a] of NET.peers)rows.push(`<div class="vcrow"><span>${(a.base||'Player').replace(/[<>&"]/g,'')}</span><button type="button" data-vm="${id}">${VC.mute.has(id)?'Unmute':'Mute'}</button></div>`);
+ L.innerHTML=NET.ws?(rows.join('')||'<p>No other players here yet.</p>'):'<p>Voice chat works on the Peiro website.</p>';}
+
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
  if(T-NET.last>1/12){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
-  const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0]):undefined,ro:myRole()||undefined,ce:myEq(),nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0};
+  const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0]):undefined,ro:myRole()||undefined,ce:myEq(),vc:VC.on?1:undefined,nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0};
   if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;c.getWorldPosition(tmp2);if(src.handedness==='left')P0.L=v3(tmp2);else P0.R=v3(tmp2);}
   if(RIDE.on&&RIDE.m){P0.rb=RIDE.b.id;P0.rv=S.pick[RIDE.b.id]||0;P0.mp=v3(RIDE.m.position);P0.my=r2(RIDE.m.rotation.y);}
   room.presence(P0).catch(()=>{});}
@@ -1956,8 +2016,8 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
   const key=rb&&mp?rb+':'+rv:'';if(key!==a.bk){if(a.bird){scene.remove(a.bird);a.bird=null;}a.bk=key;if(key){const b=BY[rb];a.bird=makeBird(b,rv);a.bird.scale.setScalar((b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1));a.bird.userData.fly=!b.walk;a.bird.userData.b=b;scene.add(a.bird);a.mp.fromArray(mp);a.my=sanN(ps.my);}}
   if(a.bird&&mp){AV_T.fromArray(mp);a.mp.lerp(AV_T,k);a.bird.position.copy(a.mp);let d=sanN(ps.my)-a.my;d=Math.atan2(Math.sin(d),Math.cos(d));a.my+=d*k;a.bird.rotation.y=a.my;
    const b=a.bird.userData.b;if(b.walk)flap(a.bird,T,.15,6);else flap(a.bird,T,b.ptero?.5:.9,b.ptero?5:14);}
-  a.init=true;}
- for(const id of [...NET.peers.keys()])if(!seen.has(id))dropPeer(id);}
+  vcPeer(pr.peer,a,ps.vc===1);a.init=true;}
+ for(const id of [...NET.peers.keys()])if(!seen.has(id))dropPeer(id);vcListen();}
 
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  if(running&&(!paused&&!bookOpen&&!pickOpen&&!codesOpen||vr))update(dt,vr);
