@@ -136,7 +136,7 @@ let RNG=(()=>{let a=20261214;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^
 const rnd=(a,b)=>a+RNG()*(b-a);
 
 // ---------- data ----------
-const RAR={common:{n:'Common',c:'#b7c0c8'},uncommon:{n:'Uncommon',c:'#6fd27c'},rare:{n:'Rare',c:'#5aa0ff'},epic:{n:'Epic',c:'#c97cff'},legendary:{n:'Legendary',c:'#ffb020'},owner:{n:'Owner only',c:'#ff5fd2'},mod:{n:'Mod only',c:'#3fd0ff'}};
+const RAR={common:{n:'Common',c:'#b7c0c8'},uncommon:{n:'Uncommon',c:'#6fd27c'},rare:{n:'Rare',c:'#5aa0ff'},epic:{n:'Epic',c:'#c97cff'},legendary:{n:'Legendary',c:'#ffb020'},owner:{n:'Owner only',c:'#ff5fd2'},golden:{n:'Golden Bundle',c:'#ffd23a'},mod:{n:'Mod only',c:'#3fd0ff'}};
 const RKEYS=Object.keys(RAR);
 const BIRDS=[
  {id:'pigeon',name:'Pigeon',r:'common',body:0x8d96a3,belly:0xa9b1bb,wing:0x6f7884,head:0x7b8592,beak:0x3a3a3a,neck:0x3fae8f},
@@ -153,6 +153,7 @@ const BIRDS=[
  {id:'peacock',name:'Peacock',r:'epic',body:0x1f5fbf,belly:0x2a7ad6,wing:0x2a9d6b,head:0x1f5fbf,beak:0x8a7a5a,crest:0x1f5fbf,fan:true,walk:true},
  {id:'pterodactyl',name:'Pterodactyl',r:'legendary',ptero:true,body:0x9a6a4a,belly:0xc89a72,wing:0xb5552f,head:0x9a6a4a,beak:0xd8c8a0,beakLen:.5,size:1.3},
  {id:'phoenix',name:'Phoenix',r:'legendary',body:0xff5a1f,belly:0xffc23a,wing:0xff8a1a,head:0xff5a1f,beak:0xffe08a,crest:0xffd23a,fire:true,tailLong:true,tail:0xffc23a,size:1.15},
+ {id:'goldking',name:'Golden King',r:'golden',body:0xffc21a,belly:0xfff1b0,wing:0xffd84a,head:0xffc21a,beak:0xffffff,crown:true,crownC:0xfff4c0,crest:0xfff4c0,tailLong:true,tail:0xffe066,wingBar:0xffffff,glowE:0x5a3a00,size:1.3},
  {id:'skycrown',name:'Sky Crown',r:'owner',body:0xffd23a,belly:0xfff4d0,wing:0x8a5cff,head:0xffd23a,beak:0xffffff,crown:true,tailLong:true,tail:0xff5fd2,wingBar:0xff5fd2,glowE:0x3a2400,size:1.35},
  {id:'mooncrown',name:'Moon Crown',r:'owner',body:0xd8e4ff,belly:0xffffff,wing:0x4a5ad0,head:0xd8e4ff,beak:0xfff4c0,crown:true,crownC:0xdfe8ff,tailLong:true,tail:0x7fe0ff,wingBar:0x7fe0ff,glowE:0x101830,size:1.3},
  {id:'modhawk',name:'Mod Hawk',r:'mod',body:0x1f6fd0,belly:0xe8f4ff,wing:0x0f3f80,head:0x1f6fd0,beak:0xffd23a,crest:0x3fd0ff,badge:true,tailLong:true,tail:0x3fd0ff,glowE:0x001a33,size:1.25},
@@ -656,6 +657,15 @@ const COS=[
  {id:'tempest',n:'Tempest Crown',s:'head',r:'exclusive',ex:'Sky Boss reward',ok:()=>S.cosOwn.includes('tempest'),b:g=>{const au=mat(0x2e3478,0x101850),yl=mat(0xfff27a,0xffe000);P(new THREE.CylinderGeometry(.16,.18,.08,10),au,[1,1,1],[0,.25,0],g);
   for(let k=0;k<6;k++){const q=k/6*PI*2;P(GC,mat(0x7fe0ff,0x3aa0ff),[.035,.16,.035],[Math.cos(q)*.15,.36,Math.sin(q)*.15],g);}const bl=new THREE.Group();bl.position.y=.5;g.add(bl);P(GB,yl,[.025,.12,.025],[0,.05,0],bl,[0,0,.5]);P(GB,yl,[.025,.12,.025],[.03,-.04,0],bl,[0,0,-.5]);
   const cl=new THREE.Group();cl.position.y=.47;g.add(cl);for(let k=0;k<4;k++){const q=k/4*PI*2;P(GS0,mat(0x5a6280),[.07,.05,.07],[Math.cos(q)*.09,0,Math.sin(q)*.09],cl);}return t=>{cl.rotation.y=t*.8;bl.visible=(t*3%1)<.4;};}},
+ {id:'gkhelm',n:'Golden Helm',s:'head',r:'exclusive',ex:'Golden Bundle',ok:()=>S.cosOwn.includes('gkhelm'),b:g=>{const au=mat(0xffc81a,0x604000),wh=mat(0xffffff,0x555555);P(CY16,au,[.228,.28,.228],[0,.02,0],g);P(HSPH,au,[.228,.13,.228],[0,.16,0],g);P(GB,mat(0x2a1a00),[.2,.03,.02],[0,.05,.224],g);
+  P(GB,au,[.04,.2,.3],[0,.3,-.02],g);const pl=[];for(let k=0;k<5;k++)pl.push(P(GS0,k%2?wh:mat(0xffe066,0x806000),[.05,.06,.07],[0,.38+Math.sin(k*.6)*.03,.1-k*.07],g));return t=>{pl.forEach((m,k)=>m.position.y=.39+Math.sin(t*3+k)*.015);};}},
+ {id:'gkvisor',n:'Golden Visor',s:'face',r:'exclusive',ex:'Golden Bundle',ok:()=>S.cosOwn.includes('gkvisor'),b:g=>{const au=mat(0xffc81a,0x604000),gl=new THREE.MeshLambertMaterial({color:0xfff1a0,emissive:0xb08a20,transparent:true,opacity:.8});
+  P(new THREE.CylinderGeometry(1,1,1,20,1,true,-PI/2.2,PI/1.1),gl,[.215,.065,.215],[0,.05,0],g);P(new THREE.TorusGeometry(1,.06,6,20,PI*1.1),au,[.212,.212,.3],[0,.085,0],g,[PI/2,0,-PI*.05]);P(new THREE.TorusGeometry(1,.06,6,20,PI*1.1),au,[.212,.212,.3],[0,.015,0],g,[PI/2,0,-PI*.05]);
+  const sh=P(GB,mat(0xffffff,0xffffff),[.03,.05,.01],[-.08,.06,.215],g);return t=>{sh.position.x=-.12+((t*.6)%1)*.24;};}},
+ {id:'gkmedal',n:'Golden Medallion',s:'neck',r:'exclusive',ex:'Golden Bundle',ok:()=>S.cosOwn.includes('gkmedal'),b:g=>{const au=mat(0xffc81a,0x504000);for(let k=0;k<18;k++){const q=k/18*PI*2,dy=Math.max(0,Math.sin(q))*.12;P(TORT,au,[.02,.02,.02],[Math.cos(q)*.19,-.25-dy,Math.sin(q)*.19],g,[0,q,k%2?PI/2:0]);}
+  const md=new THREE.Group();md.position.set(0,-.42,.2);g.add(md);P(new THREE.CylinderGeometry(1,1,.2,16),au,[.075,.075,.075],[0,0,0],md,[PI/2,0,0]);P(GS0,mat(0xff3b5c,0x600010),[.035,.035,.02],[0,0,.012],md);return t=>{md.rotation.z=Math.sin(t*1.5)*.15;};}},
+ {id:'gkwings',n:'Golden Wings',s:'back',r:'exclusive',ex:'Golden Bundle',ok:()=>S.cosOwn.includes('gkwings'),b:g=>{const au=mat(0xffc81a,0x604000),lt=mat(0xfff1a0,0x806020);const ws=[-1,1].map(sx=>{const w=new THREE.Group();w.position.set(sx*.07,-.42,-.22);g.add(w);
+  for(let k=0;k<5;k++)P(GB,k%2?lt:au,[.07,.36-k*.05,.02],[sx*(.06+k*.065),.1-k*.03,0],w,[0,0,-sx*(.25+k*.22)]);return w;});return t=>{const a=Math.sin(t*1.8)*.25;ws[0].rotation.y=-.25-a;ws[1].rotation.y=.25+a;};}},
 ];
 const COSBY=Object.fromEntries(COS.map(c=>[c.id,c]));
 // save data: S.pecs (money), S.cosOwn (bought), S.cosEq (worn per slot)
@@ -964,6 +974,42 @@ const CHB=uiPanel({W:1.3,H:.95,cw:768,ch:560,draw:(x,bt)=>{const ch=chToday();rr
  CHB.pn.position.set(0,1.15,.07);g.add(CHB.pn);g.lookAt(NEST.x,c.y,NEST.z);}
 setInterval(()=>{CHB.dirty=true;},1000);updGold();chToday();
 
+// ---------- Pecs Store: a small gold stone hedge across the market from the Daily Shop ----------
+const GOLDB={ids:['gkhelm','gkvisor','gkmedal','gkwings'],bird:'goldking',price:2500,confirm:null,msg:'',msgT:0};
+const PBUN=[[400,'$4.99'],[1000,'$9.99'],[2200,'$19.99'],[5000,'$39.99']];
+const goldOwned=()=>!!S.owned.goldking&&GOLDB.ids.every(id=>S.cosOwn.includes(id));
+function buyGold(){if(goldOwned())return;if((S.pecs|0)<GOLDB.price){GOLDB.msg=`You need ${GOLDB.price.toLocaleString()} Pecs.`;GOLDB.msgT=T+4;return;}
+ S.pecs-=GOLDB.price;for(const id of GOLDB.ids)if(!S.cosOwn.includes(id))S.cosOwn.push(id);S.cosEq={head:'gkhelm',face:'gkvisor',neck:'gkmedal',back:'gkwings'};if(!S.owned.goldking)giveBird('goldking',0);else save();updPecs();chime();
+ burst(GOLDB.g.position.clone().add(new V3(0,1.6,0)),0xffd23a,60,6);toast('You got the Golden Bundle! The Golden King is in your stone hedge, and you are wearing the golden outfit.',6,'#ffd23a');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'square',.06),i*120));}
+function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle='#ffd23a';x.lineWidth=8;x.beginPath();x.roundRect(4,4,1016,712,30);x.stroke();x.textBaseline='middle';
+ x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 46px Nunito,sans-serif';x.fillText('Pecs Store',28,48);x.textAlign='right';x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(S.infP?'🪙 ∞ Pecs':`🪙 ${(S.pecs|0).toLocaleString()} Pecs`,996,48);
+ // Pecs bundles (real money: only through the Meta Quest store, not here yet)
+ PBUN.forEach(([n,pr],i)=>{const cx=28+i*246,cy=96;const h=bt(cx,cy,230,170,['bun',i]);rr(x,cx,cy,230,170,18,h?'#6a5418':'#4a3a10');x.textAlign='center';x.fillStyle='#ffd23a';x.font='800 40px Nunito,sans-serif';x.fillText('🪙'.repeat(Math.min(4,i+1)),cx+115,cy+44);
+  x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText(`${n.toLocaleString()} Pecs`,cx+115,cy+96);x.fillStyle='#c9b98a';x.font='800 26px Nunito,sans-serif';x.fillText(pr,cx+115,cy+138);});
+ x.textAlign='center';x.fillStyle='#c9b98a';x.font='700 20px Nunito,sans-serif';x.fillText('Buying Pecs with real money opens when Peiro is on the Meta Quest store.',512,292);
+ // Golden Bundle
+ const own=goldOwned();rr(x,28,318,968,330,22,own?'#2e5a2a':'#5a4410');x.strokeStyle='#ffe066';x.lineWidth=4;x.beginPath();x.roundRect(28,318,968,330,22);x.stroke();
+ x.drawImage(icon('goldking',0).c,44,334,200,200);GOLDB.ids.forEach((id,k)=>x.drawImage(cosIconC(id),262+k*150,350,140,140));
+ x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 40px Nunito,sans-serif';x.fillText('GOLDEN BUNDLE',52,568);x.fillStyle='#fff';x.font='700 22px Nunito,sans-serif';x.fillText('Golden King bird + Golden Helm, Visor, Medallion and Wings',52,610);
+ if(own){rr(x,700,540,270,80,18,'#2e8a4a');x.textAlign='center';x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText('OWNED',835,580);}
+ else{const h=bt(700,540,270,80,['gold']);rr(x,700,540,270,80,18,GOLDB.confirm?'#ff5fd2':h?'#ffd23a':'#e0a810');x.textAlign='center';x.fillStyle='#2a1a00';x.font='800 30px Nunito,sans-serif';x.fillText(GOLDB.confirm?'Tap to confirm':`🪙 ${GOLDB.price.toLocaleString()}`,835,580);}
+ if(GOLDB.msg&&T<GOLDB.msgT){x.textAlign='center';x.fillStyle='#ffe9a8';x.font='800 24px Nunito,sans-serif';x.fillText(GOLDB.msg,512,686);}}
+function goldPress(a){sfx(800,.04,'square',.03);if(a[0]==='bun'){GOLDB.msg='Real-money Pecs open when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}
+ if(a[0]==='gold'){if(!GOLDB.confirm){GOLDB.confirm=1;setTimeout(()=>{GOLDB.confirm=null;GOLDB.ui.dirty=true;},4000);return;}GOLDB.confirm=null;buyGold();}}
+{const MX=-15,MZ=4,q=PI*5/4+.55,R=12.2,bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=Math.atan2(MX-bx,MZ-bz);scene.add(g);GOLDB.g=g;
+ const SC=[0x9c978d,0x8d897f,0xa8a398],rune=mat(0xffd23a,0xa07000),moss=mat(0x5c9c46),GCY=new THREE.CylinderGeometry(1,1,1,16);
+ for(let k=0;k<7;k++){const a=-PI*.62+k/6*PI*1.24,x=Math.sin(a)*2.5,z=-Math.cos(a)*2.5,h=1.3+(k%2)*.35;const st=new THREE.Group();st.position.set(x,0,z);st.rotation.y=-a;g.add(st);
+  P(GB,mat(SC[k%3]),[.6,h,.38],[0,h/2,0],st);P(GCY,mat(SC[k%3]),[.3,.38,.3],[0,h,0],st,[PI/2,0,0]);P(GB,rune,[.07,.5,.02],[0,h*.55,.2],st);P(GB,moss,[.62,.06,.4],[0,h+.02,0],st);}
+ const pl=new THREE.PointLight(0xffd23a,5,10,1.6);pl.position.set(0,2.6,1.2);g.add(pl);
+ const lb=label(520,90,60);lb.set('Pecs Store','#ffd23a');lb.position.set(0,3.6,0);lb.scale.multiplyScalar(2.6);g.add(lb);
+ // the Golden King on a pedestal, and a monkey bust wearing the golden outfit
+ P(new THREE.CylinderGeometry(.45,.55,.9,16),mat(0xb5afa4),[1,1,1],[-1.55,.45,-.9],g);P(new THREE.CylinderGeometry(.45,.55,.9,16),mat(0xb5afa4),[1,1,1],[1.55,.45,-.9],g);
+ const gk=makeBird(BY.goldking,0);gk.scale.setScalar(1.25);gk.position.set(-1.55,1.2,-.9);g.add(gk);GOLDB.gk=gk;
+ const mn=makeMann();mn.position.set(1.55,1.5,-.9);mn.scale.setScalar(1.5);g.add(mn);const fit=buildFit(GOLDB.ids);mn.add(fit);GOLDB.fit=fit;GOLDB.mn=mn;
+ const ui=uiPanel({W:1.75,H:1.23,cw:1024,ch:720,draw:drawGold,press:goldPress});ui.pn.position.set(0,1.45,.35);g.add(ui.pn);GOLDB.ui=ui;}
+setInterval(()=>{GOLDB.ui.dirty=true;},1000);
+function goldUpdate(){if(!GOLDB.gk)return;GOLDB.gk.rotation.y=T*.6;flap(GOLDB.gk,T,.3,4);GOLDB.mn.rotation.y=-T*.6;animFit(GOLDB.fit,T);}
+
 
 
 const cellXY=k=>[18+(k%6)*124,80+Math.floor(k/6)*142];
@@ -1093,6 +1139,7 @@ const ABIL={
  peacock:{n:'Fan of eyes',cd:4,f:o=>{for(let k=-3;k<=3;k++)shoot(o,{dmg:6,c:0x2a9d6b,sp:18,spread:k*.1,s:.16});}},
  pterodactyl:{n:'Ancient roar (stuns)',cd:7,f:o=>ring(12,20,0xb5552f,2.5)},
  phoenix:{n:'Firestorm',cd:6,f:o=>{for(let k=0;k<8;k++)shoot(o,{dmg:9,c:0xff5a1f,sp:14,home:1,spread:(k-3.5)*.25,up:.5,s:.26,glow:1});}},
+ goldking:{n:'Golden storm',cd:4,f:o=>{for(let k=0;k<7;k++)shoot(o,{dmg:12,c:0xffd23a,sp:20,home:1,spread:(k-3)*.18,up:.2,s:.2});}},
  skycrown:{n:'Starfall',cd:6,f:o=>starfall()},
  mooncrown:{n:'Moonbeam',cd:5,f:o=>{for(let k=0;k<6;k++)shoot(o,{dmg:12,c:0xbfe8ff,sp:18,home:1,slow:2,spread:(k-2.5)*.3,up:.4,s:.24,glow:1});}},
  modhawk:{n:'Ban hammer (stuns)',cd:7,f:o=>{ring(11,30,0x3fd0ff,3);}},
@@ -1547,7 +1594,7 @@ function update(dt,vr){
   if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} went to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
   else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${fmt(HATCH[e.tier])}.`,3.5,'#ffd27a');chime();save();}
    else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}
- hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);
+ hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);goldUpdate();
  // --- nest
  if(K.KeyE&&!PL.eHatch){const ne=nest.find(q=>q.readyAt<=Date.now()&&Math.hypot(feet.x-q.p.x,feet.z-q.p.z)<2.5&&Math.abs(feet.y-NEST.y)<2.5);if(ne)hatch(ne);}PL.eHatch=!!K.KeyE;
  const warmKey=K.KeyE&&Math.hypot(feet.x-NEST.x,feet.z-NEST.z)<3.5&&Math.abs(feet.y-NEST.y)<2.5;
@@ -1800,7 +1847,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=15;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=16;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
