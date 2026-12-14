@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 21;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 22;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -39,7 +39,8 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MSG });
-const lobbies = new Map();   // lobby name -> Set of clients
+const lobbies = new Map();
+let XDROP = 0;   // last owner-panel Christmas present drop (ms)   // lobby name -> Set of clients
 let nextId = 1;
 
 function send(c, m) { if (c.readyState === 1) c.send(JSON.stringify(m)); }
@@ -68,6 +69,7 @@ function join(c, want) {
   if (c.slot === undefined) c.slot = 0;
   send(c, { t: 'slot', n: c.slot });
   if (EV.on) send(c, evState());
+  if (XDROP && Date.now() - XDROP < 3600000) send(c, { t: 'xdrop', at: XDROP });
   send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].map(o => ({ id: o.id, d: o.state })) });
   set.add(c);
   if (c.state) for (const o of set) if (o !== c) send(o, { t: 'p', id: c.id, d: c.state });
@@ -270,6 +272,11 @@ setInterval(() => {
 
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
 function act(admin, m) {
+  if (m.a === 'xdrop') {
+    // owner panel: Santa drops a Christmas present for everyone right now
+    XDROP = Date.now(); for (const o of wss.clients) send(o, { t: 'xdrop', at: XDROP });
+    return send(admin, { t: 'actok', msg: 'Santa is dropping a present!' });
+  }
   if (m.a === 'evstart') { if (EV.on) return send(admin, { t: 'actok', msg: 'The Sky Boss is already here.' }); evStart(Date.now(), Date.now() + EV_FIGHT); return send(admin, { t: 'actok', msg: 'Sky Boss is starting!' }); }
   if (m.a === 'unbanall') { MOD.bans = []; MOD.revoked = {}; saveMod(); return send(admin, { t: 'actok', msg: 'Everyone is unbanned and roles are restored.' }); }
   const o = findClient(String(m.id || ''));

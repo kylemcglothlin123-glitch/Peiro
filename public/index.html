@@ -1290,7 +1290,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
     se.onchange=()=>{const v=se.value;se.value='';if(!v)return;if(v[0]==='p'){const q=v.slice(1);admDo('gift',p.id,{pecs:/^\d+$/.test(q)?+q:q});}else if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});};r.appendChild(se);}
    box.appendChild(r);}}
  {const bt=document.createElement('button');bt.id='aunban';bt.type='button';bt.textContent=ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone';bt.onclick=()=>admDo('unbanall');box.appendChild(bt);}
- {const bt=document.createElement('button');bt.id='aevs';bt.type='button';bt.textContent=ADM.confirm==='evstart'?'Sure? Start Sky Boss now':'Start Sky Boss now';bt.style.cssText='margin:8px 0 0 6px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#6a2a8a;color:#fff';bt.onclick=()=>admDo('evstart');box.appendChild(bt);}}
+ {const bt=document.createElement('button');bt.id='aevs';bt.type='button';bt.textContent=ADM.confirm==='evstart'?'Sure? Start Sky Boss now':'Start Sky Boss now';bt.style.cssText='margin:8px 0 0 6px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#6a2a8a;color:#fff';bt.onclick=()=>admDo('evstart');box.appendChild(bt);const b2=document.createElement('button');b2.type='button';b2.textContent='🎁 Drop a present now';b2.style.cssText=bt.style.cssText.replace('#6a2a8a','#a8282e');b2.onclick=()=>admDo('xdrop');box.appendChild(b2);}}
  // VR card on the right controller (tap with your left hand)
  const x=admC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.96)';x.beginPath();x.roundRect(0,0,512,400,26);x.fill();x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(3,3,506,394,24);x.stroke();
  x.textBaseline='middle';const B=ADM.btns=[];const btn=(bx,by,bw,bh,t,act,col='#2a3a5c',fs=22)=>{const k=B.length;B.push({x:bx,y:by,w:bw,h:bh,act});x.fillStyle=ADM.hover===k?'#4a6290':col;x.beginPath();x.roundRect(bx,by,bw,bh,10);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.fillText(t,bx+bw/2,by+bh/2+1);};
@@ -1300,8 +1300,8 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
   P.slice(ADM.page*per,ADM.page*per+per).forEach((p,i)=>{const y=60+i*44;const k=B.length;B.push({x:14,y,w:484,h:40,act:['sel',p.id]});x.fillStyle=ADM.hover===k?'#4a6290':'#2a3a5c';x.beginPath();x.roundRect(14,y,484,40,10);x.fill();
    x.textAlign='left';x.font='800 22px Nunito,sans-serif';x.fillStyle=p.ro==='Owner'?'#ffd23a':p.ro==='Mod'?'#3fd0ff':'#fff';x.fillText((p.nm+(p.me?' (you)':'')).slice(0,20),26,y+21);x.textAlign='right';x.fillStyle=p.lob.startsWith('Code')?'#ff9ef0':'#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText(p.lob,488,y+21);});
   if(!P.length){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No one in a lobby yet',22,80);}
-  if(pages>1){btn(14,330,70,50,'<',['pg',-1]);btn(94,330,70,50,'>',['pg',1]);}btn(176,330,116,50,ADM.confirm==='evstart'?'Sure?':'Sky Boss',['evstart'],'#6a2a8a',20);
-  btn(300,330,198,50,ADM.confirm==='unbanall'?'Sure? Unban':'Unban all',['unbanall'],'#2a3a5c',20);}
+  if(pages>1){btn(14,330,70,50,'<',['pg',-1]);btn(94,330,70,50,'>',['pg',1]);}btn(172,330,104,50,ADM.confirm==='evstart'?'Sure?':'Sky Boss',['evstart'],'#6a2a8a',19);btn(282,330,104,50,'Present',['xdrop'],'#a8282e',19);
+  btn(392,330,106,50,ADM.confirm==='unbanall'?'Sure?':'Unban all',['unbanall'],'#2a3a5c',19);}
  else{x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText(sel.lob+(sel.ro?' · '+sel.ro:''),22,72);
   if(ADM.sub==='pecs'){[[1000,'+1,000'],[10000,'+10,000'],[100000,'+100,000'],['inf','Infinite ∞'],['noinf','Stop infinite']].forEach(([v,t],i)=>btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,t,['gift',sel.id,{pecs:v}],v==='inf'?'#a07a10':v==='noinf'?'#8a2e3a':'#2a3a5c',22));btn(262,244,236,66,'Back',['sub',null]);}
   else if(ADM.sub==='egg'){for(let t=1;t<=5;t++){const i=t-1;btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,EGGN[t],['gift',sel.id,{egg:t}],'#2a3a5c',22);}btn(14,330,160,50,'Back',['sub',null]);}
@@ -1885,7 +1885,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=21;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=22;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -1942,6 +1942,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='gift')getGift(m);
    else if(m.t==='slot'){NET.slot=m.n;setHome(m.n);}
    else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}
+   else if(m.t==='xdrop'){if(typeof m.at==='number')XMASL.force=m.at;}
    else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);
    else if(/^ev(|atk|win|lose)$/.test(m.t))onEvMsg(m);};
   ws.onclose=()=>{if(EV.on){EV.on=false;evDespawn();}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
@@ -1987,8 +1988,8 @@ function xmasUpdate(dt){if(!XM)return;const now=Date.now()+TOFF,t=now/1000,w=PI*
  const x=R*Math.sin(q),z=R/2*Math.sin(2*q),dx=Math.cos(q),dz=Math.cos(2*q);XM.g.position.set(x,56+Math.sin(t*.7)*2,z);XM.g.rotation.set(0,Math.atan2(dx,dz),-Math.sin(q)*.25);
  for(const d of XM.deer){d.d.position.y=.95+Math.sin(t*6+d.ph)*.12;d.legs.forEach((L,i)=>L.rotation.x=Math.sin(t*9+d.ph+(i%2?0:PI))*.7);}
  XMASL.mats&&XMASL.mats.forEach((m,i)=>{m.color.setHex(XM.base[i]).multiplyScalar(Math.sin(t*2.2+i*1.7)>-.2?1:.35);});
- const slot=Math.floor(now/3600000),s=(now%3600000)/1000,gy=groundY(XPOS.x,XPOS.z,0);
- if(slot!==XM.last){const fresh=XM.last>=0&&s<20;XM.last=slot;if(fresh&&running&&S.gft!==slot)toast('🎅 Santa dropped a present in the middle of the island! Grab it for 100 Pecs.',5,'#7dff9a');}
+ let slot=Math.floor(now/3600000),s=(now%3600000)/1000;const gy=groundY(XPOS.x,XPOS.z,0);const fa=XMASL.force;if(fa&&now-fa<3600000&&now-fa<s*1000+1){slot='f'+fa;s=Math.max(0,(now-fa)/1000);}
+ if(slot!==XM.last){const fresh=XM.last!==-1&&s<20;XM.last=slot;if(fresh&&running&&S.gft!==slot)toast('🎅 Santa dropped a present in the middle of the island! Grab it for 100 Pecs.',5,'#7dff9a');}
  const have=S.gft===slot;XM.pr.visible=!have;if(have)return;
  const fall=Math.min(1,s/8);XM.pr.position.set(XPOS.x,gy+(56-gy)*(1-fall)*(1-fall)*(fall<1?1:0),XPOS.z);XM.chute.visible=fall<1;XM.beam.visible=fall>=1;XM.pr.rotation.y=t*.8;
  if(fall<1)return;
