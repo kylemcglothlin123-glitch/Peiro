@@ -504,7 +504,7 @@ function rollBird(tier){const w=ODDS[tier];let r=Math.random()*w.reduce((a,b)=>a
  const pool=BIRDS.filter(b=>b.r===RKEYS[Math.min(ri,4)]);if(!pool.length)return BIRDS[0];let b=pool[Math.floor(Math.random()*pool.length)];
  if(S.owned[b.id]&&Math.random()<.5)b=pool[Math.floor(Math.random()*pool.length)];return b;}
 function rollVar(tier){const w=VARS.map(x=>tier>=5?x.sw:x.w);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i;}return 0;}
-function hatch(e){setTimeout(()=>addPecs(5,'hatched an egg'),2500);scene.remove(e.g);scene.remove(e.lb);nest.splice(nest.indexOf(e),1);
+function hatch(e){scene.remove(e.g);scene.remove(e.lb);nest.splice(nest.indexOf(e),1);
  const b=rollBird(e.tier),v=rollVar(e.tier),isNew=!S.owned[b.id];S.owned[b.id]=(S.owned[b.id]||0)+1;{const m=S.vc[b.id]||(S.vc[b.id]={});m[v]=(m[v]|0)+1;}
  TUTF.hatch=true;const vs=S.vars[b.id]||(S.vars[b.id]=[]);const newCol=!vs.includes(v);if(newCol)vs.push(v);S.pick[b.id]=v;
  burst(e.p.clone().add(new V3(0,.4,0)),parseInt(RAR[b.r].c.slice(1),16),30,3.5);chime();
@@ -659,7 +659,7 @@ const COS=[
 ];
 const COSBY=Object.fromEntries(COS.map(c=>[c.id,c]));
 // save data: S.pecs (money), S.cosOwn (bought), S.cosEq (worn per slot)
-if(typeof S.pecs!=='number')S.pecs=150;
+if(typeof S.pecs!=='number')S.pecs=0;// Pecs only come from buying them (Meta store purchases, coming later)
 if(!Array.isArray(S.cosOwn))S.cosOwn=[];
 if(!S.cosEq||typeof S.cosEq!=='object'){S.cosEq={head:S.cos&&S.cos!=='none'?S.cos:'',face:'',neck:'',back:''};}
 const cosHas=id=>{const c=COSBY[id];if(!c)return false;if(c.ex)return !!(c.ok&&c.ok());return !!c.free||S.cosOwn.includes(id);};
@@ -697,7 +697,7 @@ function buyCos(id){const c=COSBY[id];if(!c||c.ex)return 'no';if(!dailyShop().in
  if(cosHas(id)){toast('You already own that.',2.5,'#c9d3e8');return 'own';}const pr=CRAR[c.r].p;if((S.pecs|0)<pr){toast(`You need ${pr-(S.pecs|0)} more Pecs.`,3,'#ffb3a3');sfx(220,.08,'square',.03);return 'poor';}
  S.pecs-=pr;S.cosOwn.push(id);S.cosEq[c.s]=id;save();updPecs();chime();toast(`You bought the ${c.n}! You're wearing it now.`,4,CRAR[c.r].c);return 'ok';}
 // daily login gift
-{const d=shopDay();if(S.lastDaily!==d){const first=S.lastDaily===undefined;S.lastDaily=d;if(!first)setTimeout(()=>addPecs(50,'daily gift'),4000);}}
+{const d=shopDay();if(S.lastDaily!==d){const first=S.lastDaily===undefined;S.lastDaily=d;}}
 // ---------- generic touch / click panels ----------
 const UIP=[];
 function uiPanel(o){const cv=document.createElement('canvas');cv.width=o.cw;cv.height=o.ch;o.cv=cv;o.tex=new THREE.CanvasTexture(cv);o.tex.colorSpace=THREE.SRGBColorSpace;
@@ -964,7 +964,7 @@ function spawnBoss(b,rise){const lv=S.lv[b.i]||0,k=1+.5*lv;Object.assign(b,makeB
 function bossCenter(b,v){return v.set(b.g.position.x,b.g.position.y+1.5*b.d.sc,b.g.position.z);}
 function hitBoss(b,n,pt){if(b.ev)return evHit(b,n,pt);if(!b.alive||b.state==='rise')return false;{const ab=S.buddy&&BY[S.buddy];if(ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id])n=b.hp+1;}b.hp-=n;b.flash=.18;if(b.state==='idle'||b.state==='home')b.state='walk';b.awake=true;sfx(rnd(200,300),.08,'square',.07,.6);burst(pt,b.d.accent,7,3);
  if(b.hp<=0)killBoss(b);return true;}
-function killBoss(b){b.alive=false;setTimeout(()=>addPecs(b.tut?30:[0,40,60,90,130][b.d.tier||1]||40,`beat ${b.d.name}`),1500);const p=b.g.position.clone();burst(p.clone().add(new V3(0,1.5,0)),b.d.color,40,6);burst(p.clone().add(new V3(0,1.5,0)),b.d.accent,25,5);
+function killBoss(b){b.alive=false;const p=b.g.position.clone();burst(p.clone().add(new V3(0,1.5,0)),b.d.color,40,6);burst(p.clone().add(new V3(0,1.5,0)),b.d.accent,25,5);
  scene.remove(b.g);b.bar.g.visible=false;b.d.sign.visible=false;const rr=S.tut<6?1:Math.random();let et=0;if(rr>=.45){const q0=S.tut<6;const q=Math.random();et=q0?b.d.tier:q<.01?5:q<.09?Math.min(4,b.d.tier+1):q<.39?Math.max(1,b.d.tier-1):b.d.tier;dropEgg(et,new V3(p.x,0,p.z));}
  toast(et?`${b.d.name} is down! It dropped a ${EGGN[et]}.`:`${b.d.name} is down, but it didn't drop an egg this time.`,4,et?'#ffd27a':'#ffb3a3');[392,523,659].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'square',.06),i*120));
  S.lv[b.i]=(S.lv[b.i]||0)+1;b.respawnAt=b.tut?Infinity:T+60;if(b.tut)TUTF.kill=true;save();}
@@ -1654,6 +1654,7 @@ function onEvMsg(m){
   toast('🏆 VICTORY! The Tempest King is defeated!',6,'#7dff9a');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.4,'square',.07),i*150));
   const me=m.me;if(me&&S.evGot!==m.id){S.evGot=m.id;const lines=[];
    if(me.pecs>0){setTimeout(()=>addPecs(me.pecs|0,'Sky Boss reward'),2500);lines.push(`+${me.pecs} Pecs`);}
+   if(!lines.length)lines.push('no prize this time (try for #1 next time!)');
    if(me.cos&&!S.cosOwn.includes('tempest')){S.cosOwn.push('tempest');lines.push('the Tempest Crown (exclusive hat!)');}
    if(me.bird&&BY[me.bird.id]){birdAdd(me.bird.id,Math.max(0,Math.min(VARS.length-1,me.bird.v|0)));lines.push(`a ${vname(BY[me.bird.id],me.bird.v|0)}!`);}
    save();setTimeout(()=>toast(`You were #${me.rank} with ${Math.round(me.d).toLocaleString()} damage. You got ${lines.join(', ')}`,8,'#ffd23a'),6500);}}
@@ -1723,7 +1724,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=11;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=12;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}

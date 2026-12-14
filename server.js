@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 11;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 12;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -226,7 +226,8 @@ function evFinish(won) {
     const i = c.did ? ranked.indexOf(c.did) : -1; let me = null;
     if (i >= 0) {
       const p = EV.dmg.get(c.did); if (p.paid) continue; p.paid = true;
-      me = { rank: i + 1, d: Math.round(p.d), pecs: Math.min(1000, 150 + Math.floor(p.d / 100)) + (i === 0 ? 250 : 0), cos: i === 0 || Math.random() < 0.2,
+      me = { rank: i + 1, d: Math.round(p.d), pecs: 0, // Pecs can only be bought
+        cos: i === 0 || Math.random() < 0.2,
         bird: Math.random() < 0.1 ? { id: EV_BIRDS[Math.floor(Math.random() * EV_BIRDS.length)], v: EV_COLORS[Math.floor(Math.random() * EV_COLORS.length)] } : null };
     }
     send(c, { t: 'evwin', id: EV.id, top, me });
