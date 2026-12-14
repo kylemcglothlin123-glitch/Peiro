@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3f8ff0"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Peiro</title>
 <meta name="claude:search" content="A low-poly 3D action game that plays in a VR headset browser or on desktop. Players punch bosses on a floating sunset island, carry the eggs they drop back to a nest, hatch them over time into birds in five colors, ride and fly on the birds, use each bird's own attack, and fill a bird book with species from pigeons and mockingbirds to a pterodactyl and a phoenix. Chunky cartoon birds and monsters, in the spirit of social VR brawlers and creature collectors.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1149,7 +1150,7 @@ function wsRoom(url){let ws=null,con=false,cur='public',myP=null,list=new Map(),
   join:async name=>{cur=String(name);sendRaw({t:'join',lobby:cur});return {...base,name,presence:d=>cur===name?setP(d):Promise.resolve(),leave:async()=>{if(cur===name){cur='public';sendRaw({t:'join',lobby:'public'});}}};}};
  open();return room;}
 NET.ws=false;
-setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.use!=='function'){if(/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname)){NET.ws=true;const room=wsRoom((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');NET.room=room;$('nameRow').hidden=false;
+setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.use!=='function'){if(/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname)){NET.ws=true;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});const room=wsRoom((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');NET.room=room;$('nameRow').hidden=false;
     room.onPeers(ch=>{if(NET.named)return;for(const p of ch.left)dropPeer(p.peer);if(NET.ready&&ch.joined.some(p=>!p.isMe&&p.kind==='viewer'))toast('A player joined the game!',3,'#7dff9a');NET.ready=true;updOnline();});room.onConnection(()=>updOnline());setInterval(updOnline,2000);if(S.lobby)joinLobby(S.lobby);return;}
    NET.off=true;updOnline();return;}const room=await window.claude.use('room');if(!room){NET.off=true;updOnline();return;}NET.room=room;
   try{NET.user=await window.claude.use('user');}catch(e){}
