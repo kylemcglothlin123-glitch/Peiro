@@ -34,7 +34,7 @@ h1,h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;lin
 #topL{position:absolute;left:16px;top:14px;width:min(220px,34vw)}
 #topC{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(380px,48vw);text-align:center}
 #topR{position:absolute;right:16px;top:14px;font-size:17px;text-shadow:0 2px 3px rgba(0,0,0,.6)}
-#topR{text-align:right}#wx{font-size:14px;opacity:.9}#online{font-size:14px;color:#7dff9a}#adm{margin-top:6px;font-size:13px;color:#ffe9a8;background:rgba(29,42,68,.85);border:2px solid #ffd23a;border-radius:10px;padding:6px 9px;text-align:left;white-space:pre;line-height:1.35}
+#topR{text-align:right}#wx{font-size:14px;opacity:.9}#online{font-size:14px;color:#7dff9a}#apanel{margin-top:14px;max-height:45vh;overflow:auto}#apanel h2{color:#ffd23a!important}#asum,#amsg{color:#c9d3e8;font-size:14px;margin:4px 0}.alob{color:#ff9ef0;font-weight:800;margin:8px 0 2px}.apl{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid #2a3a5c}.apl b{flex:1 1 100%;color:#fff;font-size:15px}.apl button{font-size:12px;padding:4px 7px;border-radius:8px;border:0;background:#2a3a5c;color:#fff;cursor:pointer}.apl button.dz{background:#c0392b}#aunban{margin-top:8px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#2a3a5c;color:#fff}#adm{margin-top:6px;font-size:13px;color:#ffe9a8;background:rgba(29,42,68,.85);border:2px solid #ffd23a;border-radius:10px;padding:6px 9px;text-align:left;white-space:pre;line-height:1.35}
 #topR b{font-family:'Lilita One';font-weight:400;font-size:26px;color:var(--sun)}
 #abil{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(29,42,68,.8);border-radius:12px;padding:6px 14px;font-size:15px;white-space:nowrap}
 #abil:empty{display:none}
@@ -115,7 +115,7 @@ body.touch #hint,body.touch #cross{display:none}
   </div>
 </section>
 <div id="picker" hidden><b>Pick a bird to ride</b><div id="pgrid"></div><small>I to close · C for the full bird index</small></div>
-<section id="codes" hidden><div class="cbx"><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><button id="closeCodes">Close</button></div></section>
+<section id="codes" hidden><div class="cbx"><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><div id="apanel" hidden><h2>Owner panel</h2><p id="asum"></p><div id="aplist"></div><p id="amsg"></p></div><button id="closeCodes">Close</button></div></section>
 <section id="book" hidden><div class="bk">
   <header><h2>Bird index</h2><span id="bookCnt"></span><button id="codesBtn2" class="cb">Redeem a code</button><button id="closeBook">Close</button></header>
   <div id="grid"></div>
@@ -179,7 +179,7 @@ const KEY='peiro-save-v1';
 const S={owned:{},nest:[],pending:[],lv:[0,0,0,0],buddy:null,vars:{},pick:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s);}catch(e){}
 const shelf=[];let CARRY=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])]}));}catch(e){}}
 
 // ---------- three setup ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -808,17 +808,50 @@ function idxInput(mx){return;if(T<IDX.mv||Math.abs(mx)<.6)return;const pages=Mat
 // ---------- owner panel: players and lobbies (website only; the server checks the Sky Crown code) ----------
 function admLogin(){if(NET.ws&&NET.room&&NET.room.admin&&S.adm)NET.room.admin(S.adm);}
 const admC=document.createElement('canvas');admC.width=512;admC.height=400;const admT=new THREE.CanvasTexture(admC);admT.colorSpace=THREE.SRGBColorSpace;
-const admP=new THREE.Mesh(new THREE.PlaneGeometry(.15,.117),new THREE.MeshBasicMaterial({map:admT,transparent:true,depthTest:false}));admP.renderOrder=21;admP.visible=false;admP.position.set(0,.09,.07);admP.rotation.x=-.75;
-function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;const el=$('adm');el.hidden=!on;if(!on)return;const st=NET.stats,L=st.lobbies||[],inL=L.reduce((a,b)=>a+b.c,0);
+const ADMW=.2,ADMH=.156;const admP=new THREE.Mesh(new THREE.PlaneGeometry(ADMW,ADMH),new THREE.MeshBasicMaterial({map:admT,transparent:true,depthTest:false}));admP.renderOrder=21;admP.visible=false;admP.position.set(0,.09,.07);admP.rotation.x=-.75;
+function revokeRole(what){const ids=what==='mod'?['modhawk']:what==='owner'?['skycrown','mooncrown']:[];if(!ids.length)return;
+ if(what==='mod')S.noMod=1;else{S.noOwner=1;S.adm='';}
+ for(const id of ids){if(!S.owned[id])continue;delete S.owned[id];delete S.vars[id];if(RIDE.on&&RIDE.b&&RIDE.b.id===id)dismount();const k=pets.findIndex(p=>p.b.id===id);if(k>=0){scene.remove(pets[k].m);if(buddy===pets[k])buddy=null;pets.splice(k,1);}if(S.buddy===id)S.buddy=null;}
+ hedgeDirty=true;save();toast(what==='mod'?'The owner took away your Mod status.':'The owner took away your Owner status.',5,'#ff9a9a');}
+const ADM={view:null,page:0,msg:'',confirm:null,btns:[],hover:-1,armed:true,trig:false};
+function admPlayers(){const out=[];for(const l of (NET.stats&&NET.stats.lobbies)||[])for(const p of l.players||[])out.push({...p,lob:l.pub?l.n:'Code '+l.n});return out;}
+function admDo(a,id){if(!NET.admin||!NET.room||!NET.room.act)return;if((a==='ban'||a==='unbanall')&&ADM.confirm!==a+id){ADM.confirm=a+id;ADM.msg=a==='ban'?'Tap Ban again to be sure.':'Tap again to unban everyone.';admDraw();return;}
+ ADM.confirm=null;ADM.msg='...';NET.room.act(a,id);if(a!=='unbanall')ADM.view=null;admDraw();}
+function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel').hidden=!on;const el=$('adm');el.hidden=!on;if(!on)return;const st=NET.stats,L=st.lobbies||[],inL=L.reduce((a,b)=>a+b.c,0);
  const lines=L.slice(0,9).map(l=>(l.pub?l.n:'Code '+l.n)+': '+l.c);if(L.length>9)lines.push(`+${L.length-9} more lobbies`);
- el.textContent=`Owner panel · ${st.total} online\n`+(lines.length?lines.join('\n'):'No one in a lobby')+(st.total>inL?`\nIn menus: ${st.total-inL}`:'');
- const x=admC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,400,26);x.fill();x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(3,3,506,394,24);x.stroke();
- x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 34px Nunito,sans-serif';x.fillText('Owner panel',22,36);x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 30px Nunito,sans-serif';x.fillText(`${st.total} playing`,490,36);
- x.textAlign='left';x.font='700 25px Nunito,sans-serif';
- const rows=L.slice(0,8);rows.forEach((l,i)=>{const y=84+i*36;x.fillStyle=l.pub?'#c9d3e8':'#ff9ef0';x.fillText(l.pub?l.n:'Code '+l.n,22,y);x.textAlign='right';x.fillStyle='#fff';x.fillText(l.c+(l.c===1?' player':' players'),490,y);x.textAlign='left';});
- if(!rows.length){x.fillStyle='#c9d3e8';x.fillText('No one in a lobby yet',22,84);}
- x.fillStyle='#8f9bb8';x.font='700 21px Nunito,sans-serif';const foot=(L.length>8?`+${L.length-8} more lobbies  `:'')+(st.total>inL?`${st.total-inL} in menus`:'');if(foot)x.fillText(foot,22,378);
+ el.textContent=`Owner panel · ${st.total} online\n`+(lines.length?lines.join('\n'):'No one in a lobby')+(st.total>inL?`\nIn menus: ${st.total-inL}`:'')+'\nK to manage players';
+ // html panel (desktop / phone)
+ $('asum').textContent=`${st.total} playing · ${L.length} lobbies · ${st.bans||0} banned`;$('amsg').textContent=ADM.msg;
+ const sig=JSON.stringify(L)+ADM.confirm,box=$('aplist');if(ADM.sig!==sig){ADM.sig=sig;box.textContent='';
+ for(const l of L){const h=document.createElement('div');h.className='alob';h.textContent=(l.pub?l.n:'Code '+l.n)+' · '+l.c+(l.c===1?' player':' players');box.appendChild(h);
+  for(const p of l.players||[]){const r=document.createElement('div');r.className='apl';const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':'')+(p.me?' · you':'');r.appendChild(b);
+   if(!p.me)for(const [a,t,dz] of [['kick','Kick'],['ban',ADM.confirm==='ban'+p.id?'Sure? Ban':'Ban',1],['unmod','Remove Mod'],['unowner','Remove Owner']]){const bt=document.createElement('button');bt.type='button';bt.textContent=t;if(dz)bt.className='dz';bt.onclick=()=>admDo(a,p.id);r.appendChild(bt);}
+   box.appendChild(r);}}
+ {const bt=document.createElement('button');bt.id='aunban';bt.type='button';bt.textContent=ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone';bt.onclick=()=>admDo('unbanall');box.appendChild(bt);}}
+ // VR card on the right controller (tap with your left hand)
+ const x=admC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.96)';x.beginPath();x.roundRect(0,0,512,400,26);x.fill();x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(3,3,506,394,24);x.stroke();
+ x.textBaseline='middle';const B=ADM.btns=[];const btn=(bx,by,bw,bh,t,act,col='#2a3a5c',fs=22)=>{const k=B.length;B.push({x:bx,y:by,w:bw,h:bh,act});x.fillStyle=ADM.hover===k?'#4a6290':col;x.beginPath();x.roundRect(bx,by,bw,bh,10);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.fillText(t,bx+bw/2,by+bh/2+1);};
+ const P=admPlayers();let sel=ADM.view&&P.find(p=>p.id===ADM.view);if(ADM.view&&!sel)ADM.view=null;
+ x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 30px Nunito,sans-serif';x.fillText(sel?sel.nm.slice(0,16):'Owner panel',20,32);x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 26px Nunito,sans-serif';x.fillText(`${st.total} playing`,492,32);
+ if(!sel){const per=6,pages=Math.max(1,Math.ceil(P.length/per));ADM.page=Math.min(ADM.page,pages-1);
+  P.slice(ADM.page*per,ADM.page*per+per).forEach((p,i)=>{const y=60+i*44;const k=B.length;B.push({x:14,y,w:484,h:40,act:p.me?null:['sel',p.id]});x.fillStyle=ADM.hover===k&&!p.me?'#4a6290':'#2a3a5c';x.beginPath();x.roundRect(14,y,484,40,10);x.fill();
+   x.textAlign='left';x.font='800 22px Nunito,sans-serif';x.fillStyle=p.ro==='Owner'?'#ffd23a':p.ro==='Mod'?'#3fd0ff':'#fff';x.fillText((p.nm+(p.me?' (you)':'')).slice(0,20),26,y+21);x.textAlign='right';x.fillStyle=p.lob.startsWith('Code')?'#ff9ef0':'#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText(p.lob,488,y+21);});
+  if(!P.length){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No one in a lobby yet',22,80);}
+  if(pages>1){btn(14,330,70,50,'<',['pg',-1]);btn(94,330,70,50,'>',['pg',1]);x.textAlign='left';x.fillStyle='#8f9bb8';x.font='700 18px Nunito,sans-serif';x.fillText(`${ADM.page+1}/${pages}`,172,356);}
+  btn(300,330,198,50,ADM.confirm==='unbanall'?'Sure? Unban':'Unban all',['unbanall'],'#2a3a5c',20);}
+ else{x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText(sel.lob+(sel.ro?' · '+sel.ro:''),22,72);
+  btn(14,100,236,70,'Kick',['kick',sel.id]);btn(262,100,236,70,ADM.confirm==='ban'+sel.id?'Sure? Ban':'Ban',['ban',sel.id],'#c0392b');
+  btn(14,182,236,70,'Remove Mod',['unmod',sel.id]);btn(262,182,236,70,'Remove Owner',['unowner',sel.id]);btn(14,330,160,50,'Back',['back']);}
+ if(ADM.msg){x.textAlign='left';x.fillStyle='#ffe9a8';x.font='700 18px Nunito,sans-serif';x.fillText(ADM.msg.slice(0,40),sel?190:14,sel?356:312);}
  admT.needsUpdate=true;}
+function admPress(k){const b=ADM.btns[k];if(!b||!b.act)return;const [a,v]=b.act;sfx(900,.04,'square',.03);
+ if(a==='sel'){ADM.view=v;ADM.confirm=null;ADM.msg='';}else if(a==='back'){ADM.view=null;ADM.confirm=null;}else if(a==='pg'){ADM.page=Math.max(0,ADM.page+v);}else{admDo(a,v);return;}admDraw();}
+function admUpdate(){if(!admP.visible||!admP.parent)return;admP.updateMatrixWorld(true);let hov=-1;
+ for(const c of hands){const src=c.userData.src;if(!src||src.handedness!=='left')continue;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);const lp=admP.worldToLocal(tmp.clone());
+  if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<ADMW/2&&Math.abs(lp.y)<ADMH/2){const px=(lp.x+ADMW/2)/ADMW*512,py=(ADMH/2-lp.y)/ADMH*400;hov=ADM.btns.findIndex(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);}
+  if(lp.z>.03)ADM.armed=true;const trig=!!(src.gamepad&&src.gamepad.buttons[0]&&src.gamepad.buttons[0].pressed);
+  if(hov>=0&&((ADM.armed&&Math.abs(lp.z)<.012)||(trig&&!ADM.trig))){ADM.armed=false;haptic(src,.6,40);admPress(hov);}ADM.trig=trig;}
+ if(hov!==ADM.hover){ADM.hover=hov;admDraw();}}
 // ---------- VR code keypad (floats in front of you) ----------
 const kpC=document.createElement('canvas');kpC.width=800;kpC.height=560;const kpT=new THREE.CanvasTexture(kpC);kpT.colorSpace=THREE.SRGBColorSpace;
 const KPW=.3,KPH=.21;const kp=new THREE.Mesh(new THREE.PlaneGeometry(KPW,KPH),new THREE.MeshBasicMaterial({map:kpT,transparent:true,depthTest:false}));kp.renderOrder=20;kp.visible=false;kp.position.set(0,.14,-.03);kp.rotation.x=-.55;
@@ -896,6 +929,7 @@ function giveEgg(t){if(S.tut>=TUT.length&&addShelf(t))return;const sl=freeSlot()
 $('ccode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();redeemCode();}});$('credeem').addEventListener('click',()=>redeemCode());
 function redeemCode(){const r=tryCode($('ccode').value);$('cmsg').textContent=r.t;$('cmsg').style.color=r.c;if(r.ok)$('ccode').value='';}
 function tryCode(inp){let out={t:'',c:'#fff',ok:false};const v=String(inp).toUpperCase().replace(/[\u2010-\u2015\u2212_]/g,'-').replace(/\s+/g,'');if(!v)return out;const raw=v.replace(/[^A-Z0-9]/g,'');let h=sha256(v);if(!CODES[h])for(const t of[raw,raw.replace(/^(CROWN|MOON|MOD)(?=.)/,'$1-')]){const x=sha256(t);if(CODES[x]){h=x;break;}}const c=CODES[h],say=(t,col)=>{out.t=t;out.c=col;};
+ if(c&&((c.bird==='modhawk'&&S.noMod)||((c.bird==='skycrown'||c.bird==='mooncrown')&&S.noOwner))){say('The owner turned this code off for you.','#ffb3a3');return out;}
  if(c&&c.bird==='skycrown'){S.adm=v.replace(/[^A-Z0-9]/g,'').replace(/^CROWN/,'CROWN-');admLogin();}
  S.redeemed=S.redeemed||[];
  if(!c){say("That code doesn't work.",'#ffb3a3');return out;}
@@ -1020,6 +1054,7 @@ function update(dt,vr){
   if(Math.abs(turn)>.7&&!PL.turned){PL.turned=true;camera.getWorldPosition(tmp);rig.rotation.y-=Math.sign(turn)*PI/4;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
   if(Math.abs(turn)<.3)PL.turned=false;
   if(IDX.open){idxInput(mx);tabUpdate();mx=mz=0;jump=false;}
+  if(vr)admUpdate();
   if(KP.open){kpUpdate();mx=mz=0;jump=false;}
   {const pm=PL.frozeT>T?0:PL.slowT>T?.45:1;mx*=pm;mz*=pm;}
   if(RIDE.on&&RIDE.fly){camera.getWorldDirection(fwd);if(Math.hypot(mx,mz)>.15){tmp.set(-fwd.z,0,fwd.x).normalize();rig.position.addScaledVector(fwd,-mz*15*dt).addScaledVector(tmp,mx*15*dt);}if(Math.abs(ry)>.3&&Math.abs(turn)<.5)rig.position.y-=ry*8*dt;}
@@ -1195,6 +1230,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
+if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');}
 const NET={room:null,user:null,peers:new Map(),last:0,names:{},n:0};
 const sanV=a=>Array.isArray(a)&&a.length===3&&a.every(n=>typeof n==='number'&&isFinite(n)&&Math.abs(n)<5000)?a:null;
 const sanN=(n,d=0)=>typeof n==='number'&&isFinite(n)?n:d;
@@ -1225,30 +1261,33 @@ $('ljoin').addEventListener('click',async()=>{const v=$('lcode').value;if(!v.tri
 $('lcode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('ljoin').click();}});
 $('lnew').addEventListener('click',async()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];$('lmsg').textContent='Joining...';lobbyUI(await joinLobby(c));});
 $('lpub').addEventListener('click',async()=>{lobbyUI(await joinLobby(''));});
-function updOnline(){const el=$('online');queueMicrotask(()=>{const m=$('onlineM');if(m){m.textContent=el.textContent;m.style.color=el.style.color;}});if(NET.ws&&!NET.room.connected()){el.textContent='Connecting to the game server...';el.style.color='#c9d3e8';return;}if(!NET.room){el.textContent=NET.off?'Multiplayer: play at peiro-qi6x.onrender.com':'Multiplayer: connecting...';el.style.color=NET.off?'#ffb3a3':'#c9d3e8';return;}
+function updOnline(){const el=$('online');queueMicrotask(()=>{const m=$('onlineM');if(m){m.textContent=el.textContent;m.style.color=el.style.color;}});if(NET.blocked){el.textContent=NET.blocked==='kicked'?'Kicked from multiplayer (reload to rejoin)':'Banned from multiplayer';el.style.color='#ff9a9a';return;}if(NET.ws&&!NET.room.connected()){el.textContent='Connecting to the game server...';el.style.color='#c9d3e8';return;}if(!NET.room){el.textContent=NET.off?'Multiplayer: play at peiro-qi6x.onrender.com':'Multiplayer: connecting...';el.style.color=NET.off?'#ffb3a3':'#c9d3e8';return;}
  const all=(NET.ch||NET.room).peers().filter(p=>!p.isMe&&p.kind==='viewer').length,shown=NET.peers.size;el.style.color='#7dff9a';
  el.textContent=(NET.lobby?`Lobby ${NET.lobby}: `:'')+(!NET.room.connected()?'reconnecting...':all===0?'only you here':`${all+1} players here`)+(all>shown?` (${all-shown} still loading in)`:'');}
 async function nameOf(by){if(!by||!NET.user)return null;if(by in NET.names)return NET.names[by];NET.names[by]=null;try{const ps=await NET.user.profiles([by]);NET.names[by]=(ps&&ps[by]&&ps[by].name)||null;}catch(e){}return NET.names[by];}
 
 // When the game runs on its own website, lobbies go through the Peiro game server (same calls as claude.ai rooms).
-function wsRoom(url){let ws=null,con=false,cur='public',myP=null,list=new Map(),me={peer:'me',isMe:true,sameTab:true,kind:'viewer',by:null,guest:false,presence:{}};
+function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list=new Map(),me={peer:'me',isMe:true,sameTab:true,kind:'viewer',by:null,guest:false,presence:{}};
  const pcb=new Set(),ccb=new Set();let snap=[me];
  const rebuild=()=>{snap=[me,...[...list].map(([id,d])=>({peer:id,isMe:false,sameTab:false,kind:'viewer',by:null,guest:false,presence:d||{},updatedAt:Date.now()}))];};
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.onopen=()=>{con=true;sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
+  ws.onopen=()=>{con=true;sendRaw({t:'hi',did:S.did});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
    else if(m.t==='left'){const id=String(m.id);if(list.delete(id))fire([],[{peer:id}]);}
-   else if(m.t==='admin'){NET.admin=!!m.ok;admDraw();}else if(m.t==='stats'){NET.stats=m;admDraw();}};
-  ws.onclose=()=>{const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);setTimeout(open,2500);};}
+   else if(m.t==='admin'){NET.admin=!!m.ok;admDraw();}else if(m.t==='stats'){NET.stats=m;admDraw();}
+   else if(m.t==='actok'){ADM.msg=String(m.msg||'').slice(0,80);ADM.confirm=null;admDraw();}
+   else if(m.t==='kicked'||m.t==='banned'){NET.blocked=m.t;stop=true;toast(m.t==='kicked'?'You were kicked from multiplayer.':'You are banned from multiplayer.',5,'#ff9a9a');updOnline();}
+   else if(m.t==='revoke')revokeRole(m.what);};
+  ws.onclose=()=>{const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
  const base={peers:()=>snap,connected:()=>con,onPeers:(f)=>{pcb.add(f);setTimeout(()=>f({peers:snap,joined:snap,left:[],updated:[]}),0);return()=>pcb.delete(f);},onConnection:(f)=>{ccb.add(f);setTimeout(()=>f(con),0);return()=>ccb.delete(f);}};
  const setP=d=>{myP=Object.assign({},myP||{},d);me={...me,presence:myP};rebuild();sendRaw({t:'p',d:myP});return Promise.resolve();};
  const room={...base,presence:d=>cur==='public'?setP(d):Promise.resolve(),
   join:async name=>{cur=String(name);sendRaw({t:'join',lobby:cur});return {...base,name,presence:d=>cur===name?setP(d):Promise.resolve(),leave:async()=>{if(cur===name){cur='public';sendRaw({t:'join',lobby:'public'});}}};}};
- room.admin=k=>sendRaw({t:'admin',key:k});
+ room.admin=k=>sendRaw({t:'admin',key:k});room.act=(a,id)=>sendRaw({t:'act',a,id});
  open();return room;}
 NET.ws=false;
 setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.use!=='function'){if(/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname)){NET.ws=true;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});const room=wsRoom((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');NET.room=room;$('nameRow').hidden=false;

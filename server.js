@@ -12,6 +12,13 @@ const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
 // Owner panel: only someone who knows the Sky Crown code sees lobby stats (only its SHA-256 is stored here).
 const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655b5dcee9af0d88b0']);
+// Bans and removed roles. Saved to data/mod.json; Render's free plan wipes this file on redeploys and restarts.
+const DATA = path.join(__dirname, 'data', 'mod.json');
+// Bans go by device id, not IP, so people sharing wifi with a banned player (or you) aren't hit.
+let MOD = { bans: [], revoked: {} };
+try { MOD = Object.assign(MOD, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch {}
+function saveMod() { try { fs.mkdirSync(path.dirname(DATA), { recursive: true }); fs.writeFileSync(DATA, JSON.stringify(MOD)); } catch {} }
+const isBanned = c => !!(c.did && MOD.bans.includes(c.did));
 const PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -55,7 +62,8 @@ function join(c, want) {
   if (c.state) for (const o of set) if (o !== c) send(o, { t: 'p', id: c.id, d: c.state });
 }
 
-wss.on('connection', c => {
+wss.on('connection', (c, req) => {
+  c.ip = String((req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')).split(',')[0].trim();
   c.id = 'p' + (nextId++).toString(36);
   c.state = null; c.lobby = null; c.win = Date.now(); c.n = 0;
   send(c, { t: 'hello', id: c.id });
@@ -65,7 +73,14 @@ wss.on('connection', c => {
     if (++c.n > MAX_RATE) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'join') join(c, m.lobby);
+    if (m.t === 'hi') {
+      c.did = String(m.did || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32) || null;
+      if (isBanned(c)) { send(c, { t: 'banned' }); return c.close(); }
+      const r = c.did && MOD.revoked[c.did];
+      if (r) for (const what of r) send(c, { t: 'revoke', what });
+    }
+    else if (m.t === 'join') join(c, m.lobby);
+    else if (m.t === 'act' && c.admin) act(c, m);
     else if (m.t === 'admin') {
       if (c.admin || (c.badAdmin || 0) >= 5) return;
       const key = String(m.key || '').toUpperCase().slice(0, 40);
@@ -83,11 +98,32 @@ wss.on('connection', c => {
   c.isAlive = true; c.on('pong', () => { c.isAlive = true; });
 });
 
+function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
+function act(admin, m) {
+  if (m.a === 'unbanall') { MOD.bans = []; MOD.revoked = {}; saveMod(); return send(admin, { t: 'actok', msg: 'Everyone is unbanned and roles are restored.' }); }
+  const o = findClient(String(m.id || ''));
+  if (!o) return send(admin, { t: 'actok', msg: 'That player already left.' });
+  if (o.admin) return send(admin, { t: 'actok', msg: "You can't do that to an owner with the panel." });
+  const nm = nameOf(o);
+  if (m.a === 'kick') { send(o, { t: 'kicked' }); o.close(); return send(admin, { t: 'actok', msg: nm + ' was kicked.' }); }
+  if (m.a === 'ban') {
+    if (o.did && !MOD.bans.includes(o.did)) MOD.bans.push(o.did);
+    saveMod(); send(o, { t: 'banned' }); o.close(); return send(admin, { t: 'actok', msg: nm + ' was banned.' });
+  }
+  if (m.a === 'unmod' || m.a === 'unowner') {
+    const what = m.a === 'unmod' ? 'mod' : 'owner';
+    if (o.did) { const r = MOD.revoked[o.did] || (MOD.revoked[o.did] = []); if (!r.includes(what)) r.push(what); saveMod(); }
+    send(o, { t: 'revoke', what }); return send(admin, { t: 'actok', msg: nm + (what === 'mod' ? ' is not a mod anymore.' : ' is not an owner anymore.') });
+  }
+}
+function nameOf(c) { const n = c.state && typeof c.state.nm === 'string' ? c.state.nm.replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 16) : ''; return n || 'Player ' + c.id.slice(1); }
+function roleOf(c) { return c.state && (c.state.ro === 'Owner' || c.state.ro === 'Mod') ? c.state.ro : ''; }
 function stats() {
   const list = [];
-  for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-') });
+  for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
+    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), me: !!o.admin })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
-  return { t: 'stats', total: wss.clients.size, lobbies: list };
+  return { t: 'stats', total: wss.clients.size, lobbies: list, bans: MOD.bans.length };
 }
 setInterval(() => { let s = null; for (const c of wss.clients) if (c.admin) send(c, s || (s = stats())); }, 2000);
 
