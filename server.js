@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 9;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 10;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 4096;        // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -67,6 +67,7 @@ function join(c, want) {
   c.slot = pref >= 0 && !used.has(pref) ? pref : [0, 1, 2, 3, 4, 5].find(i => !used.has(i));
   if (c.slot === undefined) c.slot = 0;
   send(c, { t: 'slot', n: c.slot });
+  if (EV.on) send(c, evState());
   send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].map(o => ({ id: o.id, d: o.state })) });
   set.add(c);
   if (c.state) for (const o of set) if (o !== c) send(o, { t: 'p', id: c.id, d: c.state });
@@ -98,6 +99,7 @@ wss.on('connection', (c, req) => {
       join(c, m.lobby);
     }
     else if (m.t && m.t[0] === 't' && TRADE_MSGS.has(m.t) && c.lobby) tradeMsg(c, m);
+    else if (m.t === 'evhit' || m.t === 'evin') evMsg(c, m);
     else if (m.t === 'act' && c.admin) act(c, m);
     else if (m.t === 'revoked' && c.pendingRevoke) {
       const p = c.pendingRevoke; c.pendingRevoke = null; clearTimeout(p.timer);
@@ -207,8 +209,59 @@ function tradeMsg(c, m) {
   }
 }
 
+// ---------- Sky Boss event: Tempest King every 90 minutes by the clock (so it runs even when nobody is online) ----------
+const EV_EVERY = 90 * 60e3, EV_FIGHT = 10 * 60e3, EV_HP = 100000;
+const EV_BIRDS = ['toucan', 'peacock', 'pterodactyl', 'phoenix'], EV_COLORS = [4, 13, 14, 15, 16, 17];
+const EV = { on: false, id: 0, win: 0, hp: EV_HP, end: 0, dmg: new Map(), nextAtk: 0, lastK: -1 };
+const evState = () => ({ t: 'ev', on: EV.on, id: EV.id, hp: Math.max(0, Math.round(EV.hp)), max: EV_HP, end: EV.end, low: EV.hp < EV_HP * 0.25 });
+function sendAll(m) { const s = JSON.stringify(m); for (const c of wss.clients) if (c.lobby && c.readyState === 1) c.send(s); }
+function evStart(id, end) { EV.on = true; EV.id = id; EV.hp = EV_HP; EV.end = end; EV.dmg = new Map(); EV.nextAtk = Date.now() + 6000; EV.lastK = -1; sendAll(evState()); }
+function evTop() { return [...EV.dmg.values()].sort((a, b) => b.d - a.d).slice(0, 5).map(p => ({ nm: p.nm, d: Math.round(p.d) })); }
+function evFinish(won) {
+  EV.on = false; const top = evTop();
+  if (!won) { sendAll({ t: 'evlose', id: EV.id, top }); sendAll(evState()); return; }
+  const ranked = [...EV.dmg.entries()].sort((a, b) => b[1].d - a[1].d).map(e => e[0]);
+  for (const c of wss.clients) {
+    if (!c.lobby) continue;
+    const i = c.did ? ranked.indexOf(c.did) : -1; let me = null;
+    if (i >= 0) {
+      const p = EV.dmg.get(c.did); if (p.paid) continue; p.paid = true;
+      me = { rank: i + 1, d: Math.round(p.d), pecs: Math.min(1000, 150 + Math.floor(p.d / 100)) + (i === 0 ? 250 : 0), cos: i === 0 || Math.random() < 0.2,
+        bird: Math.random() < 0.1 ? { id: EV_BIRDS[Math.floor(Math.random() * EV_BIRDS.length)], v: EV_COLORS[Math.floor(Math.random() * EV_COLORS.length)] } : null };
+    }
+    send(c, { t: 'evwin', id: EV.id, top, me });
+  }
+  sendAll(evState());
+}
+function evMsg(c, m) {
+  if (m.t === 'evin') { c.evIn = !!m.on; return; }
+  if (!EV.on || m.id !== EV.id || !c.did) return;
+  let n = Number(m.n); if (!Number.isFinite(n) || n <= 0) return;
+  // cap damage per player: at most 4000 a second
+  const now = Date.now(); if (!c.evW || now - c.evW > 1000) { c.evW = now; c.evD = 0; }
+  n = Math.min(n, 4000 - c.evD); if (n <= 0) return; c.evD += n;
+  const p = EV.dmg.get(c.did) || { nm: nameOf(c), d: 0 }; p.nm = nameOf(c); p.d += n; EV.dmg.set(c.did, p);
+  EV.hp -= n; if (EV.hp <= 0) { EV.hp = 0; evFinish(true); }
+}
+let evLastSync = 0;
+setInterval(() => {
+  const now = Date.now(), ws = Math.floor(now / EV_EVERY) * EV_EVERY;
+  if (!EV.on && now - ws < EV_FIGHT && EV.win !== ws) { EV.win = ws; evStart(ws, ws + EV_FIGHT); }
+  if (!EV.on) return;
+  if (now >= EV.end) return evFinish(false);
+  if (now - evLastSync >= 500) { evLastSync = now; sendAll(evState()); }
+  if (now >= EV.nextAtk) {
+    const low = EV.hp < EV_HP * 0.25; EV.nextAtk = now + (low ? 3800 : 5500);
+    const tg = [...wss.clients].filter(c => c.evIn && c.lobby);
+    if (!tg.length) return;
+    let k = Math.floor(Math.random() * 5); if (k === EV.lastK) k = (k + 1 + Math.floor(Math.random() * 4)) % 5; EV.lastK = k;
+    sendAll({ t: 'evatk', k, tg: tg[Math.floor(Math.random() * tg.length)].id, s: Math.floor(Math.random() * 1e9) });
+  }
+}, 250);
+
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
 function act(admin, m) {
+  if (m.a === 'evstart') { if (EV.on) return send(admin, { t: 'actok', msg: 'The Sky Boss is already here.' }); evStart(Date.now(), Date.now() + EV_FIGHT); return send(admin, { t: 'actok', msg: 'Sky Boss is starting!' }); }
   if (m.a === 'unbanall') { MOD.bans = []; MOD.revoked = {}; saveMod(); return send(admin, { t: 'actok', msg: 'Everyone is unbanned and roles are restored.' }); }
   const o = findClient(String(m.id || ''));
   if (!o) return send(admin, { t: 'actok', msg: 'That player already left.' });
