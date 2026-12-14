@@ -470,7 +470,7 @@ const fist=P(GS,mat(0x6b4428),[.05,.045,.065],[.3,-.3,-.6],camera);P(GS,mat(0xd9
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);VOFS.add(c);
  const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,.03],c);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.15,.85],f);const th=P(GS,mat(0x5a3820),[.25,.25,.45],[.8,-.1,.4],f);f.visible=false;
  c.userData={src:null,prev:new V3(),vel:new V3(),cd:0,contact:false,fist:f,th};
- c.addEventListener('connected',e=>{c.userData.src=e.data;f.visible=true;th.position.x=e.data.handedness==='left'?.8:-.8;if(e.data.handedness==='left'){c.add(wrist);c.add(tab);c.add(kp);}else c.add(admP);});
+ c.addEventListener('connected',e=>{c.userData.src=e.data;f.visible=true;th.position.x=e.data.handedness==='left'?.8:-.8;if(e.data.handedness==='left'){c.add(wrist);c.add(tab);c.add(kp);c.add(mvP);}else c.add(admP);});
  c.addEventListener('disconnected',()=>{c.userData.src=null;f.visible=false;});return c;});
 const wristC=document.createElement('canvas');wristC.width=512;wristC.height=256;const wx=wristC.getContext('2d');
 const wristT=new THREE.CanvasTexture(wristC);wristT.colorSpace=THREE.SRGBColorSpace;
@@ -1215,22 +1215,24 @@ const tab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.2),new THREE.MeshBasicMate
 const IDX={open:false,page:0,hover:-1,mv:0,armed:true,list:[]};
 function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,400,30);x.fill();
  x.fillStyle='#ffb35c';x.font='800 34px Nunito,sans-serif';x.textBaseline='middle';x.textAlign='center';x.fillText('Menu',256,46);
- x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,110,340,130,26);x.fill();x.fillStyle='#fff';x.font='800 46px Nunito,sans-serif';x.fillText('Codes',256,162);x.font='700 24px Nunito,sans-serif';x.fillText('and lobbies',256,206);
- x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,258,340,76,22);x.fill();x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,297);
- x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,362);
+ x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,78,340,100,26);x.fill();x.fillStyle='#fff';x.font='800 42px Nunito,sans-serif';x.fillText('Codes',256,116);x.font='700 22px Nunito,sans-serif';x.fillText('and lobbies',256,152);
+ x.fillStyle=IDX.hover===97?'#9fe8ff':'#2a7fa8';x.beginPath();x.roundRect(86,280,340,64,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText('Movement settings',256,313);
+ x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,194,340,70,22);x.fill();x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,230);
+ x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,372);
  tabT.needsUpdate=true;}
 function openIndex(){IDX.open=true;IDX.list=combos();IDX.hover=-1;drawTab();tab.visible=true;sfx(700,.08,'triangle',.05);}
 function closeIndex(){IDX.open=false;tab.visible=false;}
 function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  let rh=null;for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')rh=c;if(!rh)return;
  rh.getWorldPosition(tmp);rh.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);tab.updateMatrixWorld(true);const lp=tab.worldToLocal(tmp.clone());
- let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=110&&py<=240)h=99;else if(px>=86&&px<=426&&py>=258&&py<=334)h=98;}
+ let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=78&&py<=178)h=99;else if(px>=86&&px<=426&&py>=194&&py<=264)h=98;else if(px>=86&&px<=426&&py>=280&&py<=344)h=97;}
  if(h!==IDX.hover){IDX.hover=h;drawTab();if(h>=0)haptic(rh.userData.src,.2,15);}
  if(lp.z>.05)IDX.armed=true;
  const trig=!!(rh.userData.src.gamepad&&rh.userData.src.gamepad.buttons[0]&&rh.userData.src.gamepad.buttons[0].pressed);
  if(h===99&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);IDX.grip=false;openKP();return;}
+ if(h===97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);mvOpen();return;}
  if(h===98&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);vcSet(!VC.on);return;}
- if(h>=0&&h<98&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
+ if(h>=0&&h<97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
  IDX.trig=trig;}
 function idxInput(mx){return;if(T<IDX.mv||Math.abs(mx)<.6)return;const pages=Math.max(1,Math.ceil(IDX.list.length/12));IDX.page=(IDX.page+(mx>0?1:-1)+pages)%pages;IDX.mv=T+.3;drawTab();}
 // In a server lobby each player gets their own sky island; this moves your home stuff there.
@@ -1504,6 +1506,75 @@ function goMain(){S.tut=TUT.length;save();$('tut').hidden=true;tutS.visible=fals
  toast(nest.length?'Welcome! This sky island is your own nest. Your egg is in it. Hold E next to it to hatch it faster.':'Welcome! This sky island is your own nest. Fly down to find the bosses.',6,'#ffd27a');}
 function skipTut(){goMain();}
 
+// ---------- arm-powered VR movement: your hands collide with the world; pushing a hand into a surface moves your body the other way ----------
+// Each hand has a "physical" position that can't go through ground, walls, trees or island undersides. When it's blocked,
+// the body moves by (physical hand - real hand), so you can walk, jump, climb and launch with your arms. Settings in S.mv.
+const MV_DEF={g:15,max:10,push:1,fr:6,air:.35,jump:1.3,rad:.07,bounce:.5,stick:0,vig:0};
+const MV_UI=[['g','Gravity',5,30,1],['max','Max speed',4,20,1],['push','Hand push strength',.5,2,.1],['fr','Ground friction',0,12,1],['air','Air friction',0,2,.05],['jump','Jump / launch power',.8,2.5,.1],['rad','Hand size (collision)',.03,.15,.01],['bounce','Wall bounce',0,1,.1],['stick','Joystick walking',0,1,1],['vig','Comfort vignette',0,1,1]];
+let MV=Object.assign({},MV_DEF,S.mv||{});
+function mvSet(k,v){MV[k]=v;S.mv=Object.assign({},S.mv||{},{[k]:v});save();}
+function mvReset(){MV=Object.assign({},MV_DEF);S.mv={};save();}
+const GT={hist:[],had:false,hn:new V3()};
+const GTN=new V3(),GTQ=new V3(),GTP=new V3();
+// does a hand sphere at p touch something? sets GTN to the surface normal and returns how deep it is (0 = no touch)
+function handHit(p,r){
+ if(groundAt(p)){const gy=groundY(p.x,p.z,p.y+.3);if(p.y-r<gy){const e=.12,ax=groundY(p.x-e,p.z,p.y+.3)-groundY(p.x+e,p.z,p.y+.3),az=groundY(p.x,p.z-e,p.y+.3)-groundY(p.x,p.z+e,p.y+.3);GTN.set(ax,2*e,az).normalize();return Math.min(.5,gy-(p.y-r));}}
+ for(const m of MT){if(!m.float)continue;const dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz);if(d>=m.r+r)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);
+  if(p.y<m.h-1.4&&p.y+r>bot){if(d>m.r-.5){GTN.set(dx/d,0,dz/d);return m.r+r-d;}GTN.set(dx/(d||1)*.4,-1,dz/(d||1)*.4).normalize();return Math.min(.3,p.y+r-bot);}}
+ for(const t of TREES){const dx=p.x-t.x,dz=p.z-t.z,s=t.s,b=t.y0||0;if(Math.abs(dx)>1.4*s+r||Math.abs(dz)>1.4*s+r)continue;const d=Math.hypot(dx,dz)||1e-3;
+  if(p.y>b&&p.y<b+1.9*s&&d<.24*s+r){GTN.set(dx/d,0,dz/d);return .24*s+r-d;}
+  const cy=b+3*s,dy=(p.y-cy)/1.6;if(p.y>b+1.7*s&&p.y<b+4.6*s){const dd=Math.hypot(dx,dz,dy*s);const R=1.2*s*(1-Math.max(0,(p.y-cy))/(1.8*s)*.6);if(d<R+r){GTN.set(dx,dy*s*.5,dz).normalize();return R+r-d;}}}
+ {const c=S.tut<TUT.length?TI:ORIGIN,m=(S.tut<TUT.length?TIR:ISLAND)-1.2,dx=p.x-c.x,dz=p.z-c.z,tr=Math.hypot(dx,dz);if(tr>m){GTN.set(-dx/tr,0,-dz/tr);return tr-m;}}
+ return 0;}
+// called every VR frame while not riding: returns true while any hand is holding on to something
+function gtStep(dt,skipRight){let n=0;const sh=GTQ.set(0,0,0);
+ for(const c of hands){const u=c.userData;if(!u.gp)u.gp=new V3(),u.gn=new V3();
+  if(!u.src||(CARRY&&CARRY.hand===c)||(skipRight&&u.src.handedness==='right')||PL.frozeT>T){u.gc=false;c.getWorldPosition(u.gp);continue;}
+  c.getWorldPosition(HW);const r=MV.rad;
+  if(!u.gi){u.gi=1;u.gp.copy(HW);}
+  // sweep the physical hand toward the real hand in small steps so fast hands don't tunnel
+  const dist=u.gp.distanceTo(HW),steps=Math.min(12,Math.max(1,Math.ceil(dist/.04)));let hit=false;
+  const rr=u.gc?r+.03:r; // a held hand stays stuck until you clearly pull it away
+  for(let k=1;k<=steps;k++){GTP.lerpVectors(u.gp,HW,k/steps);const pen=handHit(GTP,rr);
+   if(pen>0){hit=true;GTP.addScaledVector(GTN,Math.max(0,pen-(rr-r)));u.gn.copy(GTN);
+    if(u.gc){ // already holding: stick (friction), but let the hand slide a little on steep or slippery spots
+     const slip=Math.max(0,.15-GTN.y*.15);GTP.lerp(u.gp,1-slip);}
+    u.gp.copy(GTP);break;}}
+  if(!hit){u.gp.copy(HW);if(u.gc&&dist<.001){}u.gc=false;}
+  else{if(!u.gc){const sp=u.vel.length();haptic(u.src,Math.min(1,.15+sp*.12),20);if(sp>2.5)sfx(140+Math.random()*60,.05,'triangle',.03);}u.gc=true;sh.add(GTP.copy(u.gp).sub(HW));n++;}
+  // show the hand where it really is (stuck to the surface while holding)
+  if(u.fist){if(u.gc){GTP.copy(u.gp);c.worldToLocal(GTP);u.fist.position.copy(GTP);u.fist.position.z+=.03;}else u.fist.position.set(0,0,.03);}}
+ if(n){sh.divideScalar(n).multiplyScalar(MV.push);if(sh.length()>.6)sh.setLength(.6);rig.position.add(sh);rig.updateMatrixWorld(true);
+  // the physical hands stay where they are; real hands moved with the body
+  GT.hist.push(sh.clone().divideScalar(Math.max(dt,1/120)));if(GT.hist.length>5)GT.hist.shift();GT.had=true;return true;}
+ if(GT.had){GT.had=false;// let go: launch with your recent arm speed
+  const v=new V3();for(const h of GT.hist)v.add(h);if(GT.hist.length)v.divideScalar(GT.hist.length);v.multiplyScalar(MV.jump);if(v.length()>MV.max)v.setLength(MV.max);
+  if(v.length()>.6)PL.vel.copy(v);GT.hist.length=0;}
+ return false;}
+// comfort vignette: darkens the edges of your view when you move fast (setting, off by default)
+const VIG=new THREE.Mesh(new THREE.RingGeometry(.11,.6,32,1),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0,depthTest:false,depthWrite:false}));VIG.position.z=-.12;VIG.renderOrder=30;VIG.visible=false;camera.add(VIG);
+function vigUpdate(vr,dt){const on=vr&&MV.vig&&!RIDE.on;if(!on){VIG.visible=false;return;}const sp=Math.hypot(PL.vel.x,PL.vel.y,PL.vel.z);const want=Math.min(.85,Math.max(0,(sp-3)/7));VIG.material.opacity+=(want-VIG.material.opacity)*Math.min(1,dt*6);VIG.visible=VIG.material.opacity>.02;}
+// VR settings panel for movement (opened from the hand menu)
+const mvC=document.createElement('canvas');mvC.width=800;mvC.height=640;const mvT=new THREE.CanvasTexture(mvC);mvT.colorSpace=THREE.SRGBColorSpace;
+const MVW=.32,MVH=.256;const mvP=new THREE.Mesh(new THREE.PlaneGeometry(MVW,MVH),new THREE.MeshBasicMaterial({map:mvT,transparent:true,depthTest:false}));mvP.renderOrder=20;mvP.visible=false;mvP.position.set(0,.16,-.03);mvP.rotation.x=-.55;
+const MVP={open:false,hover:-1,btns:[],armed:true,trig:false};
+function mvDraw(){const x=mvC.getContext('2d');x.clearRect(0,0,800,640);x.fillStyle='rgba(29,42,68,.96)';x.beginPath();x.roundRect(0,0,800,640,34);x.fill();MVP.btns=[];
+ x.textBaseline='middle';x.textAlign='left';x.fillStyle='#7fe0ff';x.font='800 34px Nunito,sans-serif';x.fillText('Movement settings',24,34);
+ const btn=(bx,by,w,h,t,act,col)=>{const k=MVP.btns.length;MVP.btns.push({x:bx,y:by,w,h,act});x.fillStyle=MVP.hover===k?'#4a6290':col||'#2a3a5c';x.beginPath();x.roundRect(bx,by,w,h,10);x.fill();x.fillStyle='#fff';x.textAlign='center';x.font='800 28px Nunito,sans-serif';x.fillText(t,bx+w/2,by+h/2+2);};
+ MV_UI.forEach(([k,n,lo,hi,st],i)=>{const y=66+i*50;x.textAlign='left';x.fillStyle='#fff';x.font='700 25px Nunito,sans-serif';x.fillText(n,24,y+22);
+  const v=MV[k],tog=hi===1&&st===1&&lo===0;x.textAlign='center';x.fillStyle='#ffd23a';x.font='800 26px Nunito,sans-serif';x.fillText(tog?(v?'ON':'OFF'):(Math.round(v*100)/100).toString(),640,y+22);
+  btn(520,y,70,44,'−',['d',k,-st]);btn(690,y,70,44,'+',['d',k,st]);});
+ btn(24,574,360,54,'Reset to normal',['reset'],'#8a2e3a');btn(416,574,360,54,'Close',['close'],'#2a3a5c');mvT.needsUpdate=true;}
+function mvOpen(){if(IDX.open)closeIndex();if(KP.open)closeKP();MVP.open=true;MVP.hover=-1;mvP.visible=true;mvDraw();sfx(700,.08,'triangle',.05);}
+function mvClose(){MVP.open=false;mvP.visible=false;}
+function mvPress(b){const a=b.act;sfx(900,.04,'square',.03);if(a[0]==='close'){mvClose();return;}if(a[0]==='reset'){mvReset();toast('Movement settings reset',2);}
+ else{const [ ,k,st]=a,u=MV_UI.find(q=>q[0]===k);mvSet(k,Math.round(Math.max(u[2],Math.min(u[3],MV[k]+st))*100)/100);}mvDraw();}
+function mvUpdate(){if(!MVP.open)return;mvP.updateMatrixWorld(true);let hov=-1;
+ for(const c of hands){const src=c.userData.src;if(!src||src.handedness==='left')continue;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);const lp=mvP.worldToLocal(tmp.clone());
+  if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<MVW/2&&Math.abs(lp.y)<MVH/2){const px=(lp.x+MVW/2)/MVW*800,py=(MVH/2-lp.y)/MVH*640;hov=MVP.btns.findIndex(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);}
+  if(lp.z>.03)MVP.armed=true;const trig=!!(src.gamepad&&src.gamepad.buttons[0]&&src.gamepad.buttons[0].pressed);
+  if(hov>=0&&((MVP.armed&&Math.abs(lp.z)<.012)||(trig&&!MVP.trig))){MVP.armed=false;haptic(src,.6,40);mvPress(MVP.btns[hov]);}MVP.trig=trig;}
+ if(hov!==MVP.hover){MVP.hover=hov;mvDraw();}}
 // ---------- update ----------
 let T=0,hurtA=0,hudT=0;const clock=new THREE.Clock();
 function groundAt(p){return Math.hypot(p.x,p.z)<ISLAND-.5||Math.hypot(p.x-TI.x,p.z-TI.z)<TIR-.5;}
@@ -1516,12 +1587,10 @@ function update(dt,vr){
   let mx=0,mz=0,turn=0,ry=0,jump=false;const push=new V3();
   for(const c of hands){const u=c.userData,lp=c.position;
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
-   c.getWorldPosition(HW);const hgy=groundAt(HW)?groundY(HW.x,HW.z,HW.y+.3):-999,pen=.04+hgy-HW.y,wall=!RIDE.on&&solidAt(HW.x,HW.z,HW.y-.04,.08);
-   if(!RIDE.on&&u.src&&!(CARRY&&CARRY.hand===c)&&(pen>0||wall||(u.contact&&pen>-.03))&&rig.position.y>-1){PL.holding=true;rig.position.x-=tmp.x;rig.position.z-=tmp.z;if(wall&&pen<=0)rig.position.y-=tmp.y;else rig.position.y+=Math.max(0,pen);push.add(tmp3.set(-u.vel.x,wall?-u.vel.y:Math.max(0,-u.vel.y),-u.vel.z));if(!u.contact)haptic(u.src,.3,25);u.contact=true;}else u.contact=false;
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
    const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(!IDX.open&&gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&!PL.bb)useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;openKP();}else PL.rsT=T;}PL.rs=rs;}}}
-  if(PL.holding){PL.pushVel.lerp(push,.5);PL.vel.set(0,0,0);}
-  else if(wasHolding){PL.vel.copy(PL.pushVel).multiplyScalar(1.3).clampLength(0,11);PL.pushVel.set(0,0,0);}
+  if(!RIDE.on&&rig.position.y>-1){PL.holding=gtStep(dt,IDX.open||KP.open||MVP.open);if(PL.holding)PL.vel.set(0,0,0);}else{GT.had=false;for(const c of hands){c.userData.gc=false;c.userData.gi=0;if(c.userData.fist)c.userData.fist.position.set(0,0,.03);}}
+  if(MVP.open){mvUpdate();mx=mz=0;jump=false;}
   if(Math.abs(turn)>.7&&!PL.turned){PL.turned=true;camera.getWorldPosition(tmp);rig.rotation.y-=Math.sign(turn)*PI/4;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
   if(Math.abs(turn)<.3)PL.turned=false;
   if(IDX.open){idxInput(mx);tabUpdate();mx=mz=0;jump=false;}
@@ -1530,7 +1599,7 @@ function update(dt,vr){
   {const pm=PL.frozeT>T?0:PL.slowT>T?.45:1;mx*=pm;mz*=pm;}
   if(RIDE.on&&RIDE.fly){reinsUpdate(dt);mx=mz=0;}
   camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
-  const ws=RIDE.on?11:3.5;if(!(RIDE.on&&RIDE.fly)&&Math.hypot(mx,mz)>.15){rig.position.x+=(fwd.x*-mz+-fwd.z*mx)*ws*dt;rig.position.z+=(fwd.z*-mz+fwd.x*mx)*ws*dt;}
+  const ws=RIDE.on?11:3.5;if(!(RIDE.on&&RIDE.fly)&&(RIDE.on||MV.stick)&&Math.hypot(mx,mz)>.15){rig.position.x+=(fwd.x*-mz+-fwd.z*mx)*ws*dt;rig.position.z+=(fwd.z*-mz+fwd.x*mx)*ws*dt;}
   if(jump&&PL.grounded&&!(RIDE.on&&RIDE.fly))PL.vel.y=RIDE.on?8:6;
  }else{
   let f=0,s=0;if(K.KeyW||K.ArrowUp)f++;if(K.KeyS||K.ArrowDown)f--;if(K.KeyD||K.ArrowRight)s++;if(K.KeyA||K.ArrowLeft)s--;f-=TC.y;s+=TC.x;
@@ -1544,18 +1613,18 @@ function update(dt,vr){
  }
  const lift=RIDE.on?RIDE.back:0;
  if(RIDE.on&&RIDE.fly){PL.vel.set(0,0,0);{camera.getWorldPosition(tmp);const fy=rig.position.y-lift;if(groundAt(tmp)&&groundY(tmp.x,tmp.z,fy)>fy+.6){rig.position.x=px;rig.position.z=pz;}}rig.position.y=Math.min(70,Math.max(groundAt(rig.position)?groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift-.05:-12,rig.position.y));}
- else if(!PL.holding){PL.vel.y-=15*dt;rig.position.addScaledVector(PL.vel,dt);}
+ else if(!PL.holding){PL.vel.y-=(vr?MV.g:15)*dt;if(vr&&!PL.grounded){const af=Math.exp(-MV.air*dt);PL.vel.x*=af;PL.vel.z*=af;}rig.position.addScaledVector(PL.vel,dt);}
  {const fy=rig.position.y-lift,tall=1.7+lift;camera.getWorldPosition(tmp);const ox=tmp.x-(rig.position.x-px),oz=tmp.z-(rig.position.z-pz);
   const hitN=solidAt(tmp.x,tmp.z,fy,tall);
-  if(hitN){const hitO=solidAt(ox,oz,fy,tall);if(!hitO){rig.position.x=px;rig.position.z=pz;}else if(solidAt(ox,oz,py-lift,tall)===false){rig.position.y=py;if(PL.vel.y>0)PL.vel.y=0;}}}
+  if(hitN){const hitO=solidAt(ox,oz,fy,tall);if(!hitO){rig.position.x=px;rig.position.z=pz;if(vr&&!PL.holding&&Math.hypot(PL.vel.x,PL.vel.z)>3){PL.vel.x*=-MV.bounce;PL.vel.z*=-MV.bounce;if(MV.bounce>0)sfx(160,.08,'triangle',.04);}}else if(solidAt(ox,oz,py-lift,tall)===false){rig.position.y=py;if(PL.vel.y>0)PL.vel.y=0;}}}
  {const c=S.tut<TUT.length?TI:ORIGIN,m=(S.tut<TUT.length?TIR:ISLAND)-1.5;camera.getWorldPosition(tmp);const tx=tmp.x-c.x,tz=tmp.z-c.z,tr=Math.hypot(tx,tz);if(tr>m){rig.position.x-=tx*(1-m/tr);rig.position.z-=tz*(1-m/tr);}}
  camera.getWorldPosition(headW);
  let gy=groundAt(headW)?groundY(headW.x,headW.z,rig.position.y-lift):-999;
  if(gy>rig.position.y-lift+.8){rig.position.x=px;rig.position.z=pz;camera.getWorldPosition(headW);gy=groundAt(headW)?groundY(headW.x,headW.z,rig.position.y-lift):-999;}
  PL.gy=Math.max(0,gy);
- if(gy>-999&&rig.position.y<=gy+lift&&rig.position.y>gy+lift-Math.max(1.2,-PL.vel.y*dt*1.6)){rig.position.y=gy+lift;if(PL.vel.y<0)PL.vel.y=0;const fr=Math.exp(-7*dt);PL.vel.x*=fr;PL.vel.z*=fr;PL.grounded=true;}else PL.grounded=PL.holding;
+ if(gy>-999&&rig.position.y<=gy+lift&&rig.position.y>gy+lift-Math.max(1.2,-PL.vel.y*dt*1.6)){rig.position.y=gy+lift;if(PL.vel.y<0)PL.vel.y=0;const fr=Math.exp(-(vr?MV.fr:7)*dt);PL.vel.x*=fr;PL.vel.z*=fr;PL.grounded=true;}else PL.grounded=PL.holding;
  if(rig.position.y<-30)respawn('You fell off the island!');
- feet.set(headW.x,rig.position.y,headW.z);
+ feet.set(headW.x,rig.position.y,headW.z);vigUpdate(vr,dt);
  if(RIDE.on){const m=RIDE.m;camera.getWorldDirection(tmp);const want=vr&&RIDE.fly?RIDE.yaw:Math.atan2(tmp.x,tmp.z);let dy=want-m.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));m.rotation.y+=dy*Math.min(1,dt*8);
   m.position.set(feet.x+Math.sin(m.rotation.y)*.15*RIDE.s,rig.position.y-RIDE.back,feet.z+Math.cos(m.rotation.y)*.15*RIDE.s);m.rotation.x=0;m.rotation.z=0;const air=!PL.grounded;
   const mv=Math.hypot(rig.position.x-px,rig.position.z-pz)>.01;
@@ -1885,7 +1954,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=22;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=23;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2056,12 +2125,12 @@ function vcUI(){for(const b of [$('vcBtn'),$('vcMenu')]){if(!b)continue;b.textCo
  L.innerHTML=NET.ws?(rows.join('')||'<p>No other players here yet.</p>'):'<p>Voice chat works on the Peiro website.</p>';}
 
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
- if(T-NET.last>1/12){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
+ if(T-NET.last>1/(NET.ws&&vr?20:12)){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
   const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0]):undefined,ro:myRole()||undefined,ce:myEq(),vc:VC.on?1:undefined,nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0};
   if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;c.getWorldPosition(tmp2);if(src.handedness==='left')P0.L=v3(tmp2);else P0.R=v3(tmp2);}
   if(RIDE.on&&RIDE.m){P0.rb=RIDE.b.id;P0.rv=S.pick[RIDE.b.id]||0;P0.mp=v3(RIDE.m.position);P0.my=r2(RIDE.m.rotation.y);}
   room.presence(P0).catch(()=>{});}
- const seen=new Set(),k=1-Math.exp(-12*dt);
+ const seen=new Set(),k=1-Math.exp(-16*dt);
  for(const pr of room.peers()){if(pr.isMe||pr.kind!=='viewer')continue;const ps=pr.presence||{};const h=sanV(ps.h);if(ps.v!==1||!h)continue;seen.add(pr.peer);
   let a=NET.peers.get(pr.peer);if(!a){a=makeAvatar();NET.peers.set(pr.peer,a);updOnline();a.base='Player';a.tag=()=>a.lb.set((a.ro?a.ro+' ':'')+a.base,a.ro?ROLE_C[a.ro]:'#ffffff');a.tag();nameOf(pr.by).then(n=>{if(n){a.base=n.slice(0,24);a.tag();}});}
   {const ro=ps.ro==='Owner'||ps.ro==='Mod'?ps.ro:'';if(a.ro!==ro){a.ro=ro;a.tag();}}
