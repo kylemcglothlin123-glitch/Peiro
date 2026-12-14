@@ -183,7 +183,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',vc:S.vc||{},pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch}));}catch(e){}}
 
 // ---------- three setup ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -680,7 +680,7 @@ function cosIconC(id){if(CICON[id])return CICON[id];const c=COSBY[id];const m=ma
  const out=document.createElement('canvas');out.width=out.height=192;out.getContext('2d').drawImage(snapR.domElement,0,0);return CICON[id]=out;}
 // ---------- Pecs (money) ----------
 function addPecs(n,why){S.pecs=Math.max(0,(S.pecs|0)+n);save();updPecs();if(n>0)toast(`+${n} Pecs${why?' · '+why:''}`,2.5,'#ffd23a');}
-function updPecs(){const el=$('pecs');if(el)el.textContent=`🪙 ${S.pecs|0} Pecs`;SHOPB&&(SHOPB.dirty=true);WARD.dirty=true;}
+function updPecs(){if(S.infP)S.pecs=999999999;const el=$('pecs');if(el)el.textContent=S.infP?'🪙 ∞ Pecs':`🪙 ${S.pecs|0} Pecs`;SHOPB&&(SHOPB.dirty=true);WARD.dirty=true;}
 // ---------- daily shop: 8 items a day, same for everyone, picked from the clock (server clock when online) ----------
 const DAYMS=86400000,SHOP_TZ=6*3600000;// resets at midnight US Central time
 function srvNow(){return Date.now()+TOFF;}
@@ -1184,7 +1184,7 @@ function revokeRole(what){const ids=what==='mod'?['modhawk']:what==='owner'?['sk
 function giveBird(id,v=0){if(!BY[id])return false;birdAdd(id,v);save();return true;}
 function grantRole(what){if(what==='mod'){S.noMod=0;giveBird('modhawk');toast('The owner made you a Mod! Mod Hawk is in your stone hedge.',5,'#3fd0ff');}
  else if(what==='owner'){S.noOwner=0;giveBird('mooncrown');toast('The owner made you an Owner! Moon Crown is in your stone hedge.',5,'#ffd23a');}chime();}
-function getGift(m){const t=m.egg|0;if(t>=1&&t<=5){giveEgg(t);toast(`The owner gave you a ${EGGN[t]}! It's at your stone hedge.`,5,'#ffd27a');chime();return;}
+function getGift(m){if(m.pecs!==undefined){if(m.pecs==='inf'){S.infP=1;updPecs();save();toast('The owner gave you INFINITE Pecs! ∞',5,'#ffd23a');chime();}else if(m.pecs==='noinf'){S.infP=0;S.pecs=0;updPecs();save();toast('Your infinite Pecs were turned off.',4,'#ffb3a3');}else{const n=Math.max(0,Math.min(1e7,m.pecs|0));if(n)addPecs(n,'gift from the owner');chime();}return;}const t=m.egg|0;if(t>=1&&t<=5){giveEgg(t);toast(`The owner gave you a ${EGGN[t]}! It's at your stone hedge.`,5,'#ffd27a');chime();return;}
  const b=typeof m.bird==='string'&&BY[m.bird];if(b&&b.r!=='owner'&&b.r!=='mod'){const v=Math.max(0,Math.min(VARS.length-1,m.v|0));giveBird(b.id,v);toast(`The owner gave you a ${vname(b,v)}! It's in your stone hedge.`,5,RAR[b.r].c);chime();}}
 const GIFTB=BIRDS.filter(b=>b.r!=='owner'&&b.r!=='mod');
 const ADM={view:null,sub:null,bpage:0,page:0,msg:'',confirm:null,btns:[],hover:-1,armed:true,trig:false};
@@ -1202,8 +1202,8 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
    const acts=[['givemod','Give Mod'],['giveowner','Give Owner']];if(!p.me)acts.unshift(['kick','Kick'],['ban',ADM.confirm==='ban'+p.id?'Sure? Ban':'Ban',1],['unmod','Remove Mod'],['unowner','Remove Owner']);
    for(const [a,t,dz] of acts){const bt=document.createElement('button');bt.type='button';bt.textContent=t;if(dz)bt.className='dz';bt.onclick=()=>admDo(a,p.id);r.appendChild(bt);}
    {const se=document.createElement('select');se.style.cssText='font-size:12px;border-radius:8px;padding:3px;max-width:150px';
-    const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;se.appendChild(o);};add('','Spawn...');for(let t=1;t<=5;t++)add('e'+t,EGGN[t]);for(const b of GIFTB)add('b'+b.id,b.name);
-    se.onchange=()=>{const v=se.value;se.value='';if(!v)return;if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});};r.appendChild(se);}
+    const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;se.appendChild(o);};add('','Spawn...');for(const [v,t] of [['p1000','+1,000 Pecs'],['p10000','+10,000 Pecs'],['p100000','+100,000 Pecs'],['pinf','Infinite Pecs ∞'],['pnoinf','Stop infinite Pecs']])add(v,t);for(let t=1;t<=5;t++)add('e'+t,EGGN[t]);for(const b of GIFTB)add('b'+b.id,b.name);
+    se.onchange=()=>{const v=se.value;se.value='';if(!v)return;if(v[0]==='p'){const q=v.slice(1);admDo('gift',p.id,{pecs:/^\d+$/.test(q)?+q:q});}else if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});};r.appendChild(se);}
    box.appendChild(r);}}
  {const bt=document.createElement('button');bt.id='aunban';bt.type='button';bt.textContent=ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone';bt.onclick=()=>admDo('unbanall');box.appendChild(bt);}
  {const bt=document.createElement('button');bt.id='aevs';bt.type='button';bt.textContent=ADM.confirm==='evstart'?'Sure? Start Sky Boss now':'Start Sky Boss now';bt.style.cssText='margin:8px 0 0 6px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#6a2a8a;color:#fff';bt.onclick=()=>admDo('evstart');box.appendChild(bt);}}
@@ -1219,13 +1219,14 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
   if(pages>1){btn(14,330,70,50,'<',['pg',-1]);btn(94,330,70,50,'>',['pg',1]);}btn(176,330,116,50,ADM.confirm==='evstart'?'Sure?':'Sky Boss',['evstart'],'#6a2a8a',20);
   btn(300,330,198,50,ADM.confirm==='unbanall'?'Sure? Unban':'Unban all',['unbanall'],'#2a3a5c',20);}
  else{x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText(sel.lob+(sel.ro?' · '+sel.ro:''),22,72);
-  if(ADM.sub==='egg'){for(let t=1;t<=5;t++){const i=t-1;btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,EGGN[t],['gift',sel.id,{egg:t}],'#2a3a5c',22);}btn(14,330,160,50,'Back',['sub',null]);}
+  if(ADM.sub==='pecs'){[[1000,'+1,000'],[10000,'+10,000'],[100000,'+100,000'],['inf','Infinite ∞'],['noinf','Stop infinite']].forEach(([v,t],i)=>btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,t,['gift',sel.id,{pecs:v}],v==='inf'?'#a07a10':v==='noinf'?'#8a2e3a':'#2a3a5c',22));btn(262,244,236,66,'Back',['sub',null]);}
+  else if(ADM.sub==='egg'){for(let t=1;t<=5;t++){const i=t-1;btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,EGGN[t],['gift',sel.id,{egg:t}],'#2a3a5c',22);}btn(14,330,160,50,'Back',['sub',null]);}
   else if(ADM.sub==='bird'){const per=9,pages=Math.ceil(GIFTB.length/per);ADM.bpage=Math.min(ADM.bpage,pages-1);GIFTB.slice(ADM.bpage*per,ADM.bpage*per+per).forEach((b,i)=>btn(14+(i%3)*163,92+Math.floor(i/3)*76,155,66,b.name.slice(0,12),['gift',sel.id,{bird:b.id}],'#2a3a5c',19));
    btn(14,330,120,50,'Back',['sub',null]);btn(144,330,60,50,'<',['bpg',-1]);btn(212,330,60,50,'>',['bpg',1]);}
   else{let y=92;if(!sel.me){btn(14,y,236,54,'Kick',['kick',sel.id]);btn(262,y,236,54,ADM.confirm==='ban'+sel.id?'Sure? Ban':'Ban',['ban',sel.id],'#c0392b');y+=62;
     btn(14,y,236,54,'Remove Mod',['unmod',sel.id]);btn(262,y,236,54,'Remove Owner',['unowner',sel.id]);y+=62;}
    btn(14,y,236,54,'Give Mod',['givemod',sel.id],'#1f6fa0');btn(262,y,236,54,'Give Owner',['giveowner',sel.id],'#a07a10');y+=62;
-   btn(14,y,236,54,'Spawn egg',['sub','egg'],'#3a7a3a');btn(262,y,236,54,'Spawn bird',['sub','bird'],'#3a7a3a');btn(14,340,160,48,'Back',['back']);}}
+   btn(14,y,236,54,'Spawn egg',['sub','egg'],'#3a7a3a');btn(262,y,236,54,'Spawn bird',['sub','bird'],'#3a7a3a');btn(14,340,160,48,'Back',['back']);btn(186,340,312,48,'Give Pecs',['sub','pecs'],'#a07a10');}}
  if(ADM.msg){x.textAlign='left';x.fillStyle='#ffe9a8';x.font='700 18px Nunito,sans-serif';x.fillText(ADM.msg.slice(0,30),sel?(ADM.sub==='bird'?284:190):14,sel?362:312);}
  admT.needsUpdate=true;}
 function admPress(k){const b=ADM.btns[k];if(!b||!b.act)return;const [a,v]=b.act;sfx(900,.04,'square',.03);
@@ -1799,7 +1800,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=14;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=15;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
