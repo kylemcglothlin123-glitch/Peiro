@@ -131,6 +131,7 @@ const $=id=>document.getElementById(id);
 const V3=THREE.Vector3, PI=Math.PI;
 const HW=new V3(),tmp=new V3(),tmp2=new V3(),tmp3=new V3(),headW=new V3(),feet=new V3(),fwd=new V3();
 const ISLAND=115, NEST=new V3(0,0,5), START=new V3(0,0,11);
+const XMAS=(()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6);})(),XMASL={};
 const EVX=-15,EVZ=4,EVTOP=48,EVR=22,EVLA=-3*PI/4,EVLR=25;// Sky Boss Island
 const ORIGIN=new V3(0,0,0),TI=new V3(300,0,300),TIR=24,TSTART=new V3(300,0,316),TM1=new V3(300,0,307),TRING=new V3(300,8,297);
 let RNG=(()=>{let a=20261214;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})();
@@ -294,6 +295,25 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
  for(const {geo,m,l} of IN.values()){const im=new THREE.InstancedMesh(geo,m,l.length);const o=new THREE.Object3D();
   l.forEach((t,k)=>{o.position.set(t[0][0],t[0][1],t[0][2]);o.scale.set(t[1][0],t[1][1],t[1][2]);if(t[2])o.rotation.set(t[2][0],t[2][1],t[2][2]);else o.rotation.set(0,0,0);o.updateMatrix();im.setMatrixAt(k,o.matrix);});
   im.frustumCulled=false;world.add(im);}
+ // ---- Christmas (Dec 1 - Jan 6): decorated trees, a big tree in the middle, lights on the sky islands
+ if(XMAS){let sd=1225;const xr=(a,b)=>{sd=(sd*16807)%2147483647;return a+(sd/2147483647)*(b-a);};
+  const XL=new Map();const xi=(geo,m,p,sc,r)=>{const k=geo.uuid+'|'+m.uuid;if(!XL.has(k))XL.set(k,{geo,m,l:[]});XL.get(k).l.push([p,sc,r]);};
+  const XB=[0xff3b3b,0x3bff6a,0xffd23a,0x4aa8ff,0xff6ad5].map(c=>new THREE.MeshBasicMaterial({color:c}));XMASL.mats=XB;
+  const gD=mat(0x1f6b3a),gL=mat(0x2a8048),tr=mat(0x6a4428),star=mat(0xffd84a,0xffb020),gar=mat(0xffe9a0,0x806020);
+  const xtree=(x,z,s,y0=0)=>{TREES.push({x,z,s,y0});xi(GY,tr,[x,y0+.5*s,z],[.22*s,1*s,.22*s]);
+   for(let k=0;k<4;k++){const ry=y0+(1.4+k*.95)*s,rr=(1.55-k*.33)*s;xi(GC,k%2?gL:gD,[x,ry,z],[rr,1.6*s,rr],[0,k*.7,0]);
+    const n=7-k;for(let j=0;j<n;j++){const q=j/n*PI*2+k,d=rr*.78;xi(GS0,XB[(j+k)%5],[x+Math.cos(q)*d,ry-.45*s,z+Math.sin(q)*d],[.11*s,.11*s,.11*s]);}}
+   xi(GS0,star,[x,y0+5.1*s,z],[.3*s,.36*s,.12*s]);};
+  // big tree in the middle (presents drop in front of it)
+  xtree(0,11,2.6);for(let k=0;k<8;k++){const q=k/8*PI*2,d=xr(2.2,3.2);P(GB,mat([0xd8343a,0x2f9a4a,0x3a6fd8,0xf2c230][k%4]),[.7,.55,.7],[Math.cos(q)*d,.28,11+Math.sin(q)*d],world,[0,q,0]);}
+  for(let k=0;k<60;k++){const t=k/60,ry=1.6+t*10,q=t*PI*9,d=(1-t*.85)*3.6;xi(GS0,XB[k%5],[Math.cos(q)*d,ry,11+Math.sin(q)*d],[.13,.13,.13]);}
+  // more decorated trees around the island
+  let placed=0;for(let i=0;i<400&&placed<34;i++){const a=xr(0,PI*2),r=xr(16,ISLAND-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,2)||onMt(x,z,2)||nearFall(a)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<3.5*(t.s||1)))continue;xtree(x,z,xr(1.1,1.7));placed++;}
+  // lights along the edge of each sky island, with strands hanging down
+  for(const I of ISL){const R=7.9,n=44;for(let k=0;k<n;k++){const q=k/n*PI*2,sag=Math.abs(Math.sin(q*5.5))*.35;xi(GS0,XB[k%5],[I.x+Math.cos(q)*R,I.y-.55-sag,I.z+Math.sin(q)*R],[.11,.11,.11]);}
+   for(let s=0;s<11;s++){const q=s/11*PI*2+.2,L=Math.round(xr(4,9));for(let k=0;k<L;k++){const d=R-.4-k*.22;xi(GS0,XB[(s+k)%5],[I.x+Math.cos(q)*d,I.y-1.2-k*.75,I.z+Math.sin(q)*d],[.1,.1,.1]);}}}
+  for(const e of XL.values()){const im=new THREE.InstancedMesh(e.geo,e.m,e.l.length);const o=new THREE.Object3D();
+   e.l.forEach((t,k)=>{o.position.set(...t[0]);o.scale.set(...t[1]);if(t[2])o.rotation.set(...t[2]);else o.rotation.set(0,0,0);o.updateMatrix();im.setMatrixAt(k,o.matrix);});im.frustumCulled=false;world.add(im);}}
  // market plaza (shops come later)
  {const MX=-15,MZ=4;const mg=new THREE.Group();mg.position.set(MX,0,MZ);world.add(mg);
   P(new THREE.CylinderGeometry(7.5,7.7,.14,32),mat(0xb5afa4),[1,1,1],[0,.07,0],mg);P(new THREE.CylinderGeometry(3.2,3.2,.16,24),mat(0x9f998e),[1,1,1],[0,.08,0],mg);
@@ -1865,7 +1885,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=20;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=21;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -1939,6 +1959,42 @@ setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.u
   try{NET.user=await window.claude.use('user');}catch(e){}
   room.onPeers(ch=>{if(NET.named)return;for(const p of ch.left)dropPeer(p.peer);if(NET.ready&&ch.joined.some(p=>!p.isMe&&p.kind==='viewer'))toast('A player joined the game!',3,'#7dff9a');NET.ready=true;updOnline();},()=>{updOnline();});room.onConnection(()=>updOnline(),()=>{NET.off=true;NET.room=null;updOnline();});setInterval(updOnline,2000);if(S.lobby)joinLobby(S.lobby);}catch(e){NET.off=true;updOnline();}})();
 const AV_T=new V3(),AV_Q=new V3();
+// ---------- Christmas: Santa's sleigh flies a figure-8 over the island; every 5 minutes it drops a present in the middle (100 Pecs each, once per drop) ----------
+const XM=(()=>{if(!XMAS)return null;const g=new THREE.Group();scene.add(g);
+ const red=mat(0xc8202a),gold=mat(0xf2c230,0x403000),wh=mat(0xffffff),sk=mat(0xf0c8a0),br=mat(0x7a4a2a),dbr=mat(0x5a361c),blk=mat(0x1a1a1a);
+ P(GB,red,[1.4,.7,2.2],[0,.6,0],g);P(GB,red,[1.4,1.1,.4],[0,1.05,-1],g);P(GB,red,[1.4,.45,.3],[0,.9,1.05],g,[-.5,0,0]);
+ for(const sx of[-1,1]){P(GB,gold,[.08,.08,2.8],[sx*.6,.08,.1],g);P(GB,gold,[.08,.5,.08],[sx*.6,.3,-.7],g);P(GB,gold,[.08,.5,.08],[sx*.6,.3,.7],g);P(GB,gold,[.08,.08,.5],[sx*.6,.3,1.6],g,[-.9,0,0]);P(GB,gold,[.05,.6,2.2],[sx*.71,.6,0],g);}
+ const sa=new THREE.Group();sa.position.set(0,.85,-.35);g.add(sa);P(GS,red,[.45,.5,.4],[0,.45,0],sa);P(GB,blk,[.92,.12,.82],[0,.35,0],sa);P(GB,gold,[.18,.14,.05],[0,.35,.41],sa);
+ P(GS,sk,[.24,.24,.24],[0,1.05,.04],sa);P(GS,wh,[.24,.26,.16],[0,.88,.13],sa);P(GS0,mat(0xff9a8a),[.05,.05,.05],[0,1.05,.27],sa);P(GY,wh,[.27,.07,.27],[0,1.22,0],sa);P(GC,red,[.23,.45,.23],[0,1.42,-.04],sa,[-.35,0,0]);P(GS0,wh,[.08,.08,.08],[0,1.6,-.17],sa);
+ for(const sx of[-1,1]){P(GY,red,[.1,.45,.1],[sx*.42,.55,.25],sa,[1.1,0,0]);P(GS0,wh,[.09,.09,.09],[sx*.42,.5,.48],sa);}
+ P(GS,mat(0x8a5a2a),[.5,.55,.45],[0,1.15,-.8],g);P(GB,mat(0xd8343a),[.3,.3,.3],[.25,1.6,-.85],g,[0,.5,.2]);P(GB,mat(0x2f9a4a),[.25,.25,.25],[-.2,1.62,-.7],g,[0,.3,0]);
+ const deer=[];const mk=(x,z,rud)=>{const d=new THREE.Group();d.position.set(x,.95,z);g.add(d);P(GB,br,[.38,.4,.95],[0,0,0],d);P(GB,br,[.18,.35,.18],[0,.28,.42],d,[.5,0,0]);P(GB,br,[.24,.26,.36],[0,.45,.58],d);
+  P(GS0,rud?mat(0xff2020,0xff1010):blk,[.075,.075,.075],[0,.43,.78],d);P(GS0,blk,[.03,.03,.03],[-.09,.52,.7],d);P(GS0,blk,[.03,.03,.03],[.09,.52,.7],d);
+  for(const sx of[-1,1]){P(GY,dbr,[.03,.4,.03],[sx*.1,.75,.5],d,[0,0,sx*.45]);P(GY,dbr,[.025,.22,.025],[sx*.2,.82,.55],d,[.5,0,sx*1.1]);P(GY,dbr,[.025,.2,.025],[sx*.15,.92,.45],d,[-.5,0,sx*.3]);}
+  const legs=[];for(const lx of[-.12,.12])for(const lz of[-.36,.36]){const L=new THREE.Group();L.position.set(lx,-.15,lz);d.add(L);P(GY,dbr,[.05,.45,.05],[0,-.22,0],L);legs.push(L);}
+  P(GS0,wh,[.08,.08,.08],[0,.12,-.5],d);deer.push({d,legs,ph:deer.length*.9});};
+ mk(-.45,2.7);mk(.45,2.7);mk(-.45,4.1);mk(.45,4.1);mk(0,5.5,1);
+ for(const sx of[-.3,.3])P(GB,gold,[.03,.03,4.8],[sx,1.05,2.9],g);
+ g.scale.setScalar(1.7);
+ // the present
+ const pr=new THREE.Group();scene.add(pr);P(GB,mat(0xd8343a),[.9,.75,.9],[0,.375,0],pr);P(GB,gold,[.95,.77,.16],[0,.376,0],pr);P(GB,gold,[.16,.77,.95],[0,.376,0],pr);
+ for(const sx of[-1,1])P(GS0,gold,[.2,.13,.1],[sx*.14,.82,0],pr,[0,0,sx*.5]);
+ const chute=new THREE.Group();pr.add(chute);P(new THREE.SphereGeometry(1,10,6,0,PI*2,0,PI/2),mat(0xffffff),[1.3,.8,1.3],[0,2.4,0],chute);for(const q of[0,1,2,3]){const a=q*PI/2+.78;P(GY,wh,[.015,1.7,.015],[Math.cos(a)*.6,1.6,Math.sin(a)*.6],chute,[Math.sin(a)*.45,0,-Math.cos(a)*.45]);}
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,40,10,1,true),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=20;pr.add(beam);
+ pr.visible=false;return {g,deer,pr,chute,beam,last:-1,base:XMASL.mats?XMASL.mats.map(m=>m.color.getHex()):[]};})();
+const XPOS=new V3(0,0,2);
+function xmasUpdate(dt){if(!XM)return;const now=Date.now()+TOFF,t=now/1000,w=PI*2/150,R=75,q=w*t;
+ const x=R*Math.sin(q),z=R/2*Math.sin(2*q),dx=Math.cos(q),dz=Math.cos(2*q);XM.g.position.set(x,56+Math.sin(t*.7)*2,z);XM.g.rotation.set(0,Math.atan2(dx,dz),-Math.sin(q)*.25);
+ for(const d of XM.deer){d.d.position.y=.95+Math.sin(t*6+d.ph)*.12;d.legs.forEach((L,i)=>L.rotation.x=Math.sin(t*9+d.ph+(i%2?0:PI))*.7);}
+ XMASL.mats&&XMASL.mats.forEach((m,i)=>{m.color.setHex(XM.base[i]).multiplyScalar(Math.sin(t*2.2+i*1.7)>-.2?1:.35);});
+ const slot=Math.floor(now/300000),s=(now%300000)/1000,gy=groundY(XPOS.x,XPOS.z,0);
+ if(slot!==XM.last){const fresh=XM.last>=0&&s<20;XM.last=slot;if(fresh&&running&&S.gft!==slot)toast('🎅 Santa dropped a present in the middle of the island! Grab it for 100 Pecs.',5,'#7dff9a');}
+ const have=S.gft===slot;XM.pr.visible=!have;if(have)return;
+ const fall=Math.min(1,s/8);XM.pr.position.set(XPOS.x,gy+(56-gy)*(1-fall)*(1-fall)*(fall<1?1:0),XPOS.z);XM.chute.visible=fall<1;XM.beam.visible=fall>=1;XM.pr.rotation.y=t*.8;
+ if(fall<1)return;
+ let near=Math.hypot(rig.position.x-XPOS.x,rig.position.z-XPOS.z)<1.7&&Math.abs(rig.position.y-gy)<2.5;
+ if(!near&&renderer.xr.isPresenting)for(const c of hands){c.getWorldPosition(tmp2);if(tmp2.distanceTo(AV_T.set(XPOS.x,gy+.4,XPOS.z))<.8){near=true;break;}}
+ if(near){S.gft=slot;save();addPecs(100,'Christmas present');sfx(880,.15,'triangle',.08,2);burst(AV_T.set(XPOS.x,gy+.6,XPOS.z),0xffd23a,14,3);}}
 // ---------- voice chat (website only): your mic goes through the game server to players in your lobby; closer players are louder ----------
 const VCI=(()=>{const mk=(c1,mut)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(20,28,46,.85)';x.beginPath();x.arc(64,64,60,0,7);x.fill();
  x.fillStyle=c1;x.beginPath();x.moveTo(30,50);x.lineTo(48,50);x.lineTo(72,28);x.lineTo(72,100);x.lineTo(48,78);x.lineTo(30,78);x.closePath();x.fill();
@@ -2027,7 +2083,7 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  if(running&&(!paused&&!bookOpen&&!pickOpen&&!codesOpen||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
- envUpdate(dt);wallUpdate();netUpdate(dt,vr);
+ envUpdate(dt);wallUpdate();xmasUpdate(dt);netUpdate(dt,vr);
  ambient(dt);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  renderer.render(scene,camera);});
