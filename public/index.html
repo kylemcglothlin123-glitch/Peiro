@@ -939,19 +939,20 @@ const REINS={g:new THREE.Group(),h:[]};VOFS.add(REINS.g);REINS.g.visible=false;
 function reinNear(c){if(!(RIDE.on&&RIDE.fly)||!REINS.g.visible)return false;return c.position.distanceTo(REINS.h[0].k.position)<.22;}
 function reinsUpdate(dt){REINS.g.visible=true;const h=REINS.h[0];
  const yl=RIDE.yaw-rig.rotation.y,fx=Math.sin(yl),fz=Math.cos(yl),rx=-fz,rz=fx,cp=camera.position;
- h.rest.set(cp.x+fx*.38,cp.y-.42,cp.z+fz*.38);
+ h.rest.set(cp.x+fx*.4,cp.y-.18,cp.z+fz*.4);
  const gpr=c=>{const gp=c.userData.src&&c.userData.src.gamepad;return !!(gp&&gp.buttons[1]&&gp.buttons[1].pressed);};
  if(h.hand&&!gpr(h.hand))h.hand=null;
- if(!h.hand)for(const c of hands){const gr=gpr(c);if(gr&&!c.userData.rgr&&!(CARRY&&CARRY.hand===c)&&c.position.distanceTo(h.k.position)<.22){h.hand=c;h.grab=c.position.clone().sub(h.rest);haptic(c.userData.src,.5,40);}}
+ if(!h.hand)for(const c of hands){const gr=gpr(c);if(gr&&!c.userData.rgr&&!(CARRY&&CARRY.hand===c)){h.hand=c;h.grab=c.position.clone().sub(h.rest);haptic(c.userData.src,.5,40);}}
  for(const c of hands)c.userData.rgr=gpr(c);
  if(h.hand){h.off.copy(h.hand.position).sub(h.rest).sub(h.grab||new V3()).clampLength(0,.25);}else h.off.multiplyScalar(Math.exp(-8*dt));
- h.k.position.copy(h.rest).add(h.off);const nose=new V3(cp.x+fx*.75,cp.y-.62,cp.z+fz*.75);h.geo.setFromPoints([nose,h.k.position]);
- if(!h.hand){if(!REINS.tip||T>REINS.tip){REINS.tip=T+15;toast('Grab the leash in front of you to fly: push it forward to go, pull back to stop, push sideways to turn, lift to climb.',5,'#7fe0ff');}return;}
- const dz=.03,ax=v=>Math.abs(v)<dz?0:(v-Math.sign(v)*dz);
+ if(h.hand)h.k.position.copy(h.hand.position);else h.k.position.copy(h.rest).add(h.off);const nose=new V3(cp.x+fx*.75,cp.y-.62,cp.z+fz*.75);h.geo.setFromPoints([nose,h.k.position]);
+ if(!h.hand){if(!REINS.tip||T>REINS.tip){REINS.tip=T+15;toast('Squeeze a grip to hold the leash, then move your hand: forward to go, back to stop, left or right to turn, up or down to climb.',5,'#7fe0ff');}RIDE.vs=(RIDE.vs||0)*Math.exp(-2*dt);RIDE.vt=0;if(Math.abs(RIDE.vs)>.05){rig.position.x+=Math.sin(RIDE.yaw)*RIDE.vs*dt;rig.position.z+=Math.cos(RIDE.yaw)*RIDE.vs*dt;}return;}
+ const dz=.04,ax=v=>Math.abs(v)<dz?0:(v-Math.sign(v)*dz);
  const of=ax(h.off.x*fx+h.off.z*fz),os=ax(h.off.x*rx+h.off.z*rz),ou=ax(h.off.y);
- const sp=Math.max(-.5,Math.min(1,of/.13)),turn=Math.max(-1,Math.min(1,os/.12)),cl=Math.max(-1,Math.min(1,ou/.11));
- if(turn){const dy=-turn*1.5*dt;RIDE.yaw+=dy;camera.getWorldPosition(tmp);rig.rotation.y+=dy;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
- const v=(sp>0?20:10)*sp;rig.position.x+=Math.sin(RIDE.yaw)*v*dt;rig.position.z+=Math.cos(RIDE.yaw)*v*dt;rig.position.y+=cl*8*dt;
+ const sp=Math.max(-.4,Math.min(1,of/.12)),tt=Math.max(-1,Math.min(1,os/.12)),cl=Math.max(-1,Math.min(1,ou/.12));
+ RIDE.vt=(RIDE.vt||0)+(tt-(RIDE.vt||0))*Math.min(1,dt*5);const turn=RIDE.vt;
+ if(Math.abs(turn)>.02){const dy=-turn*1.2*dt;RIDE.yaw+=dy;camera.getWorldPosition(tmp);rig.rotation.y+=dy;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
+ RIDE.vs=(RIDE.vs||0)+((sp>0?16:8)*sp-(RIDE.vs||0))*Math.min(1,dt*3);const v=RIDE.vs;rig.position.x+=Math.sin(RIDE.yaw)*v*dt;rig.position.z+=Math.cos(RIDE.yaw)*v*dt;rig.position.y+=cl*6*dt;
  if(Math.random()<dt*8)haptic(h.hand.userData.src,.15+Math.abs(sp)*.2,15);}
 // ---------- daily challenges board next to your nest (3 a day, 100 Pecs each; the only free way to get Pecs) ----------
 if(typeof S.gold!=='number')S.gold=0;
@@ -975,11 +976,10 @@ const CHB=uiPanel({W:1.3,H:.95,cw:768,ch:560,draw:(x,bt)=>{const ch=chToday();rr
 setInterval(()=>{CHB.dirty=true;},1000);updGold();chToday();
 
 // ---------- Pecs Store: a small gold stone hedge across the market from the Daily Shop ----------
-const GOLDB={ids:['gkhelm','gkvisor','gkmedal','gkwings'],bird:'goldking',price:2500,confirm:null,msg:'',msgT:0};
+const GOLDB={ids:['gkhelm','gkvisor','gkmedal','gkwings'],bird:'goldking',price:2500,usd:'$4.99',confirm:null,msg:'',msgT:0};
 const PBUN=[[400,'$4.99'],[1000,'$9.99'],[2200,'$19.99'],[5000,'$39.99']];
 const goldOwned=()=>!!S.owned.goldking&&GOLDB.ids.every(id=>S.cosOwn.includes(id));
-function buyGold(){if(goldOwned())return;if((S.pecs|0)<GOLDB.price){GOLDB.msg=`You need ${GOLDB.price.toLocaleString()} Pecs.`;GOLDB.msgT=T+4;return;}
- S.pecs-=GOLDB.price;for(const id of GOLDB.ids)if(!S.cosOwn.includes(id))S.cosOwn.push(id);S.cosEq={head:'gkhelm',face:'gkvisor',neck:'gkmedal',back:'gkwings'};if(!S.owned.goldking)giveBird('goldking',0);else save();updPecs();chime();
+function buyGold(){if(goldOwned())return;for(const id of GOLDB.ids)if(!S.cosOwn.includes(id))S.cosOwn.push(id);S.cosEq={head:'gkhelm',face:'gkvisor',neck:'gkmedal',back:'gkwings'};if(!S.owned.goldking)giveBird('goldking',0);else save();updPecs();chime();
  burst(GOLDB.g.position.clone().add(new V3(0,1.6,0)),0xffd23a,60,6);toast('You got the Golden Bundle! The Golden King is in your stone hedge, and you are wearing the golden outfit.',6,'#ffd23a');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'square',.06),i*120));}
 function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle='#ffd23a';x.lineWidth=8;x.beginPath();x.roundRect(4,4,1016,712,30);x.stroke();x.textBaseline='middle';
  x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 46px Nunito,sans-serif';x.fillText('Pecs Store',28,48);x.textAlign='right';x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(S.infP?'🪙 ∞ Pecs':`🪙 ${(S.pecs|0).toLocaleString()} Pecs`,996,48);
@@ -992,10 +992,10 @@ function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle=
  x.drawImage(icon('goldking',0).c,44,334,200,200);GOLDB.ids.forEach((id,k)=>x.drawImage(cosIconC(id),262+k*150,350,140,140));
  x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 40px Nunito,sans-serif';x.fillText('GOLDEN BUNDLE',52,568);x.fillStyle='#fff';x.font='700 22px Nunito,sans-serif';x.fillText('Golden King bird + Golden Helm, Visor, Medallion and Wings',52,610);
  if(own){rr(x,700,540,270,80,18,'#2e8a4a');x.textAlign='center';x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText('OWNED',835,580);}
- else{const h=bt(700,540,270,80,['gold']);rr(x,700,540,270,80,18,GOLDB.confirm?'#ff5fd2':h?'#ffd23a':'#e0a810');x.textAlign='center';x.fillStyle='#2a1a00';x.font='800 30px Nunito,sans-serif';x.fillText(GOLDB.confirm?'Tap to confirm':`🪙 ${GOLDB.price.toLocaleString()}`,835,580);}
+ else{const h=bt(700,540,270,80,['gold']);rr(x,700,540,270,80,18,GOLDB.confirm?'#ff5fd2':h?'#ffd23a':'#e0a810');x.textAlign='center';x.fillStyle='#2a1a00';x.font='800 30px Nunito,sans-serif';x.fillText(GOLDB.confirm?'Tap to confirm':S.adm?'Owner: get free':GOLDB.usd,835,580);}
  if(GOLDB.msg&&T<GOLDB.msgT){x.textAlign='center';x.fillStyle='#ffe9a8';x.font='800 24px Nunito,sans-serif';x.fillText(GOLDB.msg,512,686);}}
 function goldPress(a){sfx(800,.04,'square',.03);if(a[0]==='bun'){GOLDB.msg='Real-money Pecs open when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}
- if(a[0]==='gold'){if(!GOLDB.confirm){GOLDB.confirm=1;setTimeout(()=>{GOLDB.confirm=null;GOLDB.ui.dirty=true;},4000);return;}GOLDB.confirm=null;buyGold();}}
+ if(a[0]==='gold'){if(!S.adm){GOLDB.msg='The Golden Bundle ($4.99) opens when Peiro is on the Meta Quest store!';GOLDB.msgT=T+5;return;}if(!GOLDB.confirm){GOLDB.confirm=1;setTimeout(()=>{GOLDB.confirm=null;GOLDB.ui.dirty=true;},4000);return;}GOLDB.confirm=null;buyGold();}}
 {const MX=-15,MZ=4,q=PI*5/4+.55,R=12.2,bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=Math.atan2(MX-bx,MZ-bz);scene.add(g);GOLDB.g=g;
  const SC=[0x9c978d,0x8d897f,0xa8a398],rune=mat(0xffd23a,0xa07000),moss=mat(0x5c9c46),GCY=new THREE.CylinderGeometry(1,1,1,16);
  for(let k=0;k<7;k++){const a=-PI*.62+k/6*PI*1.24,x=Math.sin(a)*2.5,z=-Math.cos(a)*2.5,h=1.3+(k%2)*.35;const st=new THREE.Group();st.position.set(x,0,z);st.rotation.y=-a;g.add(st);
@@ -1847,7 +1847,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=16;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=17;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
