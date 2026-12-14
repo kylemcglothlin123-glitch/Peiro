@@ -302,7 +302,8 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
    for(const lx of[-1.3,1.3])P(GB,st,[.35,.75,.9],[lx,.45,0],tt);P(GB,mat(0x8d877d),[3.3,.16,1.3],[0,.9,0],tt);
    P(GB,mat(0x3b6fe0,0x0a1a40),[1.55,.05,1.15],[-.8,1,0],tt);P(GB,mat(0xe0525a,0x40080c),[1.55,.05,1.15],[.8,1,0],tt);P(GB,mat(0xf3ead8),[.08,.09,1.2],[0,1.02,0],tt);
    for(const sx of[-1,1]){P(new THREE.CylinderGeometry(.22,.22,.04,16),mat(0xffffff,0x333333),[1,1,1],[sx*.8,1.05,0],tt);P(GB,mat(0x4a3220),[.5,.5,.5],[sx*2.1,.25,.2],tt,[0,.4*sx,0]);}
-   const tl=label(420,80);tl.set('Trading table','#ffffff');tl.position.set(0,2.75,0);tl.scale.multiplyScalar(1.5);tt.add(tl);}
+   const tl=label(420,80);tl.set('Trading table','#ffffff');tl.position.set(0,2.75,0);tl.scale.multiplyScalar(1.5);tt.add(tl);
+   for(const cx of[-1.1,0,1.1])MT.push({x:MX+cx,z:MZ,r:.66,h:1.0,flat:1});for(const sx of[-1,1])MT.push({x:MX+sx*2.1,z:MZ+.2,r:.34,h:.5,flat:1});}
   // rock canopy: four dark rock beams leaning into a peak, with a boulder hanging in a rope net
   const rockM=mat(0x3a3836),rope=mat(0x2c5a5a),bulb=[mat(0xff3b3b,0xff2020),mat(0x3bff6a,0x20ff40)],apex=new V3(0,8.2,0);
   for(let k=0;k<4;k++){const q=k/4*PI*2,f=new V3(Math.cos(q)*7.3,0,Math.sin(q)*7.3),dir=apex.clone().sub(f),L=dir.length();dir.normalize();
@@ -325,13 +326,6 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
     P(GS0,bulb[j%2],[.09,.12,.09],[bx+d.x*len,2.6+j*.3+d.y*len,bz+d.z*len],mg);}
    for(let j=0;j<10;j++)P(GS0,bulb[j%2],[.08,.1,.08],[bx+Math.cos(j*1.1)*.22,.4+j*.35,bz+Math.sin(j*1.1)*.22],mg);}
   for(let k=0;k<9;k++){const q=rnd(0,PI*2),d=rnd(6.8,9);P(GS0,mat(0xf2f6fa),[rnd(.8,1.6),.12,rnd(.6,1.2)],[Math.cos(q)*d,.06,Math.sin(q)*d],mg,[0,rnd(0,3),0]);}
-  const SH=[['Cosmetics',0xff5fd2,0xffffff],['Trading',0x4fb3ff,0xffffff],['Bird Shop',0xffb35c,0xffffff],['Coming soon',0x7dd56f,0xffffff]];
-  SH.forEach(([nm,c1,c2],k)=>{const q=k/4*PI*2+PI/4,st=new THREE.Group();st.position.set(Math.cos(q)*5,0,Math.sin(q)*5);st.lookAt(MX,0,MZ);st.rotation.set(0,Math.atan2(-Math.cos(q),-Math.sin(q)),0);mg.add(st);
-   P(GB,mat(0x8a5f3c),[2.4,.95,.8],[0,.6,.3],st);P(GB,mat(0xa0743e),[2.6,.08,.95],[0,1.1,.3],st);
-   for(const sx of[-1.2,1.2])for(const sz of[-.3,.9])P(GY,mat(0x6a4428),[.07,2.6,.07],[sx,1.3,sz],st);
-   for(let j=0;j<6;j++)P(GB,mat(j%2?c1:c2),[.45,.05,1.5],[-1.12+j*.45,2.65,.3],st,[-.25,0,0]);
-   P(GB,mat(0xa0743e),[.5,.5,.5],[-.7,1.4,.15],st);P(GB,mat(0x8a5f3c),[.4,.4,.4],[.6,1.35,.1],st);P(GS0,mat(c1,0x222222),[.18,.18,.18],[.05,1.27,.35],st);
-   const lb=label(400,80);lb.set(nm,'#'+c1.toString(16).padStart(6,'0'));lb.position.set(0,3.35,.3);lb.scale.multiplyScalar(1.6);st.add(lb);});
   for(let k=0;k<8;k++){const q=k/8*PI*2+PI/8;const lx=Math.cos(q)*6.6,lz=Math.sin(q)*6.6;P(GY,mat(0x4a3220),[.07,1.8,.07],[lx,.9,lz],mg);P(GS0,mat(0xffd27a,0xffaa33),[.16,.2,.16],[lx,1.9,lz],mg);}
   const ml=label(480,96,60);ml.set('Market','#ffd27a');ml.position.set(0,10.2,0);ml.scale.multiplyScalar(4);mg.add(ml);
   const ms=label(560,70,34);ms.set('Daily Shop is open!','#ffffff');ms.position.set(0,9.2,0);ms.scale.multiplyScalar(2.6);mg.add(ms);}
@@ -499,7 +493,7 @@ function makeEgg(t){const g=new THREE.Group(),[c,a]=EGGC[t];P(GS,mat(c,t>=5?0x55
  return g;}
 const groundEggs=[],nest=[];
 const SLOTS=[new V3(-.55,.35,.3),new V3(.55,.35,.3),new V3(0,.35,-.5)];
-function dropEgg(tier,pos){const g=makeEgg(tier);g.position.copy(pos);g.scale.setScalar(1.6);scene.add(g);
+function dropEgg(tier,pos){if(S.tut>=TUT.length){const ok=addShelf(tier);save();setTimeout(()=>toast(ok?`The ${EGGN[tier]} went straight to your stone hedge!`:'Your stone hedge is full, so the egg was lost. Hatch some eggs!',4,ok?'#ffd27a':'#ffb3a3'),4300);return;}const g=makeEgg(tier);g.position.copy(pos);g.scale.setScalar(1.6);scene.add(g);
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,10,6,1,true),new THREE.MeshBasicMaterial({color:EGGC[tier][0],transparent:true,opacity:.45,depthWrite:false}));beam.position.y=5;g.add(beam);
  groundEggs.push({g,tier,vy:5,base:pos.y});}
 function freeSlot(){for(let i=0;i<3;i++)if(!nest.some(e=>e.slot===i))return i;return -1;}
@@ -866,6 +860,33 @@ function tradePress(a){const [k,v,w]=a;sfx(800,.04,'square',.03);
 {// two panels back to back above the trading table
  for(const sd of[-1,1]){const p=uiPanel({W:1.5,H:.94,cw:1024,ch:640,draw:drawTrade,press:tradePress});p.pn.position.set(-15+sd*.02,1.62,4);p.pn.rotation.y=sd*PI/2;scene.add(p.pn);TRD.panels.push(p);}
  setInterval(()=>{if(TRD.msg&&T>TRD.msgT)TRD.msg='';tDirty();},1500);}
+// ---------- birds sit on the trading table; a small "Your birds" panel beside each side ----------
+const TTB={key:'',g:new THREE.Group(),side:-1,near:false,pg:0,panels:[]};TTB.g.position.set(-15,0,4);scene.add(TTB.g);
+function ttMine(){const st=TRD.st;if(!st)return null;return TRD.view==='confirm'?st.me:TRD.mine;}
+function ttBuild(){const st=TRD.st,mine=ttMine(),th=st&&st.them,sd=TTB.side;const key=JSON.stringify([sd,mine&&mine.birds,th&&th.birds]);if(key===TTB.key)return;TTB.key=key;
+ while(TTB.g.children.length)TTB.g.remove(TTB.g.children[0]);
+ const put=(list,s)=>(list||[]).forEach(([id,v],k)=>{const b=BY[id];if(!b)return;const m=makeBird(b,v);m.scale.setScalar(.22);m.position.set(s*.75,1.08,-.44+k*.22);m.rotation.y=s*PI/2;m.userData.k=k;TTB.g.add(m);burst(TTB.g.position.clone().add(m.position),parseInt(RAR[b.r].c.slice(1),16),4,1.5);});
+ put(mine&&mine.birds,sd);put(th&&th.birds,-sd);}
+function drawTB(x,bt){rr(x,0,0,768,512,26,'rgba(20,28,50,.95)');x.strokeStyle='#ff9ec7';x.lineWidth=6;x.beginPath();x.roundRect(4,4,760,504,24);x.stroke();x.textBaseline='middle';
+ x.textAlign='left';x.fillStyle='#ff9ec7';x.font='800 32px Nunito,sans-serif';x.fillText('Your birds',22,34);
+ const msg=t=>{x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 26px Nunito,sans-serif';t.split('\n').forEach((l,i)=>x.fillText(l,384,230+i*38));};
+ if(!NET.ws)return msg('Trading works on the Peiro website.');
+ if(!TRD.st)return msg('Start a trade on the big screen above\nthe table, then put your birds\non the table from here.');
+ const mine=ttMine()||{birds:[]},lock=TRD.view==='confirm';
+ x.textAlign='right';x.fillStyle='#c9d3e8';x.font='700 18px Nunito,sans-serif';x.fillText(lock?'Final check: cancel to change':'Tap a bird to put it on the table',746,34);
+ x.textAlign='left';x.fillStyle='#7dff9a';x.font='800 20px Nunito,sans-serif';x.fillText(`On the table (${mine.birds.length}/5) · tap to take back`,22,74);
+ for(let k=0;k<5;k++){const bd=mine.birds[k],cx=22+k*146,cy=90;const h=bd&&!lock?bt(cx,cy,136,96,['rem',k]):false;rr(x,cx,cy,136,96,12,h?'#4a6290':bd?'#2e4a7a':'#1d2640');if(bd){x.drawImage(icon(bd[0],bd[1]).c,cx+28,cy+6,80,80);}else{x.textAlign='center';x.fillStyle='#55618a';x.font='800 18px Nunito,sans-serif';x.fillText('empty',cx+68,cy+48);}}
+ const L=myBirdList().filter(([id,v,n])=>mine.birds.filter(q=>q[0]===id&&q[1]===v).length<n),per=10,pages=Math.max(1,Math.ceil(L.length/per));TTB.pg=Math.min(TTB.pg,pages-1);
+ x.textAlign='left';x.fillStyle='#ffb35c';x.font='800 20px Nunito,sans-serif';x.fillText('Pick a bird',22,212);
+ L.slice(TTB.pg*per,TTB.pg*per+per).forEach(([id,v,n],k)=>{const cx=22+(k%5)*146,cy=228+Math.floor(k/5)*128,b=BY[id];const h=!lock&&mine.birds.length<5?bt(cx,cy,136,120,['add',id,v]):false;rr(x,cx,cy,136,120,12,h?'#4a6290':'#2a3a5c');
+  x.drawImage(icon(id,v).c,cx+30,cy+2,76,76);x.textAlign='center';x.fillStyle='#fff';x.font='800 14px Nunito,sans-serif';x.fillText(vname(b,v).slice(0,15),cx+68,cy+90);x.fillStyle=RAR[b.r].c;x.font='800 13px Nunito,sans-serif';x.fillText(RAR[b.r].n+(n>1?' x'+n:''),cx+68,cy+108);});
+ if(!L.length){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No more birds you can trade.',384,300);}
+ if(pages>1){const B=(bx,t,a)=>{const h=bt(bx,470,70,34,a);rr(x,bx,470,70,34,10,h?'#4a6290':'#2a3a5c');x.textAlign='center';x.fillStyle='#fff';x.font='800 22px Nunito,sans-serif';x.fillText(t,bx+35,488);};B(600,'<',['tpg',-1]);B(680,'>',['tpg',1]);x.textAlign='right';x.fillStyle='#8f9bb8';x.font='700 18px Nunito,sans-serif';x.fillText(`${TTB.pg+1}/${pages}`,590,488);}}
+function tbPress(a){if(a[0]==='tpg'){TTB.pg=Math.max(0,TTB.pg+a[1]);return;}if(TRD.view==='confirm')return;if(TRD.view==='pick')TRD.view='offer';tradePress(a);if(a[0]==='add')sfx(660,.12,'sine',.06,1.5);tDirty();}
+for(const sd of[-1,1]){const p=uiPanel({W:.9,H:.6,cw:768,ch:512,draw:drawTB,press:tbPress});p.pn.position.set(-15+sd*1.85,1.35,4+1.35);p.pn.lookAt(-15+sd*3.2,1.35,4+.2);scene.add(p.pn);TRD.panels.push(p);TTB.panels.push(p);}
+function ttUpdate(){const d=Math.hypot(feet.x+15,feet.z-4),near=d<7;for(const p of TTB.panels)p.pn.visible=near&&Math.abs(feet.y-1)<4;
+ if(near&&Math.abs(feet.x+15)>.3)TTB.side=feet.x<-15?-1:1;ttBuild();for(const m of TTB.g.children){m.position.y=1.08+Math.abs(Math.sin(T*3+m.userData.k))*.03;flap(m,T+m.userData.k,.15,6);}}
+
 
 
 const cellXY=k=>[18+(k%6)*124,80+Math.floor(k/6)*142];
@@ -1450,7 +1471,7 @@ function update(dt,vr){
   if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} went to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
   else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${fmt(HATCH[e.tier])}.`,3.5,'#ffd27a');chime();save();}
    else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}
- hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);
+ hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();
  // --- nest
  if(K.KeyE&&!PL.eHatch){const ne=nest.find(q=>q.readyAt<=Date.now()&&Math.hypot(feet.x-q.p.x,feet.z-q.p.z)<2.5&&Math.abs(feet.y-NEST.y)<2.5);if(ne)hatch(ne);}PL.eHatch=!!K.KeyE;
  const warmKey=K.KeyE&&Math.hypot(feet.x-NEST.x,feet.z-NEST.z)<3.5&&Math.abs(feet.y-NEST.y)<2.5;
@@ -1511,7 +1532,7 @@ if(!BIRDS.some(b=>S.owned[b.id]&&!b.walk)){S.owned.pigeon=1;S.vars.pigeon=[0];S.
 for(const b of BIRDS)if(S.owned[b.id]&&!(S.vars[b.id]&&S.vars[b.id].length))S.vars[b.id]=[0];
 for(const b of BIRDS)if(S.owned[b.id]){const p=addPet(b,new V3(rnd(-6,6),rnd(3,6),rnd(-2,10)));if(S.buddy===b.id)buddy=p;}
 for(const e of S.nest||[])if(e&&e.slot>=0&&e.slot<3&&HATCH[e.tier]&&!nest.some(n=>n.slot===e.slot))putInNest(e.tier,e.readyAt,e.slot);
-(S.shelf||[]).forEach(t=>{if(HATCH[t])addShelf(t);});(S.pending||[]).forEach((t,i)=>{if(!HATCH[t])return;if(S.tut>=TUT.length&&addShelf(t))return;dropEgg(t,new V3(-2+i*1.2,0,8));});
+(S.shelf||[]).forEach(t=>{if(HATCH[t])addShelf(t);});(S.pending||[]).forEach((t,i)=>{if(!HATCH[t])return;if(S.tut>=TUT.length){addShelf(t);return;}dropEgg(t,new V3(-2+i*1.2,0,8));});
 S.lv=Array.isArray(S.lv)?S.lv:[0,0,0,0];for(const b of bosses)if(!b.tut)spawnBoss(b,false);
 // ---------- Sky Boss event: giant floating island above the market, Tempest King every 90 minutes (server-timed) ----------
 const EVP=90*60e3,EVF=10*60e3;// every 90 minutes, fight lasts up to 10 minutes
@@ -1547,15 +1568,15 @@ const EV={on:false,id:0,hp:100000,max:100000,end:0,low:false,note:'',seenStart:0
  // floating rocks around the island and a stepping-stone path spiralling up beside the sky lift
  EV.rocks=[];for(let k=0;k<14;k++){const q=R(0,PI*2),d=R(EVR+5,EVR+16),m=P(GD,k%2?rock:rock2,[R(1,2.6),R(.8,1.8),R(1,2.4)],[Math.cos(q)*d,top+R(-14,10),Math.sin(q)*d],g,[R(0,3),R(0,3),0]);m.userData.y0=m.position.y;m.userData.p=R(0,6);EV.rocks.push(m);}
  for(let k=0;k<16;k++){const q=EVLA+k*.42,d=EVR+5.5,y=4+k*(top-6)/16;const m=P(GY,rock2,[1.3,.5,1.3],[Math.cos(q)*d,y,Math.sin(q)*d],g);m.userData.y0=y;m.userData.p=k;EV.rocks.push(m);}
- MT.push({x:EVX,z:EVZ,r:EVR*.97,h:top,flat:1,float:1,under:EVR*1.2});
+ EV.mt={x:EVX,z:EVZ,r:EVR*.97,h:-999,flat:1,float:1,under:EVR*1.2};MT.push(EV.mt);EV.xs=[];EV.vis=0;EV.keepT=0;g.visible=false;
  // sky lift (up) beam from the ground to the island edge, and the pad on the island that takes you down
  const lx=EVX+Math.cos(EVLA)*EVLR,lz=EVZ+Math.sin(EVLA)*EVLR,ly=groundY(lx,lz,0);EV.lift=new V3(lx,ly,lz);
- EV.beam=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,top-ly+3,20,1,true),new THREE.MeshBasicMaterial({color:0x7fe0ff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,fog:false}));EV.beam.position.set(lx,(top+ly+3)/2,lz);scene.add(EV.beam);
- P(new THREE.CylinderGeometry(1.8,2,.3,20),mat(0x3b6fe0,0x1a3a90),[1,1,1],[lx,ly+.15,lz],scene);
- const ll=label(520,80);ll.set('Sky Lift: step in to fly up','#7fe0ff');ll.position.set(lx,ly+3.4,lz);ll.scale.multiplyScalar(2.2);scene.add(ll);
+ EV.beam=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,top-ly+3,20,1,true),new THREE.MeshBasicMaterial({color:0x7fe0ff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,fog:false}));EV.beam.position.set(lx,(top+ly+3)/2,lz);scene.add(EV.beam);EV.xs.push(EV.beam);
+ EV.xs.push(P(new THREE.CylinderGeometry(1.8,2,.3,20),mat(0x3b6fe0,0x1a3a90),[1,1,1],[lx,ly+.15,lz],scene));
+ const ll=label(520,80);ll.set('Sky Lift: step in to fly up','#7fe0ff');ll.position.set(lx,ly+3.4,lz);ll.scale.multiplyScalar(2.2);scene.add(ll);EV.xs.push(ll);
  const px=EVX+Math.cos(EVLA)*(EVR-3),pz=EVZ+Math.sin(EVLA)*(EVR-3);EV.pad=new V3(px,top,pz);
- P(new THREE.CylinderGeometry(1.3,1.4,.25,20),mat(0xffb35c,0x603000),[1,1,1],[px,top+.12,pz],scene);
- const pl=label(460,80);pl.set('Step here to go down','#ffcf8a');pl.position.set(px,top+2.6,pz);pl.scale.multiplyScalar(1.8);scene.add(pl);
+ EV.xs.push(P(new THREE.CylinderGeometry(1.3,1.4,.25,20),mat(0xffb35c,0x603000),[1,1,1],[px,top+.12,pz],scene));
+ const pl=label(460,80);pl.set('Step here to go down','#ffcf8a');pl.position.set(px,top+2.6,pz);pl.scale.multiplyScalar(1.8);scene.add(pl);EV.xs.push(pl);
  // big sign over the island (countdown / event status), seen from far away
  EV.sign=label(760,110,64);EV.sign.position.set(EVX,top+30,EVZ);EV.sign.scale.multiplyScalar(9);scene.add(EV.sign);EV.sign.set('Sky Boss Island','#ffd23a');
  EV.res=null;}
@@ -1621,7 +1642,7 @@ function evDrawRes(r){const x=EVRB.cv.getContext('2d');x.clearRect(0,0,1024,640)
  (r.top||[]).slice(0,5).forEach((p,i)=>{const y=200+i*70;rr(x,140,y-30,744,60,14,i?'#2a3a5c':'#5a4a10');x.textAlign='left';x.fillStyle=['#ffd23a','#e0e6f0','#e0a060','#fff','#fff'][i];x.font='800 34px Nunito,sans-serif';x.fillText(`${i+1}. ${String(p.nm).slice(0,16)}`,170,y);
   x.textAlign='right';x.fillText(Math.round(p.d).toLocaleString(),860,y);});
  if(!(r.top||[]).length){x.fillStyle='#c9d3e8';x.font='700 30px Nunito,sans-serif';x.fillText('Nobody hit it this time.',512,300);}
- EVRB.t.needsUpdate=true;EVRB.m.visible=true;EV.resT=T+90;}
+ EVRB.t.needsUpdate=true;EVRB.m.visible=true;EV.resT=T+24;}
 // ---- messages from the server ----
 function onEvMsg(m){
  if(m.t==='ev'){const was=EV.on;EV.on=!!m.on;EV.id=m.id;EV.max=m.max||100000;EV.end=m.end||0;EV.low=!!m.low;
@@ -1629,18 +1650,24 @@ function onEvMsg(m){
    if(EV.seenStart!==m.id){EV.seenStart=m.id;toast('⚡ EVENT HAS STARTED! The Tempest King is at Sky Boss Island! ⚡',6,'#ffd23a');[392,523,659,784].forEach((f,i)=>setTimeout(()=>sfx(f,.35,'square',.07),i*140));}}
   else if(was&&EVB.alive&&EVB.state!=='dead')evDespawn();}
  else if(m.t==='evatk'){if(EV.on)evStartAtk(m.k|0,String(m.tg||''),m.s|0);}
- else if(m.t==='evwin'){EV.on=false;if(EVB.alive){EVB.state='dead';EVB.dieT=0;EVB.atk=null;evClearMarks();}evDrawRes({won:true,top:m.top});
+ else if(m.t==='evwin'){EV.on=false;if(EVB.alive){EVB.state='dead';EVB.dieT=0;EVB.atk=null;evClearMarks();}evDrawRes({won:true,top:m.top});EV.keepT=Date.now()+25e3;
   toast('🏆 VICTORY! The Tempest King is defeated!',6,'#7dff9a');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.4,'square',.07),i*150));
   const me=m.me;if(me&&S.evGot!==m.id){S.evGot=m.id;const lines=[];
    if(me.pecs>0){setTimeout(()=>addPecs(me.pecs|0,'Sky Boss reward'),2500);lines.push(`+${me.pecs} Pecs`);}
    if(me.cos&&!S.cosOwn.includes('tempest')){S.cosOwn.push('tempest');lines.push('the Tempest Crown (exclusive hat!)');}
    if(me.bird&&BY[me.bird.id]){birdAdd(me.bird.id,Math.max(0,Math.min(VARS.length-1,me.bird.v|0)));lines.push(`a ${vname(BY[me.bird.id],me.bird.v|0)}!`);}
    save();setTimeout(()=>toast(`You were #${me.rank} with ${Math.round(me.d).toLocaleString()} damage. You got ${lines.join(', ')}`,8,'#ffd23a'),6500);}}
- else if(m.t==='evlose'){EV.on=false;if(EVB.alive&&EVB.state!=='dead'){EVB.state='flee';EVB.dieT=0;EVB.atk=null;evClearMarks();}evDrawRes({won:false,top:m.top});if(nearArena()||Math.hypot(feet.x-EVX,feet.z-EVZ)<80)toast('The Tempest King flew away... It will be back in 90 minutes.',5,'#ffb3a3');}}
+ else if(m.t==='evlose'){EV.on=false;if(EVB.alive&&EVB.state!=='dead'){EVB.state='flee';EVB.dieT=0;EVB.atk=null;evClearMarks();}evDrawRes({won:false,top:m.top});EV.keepT=Date.now()+12e3;if(nearArena()||Math.hypot(feet.x-EVX,feet.z-EVZ)<80)toast('The Tempest King flew away... It will be back in 90 minutes.',5,'#ffb3a3');}}
 // ---- every frame ----
 const fmtMS=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(ss).padStart(2,'0');};
 const EVL={mode:null,cool:false};
 function evUpdate(dt,vr){
+ {const sc0=evSched(),want=EV.on||EVB.alive||(NET.ws&&sc0.next-sc0.now<5*60e3)||Date.now()<EV.keepT;
+  if(!want&&EV.mt.h>0){EV.mt.h=-999;if(Math.hypot(feet.x-EVX,feet.z-EVZ)<EVR+1&&feet.y>EVTOP-4&&!EVL.mode){EVL.mode='down';toast('Sky Boss Island is flying away! Floating you down...',4,'#7fe0ff');}}
+  EV.vis=Math.max(0,Math.min(1,EV.vis+(want?dt/4:-dt/5)));const sh=EV.vis>.99&&want;EV.g.visible=EV.vis>.01;EV.g.position.y=(1-EV.vis)*(1-EV.vis)*160;
+  for(const o of EV.xs)o.visible=sh;if(sh)EV.mt.h=EVTOP;
+  if(want&&EV.vis<1&&!EV.arrT){EV.arrT=1;if(NET.ws&&!EV.on)toast('⚡ Sky Boss Island is arriving above the market!',4,'#7fe0ff');}if(!want)EV.arrT=0;
+  if(!sh&&EVL.mode==='up')EVL.mode=null;}
  for(const t of EV.wf)if(t)t.offset.y+=dt*.9;for(const m of EV.rocks)m.position.y=m.userData.y0+Math.sin(T*.6+m.userData.p)*.35;
  EV.rune.emissive.setHex(EV.on?(EV.low&&(T*4%1)<.5?0xff2020:0x3aa0ff):0x1a5080);EV.beam.material.opacity=.2+Math.sin(T*3)*.08;
  // sky lift
@@ -1649,14 +1676,14 @@ function evUpdate(dt,vr){
   if(rig.position.y>EVTOP+1.5){const dx=EVX-lx,dz=EVZ-lz,L=Math.hypot(dx,dz);rig.position.x+=dx/L*6;rig.position.z+=dz/L*6;rig.position.y=EVTOP+.4;EVL.mode=null;toast('Welcome to Sky Boss Island!',2.5,'#7fe0ff');}}
  else if(EVL.mode==='down'){rig.position.y-=14*dt;PL.vel.set(0,0,0);const gy=groundY(feet.x,feet.z,rig.position.y);if(rig.position.y<=gy+.3){rig.position.y=gy+.05;EVL.mode=null;EVL.cool=true;}}
  else{if(dl>2.2)EVL.cool=false;
-  if(!EVL.cool&&dl<1.5&&feet.y<EV.lift.y+3){EVL.mode='up';sfx(500,.3,'sine',.06,2);}
-  if(Math.hypot(feet.x-EV.pad.x,feet.z-EV.pad.z)<1.3&&Math.abs(feet.y-EVTOP)<1.5){rig.position.x+=lx-EV.pad.x;rig.position.z+=lz-EV.pad.z;rig.position.y=EVTOP-1.5;EVL.mode='down';sfx(400,.3,'sine',.06,.5);}}
+  if(!EVL.cool&&EV.mt.h>0&&dl<1.5&&feet.y<EV.lift.y+3){EVL.mode='up';sfx(500,.3,'sine',.06,2);}
+  if(EV.mt.h>0&&Math.hypot(feet.x-EV.pad.x,feet.z-EV.pad.z)<1.3&&Math.abs(feet.y-EVTOP)<1.5){rig.position.x+=lx-EV.pad.x;rig.position.z+=lz-EV.pad.z;rig.position.y=EVTOP-1.5;EVL.mode='down';sfx(400,.3,'sine',.06,.5);}}
  // schedule, notices and the sign
  const sc=evSched();
  if(NET.ws){if(!EV.on){const left=sc.next-sc.now;for(const [mins,txt] of[[30,'30 minutes'],[10,'10 minutes'],[1,'1 minute']]){const k=sc.next+':'+mins;if(left<=mins*60e3&&left>mins*60e3-5e3&&EV.note!==k){EV.note=k;toast(`⚡ The Tempest King arrives in ${txt}! Take the Sky Lift by the market.`,5,'#ffd23a');}}
    if(EVB.state!=='dead'&&EVB.state!=='flee')EV.sign.set(`Sky Boss in ${fmtMS(left)}`,'#ffd23a');}
   else EV.sign.set(`SKY BOSS NOW! ${fmtMS(EV.end-sc.now)} left`,'#ff6b6b');}
- else EV.sign.set('Sky Boss Island (boss fights on the Peiro website)','#ffd23a');
+ else EV.sign.visible=false;
  if(EVRB.m.visible){EVRB.m.lookAt(camera.getWorldPosition(tmp));if(T>EV.resT)EVRB.m.visible=false;}
  // tell the server if we're in the arena (so the boss can target us), send hits
  if(EV.on&&NET.room&&NET.room.raw){const inn=nearArena();if(inn!==EV.inSent||T>EV.inT){EV.inSent=inn;EV.inT=T+3;NET.room.raw({t:'evin',on:inn});}if(T>EV.accT){EV.accT=T+.25;evSendHits();}}
@@ -1696,7 +1723,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=10;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=11;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
