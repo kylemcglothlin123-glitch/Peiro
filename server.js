@@ -7,9 +7,9 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 19;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 20;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
-const MAX_MSG = 16384;        // bytes per message
+const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
 // Owner panel: only someone who knows the Sky Crown code sees lobby stats (only its SHA-256 is stored here).
 const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655b5dcee9af0d88b0']);
@@ -78,8 +78,16 @@ wss.on('connection', (c, req) => {
   c.id = 'p' + (nextId++).toString(36);
   c.state = null; c.lobby = null; c.win = Date.now(); c.n = 0;
   send(c, { t: 'hello', id: c.id, ver: GAME_VER, now: Date.now() });
-  c.on('message', raw => {
+  c.on('message', (raw, isBin) => {
     const now = Date.now();
+    if (isBin) {
+      // voice chat: 40 ms of mic audio, passed on to players in the same lobby who have voice on
+      if (now - (c.vwin || 0) > 1000) { c.vwin = now; c.vn = 0; }
+      if (++c.vn > 30 || !c.lobby || raw.length > 1200 || isBanned(c)) return;
+      const idb = Buffer.from(c.id), out = Buffer.concat([Buffer.from([idb.length]), idb, raw]);
+      for (const o of lobbies.get(c.lobby) || []) if (o !== c && o.state && o.state.vc === 1 && o.readyState === 1) o.send(out, { binary: true });
+      return;
+    }
     if (now - c.win > 1000) { c.win = now; c.n = 0; }
     if (++c.n > MAX_RATE) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
@@ -112,10 +120,6 @@ wss.on('connection', (c, req) => {
       if (!ok) c.badAdmin = (c.badAdmin || 0) + 1; else c.admin = true;
       send(c, { t: 'admin', ok });
       if (ok) send(c, stats());
-    }
-    else if (m.t === 'rtc' && c.lobby && typeof m.to === 'string' && m.d && typeof m.d === 'object') {
-      // voice chat setup messages: only passed to a player in the same lobby
-      for (const o of lobbies.get(c.lobby) || []) if (o.id === m.to && o !== c) { send(o, { t: 'rtc', from: c.id, d: m.d }); break; }
     }
     else if (m.t === 'p' && c.lobby && m.d && typeof m.d === 'object') {
       c.state = m.d;

@@ -48,7 +48,7 @@ h1,h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;lin
 #toast.on{opacity:1}
 #hint{position:absolute;right:16px;bottom:14px;font-size:13px;opacity:.85;text-align:right;max-width:46vw;text-shadow:0 2px 3px rgba(0,0,0,.7)}
 #hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 40px rgba(255,30,20,.8);opacity:0}
-#vcHud{color:#7dff9a;font-weight:800;font-size:14px}#vcBtn.on{background:#3a8f55;color:#fff}.vcrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0}.vcrow button{min-height:34px;padding:0 14px}.vcnote{font-size:14px;opacity:.85}
+#vcHud{color:#7dff9a;font-weight:800;font-size:14px}#vcBtn.on,#vcMenu.on{background:#3a8f55;color:#fff}.vcrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0}.vcrow button{min-height:34px;padding:0 14px}.vcnote{font-size:14px;opacity:.85}
 #tbtns{display:none;position:absolute;right:12px;bottom:60px;gap:8px;flex-direction:column;pointer-events:auto}
 #tbtns button{background:rgba(255,255,255,.85)}
 body.touch #tbtns{display:flex}
@@ -104,7 +104,7 @@ body.touch #hint,body.touch #cross{display:none}
     <h1>Peiro</h1>
     <p class="tag">Beat the island's bosses, carry their eggs home to the nest, and hatch every bird there is.</p>
     <div class="birds" id="strip"></div>
-    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
+    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
     <p id="vrNote" class="note">Checking for a VR headset…</p>
     <ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
@@ -480,7 +480,7 @@ let AC=null;
 function sfx(f,d=.12,type='square',v=.07,slide=0){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);}
 function chime(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.25,'triangle',.08),i*110));}
 // voice chat state (code is further down, near multiplayer)
-const VC={on:false,st:null,pcs:new Map(),mute:new Set(),wait:new Map(),ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+const VC={on:false,st:null,pcs:new Map(),mute:new Set(),lvl:0};
 function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}}
 
 // ---------- particles ----------
@@ -1356,7 +1356,7 @@ function showMenu(){paused=true;$('menu').hidden=false;$('play').textContent=run
 function startPlay(){initAudio();if(S.vc&&!VC.on)vcSet(true);$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
  if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 $('play').addEventListener('click',startPlay);
-$('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
+$('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('vcMenu').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
 $('tutSkip').addEventListener('click',()=>{skipTut();if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
 $('bookBtn').addEventListener('click',()=>toggleBook(true));
 $('closeBook').addEventListener('click',()=>toggleBook(false));
@@ -1865,7 +1865,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=19;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=20;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -1895,7 +1895,7 @@ $('ljoin').addEventListener('click',async()=>{const v=$('lcode').value;if(!v.tri
 $('lcode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('ljoin').click();}});
 $('lnew').addEventListener('click',async()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];$('lmsg').textContent='Joining...';lobbyUI(await joinLobby(c));});
 $('lpub').addEventListener('click',async()=>{lobbyUI(await joinLobby(''));});
-function updOnline(){const el=$('online');queueMicrotask(()=>{const m=$('onlineM');if(m){m.textContent=el.textContent;m.style.color=el.style.color;}});if(NET.blocked){el.textContent=NET.blocked==='update'?'Game updated: reload to play online':NET.blocked==='kicked'?'Kicked from multiplayer (reload to rejoin)':'Banned from multiplayer';el.style.color='#ff9a9a';return;}if(NET.ws&&!NET.room.connected()){el.textContent='Connecting to the game server...';el.style.color='#c9d3e8';return;}if(!NET.room){el.textContent=NET.off?'Multiplayer: play at peiro-qi6x.onrender.com':'Multiplayer: connecting...';el.style.color=NET.off?'#ffb3a3':'#c9d3e8';return;}
+function updOnline(){const el=$('online');{const vm=$('vcMenu');if(vm)vm.hidden=!NET.ws;}queueMicrotask(()=>{const m=$('onlineM');if(m){m.textContent=el.textContent;m.style.color=el.style.color;}});if(NET.blocked){el.textContent=NET.blocked==='update'?'Game updated: reload to play online':NET.blocked==='kicked'?'Kicked from multiplayer (reload to rejoin)':'Banned from multiplayer';el.style.color='#ff9a9a';return;}if(NET.ws&&!NET.room.connected()){el.textContent='Connecting to the game server...';el.style.color='#c9d3e8';return;}if(!NET.room){el.textContent=NET.off?'Multiplayer: play at peiro-qi6x.onrender.com':'Multiplayer: connecting...';el.style.color=NET.off?'#ffb3a3':'#c9d3e8';return;}
  const all=(NET.ch||NET.room).peers().filter(p=>!p.isMe&&p.kind==='viewer').length,shown=NET.peers.size;el.style.color='#7dff9a';
  el.textContent=(NET.lobby?`Lobby ${NET.lobby}: `:'')+(!NET.room.connected()?'reconnecting...':all===0?'only you here':`${all+1} players here`)+(all>shown?` (${all-shown} still loading in)`:'');}
 async function nameOf(by){if(!by||!NET.user)return null;if(by in NET.names)return NET.names[by];NET.names[by]=null;try{const ps=await NET.user.profiles([by]);NET.names[by]=(ps&&ps[by]&&ps[by].name)||null;}catch(e){}return NET.names[by];}
@@ -1907,8 +1907,8 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
-  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
+  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});for(const f of ccb)f(true);};
+  ws.onmessage=e=>{if(typeof e.data!=='string'){vcRecv(e.data);return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
    else if(m.t==='left'){const id=String(m.id);if(list.delete(id))fire([],[{peer:id}]);}
@@ -1922,7 +1922,6 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='gift')getGift(m);
    else if(m.t==='slot'){NET.slot=m.n;setHome(m.n);}
    else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}
-   else if(m.t==='rtc')vcSig(m);
    else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);
    else if(/^ev(|atk|win|lose)$/.test(m.t))onEvMsg(m);};
   ws.onclose=()=>{if(EV.on){EV.on=false;evDespawn();}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
@@ -1930,7 +1929,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const setP=d=>{myP=Object.assign({},myP||{},d);me={...me,presence:myP};rebuild();sendRaw({t:'p',d:myP});return Promise.resolve();};
  const room={...base,presence:d=>cur==='public'?setP(d):Promise.resolve(),
   join:async name=>{cur=String(name);sendRaw({t:'join',lobby:cur});return {...base,name,presence:d=>cur===name?setP(d):Promise.resolve(),leave:async()=>{if(cur===name){cur='public';sendRaw({t:'join',lobby:'public'});}}};}};
- room.admin=k=>sendRaw({t:'admin',key:k});room.raw=m=>sendRaw(m);room.act=(a,id,x)=>sendRaw({t:'act',a,id,x});
+ room.admin=k=>sendRaw({t:'admin',key:k});room.raw=m=>sendRaw(m);room.bin=b=>{if(ws&&ws.readyState===1&&ws.bufferedAmount<64000)ws.send(b);};room.act=(a,id,x)=>sendRaw({t:'act',a,id,x});
  open();return room;}
 NET.ws=false;
 NET.onFull=lob=>{const code=String(lob||'').replace(/^peiro-/,'').toUpperCase();const n=NET.named;if(n){NET.named=null;NET.ch=NET.room;NET.lobby='';S.lobby='';save();n.leave&&n.leave();}for(const id of [...NET.peers.keys()])dropPeer(id);updOnline();toast(`Lobby ${code} is full (6 players max). You are in a public lobby.`,5,'#ffb3a3');if(codesOpen)lobbyUI({t:`Lobby ${code} is full (6 max).`,c:'#ffb3a3'});};
@@ -1940,46 +1939,51 @@ setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.u
   try{NET.user=await window.claude.use('user');}catch(e){}
   room.onPeers(ch=>{if(NET.named)return;for(const p of ch.left)dropPeer(p.peer);if(NET.ready&&ch.joined.some(p=>!p.isMe&&p.kind==='viewer'))toast('A player joined the game!',3,'#7dff9a');NET.ready=true;updOnline();},()=>{updOnline();});room.onConnection(()=>updOnline(),()=>{NET.off=true;NET.room=null;updOnline();});setInterval(updOnline,2000);if(S.lobby)joinLobby(S.lobby);}catch(e){NET.off=true;updOnline();}})();
 const AV_T=new V3(),AV_Q=new V3();
-// ---------- voice chat (website only): talk to players in your lobby, closer players are louder ----------
+// ---------- voice chat (website only): your mic goes through the game server to players in your lobby; closer players are louder ----------
 const VCI=(()=>{const mk=(c1,mut)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(20,28,46,.85)';x.beginPath();x.arc(64,64,60,0,7);x.fill();
  x.fillStyle=c1;x.beginPath();x.moveTo(30,50);x.lineTo(48,50);x.lineTo(72,28);x.lineTo(72,100);x.lineTo(48,78);x.lineTo(30,78);x.closePath();x.fill();
  x.strokeStyle=c1;x.lineWidth=8;x.lineCap='round';if(mut){x.strokeStyle='#ff5a5a';x.beginPath();x.moveTo(84,46);x.lineTo(108,82);x.moveTo(108,46);x.lineTo(84,82);x.stroke();}
  else{x.beginPath();x.arc(74,64,22,-.8,.8);x.stroke();x.beginPath();x.arc(74,64,38,-.8,.8);x.stroke();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};return {idle:mk('#c9d3e8'),talk:mk('#6dff8e'),mute:mk('#ff9a9a',1)};})();
-function vcRaw(m){if(NET.room&&NET.room.raw)NET.room.raw(m);}
+const VSR=12000,VFR=480; // 12 kHz, 40 ms frames, 8-bit mu-law (12 KB/s while talking)
+function muEnc(f){let s=Math.max(-1,Math.min(1,f))*32635;const sg=s<0?0x80:0;if(s<0)s=-s;s+=132;let e=7;for(let m=0x4000;(s&m)===0&&e>0;e--,m>>=1);return ~(sg|(e<<4)|((s>>(e+3))&15))&255;}
+const MUD=new Float32Array(256);for(let i=0;i<256;i++){const u=~i&255,sg=u&0x80,e=(u>>4)&7,m=u&15;let s=((m<<3)+132)<<e;s-=132;MUD[i]=(sg?-s:s)/32768;}
 async function vcSet(on){if(on===VC.on)return;
  if(on){if(!NET.ws){toast('Voice chat works on the Peiro website.',3,'#ffb3a3');return;}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser can\'t use a microphone.',3,'#ffb3a3');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser can\'t use a microphone.',4,'#ffb3a3');return;}
+  initAudio();if(!AC){toast('Sound is not working in this browser.',4,'#ffb3a3');return;}
   try{VC.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
-  catch(e){S.vc=0;save();toast('Microphone blocked. Allow the mic for this site to use voice chat.',5,'#ffb3a3');vcUI();return;}
-  initAudio();VC.on=true;S.vc=1;save();toast('Voice chat on. Players near you can hear you.',3,'#7dff9a');}
- else{VC.on=false;S.vc=0;save();for(const id of [...VC.pcs.keys()])vcDrop(id);if(VC.st){for(const t of VC.st.getTracks())t.stop();VC.st=null;}toast('Voice chat off.',2);}
+  catch(e){S.vc=0;save();vcUI();toast(renderer.xr.isPresenting?'Mic blocked. Leave VR, press "Voice chat" on the start menu and allow the mic, then Enter VR.':'Mic blocked. Allow the microphone for this site, then try again.',7,'#ffb3a3');return;}
+  try{await vcMic();}catch(e){for(const t of VC.st.getTracks())t.stop();VC.st=null;toast('Could not start the mic ('+(e.message||e.name)+').',5,'#ffb3a3');return;}
+  VC.on=true;VC.heard=false;S.vc=1;save();toast('Voice chat on. Players near you can hear you.',3,'#7dff9a');}
+ else{VC.on=false;S.vc=0;save();vcStopMic();toast('Voice chat off.',2);}
  vcUI();drawTab();}
-function vcDrop(id){const e=VC.pcs.get(id);if(!e)return;VC.pcs.delete(id);try{e.pc.close();}catch(x){}try{if(e.src)e.src.disconnect();if(e.pn)e.pn.disconnect();}catch(x){}if(e.el){e.el.srcObject=null;}}
-function vcMake(id){const pc=new RTCPeerConnection({iceServers:VC.ice});const e={pc,id,q:[]};VC.pcs.set(id,e);
- if(VC.st)for(const t of VC.st.getTracks())pc.addTrack(t,VC.st);
- pc.onicecandidate=ev=>{if(ev.candidate)vcRaw({t:'rtc',to:id,d:{c:ev.candidate.toJSON()}});};
- pc.ontrack=ev=>{if(!e.src)vcAudio(e,ev.streams&&ev.streams[0]||new MediaStream([ev.track]));};
- pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed'){vcDrop(id);VC.wait.set(id,T+6);}};
- return e;}
-function vcAudio(e,stream){if(!AC)return;const el=new Audio();el.srcObject=stream;el.muted=true;el.play().catch(()=>{});e.el=el; // Chrome needs the stream playing in an element
- const src=AC.createMediaStreamSource(stream),an=AC.createAnalyser(),g=AC.createGain(),pn=AC.createPanner();an.fftSize=256;
- pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=2.5;pn.rolloffFactor=1.1;pn.maxDistance=80;
- src.connect(an);src.connect(g);g.connect(pn);pn.connect(AC.destination);Object.assign(e,{src,an,g,pn,buf:new Uint8Array(256),lvl:0});}
-async function vcOffer(id){const e=vcMake(id);try{const o=await e.pc.createOffer();await e.pc.setLocalDescription(o);vcRaw({t:'rtc',to:id,d:{sdp:{type:e.pc.localDescription.type,sdp:e.pc.localDescription.sdp}}});}catch(x){vcDrop(id);VC.wait.set(id,T+6);}}
-async function vcFlush(e){for(const c of e.q.splice(0))try{await e.pc.addIceCandidate(c);}catch(x){}}
-async function vcSig(m){if(!VC.on)return;const id=String(m.from||''),d=m.d&&typeof m.d==='object'?m.d:{};if(!id||!NET.peers.has(id))return;
- try{if(d.sdp&&d.sdp.type==='offer'){vcDrop(id);const e=vcMake(id);await e.pc.setRemoteDescription(d.sdp);const a=await e.pc.createAnswer();await e.pc.setLocalDescription(a);vcRaw({t:'rtc',to:id,d:{sdp:{type:e.pc.localDescription.type,sdp:e.pc.localDescription.sdp}}});vcFlush(e);}
-  else if(d.sdp&&d.sdp.type==='answer'){const e=VC.pcs.get(id);if(e&&e.pc.signalingState==='have-local-offer'){await e.pc.setRemoteDescription(d.sdp);vcFlush(e);}}
-  else if(d.c){const e=VC.pcs.get(id);if(!e)return;if(e.pc.remoteDescription)await e.pc.addIceCandidate(d.c);else if(e.q.length<40)e.q.push(d.c);}}catch(x){}}
-// called for each other player every frame: connect, place their voice at their head, show the speaker icon
-function vcPeer(id,a,theirs){const want=VC.on&&theirs&&NET.ws&&NET.myId;let e=VC.pcs.get(id);
- if(want&&!e&&NET.myId<id&&!(VC.wait.get(id)>T)){vcOffer(id);e=VC.pcs.get(id);}
- if(!want&&e){vcDrop(id);e=null;}
+async function vcMic(){const src=AC.createMediaStreamSource(VC.st),sink=AC.createGain();sink.gain.value=0;sink.connect(AC.destination);VC.acc=[];VC.pos=0;VC.out=new Float32Array(VFR);VC.on2=0;VC.hang=0;
+ const feed=d=>vcFeed(d);
+ if(AC.audioWorklet&&window.AudioWorkletNode){if(!VC.wk){const code="class M extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true;}}registerProcessor('pmic',M);";
+   await AC.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'application/javascript'})));VC.wk=1;}
+  const n=new AudioWorkletNode(AC,'pmic');n.port.onmessage=e=>feed(e.data);src.connect(n);n.connect(sink);VC.node=[src,n,sink];}
+ else{const n=AC.createScriptProcessor(2048,1,1);n.onaudioprocess=e=>feed(e.inputBuffer.getChannelData(0));src.connect(n);n.connect(sink);VC.node=[src,n,sink];}}
+function vcStopMic(){if(VC.node)for(const n of VC.node)try{n.disconnect();}catch(e){}VC.node=null;if(VC.st){for(const t of VC.st.getTracks())t.stop();VC.st=null;}VC.lvl=0;}
+// downsample mic to 12 kHz, cut into 40 ms frames, only send while you are talking
+function vcFeed(d){if(!VC.on)return;const step=AC.sampleRate/VSR;let p=VC.pos;
+ while(p<d.length){const i=p|0,f=p-i,a=d[i],b=i+1<d.length?d[i+1]:a;VC.out[VC.on2++]=a+(b-a)*f;p+=step;
+  if(VC.on2>=VFR){VC.on2=0;let s=0;for(let k=0;k<VFR;k++)s+=VC.out[k]*VC.out[k];const r=Math.sqrt(s/VFR);VC.lvl=Math.max(r,(VC.lvl||0)*.8);
+   if(r>.012)VC.hang=8;if(VC.hang>0){VC.hang--;const buf=new Uint8Array(VFR);for(let k=0;k<VFR;k++)buf[k]=muEnc(VC.out[k]);if(NET.room&&NET.room.bin)NET.room.bin(buf.buffer);
+    if(!VC.heard&&r>.03){VC.heard=true;toast('Your mic is working!',2,'#7dff9a');}}}}
+ VC.pos=p-d.length;}
+// audio from another player: [id length][id][mu-law samples]
+function vcRecv(ab){const u=new Uint8Array(ab),n=u[0];if(!n||u.length<n+2)return;const id=String.fromCharCode(...u.subarray(1,1+n));if(!VC.on||!AC)return;const a=NET.peers.get(id);if(!a)return;
+ let e=VC.pcs.get(id);if(!e){const g=AC.createGain(),pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=2.5;pn.rolloffFactor=1.1;pn.maxDistance=80;g.connect(pn);pn.connect(AC.destination);e={g,pn,next:0,lvl:0};VC.pcs.set(id,e);}
+ const L=u.length-1-n,buf=AC.createBuffer(1,L,VSR),ch=buf.getChannelData(0);let s=0;for(let k=0;k<L;k++){const v=MUD[u[1+n+k]];ch[k]=v;s+=v*v;}e.lvl=Math.max(e.lvl,Math.sqrt(s/L));e.lt=T;
+ const now=AC.currentTime;if(e.next<now+.02||e.next>now+.5)e.next=now+.12;const bs=AC.createBufferSource();bs.buffer=buf;bs.connect(e.g);bs.start(e.next);e.next+=buf.duration;}
+function vcDrop(id){const e=VC.pcs.get(id);if(!e)return;VC.pcs.delete(id);try{e.g.disconnect();e.pn.disconnect();}catch(x){}}
+// called for each other player every frame: place their voice at their head and show the speaker icon
+function vcPeer(id,a,theirs){let e=VC.pcs.get(id);if((!VC.on||!theirs)&&e){vcDrop(id);e=null;}
  if(!a.vi){a.vi=new THREE.Sprite(new THREE.SpriteMaterial({map:VCI.idle,depthTest:false,transparent:true}));a.vi.scale.setScalar(.2);a.vi.renderOrder=15;a.g.add(a.vi);}
  a.vi.visible=!!theirs;if(!theirs)return;a.vi.position.copy(a.lb.position).add(AV_Q.set(0,.22,0));
- let talk=false;if(e&&e.an){e.an.getByteTimeDomainData(e.buf);let s=0;for(let i=0;i<e.buf.length;i+=2){const v=(e.buf[i]-128)/128;s+=v*v;}e.lvl=Math.max(Math.sqrt(s/128),e.lvl*.9);talk=e.lvl>.03;
-  const muted=VC.mute.has(id),dist=a.h.distanceTo(tmp.setFromMatrixPosition(camera.matrixWorld));e.g.gain.value=muted||dist>60?0:1;
+ let talk=false;if(e&&VC.on){e.lvl*=.9;talk=e.lt>T-.25&&e.lvl>.02;
+  const muted=VC.mute.has(id),dist=a.h.distanceTo(tmp.setFromMatrixPosition(camera.matrixWorld));e.g.gain.value=muted||dist>60?0:1.6;
   if(e.pn.positionX){e.pn.positionX.value=a.h.x;e.pn.positionY.value=a.h.y;e.pn.positionZ.value=a.h.z;}else e.pn.setPosition(a.h.x,a.h.y,a.h.z);}
  const tx=VC.mute.has(id)?VCI.mute:talk?VCI.talk:VCI.idle;if(a.vi.material.map!==tx){a.vi.material.map=tx;a.vi.material.needsUpdate=true;}
  a.vi.scale.setScalar(talk?.24:.2);
@@ -1988,9 +1992,10 @@ function vcPeer(id,a,theirs){const want=VC.on&&theirs&&NET.ws&&NET.myId;let e=VC
 function vcMuteT(id){if(VC.mute.has(id))VC.mute.delete(id);else VC.mute.add(id);const a=NET.peers.get(id);toast((VC.mute.has(id)?'Muted ':'Unmuted ')+(a&&a.base||'player'),2);vcUI();}
 function vcListen(){if(!AC||!VC.on)return;const L=AC.listener;camera.getWorldPosition(tmp);camera.getWorldDirection(tmp2);const up=AV_Q.set(0,1,0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
  if(L.positionX){L.positionX.value=tmp.x;L.positionY.value=tmp.y;L.positionZ.value=tmp.z;L.forwardX.value=tmp2.x;L.forwardY.value=tmp2.y;L.forwardZ.value=tmp2.z;L.upX.value=up.x;L.upY.value=up.y;L.upZ.value=up.z;}
- else{L.setPosition(tmp.x,tmp.y,tmp.z);L.setOrientation(tmp2.x,tmp2.y,tmp2.z,up.x,up.y,up.z);}}
-function vcUI(){const b=$('vcBtn');if(!b)return;b.textContent=VC.on?'Turn voice chat off':'Turn voice chat on';b.classList.toggle('on',VC.on);$('vcHud').hidden=!VC.on;
- const L=$('vclist');const rows=[];for(const [id,a] of NET.peers)rows.push(`<div class="vcrow"><span>${(a.base||'Player').replace(/[<>&"]/g,'')}</span><button type="button" data-vm="${id}">${VC.mute.has(id)?'Unmute':'Mute'}</button></div>`);
+ else{L.setPosition(tmp.x,tmp.y,tmp.z);L.setOrientation(tmp2.x,tmp2.y,tmp2.z,up.x,up.y,up.z);}
+ const h=$('vcHud');if(h){const t=(VC.lvl||0)>.03;if(h.dataset.t!==String(t)){h.dataset.t=t;h.style.opacity=t?1:.6;h.textContent=t?'🎤 Talking...':'🎤 Voice on (V)';}}}
+function vcUI(){for(const b of [$('vcBtn'),$('vcMenu')]){if(!b)continue;b.textContent=VC.on?'🎤 Voice chat: ON':'🎤 Voice chat: OFF';b.classList.toggle('on',VC.on);}$('vcMenu').hidden=!NET.ws;$('vcHud').hidden=!VC.on;
+ const L=$('vclist');const rows=[];for(const [id,a] of NET.peers)rows.push(`<div class="vcrow"><span>${(a.base||'Player').replace(/[<>&"]/g,'')}${a.vi&&a.vi.visible?'':' <i>(voice off)</i>'}</span><button type="button" data-vm="${id}">${VC.mute.has(id)?'Unmute':'Mute'}</button></div>`);
  L.innerHTML=NET.ws?(rows.join('')||'<p>No other players here yet.</p>'):'<p>Voice chat works on the Peiro website.</p>';}
 
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
