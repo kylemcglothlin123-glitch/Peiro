@@ -1959,7 +1959,7 @@ setTimeout(updOnline,0);(async()=>{try{if(!window.claude||typeof window.claude.u
   try{NET.user=await window.claude.use('user');}catch(e){}
   room.onPeers(ch=>{if(NET.named)return;for(const p of ch.left)dropPeer(p.peer);if(NET.ready&&ch.joined.some(p=>!p.isMe&&p.kind==='viewer'))toast('A player joined the game!',3,'#7dff9a');NET.ready=true;updOnline();},()=>{updOnline();});room.onConnection(()=>updOnline(),()=>{NET.off=true;NET.room=null;updOnline();});setInterval(updOnline,2000);if(S.lobby)joinLobby(S.lobby);}catch(e){NET.off=true;updOnline();}})();
 const AV_T=new V3(),AV_Q=new V3();
-// ---------- Christmas: Santa's sleigh flies a figure-8 over the island; every 5 minutes it drops a present in the middle (100 Pecs each, once per drop) ----------
+// ---------- Christmas: Santa's sleigh flies a figure-8 over the island; every hour it drops a present in the middle (100 Pecs each, once per drop) ----------
 const XM=(()=>{if(!XMAS)return null;const g=new THREE.Group();scene.add(g);
  const red=mat(0xc8202a),gold=mat(0xf2c230,0x403000),wh=mat(0xffffff),sk=mat(0xf0c8a0),br=mat(0x7a4a2a),dbr=mat(0x5a361c),blk=mat(0x1a1a1a);
  P(GB,red,[1.4,.7,2.2],[0,.6,0],g);P(GB,red,[1.4,1.1,.4],[0,1.05,-1],g);P(GB,red,[1.4,.45,.3],[0,.9,1.05],g,[-.5,0,0]);
@@ -1987,7 +1987,7 @@ function xmasUpdate(dt){if(!XM)return;const now=Date.now()+TOFF,t=now/1000,w=PI*
  const x=R*Math.sin(q),z=R/2*Math.sin(2*q),dx=Math.cos(q),dz=Math.cos(2*q);XM.g.position.set(x,56+Math.sin(t*.7)*2,z);XM.g.rotation.set(0,Math.atan2(dx,dz),-Math.sin(q)*.25);
  for(const d of XM.deer){d.d.position.y=.95+Math.sin(t*6+d.ph)*.12;d.legs.forEach((L,i)=>L.rotation.x=Math.sin(t*9+d.ph+(i%2?0:PI))*.7);}
  XMASL.mats&&XMASL.mats.forEach((m,i)=>{m.color.setHex(XM.base[i]).multiplyScalar(Math.sin(t*2.2+i*1.7)>-.2?1:.35);});
- const slot=Math.floor(now/300000),s=(now%300000)/1000,gy=groundY(XPOS.x,XPOS.z,0);
+ const slot=Math.floor(now/3600000),s=(now%3600000)/1000,gy=groundY(XPOS.x,XPOS.z,0);
  if(slot!==XM.last){const fresh=XM.last>=0&&s<20;XM.last=slot;if(fresh&&running&&S.gft!==slot)toast('🎅 Santa dropped a present in the middle of the island! Grab it for 100 Pecs.',5,'#7dff9a');}
  const have=S.gft===slot;XM.pr.visible=!have;if(have)return;
  const fall=Math.min(1,s/8);XM.pr.position.set(XPOS.x,gy+(56-gy)*(1-fall)*(1-fall)*(fall<1?1:0),XPOS.z);XM.chute.visible=fall<1;XM.beam.visible=fall>=1;XM.pr.rotation.y=t*.8;
