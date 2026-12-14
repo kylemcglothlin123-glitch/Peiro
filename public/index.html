@@ -1112,7 +1112,7 @@ function makeAvatar(){const g=new THREE.Group();scene.add(g);const br=mat(0x6b44
  return {g,body,hands,arms,lb,bird:null,bk:'',h:new V3(),fa:0,L:new V3(),R:new V3(),mp:new V3(),my:0,init:false};}
 function dropPeer(id){const a=NET.peers.get(id);if(!a)return;scene.remove(a.g);if(a.bird)scene.remove(a.bird);NET.peers.delete(id);}
 async function joinLobby(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);const room=NET.room;
- if(!room)return {t:'Multiplayer is off here. Sign in to claude.ai.',c:'#ffb3a3'};
+ if(!room)return {t:'For multiplayer, play at peiro-qi6x.onrender.com',c:'#ffb3a3'};
  try{if(NET.named){const n=NET.named;NET.named=null;NET.ch=room;try{await n.leave();}catch(e){}}
   for(const id of [...NET.peers.keys()])dropPeer(id);NET.lobby='';NET.last=0;
   if(!code){S.lobby='';save();updOnline();return {t:'You are in the public lobby.',c:'#7dff9a'};}
@@ -1121,12 +1121,12 @@ async function joinLobby(code){code=String(code||'').toUpperCase().replace(/[^A-
   S.lobby=code;save();updOnline();return {t:`You joined lobby ${code}. Friends type the same code.`,c:'#7dff9a'};}
  catch(e){updOnline();return {t:'Could not join that lobby. Try again.',c:'#ffb3a3'};}}
 $('pname').value=S.name||'';$('pname').addEventListener('keydown',e=>e.stopPropagation());$('pname').addEventListener('input',()=>{S.name=$('pname').value.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16);save();});
-function lobbyUI(r){if(r){$('lmsg').textContent=r.t;$('lmsg').style.color=r.c;}$('lcur').textContent=NET.lobby?`You are in lobby ${NET.lobby}`:NET.room?'You are in the public lobby':'Multiplayer is off here (sign in to claude.ai)';if(NET.ws&&!NET.room.connected())$('lcur').textContent='Connecting to the game server...';}
+function lobbyUI(r){if(r){$('lmsg').textContent=r.t;$('lmsg').style.color=r.c;}$('lcur').textContent=NET.lobby?`You are in lobby ${NET.lobby}`:NET.room?'You are in the public lobby':'For multiplayer, play at peiro-qi6x.onrender.com';if(NET.ws&&!NET.room.connected())$('lcur').textContent='Connecting to the game server...';}
 $('ljoin').addEventListener('click',async()=>{const v=$('lcode').value;if(!v.trim())return;$('lmsg').textContent='Joining...';lobbyUI(await joinLobby(v));$('lcode').value='';});
 $('lcode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('ljoin').click();}});
 $('lnew').addEventListener('click',async()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];$('lmsg').textContent='Joining...';lobbyUI(await joinLobby(c));});
 $('lpub').addEventListener('click',async()=>{lobbyUI(await joinLobby(''));});
-function updOnline(){const el=$('online');queueMicrotask(()=>{const m=$('onlineM');if(m){m.textContent=el.textContent;m.style.color=el.style.color;}});if(NET.ws&&!NET.room.connected()){el.textContent='Connecting to the game server...';el.style.color='#c9d3e8';return;}if(!NET.room){el.textContent=NET.off?'Multiplayer off here (sign in to claude.ai)':'Multiplayer: connecting...';el.style.color=NET.off?'#ffb3a3':'#c9d3e8';return;}
+function updOnline(){const el=$('online');queueMicrotask(()=>{const m=$('onlineM');if(m){m.textContent=el.textContent;m.style.color=el.style.color;}});if(NET.ws&&!NET.room.connected()){el.textContent='Connecting to the game server...';el.style.color='#c9d3e8';return;}if(!NET.room){el.textContent=NET.off?'Multiplayer: play at peiro-qi6x.onrender.com':'Multiplayer: connecting...';el.style.color=NET.off?'#ffb3a3':'#c9d3e8';return;}
  const all=(NET.ch||NET.room).peers().filter(p=>!p.isMe&&p.kind==='viewer').length,shown=NET.peers.size;el.style.color='#7dff9a';
  el.textContent=(NET.lobby?`Lobby ${NET.lobby}: `:'')+(!NET.room.connected()?'reconnecting...':all===0?'only you here':`${all+1} players here`)+(all>shown?` (${all-shown} still loading in)`:'');}
 async function nameOf(by){if(!by||!NET.user)return null;if(by in NET.names)return NET.names[by];NET.names[by]=null;try{const ps=await NET.user.profiles([by]);NET.names[by]=(ps&&ps[by]&&ps[by].name)||null;}catch(e){}return NET.names[by];}
