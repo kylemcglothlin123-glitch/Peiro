@@ -225,10 +225,13 @@ const sunBall=new THREE.Mesh(new THREE.SphereGeometry(14,16,12),new THREE.MeshBa
 const world=new THREE.Group();scene.add(world);
 const MT=[],TREES=[],ISL=[];let wfTex=null;
 function solidAt(x,z,fy,tall){const hy=fy+tall;
+ // secret room hill: its sloped rock is solid all the way to the outside, and only owners and mods (not on a bird) get through the tunnel
+ {const G=ROOM.geo;if(G){const dx=x-G.cx,dz=z-G.cz,d=Math.hypot(dx,dz);if(d<G.br+.5&&fy<G.h-.5){const al=dx*G.ux+dz*G.uz,pe=Math.abs(-dx*G.uz+dz*G.ux),tun=al>0&&pe<.9;
+  if(tun){if(!ROOM.ok&&al<G.br-.2&&fy<G.DH)return true;}else if(d>=G.tr-.05&&d<G.br+(G.tr-G.br)*Math.max(0,Math.min(1,(fy+.5)/G.h))+.2)return true;}}}
  for(const m of MT){if(!m.float)continue;const d=Math.hypot(x-m.x,z-m.z);if(d>=m.r+.3)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);if(fy<m.h-1.6&&hy>bot)return true;}
  for(const t of TREES){const dx=x-t.x,dz=z-t.z;if(Math.abs(dx)>3.2*t.s||Math.abs(dz)>3.2*t.s)continue;const d=Math.hypot(dx,dz),b=t.y0||0,s=t.s;
   if(d<.28*s+.3&&fy<b+1.6*s&&hy>b)return true;if(d<1.25*s&&fy<b+4.4*s&&hy>b+1.9*s)return true;}return false;}
-function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=m.r)continue;if(m.flat){if(m.room&&ROOM.ok&&cy<m.room.top-.3&&roomIn(m,x,z))continue;if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}return y;}
+function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=m.r)continue;if(m.flat){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}return y;}
 {
  const isl=new THREE.CylinderGeometry(ISLAND,ISLAND*.55,14,44,2);
  const pos=isl.attributes.position;
@@ -313,7 +316,7 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
   xtree(0,11,2.6);for(let k=0;k<8;k++){const q=k/8*PI*2,d=xr(2.2,3.2);P(GB,mat([0xd8343a,0x2f9a4a,0x3a6fd8,0xf2c230][k%4]),[.7,.55,.7],[Math.cos(q)*d,.28,11+Math.sin(q)*d],world,[0,q,0]);}
   for(let k=0;k<60;k++){const t=k/60,ry=1.6+t*10,q=t*PI*9,d=(1-t*.85)*3.6;xi(GS0,XB[k%5],[Math.cos(q)*d,ry,11+Math.sin(q)*d],[.13,.13,.13]);}
   // more decorated trees around the island
-  let placed=0;for(let i=0;i<400&&placed<34;i++){const a=xr(0,PI*2),r=xr(16,ISLAND-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,2)||onMt(x,z,2)||nearFall(a)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<3.5*(t.s||1)))continue;xtree(x,z,xr(1.1,1.7));placed++;}
+  let placed=0;for(let i=0;i<400&&placed<34;i++){const a=xr(0,PI*2),r=xr(16,ISLAND-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,2)||onMt(x,z,2)||nearFall(a)||(ROOM.pending&&Math.hypot(x-ROOM.pending.cx,z-ROOM.pending.cz)<ROOM.pending.br+3)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<3.5*(t.s||1)))continue;xtree(x,z,xr(1.1,1.7));placed++;}
   // lights along the edge of each sky island, with strands hanging down
   for(const I of ISL){const R=7.9,n=44;for(let k=0;k<n;k++){const q=k/n*PI*2,sag=Math.abs(Math.sin(q*5.5))*.35;xi(GS0,XB[k%5],[I.x+Math.cos(q)*R,I.y-.55-sag,I.z+Math.sin(q)*R],[.11,.11,.11]);}
    for(let s=0;s<11;s++){const q=s/11*PI*2+.2,L=Math.round(xr(4,9));for(let k=0;k<L;k++){const d=R-.4-k*.22;xi(GS0,XB[(s+k)%5],[I.x+Math.cos(q)*d,I.y-1.2-k*.75,I.z+Math.sin(q)*d],[.1,.1,.1]);}}}
@@ -1565,7 +1568,7 @@ function skipTut(){goMain();}
 // Only players with an owner or mod bird (or the owner panel code) can walk through the door; everyone else hits rock.
 function buildRoom(p){const{cx,cz,h,tr,br}=p;world.remove(p.side);
  const dx=0-cx,dz=-42-cz,dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,th0=Math.atan2(ux,uz);
- const DH=2.7,ri=Math.max(3.6,Math.min(tr-1.3,5.2)),RH=Math.min(3.6,h-1.4),rock=mat(0x8f8a7e),gm=Math.atan(1.05/tr);
+ const DH=2.7,ri=Math.max(3.6,Math.min(tr-1.3,5.2)),RH=Math.min(3.6,h-1.4),rock=mat(0x8f8a7e),gm=Math.atan(1.4/br);ROOM.geo={cx,cz,h,tr,br,DH,ux,uz};
  const rAt=y=>br+(tr-br)*((y+.5)/h);
  P(new THREE.CylinderGeometry(tr,br,h,28,1,true,th0+gm,PI*2-2*gm),rock,[1,1,1],[cx,h/2-.5,cz],world);
  {const hl=h-.5-DH;P(new THREE.CylinderGeometry(tr,rAt(DH),hl,3,1,true,th0-gm,2*gm),rock,[1,1,1],[cx,DH+hl/2,cz],world);}
@@ -1614,9 +1617,17 @@ function stationPress(a){sfx(800,.04,'square',.03);const say=m=>{ROOM.msg=m;ROOM
  if(a[0]==='mod'){if(S.owned.modhawk){say('You already have Mod Hawk.');return;}grantRole('mod');say('You are a Mod now!');}
  else if(a[0]==='panel'){if(!S.adm){say('Only the owner has the owner panel.');return;}if(renderer.xr.isPresenting)say('Your owner panel is on your right controller.');else toggleCodes(true);}
  else if(a[0]==='xdrop'){if(NET.admin){admDo('xdrop');say('Santa is dropping a present!');}else say('Only the owner can drop presents.');}}
-function roomUpdate(){if(!ROOM.m)return;ROOM.ok=!!myRole()||!!S.adm;const near=Math.hypot(feet.x-ROOM.m.x,feet.z-ROOM.m.z)<ROOM.m.room.len+8;if(!near)return;
+function roomUpdate(){if(!ROOM.m)return;const M=ROOM.m,staff=!!myRole()||!!S.adm,inR=roomIn(M,feet.x,feet.z)&&feet.y<M.h-.6;
+ // no birds in the room: riding one in is blocked at the door; mounting inside drops you off again
+ if(RIDE.on&&inR&&staff&&Math.hypot(feet.x-M.x,feet.z-M.z)<ROOM.geo.br-.3){dismount();toast('🐦 Birds can\'t come into the secret room.',3,'#ffb3a3');}
+ ROOM.ok=staff&&!RIDE.on;
+ // the hill's sloped rock is solid: if you got into it (jumping up the slope), slide back out
+ {const G=ROOM.geo,fy=feet.y,dx=feet.x-G.cx,dz=feet.z-G.cz,d=Math.hypot(dx,dz);if(d>=G.tr-.05&&fy<G.h-.5&&d>.01){const al=dx*G.ux+dz*G.uz,pe=Math.abs(-dx*G.uz+dz*G.ux),sr=G.br+(G.tr-G.br)*Math.max(0,Math.min(1,(fy+.5)/G.h))+.25;if(d<sr&&!(al>0&&pe<.9)){const k=sr/d-1;rig.position.x+=dx*k;rig.position.z+=dz*k;}}}
+ // solid ceiling: you can't jump or fling up through the roof
+ if(ROOM.ok&&inR){const top=ROOM.RH-(renderer.xr.isPresenting?1.15:1.75);if(rig.position.y>top){rig.position.y=top;if(PL.vel.y>0)PL.vel.y=0;}if(rig.position.y<0){rig.position.y=0;if(PL.vel.y<0)PL.vel.y=0;}}
+ const near=Math.hypot(feet.x-M.x,feet.z-M.z)<M.room.len+8;if(!near)return;
  const t=T;ROOM.led.forEach((m,i)=>m.color.setHSL((t*.08+i*.33)%1,1,.55));ROOM.ball.rotation.y=t*.8;ROOM.door.material.opacity=.25+Math.sin(t*3)*.1;
- if(!ROOM.ok&&feet.distanceTo(tmp.set(ROOM.door0.x,feet.y,ROOM.door0.z))<1.6&&!(ROOM.warnT>T)){ROOM.warnT=T+5;toast('🔒 Only owners and mods can go in here.',3,'#ffb3a3');}
+ if(!ROOM.ok&&feet.distanceTo(tmp.set(ROOM.door0.x,feet.y,ROOM.door0.z))<(RIDE.on?3:1.6)&&!(ROOM.warnT>T)){ROOM.warnT=T+5;toast(staff?'🐦 Get off your bird first. Birds can\'t come into the secret room.':'🔒 Only owners and mods can go in here.',3,'#ffb3a3');}
  if(((t*2)|0)!==ROOM.tvk){ROOM.tvk=(t*2)|0;const x=ROOM.tvC.getContext('2d');for(let k=0;k<8;k++){x.fillStyle=`hsl(${(k*45+t*60)%360},80%,${30+k%2*10}%)`;x.fillRect(k*64,0,64,288);}
   x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,70,512,150);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='800 64px Nunito,sans-serif';x.fillText('PEIRO TV',256,125);
   x.font='700 30px Nunito,sans-serif';const on=NET.room&&NET.room.peers?NET.room.peers().filter(p=>p.kind==='viewer').length:1;x.fillText(`${on} player${on===1?'':'s'} here · ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`,256,185);ROOM.tvT.needsUpdate=true;}}
@@ -1632,7 +1643,7 @@ const GT={hist:[],had:false,hn:new V3()};
 const GTN=new V3(),GTQ=new V3(),GTP=new V3();
 // does a hand sphere at p touch something? sets GTN to the surface normal and returns how deep it is (0 = no touch)
 function handHit(p,r){
- {const RM=ROOM.m;if(RM&&ROOM.ok&&p.y<RM.room.top+.6&&roomIn(RM,p.x,p.z)){if(p.y+r>RM.room.top){GTN.set(0,-1,0);return Math.min(.3,p.y+r-RM.room.top);}if(p.y-r<0){GTN.set(0,1,0);return Math.min(.5,r-p.y);}}}
+ {const RM=ROOM.m;if(RM&&ROOM.ok&&p.y<RM.h-.6&&roomIn(RM,p.x,p.z)){if(p.y+r>RM.room.top){GTN.set(0,-1,0);return Math.min(.3,p.y+r-RM.room.top);}if(p.y-r<0){GTN.set(0,1,0);return Math.min(.5,r-p.y);}}}
  if(groundAt(p)){const gy=groundY(p.x,p.z,p.y+.3);if(p.y-r<gy){const e=.12,ax=groundY(p.x-e,p.z,p.y+.3)-groundY(p.x+e,p.z,p.y+.3),az=groundY(p.x,p.z-e,p.y+.3)-groundY(p.x,p.z+e,p.y+.3);GTN.set(ax,2*e,az).normalize();return Math.min(.5,gy-(p.y-r));}}
  for(const m of MT){if(!m.float)continue;const dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz);if(d>=m.r+r)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);
   if(p.y<m.h-1.4&&p.y+r>bot){if(d>m.r-.5){GTN.set(dx/d,0,dz/d);return m.r+r-d;}GTN.set(dx/(d||1)*.4,-1,dz/(d||1)*.4).normalize();return Math.min(.3,p.y+r-bot);}}
@@ -1859,7 +1870,8 @@ function ambient(dt){
  for(const o of world.children){if(o.userData.mist)o.scale.x=6+Math.sin(T*2)*.4;if(o.userData.bob!==undefined)o.position.y+=Math.sin(T*.5+o.userData.bob)*dt*.3;if(o.userData.cloud)o.position.x+=dt*.6*(o.position.x>340?-680:1);}
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.v.y-=9*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*6;if(p.life<=0){scene.remove(p.m);parts.splice(i,1);}else if(p.life<.3)p.m.scale.multiplyScalar(.9);}
  for(const p of pets){const m=p.m,b=p.b;let tgt;if(RIDE.on&&p===RIDE.pet)continue;m.visible=true;
-  if(p===buddy&&running){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();tgt=tmp.set(headW.x+fwd.x*2.4-fwd.z*1.7,0,headW.z+fwd.z*2.4+fwd.x*1.7);tgt.y=b.walk?rig.position.y:headW.y+.5+Math.sin(T*2)*.15;if(b.walk&&!groundAt(tgt))tgt.y=0;}
+  if(p===buddy&&running){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();tgt=tmp.set(headW.x+fwd.x*2.4-fwd.z*1.7,0,headW.z+fwd.z*2.4+fwd.x*1.7);tgt.y=b.walk?rig.position.y:headW.y+.5+Math.sin(T*2)*.15;if(b.walk&&!groundAt(tgt))tgt.y=0;
+   if(ROOM.m&&Math.hypot(headW.x-ROOM.m.x,headW.z-ROOM.m.z)<ROOM.m.r+1&&headW.y<ROOM.m.h){const M=ROOM.m;tgt.set(ROOM.door0.x+M.room.ux*2.5,b.walk?0:2,ROOM.door0.z+M.room.uz*2.5);}}
   else if(b.walk){p.t-=dt;if(!p.tgt||p.t<=0){p.t=rnd(3,7);p.tgt=new V3(rnd(-1,1),0,rnd(-1,1)).normalize().multiplyScalar(rnd(2.5,6.5)).add(NEST);}tgt=p.tgt;}
   else{p.ang+=p.sp*dt;tgt=tmp.set(NEST.x+Math.cos(p.ang)*p.rad,NEST.y+p.h+Math.sin(T*.8+p.ang)*.7,NEST.z+Math.sin(p.ang)*p.rad);}
   tmp2.copy(tgt).sub(m.position);const d=tmp2.length();
@@ -2069,7 +2081,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=28;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=29;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2181,12 +2193,12 @@ function xmasUpdate(dt){if(!XM)return;const now=Date.now()+TOFF,t=now/1000,w=PI*
  if(slot!==XM.last){XM.last=slot;XM.spots=null;XM.dropT=false;}
  // part 1: Santa flies over the island for 2 minutes with music (Ho ho ho! at the start)
  const flying=!stopped&&s<XFLY&&running;
- if(flying&&XM.hoSlot!==slot){XM.hoSlot=slot;if(s<5){hoHoHo();toast('🎅 Ho ho ho! Santa is flying over the island. He drops presents in 2 minutes!',6,'#7dff9a');}}
+ if(flying&&XM.hoSlot!==slot){XM.hoSlot=slot;if(s<5){hoHoHo();toast('🎅 Ho ho ho! Santa is flying over the island. He drops a present in 2 minutes!',6,'#7dff9a');}}
  xmMusic(flying);
  // part 2: presents parachute down at random spots around the island (the same spots for everyone); grab one for 100 Pecs
  const show=!stopped&&s>=XFLY&&S.gft!==slot;for(const p of XM.prs)p.visible=false;if(!show)return;
  if(!XM.spots)XM.spots=xmSpots(String(slot));
- if(!XM.dropT&&s<XFLY+30){XM.dropT=true;if(running)toast(`🎁 Santa dropped ${XM.spots.length} presents around the island! Find one for 100 Pecs.`,6,'#7dff9a');}
+ if(!XM.dropT&&s<XFLY+30){XM.dropT=true;if(running)toast('🎁 Santa dropped a present somewhere on the island! Follow the light beam to find it for 100 Pecs.',6,'#7dff9a');}
  const fall=Math.min(1,(s-XFLY)/8);let got=null;
  XM.spots.forEach((sp,i)=>{const p=XM.prs[i];p.visible=true;p.position.set(sp.x,sp.y+(56-sp.y)*(1-fall)*(1-fall),sp.z);p.rotation.y=t*.8+i;p.userData.ch.visible=fall<1;p.userData.bm.visible=fall>=1;
   if(fall<1||got)return;if(Math.hypot(rig.position.x-sp.x,rig.position.z-sp.z)<1.7&&Math.abs(rig.position.y-sp.y)<2.5)got=sp;
@@ -2194,7 +2206,7 @@ function xmasUpdate(dt){if(!XM)return;const now=Date.now()+TOFF,t=now/1000,w=PI*
  if(got){S.gft=slot;save();addPecs(100,'Christmas present');sfx(880,.15,'triangle',.08,2);burst(AV_T.set(got.x,got.y+.6,got.z),0xffd23a,14,3);for(const p of XM.prs)p.visible=false;}}
 const XFLY=120;
 function xmSpots(seed){let h=2166136261;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),16777619);const rn=()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return (h>>>0)/4294967296;};
- const out=[];for(let k=0;k<300&&out.length<6;k++){const a=rn()*PI*2,r=12+rn()*86,x=Math.cos(a)*r,z=Math.sin(a)*r;if(groundY(x,z,0)>.3||solidAt(x,z,0,1.6)||Math.hypot(x,z-11)<6||out.some(o=>Math.hypot(o.x-x,o.z-z)<20))continue;out.push({x,y:groundY(x,z,0),z});}return out;}
+ const out=[];for(let k=0;k<300&&out.length<1;k++){const a=rn()*PI*2,r=12+rn()*86,x=Math.cos(a)*r,z=Math.sin(a)*r;if(groundY(x,z,0)>.3||(ROOM.geo&&Math.hypot(x-ROOM.geo.cx,z-ROOM.geo.cz)<ROOM.geo.br+3)||solidAt(x,z,0,1.6)||Math.hypot(x,z-11)<6||out.some(o=>Math.hypot(o.x-x,o.z-z)<20))continue;out.push({x,y:groundY(x,z,0),z});}return out;}
 // Christmas music (Jingle Bells, public domain) made with simple synth sounds, plus sleigh bells
 const XMM={on:false};
 const JBN={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99},JBQ='E1E1E2E1E1E2E1G1C1.5D.5E4F1F1F1.5F.5F1E1E1E.5E.5E1D1D1E1D2G2E1E1E2E1E1E2E1G1C1.5D.5E4F1F1F1.5F.5F1E1E1E.5E.5G1G1F1D1C4';
