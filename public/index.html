@@ -83,6 +83,33 @@ body.touch #hint,body.touch #cross{display:none}
 .odds div{display:flex;height:22px;border-radius:6px;overflow:hidden}
 .odds i{display:block;height:100%}
 @media(prefers-reduced-motion:reduce){.bar i,#toast{transition:none}}
+/* ---------- v33 look: frosted glass panels, chunky candy buttons, tidy HUD ---------- */
+:root{--glass:rgba(16,24,44,.62);--glass2:rgba(16,24,44,.86);--edge:rgba(255,255,255,.16);--pink:#ff5fd2;--cyan:#3fd0ff;--gold:#ffd23a}
+button{background:linear-gradient(180deg,#ffffff,#e4ebf7);box-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.18);transition:transform .08s,box-shadow .08s,filter .15s}
+button:hover{filter:brightness(1.06)}button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 #a82f1a,0 10px 24px rgba(232,69,43,.35)}
+#menu{background:radial-gradient(120% 90% at 0% 50%,rgba(12,18,36,.92) 0%,rgba(12,18,36,.7) 45%,rgba(12,18,36,0) 78%)}
+#menu .card{background:var(--glass);border:1px solid var(--edge);border-radius:28px;padding:26px 30px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#menu h1{text-shadow:0 5px 0 #b8452a,0 12px 30px rgba(255,120,60,.35)}
+#topL,#topR,#topC{background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:8px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#topC:has(#bossN:empty){display:none}
+.bar{height:12px;border:0;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+.bar i{background:linear-gradient(90deg,#5fe08a,#9cf06a);border-radius:8px}.bar.boss i{background:linear-gradient(90deg,#ff3b5c,#ff8a3a)}
+.lbl{font-size:13px;letter-spacing:.3px;opacity:.9}
+#topR b{font-size:22px}
+#nestH span,#abil{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:12px}
+#hint{opacity:.55;font-size:12px;max-width:40vw}
+#tut{background:var(--glass2);border:1px solid var(--edge);border-left:5px solid var(--sun);border-radius:16px}
+#toast{font-size:clamp(20px,3vw,30px);top:24%;text-shadow:0 2px 0 rgba(0,0,0,.5),0 6px 20px rgba(0,0,0,.4)}
+#codes,#book{background:rgba(8,12,24,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cbx{background:var(--glass2);border:1px solid var(--edge);border-top:5px solid var(--pink);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.45);max-height:92vh;overflow:auto}
+.b{background:rgba(42,58,92,.75);border:1px solid var(--edge);transition:transform .1s}.b.own:hover{transform:translateY(-3px)}
+#picker{background:var(--glass2);border:1px solid var(--edge);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#adm{background:rgba(0,0,0,.25);border-radius:10px;padding:6px 8px;margin-top:6px;font-size:12px;white-space:pre-line;text-align:left}
+.apl{border-bottom:1px solid rgba(255,255,255,.08)}.apl button{box-shadow:none;background:#34476e}.apl button.dz{background:#c0392b}
+#tbtns button{background:rgba(255,255,255,.82);backdrop-filter:blur(4px)}
+.howd{margin-top:14px}.howd summary{cursor:pointer;font-weight:800;color:var(--sun);font-size:17px}#menu{align-items:center}
+
 </style></head><body>
 <div id="stage"></div>
 <div id="hurt"></div>
@@ -106,14 +133,14 @@ body.touch #hint,body.touch #cross{display:none}
     <div class="birds" id="strip"></div>
     <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
     <p id="vrNote" class="note">Checking for a VR headset…</p>
-    <ul class="how">
+    <details class="howd"><summary>How to play</summary><ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
       <li>Every boss drops an egg when it goes down. Walk over it and it flies to your nest.</li>
       <li>Eggs hatch on their own (40 seconds to 2 minutes). Stand at the nest and hold E, or rub the egg with your hands in VR, to hatch it six times faster.</li>
       <li>Bosses wait in their lairs around the island and only fight when you come close. Jump over their shockwave rings and punch fireballs back at them.</li>
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
       <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height , squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
-    </ul>
+    </ul></details>
   </div>
 </section>
 <div id="picker" hidden><b>Pick a bird to ride</b><div id="pgrid"></div><small>I to close · C for the full bird index</small></div>
@@ -803,17 +830,20 @@ function cosUpdate(vr){const eq=myEq(),key=eq.join(',')+'|'+isOwner()+!!S.owned.
  if(SHOPB)shopUpdate();uiUpdate(vr);}
 // ---------- the Daily Shop in the market ----------
 {const MX=-15,MZ=4,q=PI/4,R=12.2,bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,face=Math.atan2(MX-bx,MZ-bz);const g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=face;scene.add(g);
- // stone frame + glowing trim + lights
- const st=mat(0x6f6a62),gold=mat(0xffc81a,0x604000);P(GB,st,[3.9,.3,.6],[0,.15,0],g);for(const sx of[-1,1]){P(GB,st,[.4,3.1,.6],[sx*1.75,1.55,0],g);P(GS0,em(0xff5fd2),[.16,.2,.16],[sx*1.75,3.3,.2],g);}
- P(GB,st,[4,.4,.65],[0,3.1,0],g);P(GB,gold,[4,.06,.05],[0,2.92,.33],g);P(GB,gold,[3.1,.05,.05],[0,.3,.33],g);
- for(let k=0;k<12;k++)P(GS0,em(k%2?0xff5fd2:0x7fe0ff),[.08,.1,.08],[-1.65+k*.3,3.4,.2],g);
- const pl=new THREE.PointLight(0xffd8f0,6,14,1.6);pl.position.set(0,2.6,2.5);g.add(pl);
- const sb=label(600,110,72);sb.set('Daily Shop','#ff8ae0');sb.position.set(0,4.1,.2);sb.scale.multiplyScalar(2.8);g.add(sb);
- SHOPB=uiPanel({W:3.07,H:2.4,cw:1024,ch:800,draw:drawShop,press:shopPress});SHOPB.pn.position.set(0,1.55,.31);g.add(SHOPB.pn);SHOPB.day=-1;SHOPB.items=[];SHOPB.sec=-1;SHOPB.confirm=null;SHOPB.g=g;
+ // a festive wooden market stall: striped awning, string lights, snow on the roof; the screen sits low so it's easy to tap
+ const wd=mat(0x8a5a34),wd2=mat(0x6a4226),red=mat(0xd8343a),wht=mat(0xf4f1ea),snowM=mat(0xf6f9ff),gold=mat(0xffc81a,0x604000);
+ P(GB,wd2,[3.6,.5,1.0],[0,.25,.1],g);P(GB,wd,[3.7,.08,1.1],[0,.52,.1],g);for(const sx of[-1,1]){P(GB,wd,[.18,2.9,.18],[sx*1.72,1.45,.55],g);P(GB,wd,[.18,2.9,.18],[sx*1.72,1.45,-.35],g);}
+ for(let k=0;k<8;k++){const a=new THREE.Mesh(GB,k%2?wht:red);a.scale.set(.46,.06,1.5);a.position.set(-1.61+k*.46,2.95,.35);a.rotation.x=-.32;g.add(a);const sc=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.06,10,1,false,0,PI),k%2?wht:red);sc.rotation.set(PI/2,0,PI/2);sc.position.set(-1.61+k*.46,2.7,1.06);g.add(sc);}
+ P(GB,snowM,[3.75,.09,1.45],[0,3.04,.33],g,[-.32,0,0]);P(GB,gold,[3.6,.05,.05],[0,.56,.66],g);
+ for(let k=0;k<14;k++)P(GS0,em([0xff3b3b,0x3bff6a,0xffd23a,0x4aa8ff][k%4]),[.07,.09,.07],[-1.62+k*.25,2.62+Math.sin(k*.9)*.04,1.08],g);
+ for(const sx of[-1,1]){const tr=new THREE.Group();tr.position.set(sx*2.15,0,.7);g.add(tr);P(GC,mat(0x2f7d4a),[.45,1.0,.45],[0,.7,0],tr);P(GC,mat(0x3a8f55),[.33,.75,.33],[0,1.25,0],tr);P(GS0,em(0xffd23a),[.08,.08,.08],[0,1.66,0],tr);for(let q=0;q<5;q++)P(GS0,em([0xff3b3b,0x4aa8ff,0xffd23a][q%3]),[.05,.05,.05],[Math.cos(q*1.3)*.3,.7+q*.15,Math.sin(q*1.3)*.3],tr);}
+ const pl=new THREE.PointLight(0xffe8d0,6,14,1.6);pl.position.set(0,2.2,2.4);g.add(pl);
+ const sb=label(600,110,72);sb.set('Daily Shop','#ff8ae0');sb.position.set(0,3.55,.6);sb.scale.multiplyScalar(2.4);g.add(sb);
+ SHOPB=uiPanel({W:2.3,H:1.8,cw:1024,ch:800,draw:drawShop,press:shopPress});SHOPB.pn.position.set(0,1.45,.62);SHOPB.pn.rotation.x=-.12;g.add(SHOPB.pn);SHOPB.day=-1;SHOPB.items=[];SHOPB.sec=-1;SHOPB.confirm=null;SHOPB.g=g;
  // 8 floating display cases in an arc in front of the board
  SHOPB.cases=[];for(let k=0;k<8;k++){const sd=k<4?-1:1,i=k<4?3-k:k-4;const cg=new THREE.Group();cg.position.set(sd*(2.55+i*1.05),0,.9+i*.75);cg.rotation.y=-sd*.5;g.add(cg);
-  P(CY16,mat(0x3a3f4a),[.32,.8,.32],[0,.4,0],cg);P(CY16,em(0x7fe0ff,0x1a6080),[.34,.04,.34],[0,.82,0],cg);const gl=P(new THREE.CylinderGeometry(1,1,1,16,1,true),GLASS,[.3,1.1,.3],[0,1.39,0],cg);P(CY16,mat(0x3a3f4a),[.32,.05,.32],[0,1.95,0],cg);P(CY16,em(0xff5fd2,0x80205a),[.33,.03,.33],[0,1.92,0],cg);
-  const holder=new THREE.Group();holder.position.y=1.62;cg.add(holder);const tag=label(380,70,34);tag.position.set(0,2.25,0);tag.scale.multiplyScalar(.75);cg.add(tag);SHOPB.cases.push({cg,holder,tag,fit:null});}}
+  P(CY16,mat(0x7a4a2a),[.34,.45,.34],[0,.225,0],cg);P(CY16,em(0xffd23a,0x806000),[.36,.04,.36],[0,.47,0],cg);const gl=P(new THREE.CylinderGeometry(1,1,1,16,1,true),GLASS,[.3,1.0,.3],[0,.99,0],cg);P(CY16,mat(0xd8343a),[.33,.05,.33],[0,1.5,0],cg);P(CY16,mat(0xf6f9ff),[.34,.04,.34],[0,1.54,0],cg);
+  const holder=new THREE.Group();holder.position.y=1.2;cg.add(holder);const tag=label(380,70,34);tag.position.set(0,1.85,0);tag.scale.multiplyScalar(.75);cg.add(tag);SHOPB.cases.push({cg,holder,tag,fit:null});}}
 function drawShop(x,bt){rr(x,0,0,1024,800,34,'rgba(24,30,54,.96)');x.strokeStyle='#ff5fd2';x.lineWidth=6;x.beginPath();x.roundRect(4,4,1016,792,32);x.stroke();x.textBaseline='middle';
  x.textAlign='left';x.fillStyle='#ffffff';x.font='800 40px Nunito,sans-serif';x.fillText("Today's items",30,46);x.textAlign='center';x.fillStyle='#7fe0ff';x.font='800 30px Nunito,sans-serif';x.fillText(`New items in ${fmtLeft(shopLeft())}`,560,46);
  x.textAlign='right';x.fillStyle='#ffd23a';x.font='800 32px Nunito,sans-serif';x.fillText(`🪙 ${S.pecs|0}`,994,46);
@@ -828,7 +858,7 @@ function shopPress(a){const [k,id]=a;if(k!=='buy')return;if(SHOPB.confirm!==id){
 function shopUpdate(){const d=shopDay();if(SHOPB.day!==d){SHOPB.day=d;SHOPB.items=dailyShop(d);SHOPB.confirm=null;SHOPB.dirty=true;
   SHOPB.cases.forEach((cs,k)=>{const id=SHOPB.items[k];if(cs.fit)cs.holder.remove(cs.fit);cs.holder.clear();if(!id)return;const m=makeMann();m.scale.setScalar(.72);const p=buildCos(id);m.add(p);cs.holder.add(m);cs.fit={m,p};const c=COSBY[id];cs.tag.set(c.n,CRAR[c.r].c);});}
  const sec=Math.floor(srvNow()/1000);if(sec!==SHOPB.sec){SHOPB.sec=sec;SHOPB.dirty=true;}
- SHOPB.cases.forEach((cs,k)=>{if(!cs.fit)return;cs.holder.rotation.y=T*.8+k;cs.holder.position.y=1.62+Math.sin(T*1.5+k)*.03;if(cs.fit.p.userData.anim)cs.fit.p.userData.anim(T,cs.fit.p);});}
+ SHOPB.cases.forEach((cs,k)=>{if(!cs.fit)return;cs.holder.rotation.y=T*.8+k;cs.holder.position.y=1.2+Math.sin(T*1.5+k)*.03;if(cs.fit.p.userData.anim)cs.fit.p.userData.anim(T,cs.fit.p);});}
 updPecs();
 // ---------- bird instances: S.vc[species][color] = how many you have (lets trading move exact birds) ----------
 if(!S.vc||typeof S.vc!=='object')S.vc={};
@@ -912,7 +942,7 @@ function tradePress(a){const [k,v,w]=a;sfx(800,.04,'square',.03);
  else if(k==='conf'){if(!canGive(TRD.mine)){tMsg("You can't give that offer.",'#ff9a9a');return;}tSend({t:'tconf'});}
  else if(k==='cancel')tSend({t:'tcancel'});}
 {// two panels back to back above the trading table
- for(const sd of[-1,1]){const p=uiPanel({W:1.5,H:.94,cw:1024,ch:640,draw:drawTrade,press:tradePress});p.pn.position.set(-15+sd*.02,1.62,4);p.pn.rotation.y=sd*PI/2;scene.add(p.pn);TRD.panels.push(p);}
+ for(const sd of[-1,1]){const p=uiPanel({W:1.5,H:.94,cw:1024,ch:640,draw:drawTrade,press:tradePress});p.pn.position.set(-15+sd*.02,1.42,4);p.pn.rotation.y=sd*PI/2;scene.add(p.pn);TRD.panels.push(p);}
  setInterval(()=>{if(TRD.msg&&T>TRD.msgT)TRD.msg='';tDirty();},1500);}
 // ---------- birds sit on the trading table; a small "Your birds" panel beside each side ----------
 const TTB={key:'',g:new THREE.Group(),side:-1,near:false,pg:0,panels:[]};TTB.g.position.set(-15,0,4);scene.add(TTB.g);
@@ -937,7 +967,7 @@ function drawTB(x,bt){rr(x,0,0,768,512,26,'rgba(20,28,50,.95)');x.strokeStyle='#
  if(!L.length){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No more birds you can trade.',384,300);}
  if(pages>1){const B=(bx,t,a)=>{const h=bt(bx,470,70,34,a);rr(x,bx,470,70,34,10,h?'#4a6290':'#2a3a5c');x.textAlign='center';x.fillStyle='#fff';x.font='800 22px Nunito,sans-serif';x.fillText(t,bx+35,488);};B(600,'<',['tpg',-1]);B(680,'>',['tpg',1]);x.textAlign='right';x.fillStyle='#8f9bb8';x.font='700 18px Nunito,sans-serif';x.fillText(`${TTB.pg+1}/${pages}`,590,488);}}
 function tbPress(a){if(a[0]==='tpg'){TTB.pg=Math.max(0,TTB.pg+a[1]);return;}if(TRD.view==='confirm')return;if(TRD.view==='pick')TRD.view='offer';tradePress(a);if(a[0]==='add')sfx(660,.12,'sine',.06,1.5);tDirty();}
-for(const sd of[-1,1]){const p=uiPanel({W:.9,H:.6,cw:768,ch:512,draw:drawTB,press:tbPress});p.pn.position.set(-15+sd*1.85,1.35,4+1.35);p.pn.lookAt(-15+sd*3.2,1.35,4+.2);scene.add(p.pn);TRD.panels.push(p);TTB.panels.push(p);}
+for(const sd of[-1,1]){const p=uiPanel({W:.9,H:.6,cw:768,ch:512,draw:drawTB,press:tbPress});p.pn.position.set(-15+sd*1.85,1.15,4+1.35);p.pn.lookAt(-15+sd*3.2,1.25,4+.2);scene.add(p.pn);TRD.panels.push(p);TTB.panels.push(p);}
 function ttUpdate(){const d=Math.hypot(feet.x+15,feet.z-4),near=d<7;for(const p of TTB.panels)p.pn.visible=near&&Math.abs(feet.y-1)<4;
  if(near&&Math.abs(feet.x+15)>.3)TTB.side=feet.x<-15?-1:1;ttBuild();for(const m of TTB.g.children){m.position.y=1.08+Math.abs(Math.sin(T*3+m.userData.k))*.03;flap(m,T+m.userData.k,.15,6);}}
 
@@ -1083,7 +1113,7 @@ function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){
  P(new THREE.CylinderGeometry(.45,.55,.9,16),mat(0xb5afa4),[1,1,1],[-1.55,.45,-.9],g);P(new THREE.CylinderGeometry(.45,.55,.9,16),mat(0xb5afa4),[1,1,1],[1.55,.45,-.9],g);
  const gk=makeBird(BY.goldking,0);gk.scale.setScalar(1.25);gk.position.set(-1.55,1.2,-.9);g.add(gk);GOLDB.gk=gk;
  const mn=makeMann();mn.position.set(1.55,1.5,-.9);mn.scale.setScalar(1.5);g.add(mn);const fit=buildFit(GOLDB.ids);mn.add(fit);GOLDB.fit=fit;GOLDB.mn=mn;
- const ui=uiPanel({W:1.75,H:1.23,cw:1024,ch:720,draw:drawGold,press:goldPress});ui.pn.position.set(0,1.45,.35);g.add(ui.pn);GOLDB.ui=ui;}
+ const ui=uiPanel({W:1.75,H:1.23,cw:1024,ch:720,draw:drawGold,press:goldPress});ui.pn.position.set(0,1.15,.45);ui.pn.rotation.x=-.12;g.add(ui.pn);GOLDB.ui=ui;}
 setInterval(()=>{GOLDB.ui.dirty=true;},1000);
 if(ROOM.pending)buildRoom(ROOM.pending);
 function goldUpdate(){if(!GOLDB.gk)return;GOLDB.gk.rotation.y=T*.6;flap(GOLDB.gk,T,.3,4);GOLDB.mn.rotation.y=-T*.6;animFit(GOLDB.fit,T);}
@@ -2117,7 +2147,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=32;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=33;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
