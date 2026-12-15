@@ -157,7 +157,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 const $=id=>document.getElementById(id);
 const V3=THREE.Vector3, PI=Math.PI;
 const HW=new V3(),tmp=new V3(),tmp2=new V3(),tmp3=new V3(),headW=new V3(),feet=new V3(),fwd=new V3();
-const ISLAND=115, NEST=new V3(0,0,5), START=new V3(0,0,11);
+const ISLAND=165, NEST=new V3(0,0,5), START=new V3(0,0,11);
 const XMAS=(()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6);})(),XMASL={};
 const ROOM={m:null,ok:false,g:null};
 function roomIn(m,x,z){const R=m.room,dx=x-m.x,dz=z-m.z;if(dx*dx+dz*dz<R.r*R.r)return true;const al=dx*R.ux+dz*R.uz,pe=Math.abs(-dx*R.uz+dz*R.ux);return al>0&&al<R.len&&pe<R.w;}
@@ -207,6 +207,13 @@ const BOSSES=[
  {name:'Thorn Vulture',tier:2,hp:450,sig:'volley',sigN:'Feather volley',sp:'thorns',spN:'Thorn rain',speed:2,color:0x3a3030,accent:0x8fd14a,sc:.68,atk:['slam','charge'],at:[66,-40],bird:{body:0x3a3030,belly:0x5a4a40,wing:0x2a2424,head:0xd98a8a,beak:0xd4e04a,beakLen:.32,neck:0xe8e0d0,thorns:0x8fd14a,legs:0x6a5a50}},
  {name:'Cinder Hawk',tier:3,hp:680,sig:'firering',sigN:'Ring of fire',sp:'dive',spN:'Fire dive',speed:2.2,color:0x8a2a1f,accent:0xffa030,sc:.76,atk:['slam','orb'],at:[-78,12],bird:{body:0x8a2a1f,belly:0xffa030,wing:0x5a1a12,head:0x8a2a1f,beak:0xffd23a,fire:true,tailLong:true,tail:0xffa030,crest:0xffa030,legs:0xffd23a}},
  {name:'Glacier Owl',tier:4,hp:1050,sig:'icelane',sigN:'Ice lane',sp:'freeze',spN:'Deep freeze',speed:1.8,color:0xa8d8f0,accent:0xffffff,sc:.88,atk:['slam','orb','charge'],at:[18,90],bird:{body:0xa8d8f0,belly:0xffffff,wing:0x7ab8e0,head:0xa8d8f0,beak:0x3a5a7a,bigEyes:true,ears:true,thorns:0xffffff,legs:0x7ab8e0,glowE:0x0a2030}},
+ // Christmas mini bosses out in the new land (smaller, quicker, they attack a lot)
+ {name:'Frost Finch',tier:1,mini:1,hp:160,sig:'icelane',sigN:'Ice lane',speed:2.4,color:0x9fd8ff,accent:0xffffff,sc:.45,atk:['slam','orb'],at:[128,-30],bird:{body:0x9fd8ff,belly:0xffffff,wing:0x6ab0e8,head:0x9fd8ff,beak:0x3a5a7a,crest:0xffffff,legs:0x6ab0e8}},
+ {name:'Candy Crane',tier:1,mini:1,hp:180,sig:'volley',sigN:'Candy volley',speed:2.2,color:0xf4f1ea,accent:0xd8343a,sc:.48,atk:['slam','orb'],at:[70,112],bird:{body:0xf4f1ea,belly:0xffffff,wing:0xd8343a,head:0xf4f1ea,beak:0xd8343a,longLegs:true,legs:0xd8343a,crest:0xd8343a,wingBar:0xffffff}},
+ {name:'Holly Jay',tier:2,mini:1,hp:240,sig:'volley',sigN:'Holly volley',speed:2.5,color:0x2f9a4a,accent:0xd8343a,sc:.5,atk:['slam','orb','charge'],at:[-60,122],bird:{body:0x2f9a4a,belly:0x8fe0a0,wing:0x1f6a34,head:0x2f9a4a,beak:0xffd23a,crest:0xd8343a,legs:0x3a2a1a}},
+ {name:'Snow Puffin',tier:2,mini:1,hp:260,sig:'hop',sigN:'Snow bounce',speed:2.1,color:0x1a1a22,accent:0xff8a1a,sc:.52,atk:['slam','charge'],at:[-128,-48],bird:{body:0x1a1a22,belly:0xffffff,wing:0x15151c,head:0x1a1a22,beak:0xff8a1a,bigEyes:true,legs:0xff8a1a}},
+ {name:'Ember Robin',tier:2,mini:1,hp:250,sig:'firering',sigN:'Ember ring',speed:2.4,color:0x6a4a34,accent:0xff5a2a,sc:.5,atk:['slam','orb'],at:[-30,-128],bird:{body:0x6a4a34,belly:0xff5a2a,wing:0x4a3424,head:0x6a4a34,beak:0xffd23a,fire:true,legs:0xffd23a}},
+ {name:'Yule Turkey',tier:2,mini:1,hp:300,sig:'hop',sigN:'Feast stomp',speed:1.9,color:0x7a4a2a,accent:0xd8a03a,sc:.56,atk:['slam','charge'],at:[110,62],bird:{body:0x7a4a2a,belly:0xa86a3a,wing:0x5a3420,head:0xc84a3a,beak:0xffd23a,tailLong:true,tail:0xd8a03a,crest:0xd8343a,legs:0xd8a03a}},
 ];
 
 // ---------- save ----------
@@ -278,18 +285,18 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
  for(let i=0;i<26;i++){const a=i/26*PI*2+rnd(-.04,.04),r=ISLAND-rnd(5,14),x=Math.cos(a)*r,z=Math.sin(a)*r;if(nearFall(a)||BOSSES.some(d=>Math.hypot(x-d.at[0],z-d.at[1])<32))continue;mountain(x,z,rnd(11,19),rnd(26,50),true);}
  for(let i=0;i<9;i++){const a=i*.7+.2,r=rnd(30,80),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,22)||nearFall(a))continue;mountain(x,z,rnd(8,13),rnd(10,22),false);}
  const onMt=(x,z,pad=1)=>MT.some(m=>Math.hypot(x-m.x,z-m.z)<m.r+pad);
- for(let i=0;i<700;i++){const a=rnd(0,PI*2),r=rnd(6,ISLAND-2);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,0)||onMt(x,z,0))continue;addI(GC,[0x5faa45,0x8ad46a,0xffd84a,0xff7aa0,0xffffff][i%5],[x,.2,z],[.18,.4,.18]);}
+ for(let i=0;i<1100;i++){const a=rnd(0,PI*2),r=rnd(6,ISLAND-2);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,0)||onMt(x,z,0))continue;addI(GC,[0x5faa45,0x8ad46a,0xffd84a,0xff7aa0,0xffffff][i%5],[x,.2,z],[.18,.4,.18]);}
  // trees: leafy, pine and blossom
  const tree=(x,z,s,t)=>{TREES.push({x,z,s});if(t===1){addI(GY,0x6a4428,[x,.8*s,z],[.2*s,1.6*s,.2*s]);for(let k=0;k<3;k++)addI(GC,k%2?0x2f7d4a:0x3a8f55,[x,(2+k*1.15)*s,z],[(1.5-k*.38)*s,1.9*s,(1.5-k*.38)*s],[0,k,0]);}
   else if(t===2){addI(GY,0x7a5232,[x,1.1*s,z],[.22*s,2.2*s,.22*s]);addI(GS0,0xff9ec7,[x,2.8*s,z],[1.5*s,1.2*s,1.5*s]);addI(GS0,0xffc2dc,[x-.3*s,3.6*s,z+.2*s],[1*s,.9*s,1*s]);}
   else{addI(GY,0x7a5232,[x,1.1*s,z],[.25*s,2.2*s,.25*s]);addI(GS0,0x4fa850,[x,2.8*s,z],[1.5*s,1.3*s,1.5*s]);addI(GS0,0x6cc551,[x+.3*s,3.7*s,z-.2*s],[1.1*s,1*s,1.1*s]);}};
- for(let i=0;i<160;i++){const a=rnd(0,PI*2),r=rnd(ISLAND-22,ISLAND-3);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,0)&&!onMt(x,z))tree(x,z,rnd(1.1,2),Math.random()<.7?1:0);}
- for(let i=0;i<300;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-20);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,2)&&!onMt(x,z))tree(x,z,rnd(.9,1.9),[0,0,1,2][i%4]);}
+ for(let i=0;i<230;i++){const a=rnd(0,PI*2),r=rnd(ISLAND-22,ISLAND-3);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,0)&&!onMt(x,z))tree(x,z,rnd(1.1,2),Math.random()<.7?1:0);}
+ for(let i=0;i<430;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-20);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,2)&&!onMt(x,z))tree(x,z,rnd(.9,1.9),[0,0,1,2][i%4]);}
  for(const m of MT)for(let k=0;k<6;k++){const a=rnd(0,PI*2),d=m.r+rnd(1,6),x=m.x+Math.cos(a)*d,z=m.z+Math.sin(a)*d;if(Math.hypot(x,z)<ISLAND-3&&!clear(x,z,1)&&!onMt(x,z,0))tree(x,z,rnd(1,1.7),1);}
  tree(10,14,1.4,0);tree(13,-4,1.1,0);tree(-14,-6,1.3,2);
  const PLATS=[];for(let i=0;i<5;i++){const a=i*1.3+.4,r=rnd(30,90),cx=Math.cos(a)*r,cz=Math.sin(a)*r;if(clear(cx,cz,8)||onMt(cx,cz,8))continue;const h=rnd(5,12),tr=rnd(5,8),br=tr+rnd(3,5);const side=P(new THREE.CylinderGeometry(tr,br,h,7),mat(0x8f8a7e),[1,1,1],[cx,h/2-.5,cz],world);P(new THREE.CylinderGeometry(tr-.5,tr,1.2,7),mat(0x79c45a),[1,1,1],[cx,h,cz],world);MT.push({x:cx,z:cz,r:tr,h:h+.6,flat:1});PLATS.push({cx,cz,h,tr,br,side,mt:MT[MT.length-1]});}
  if(false){let best=null,bd=1e9;for(const p of PLATS){const d=Math.hypot(p.cx,p.cz+42);if(d<bd){bd=d;best=p;}}if(best){ROOM.pending=best;const R2=best.tr+1.8;for(const v of IN.values())v.l=v.l.filter(t=>Math.hypot(t[0][0]-best.cx,t[0][2]-best.cz)>R2);for(let k=TREES.length-1;k>=0;k--)if(Math.hypot(TREES[k].x-best.cx,TREES[k].z-best.cz)<R2)TREES.splice(k,1);}}
- for(let i=0;i<110;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-4),x=Math.cos(a)*r,z=Math.sin(a)*r;if(onMt(x,z,0))continue;if(Math.hypot(x+15,z-4)<9)continue;addI(GD,i%3?0x9a9a92:0x7f7c78,[x,.3,z],[rnd(.6,1.8),rnd(.5,1.2),rnd(.6,1.5)],[rnd(0,3),rnd(0,3),0]);}
+ for(let i=0;i<170;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-4),x=Math.cos(a)*r,z=Math.sin(a)*r;if(onMt(x,z,0))continue;if(Math.hypot(x+15,z-4)<9)continue;addI(GD,i%3?0x9a9a92:0x7f7c78,[x,.3,z],[rnd(.6,1.8),rnd(.5,1.2),rnd(.6,1.5)],[rnd(0,3),rnd(0,3),0]);}
  const oct=new THREE.OctahedronGeometry(1,0);
  // rivers and waterfalls off the island edge
  const fc=document.createElement('canvas');fc.width=64;fc.height=256;const fx=fc.getContext('2d');fx.fillStyle='#5cc0ec';fx.fillRect(0,0,64,256);
@@ -344,7 +351,15 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
   xtree(0,11,2.6);for(let k=0;k<8;k++){const q=k/8*PI*2,d=xr(2.2,3.2);P(GB,mat([0xd8343a,0x2f9a4a,0x3a6fd8,0xf2c230][k%4]),[.7,.55,.7],[Math.cos(q)*d,.28,11+Math.sin(q)*d],world,[0,q,0]);}
   for(let k=0;k<60;k++){const t=k/60,ry=1.6+t*10,q=t*PI*9,d=(1-t*.85)*3.6;xi(GS0,XB[k%5],[Math.cos(q)*d,ry,11+Math.sin(q)*d],[.13,.13,.13]);}
   // more decorated trees around the island
-  let placed=0;for(let i=0;i<400&&placed<34;i++){const a=xr(0,PI*2),r=xr(16,ISLAND-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,2)||onMt(x,z,2)||nearFall(a)||(ROOM.pending&&Math.hypot(x-ROOM.pending.cx,z-ROOM.pending.cz)<ROOM.pending.br+3)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<3.5*(t.s||1)))continue;xtree(x,z,xr(1.1,1.7));placed++;}
+  let placed=0;for(let i=0;i<700&&placed<64;i++){const a=xr(0,PI*2),r=xr(16,ISLAND-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,2)||onMt(x,z,2)||nearFall(a)||(ROOM.pending&&Math.hypot(x-ROOM.pending.cx,z-ROOM.pending.cz)<ROOM.pending.br+3)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<3.5*(t.s||1)))continue;xtree(x,z,xr(1.1,1.7));placed++;}
+  // snowmen and candy canes all over the island
+  {const sw=mat(0xf6f9ff),bk=mat(0x1a1a22),or=mat(0xff8a1a),rd=mat(0xd8343a),wh=mat(0xffffff);const CTOR=new THREE.TorusGeometry(.22,.11,6,10,PI),ok=(x,z,rr)=>!(clear(x,z,rr)||onMt(x,z,rr)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<2.5*(t.s||1)));
+   let n=0;for(let i=0;i<300&&n<18;i++){const a=xr(0,PI*2),r=xr(20,ISLAND-10),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!ok(x,z,2))continue;n++;const s2=xr(.9,1.3),q=xr(0,PI*2);
+    xi(GS,sw,[x,.55*s2,z],[.7*s2,.6*s2,.7*s2]);xi(GS,sw,[x,1.35*s2,z],[.5*s2,.45*s2,.5*s2]);xi(GS,sw,[x,1.95*s2,z],[.36*s2,.34*s2,.36*s2]);
+    xi(GY,bk,[x,2.38*s2,z],[.26*s2,.34*s2,.26*s2]);xi(GY,bk,[x,2.22*s2,z],[.42*s2,.04*s2,.42*s2]);xi(GC,or,[x+Math.sin(q)*.4*s2,1.95*s2,z+Math.cos(q)*.4*s2],[.06*s2,.3*s2,.06*s2],[PI/2,q,0]);
+    for(const k of[0,1,2])xi(GS0,bk,[x+Math.sin(q)*.48*s2,(1.22+k*.15)*s2,z+Math.cos(q)*.48*s2],[.05*s2,.05*s2,.05*s2]);xi(GB,rd,[x,1.68*s2,z],[.62*s2,.1*s2,.62*s2],[0,q,0]);}
+   n=0;for(let i=0;i<300&&n<26;i++){const a=xr(0,PI*2),r=xr(18,ISLAND-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!ok(x,z,1))continue;n++;const q=xr(0,PI*2),h=xr(1.6,2.4);
+    for(let k=0;k<6;k++)xi(GY,k%2?wh:rd,[x,(k+.5)*h/6,z],[.11,h/6,.11]);const tx=Math.sin(q)*.22,tz=Math.cos(q)*.22;xi(CTOR,rd,[x+tx,h,z+tz],[1,1,1],[0,q+PI/2,0]);}}
   // lights along the edge of each sky island, with strands hanging down
   for(const I of ISL){const R=7.9,n=44;for(let k=0;k<n;k++){const q=k/n*PI*2,sag=Math.abs(Math.sin(q*5.5))*.35;xi(GS0,XB[k%5],[I.x+Math.cos(q)*R,I.y-.55-sag,I.z+Math.sin(q)*R],[.11,.11,.11]);}
    for(let s=0;s<11;s++){const q=s/11*PI*2+.2,L=Math.round(xr(4,9));for(let k=0;k<L;k++){const d=R-.4-k*.22;xi(GS0,XB[(s+k)%5],[I.x+Math.cos(q)*d,I.y-1.2-k*.75,I.z+Math.sin(q)*d],[.1,.1,.1]);}}}
@@ -418,7 +433,7 @@ function updRole(){const r=myRole();if(!ROLE.sign)return;ROLE.sign.visible=!!r;i
 setInterval(updRole,1000);
 {const l=label(400,80);l.set('Your nest','#ffd27a');l.position.set(NEST.x,NEST.y+6.5,NEST.z);l.scale.multiplyScalar(6);world.add(l);HOME.push(l);
  const rb=label(240,80,50);rb.position.copy(l.position);rb.scale.multiplyScalar(5);rb.center.set(-.3,-.55);rb.visible=false;world.add(rb);ROLE.sign=rb;HOME.push(rb);
- for(const d of BOSSES){const l2=label(560,80);l2.set(`${d.name}'s lair ${'★'.repeat(d.tier)}`,'#ffcf8a');l2.position.set(d.at[0],12,d.at[1]);l2.scale.multiplyScalar(9);world.add(l2);d.sign=l2;}}
+ for(const d of BOSSES){const l2=label(560,80);l2.set(d.mini?`Mini boss: ${d.name} ${'★'.repeat(d.tier)}`:`${d.name}'s lair ${'★'.repeat(d.tier)}`,d.mini?'#a8e8ff':'#ffcf8a');l2.position.set(d.at[0],d.mini?8:12,d.at[1]);l2.scale.multiplyScalar(d.mini?6.5:9);world.add(l2);d.sign=l2;}}
 
 // ---------- invisible-ish walls around the islands ----------
 const wallTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(150,210,255,.28)';x.fillRect(0,0,128,128);x.strokeStyle='rgba(200,240,255,1)';x.lineWidth=8;x.strokeRect(0,0,128,128);x.beginPath();x.moveTo(64,0);x.lineTo(64,128);x.moveTo(0,64);x.lineTo(128,64);x.lineWidth=2;x.stroke();const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
@@ -1223,7 +1238,7 @@ function makeBar(){const g=new THREE.Group();scene.add(g);
 const bosses=BOSSES.map((d,i)=>({d,i,home:new V3(d.at[0],0,d.at[1]),alive:false,respawnAt:0,bar:makeBar()}));
 const TB={name:'Training Chick',tier:1,hp:35,speed:1.4,color:0xffd84a,accent:0xff9a3a,sc:.45,atk:['slam'],at:[TI.x,TI.z-12],bird:{body:0xffe066,belly:0xfff4c0,wing:0xffc23a,head:0xffe066,beak:0xff8a1a,legs:0xff8a1a,crest:0xff9a3a}};
 TB.sign=label(560,80);TB.sign.set('Mini boss: Training Chick','#ffcf8a');TB.sign.position.set(TI.x,6,TI.z-12);TB.sign.scale.multiplyScalar(3.5);scene.add(TB.sign);TB.sign.visible=false;
-const tutBoss={d:TB,i:4,home:new V3(TB.at[0],0,TB.at[1]),alive:false,respawnAt:Infinity,bar:makeBar(),tut:true};bosses.push(tutBoss);
+const tutBoss={d:TB,i:50,home:new V3(TB.at[0],0,TB.at[1]),alive:false,respawnAt:Infinity,bar:makeBar(),tut:true};bosses.push(tutBoss);
 let focus=null,focusD=1e9;
 function spawnBoss(b,rise){const lv=S.lv[b.i]||0,k=1+.5*lv;Object.assign(b,makeBoss(b.d),{alive:true,hp:Math.round(b.d.hp*k),max:Math.round(b.d.hp*k),dmg:1.3+.3*lv,state:rise?'rise':'idle',t:2.2,atkCd:1.5,orbCd:2.5,chargeCd:3,spCd:4,sigCd:3,flash:0,rad:1.75*b.d.sc,dir:new V3(),hitC:false,awake:false});
  b.g.position.copy(b.home);if(rise)b.g.position.y=-4;b.g.rotation.y=Math.atan2(-b.home.x,-b.home.z);b.g.scale.setScalar(b.d.sc);scene.add(b.g);
@@ -1871,6 +1886,7 @@ function update(dt,vr){
   const dx=feet.x-g.position.x,dz=feet.z-g.position.z,dist=Math.hypot(dx,dz)||1;
   const hx=g.position.x-b.home.x,hz=g.position.z-b.home.z,pHome=Math.hypot(feet.x-b.home.x,feet.z-b.home.z);
   if(dist<focusD){focusD=dist;focus=b;}
+  g.visible=dist<120||b.state!=='idle';if(b.bar&&b.bar.g&&dist>=120)b.bar.g.visible=false;
   let face=Math.atan2(dx,dz);
   b.inner.position.y=0;b.inner.scale.set(1,1,1);b.arms.forEach(a=>a.position.y=1);
   b.inner.rotation.z=0;if(b.stun>T&&b.state!=='rise'){face=null;b.inner.rotation.z=Math.sin(T*25)*.12;if(b.state==='charge'||b.state==='windup'||b.state==='cwind')b.state='walk';}
@@ -2197,7 +2213,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=35;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=36;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
