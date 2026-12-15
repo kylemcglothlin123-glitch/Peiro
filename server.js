@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 29;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 30;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -123,7 +123,13 @@ wss.on('connection', (c, req) => {
     }
     else if (m.t && m.t[0] === 't' && TRADE_MSGS.has(m.t) && c.lobby) tradeMsg(c, m);
     else if (m.t === 'evhit' || m.t === 'evin') evMsg(c, m);
-    else if (m.t === 'act' && c.admin) act(c, m);
+    else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
+    else if (m.t === 'staff') {
+      // the game says this player has an owner or mod bird: open the owner/mod panel for them (unless that role was taken away)
+      const ro = m.ro === 'Owner' ? 'owner' : m.ro === 'Mod' ? 'mod' : '';
+      c.staff = ro && !(c.did && (MOD.revoked[c.did] || []).includes(ro)) ? ro : null;
+      sendRole(c);
+    }
     else if (m.t === 'order' && c.did) { addOrder(c, m.o); }
     else if (m.t === 'orders' && c.did && Array.isArray(m.list)) { for (const o of m.list.slice(0, 20)) { addOrder(c, o); const k = String(o && o.c || '').toUpperCase(); if (MOD.orders[k] && MOD.orders[k].did === c.did && c.state && c.state.nm) MOD.orders[k].nm = nameOf(c); } }
     else if (m.t === 'revoked' && c.pendingRevoke) {
@@ -135,8 +141,7 @@ wss.on('connection', (c, req) => {
       const key = String(m.key || '').toUpperCase().slice(0, 40);
       const ok = ADMIN_HASHES.has(crypto.createHash('sha256').update(key).digest('hex'));
       if (!ok) c.badAdmin = (c.badAdmin || 0) + 1; else c.admin = true;
-      send(c, { t: 'admin', ok });
-      if (ok) send(c, stats());
+      sendRole(c);
     }
     else if (m.t === 'p' && c.lobby && m.d && typeof m.d === 'object') {
       c.state = m.d;
@@ -285,56 +290,68 @@ setInterval(() => {
   }
 }, 250);
 
+// owners and mods share one panel: everyone on staff sees the same players, bans and a log of what was done
+const LOG = [];
+const ERR = /already left|is gone|can't|not here|not banned|already here|Removing|old version|Only owners|Mods can/;
+function say(admin, o) { const msg = o.msg; send(admin, { t: 'actok', msg }); if (!ERR.test(msg)) { LOG.unshift({ nm: nameOf(admin), msg, t: Date.now() }); if (LOG.length > 20) LOG.length = 20; } }
+const rankOf = c => c.admin ? 3 : c.staff === 'owner' ? 2 : c.staff === 'mod' ? 1 : 0;
+const roleName = c => ['', 'mod', 'owner', 'kyle'][rankOf(c)];
+const tgtRank = o => Math.max(rankOf(o), roleOf(o) === 'Owner' ? 2 : roleOf(o) === 'Mod' ? 1 : 0);
+function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }
+const MOD_ACTS = new Set(['kick', 'ban', 'unban']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
 function act(admin, m) {
+  const rk = rankOf(admin);
+  if (KYLE_ACTS.has(m.a) && rk < 3) return say(admin, { msg: 'Only the main owner can handle Cash App orders.' });
+  if (!MOD_ACTS.has(m.a) && rk < 2) return say(admin, { msg: 'Only owners can do that. Mods can kick, ban and unban.' });
   if (m.a === 'xdrop') {
     // owner panel: Santa drops a Christmas present for everyone right now
     XDROP = Date.now(); for (const o of wss.clients) send(o, { t: 'xdrop', at: XDROP });
-    return send(admin, { t: 'actok', msg: 'Santa is dropping a present!' });
+    return say(admin, {msg: 'Santa is dropping a present!' });
   }
   if (m.a === 'xstop') {
     // owner panel: stop the Santa event that is running (sleigh music, presents)
     XSTOP = Date.now(); for (const o of wss.clients) send(o, { t: 'xstop', at: XSTOP });
-    return send(admin, { t: 'actok', msg: 'Santa event stopped.' });
+    return say(admin, {msg: 'Santa event stopped.' });
   }
   if (m.a === 'evstop') {
-    if (!EV.on) return send(admin, { t: 'actok', msg: 'The Sky Boss is not here right now.' });
+    if (!EV.on) return say(admin, {msg: 'The Sky Boss is not here right now.' });
     EV.on = false; EV.win = Math.floor(Date.now() / EV_EVERY) * EV_EVERY;
     sendAll({ t: 'evlose', id: EV.id, top: evTop(), stopped: 1 }); sendAll(evState());
-    return send(admin, { t: 'actok', msg: 'Sky Boss stopped.' });
+    return say(admin, {msg: 'Sky Boss stopped.' });
   }
   if (m.a === 'unban') {
     const d = String(m.id || ''); const i = MOD.bans.indexOf(d);
-    if (i < 0) return send(admin, { t: 'actok', msg: 'That player is not banned.' });
+    if (i < 0) return say(admin, {msg: 'That player is not banned.' });
     MOD.bans.splice(i, 1); const nm = (MOD.banNames || {})[d] || 'Player'; if (MOD.banNames) delete MOD.banNames[d];
-    saveMod(); return send(admin, { t: 'actok', msg: nm + ' is unbanned.' });
+    saveMod(); return say(admin, {msg: nm + ' is unbanned.' });
   }
-  if (m.a === 'evstart') { if (EV.on) return send(admin, { t: 'actok', msg: 'The Sky Boss is already here.' }); evStart(Date.now(), Date.now() + EV_FIGHT); return send(admin, { t: 'actok', msg: 'Sky Boss is starting!' }); }
+  if (m.a === 'evstart') { if (EV.on) return say(admin, {msg: 'The Sky Boss is already here.' }); evStart(Date.now(), Date.now() + EV_FIGHT); return say(admin, {msg: 'Sky Boss is starting!' }); }
   if (m.a === 'ordclear' || m.a === 'ordback') {
     // orders the game already gave out: clear once the payment is in Cash App, or take the item back if it never came
     const code = String(m.id || '').toUpperCase(), o = MOD.orders[code];
-    if (!o) return send(admin, { t: 'actok', msg: 'That order is gone.' });
+    if (!o) return say(admin, {msg: 'That order is gone.' });
     delete MOD.orders[code]; MOD.done.push(code); if (MOD.done.length > 1000) MOD.done.splice(0, 200);
     if (m.a === 'ordback') { const to = deliverTo(o.did); if (to) send(to, { t: 'ordback', c: code, i: o.i }); else (MOD.deliver[o.did] = MOD.deliver[o.did] || []).push({ c: code, i: o.i, back: 1 }); }
-    saveMod(); return send(admin, { t: 'actok', msg: m.a === 'ordback' ? 'Took back ' + ORDER_ITEMS[o.i] + ' from ' + o.nm + '.' : 'Order ' + code + ' is paid. Done.' });
+    saveMod(); return say(admin, {msg: m.a === 'ordback' ? 'Took back ' + ORDER_ITEMS[o.i] + ' from ' + o.nm + '.' : 'Order ' + code + ' is paid. Done.' });
   }
   if (m.a === 'ordgive' || m.a === 'orddel') {
     const code = String(m.id || '').toUpperCase(), o = MOD.orders[code];
-    if (!o) return send(admin, { t: 'actok', msg: 'That order is gone.' });
+    if (!o) return say(admin, {msg: 'That order is gone.' });
     delete MOD.orders[code]; MOD.done.push(code); if (MOD.done.length > 1000) MOD.done.splice(0, 200);
-    if (m.a === 'orddel') { saveMod(); return send(admin, { t: 'actok', msg: 'Order ' + code + ' deleted.' }); }
+    if (m.a === 'orddel') { saveMod(); return say(admin, {msg: 'Order ' + code + ' deleted.' }); }
     const to = deliverTo(o.did);
     if (to) send(to, { t: 'ordok', c: code, i: o.i }); else (MOD.deliver[o.did] = MOD.deliver[o.did] || []).push({ c: code, i: o.i });
-    saveMod(); return send(admin, { t: 'actok', msg: o.nm + (to ? ' got ' : ' gets it next time they play: ') + ORDER_ITEMS[o.i] });
+    saveMod(); return say(admin, {msg: o.nm + (to ? ' got ' : ' gets it next time they play: ') + ORDER_ITEMS[o.i] });
   }
-  if (m.a === 'unbanall') { MOD.bans = []; MOD.banNames = {}; MOD.revoked = {}; saveMod(); return send(admin, { t: 'actok', msg: 'Everyone is unbanned and roles are restored.' }); }
+  if (m.a === 'unbanall') { MOD.bans = []; MOD.banNames = {}; MOD.revoked = {}; saveMod(); return say(admin, {msg: 'Everyone is unbanned and roles are restored.' }); }
   const o = findClient(String(m.id || ''));
-  if (!o) return send(admin, { t: 'actok', msg: 'That player already left.' });
+  if (!o) return say(admin, {msg: 'That player already left.' });
   const nm0 = nameOf(o);
   if (m.a === 'givemod' || m.a === 'giveowner') {
     const what = m.a === 'givemod' ? 'mod' : 'owner';
     if (o.did && MOD.revoked[o.did]) { MOD.revoked[o.did] = MOD.revoked[o.did].filter(w => w !== what); if (!MOD.revoked[o.did].length) delete MOD.revoked[o.did]; saveMod(); }
-    send(o, { t: 'grant', what }); return send(admin, { t: 'actok', msg: nm0 + (what === 'mod' ? ' is a Mod now.' : ' is an Owner now.') });
+    send(o, { t: 'grant', what }); return say(admin, {msg: nm0 + (what === 'mod' ? ' is a Mod now.' : ' is an Owner now.') });
   }
   if (m.a === 'gift') {
     const x = m.x && typeof m.x === 'object' ? m.x : {};
@@ -343,22 +360,24 @@ function act(admin, m) {
     const pecs = x.pecs === 'inf' || x.pecs === 'noinf' ? x.pecs : Number.isInteger(x.pecs) && x.pecs > 0 && x.pecs <= 1e7 ? x.pecs : undefined;
     if (!egg && !bird && pecs === undefined) return;
     send(o, { t: 'gift', egg: egg || undefined, bird: bird || undefined, pecs });
-    return send(admin, { t: 'actok', msg: 'Sent to ' + nm0 + '.' });
+    return say(admin, {msg: 'Sent to ' + nm0 + '.' });
   }
-  if (o.admin) return send(admin, { t: 'actok', msg: nameOf(o) + ' has your Sky Crown code, so the panel can\'t change them.' });
+  if (o !== admin && ['kick', 'ban', 'unmod', 'unowner'].includes(m.a) && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t do that to ' + nameOf(o) + ': they are ' + (tgtRank(o) >= 2 ? 'an owner.' : 'a mod.') });
+  if (o.admin) return say(admin, {msg: nameOf(o) + ' has your Sky Crown code, so the panel can\'t change them.' });
   const nm = nameOf(o);
-  if (m.a === 'kick') { send(o, { t: 'kicked' }); o.close(); return send(admin, { t: 'actok', msg: nm + ' was kicked.' }); }
+  if (m.a === 'kick') { send(o, { t: 'kicked' }); o.close(); return say(admin, {msg: nm + ' was kicked.' }); }
   if (m.a === 'ban') {
     if (o.did && !MOD.bans.includes(o.did)) { MOD.bans.push(o.did); (MOD.banNames || (MOD.banNames = {}))[o.did] = nm; }
-    saveMod(); send(o, { t: 'banned' }); o.close(); return send(admin, { t: 'actok', msg: nm + ' was banned.' });
+    saveMod(); send(o, { t: 'banned' }); o.close(); return say(admin, {msg: nm + ' was banned.' });
   }
   if (m.a === 'unmod' || m.a === 'unowner') {
     const what = m.a === 'unmod' ? 'mod' : 'owner';
     if (o.did) { const r = MOD.revoked[o.did] || (MOD.revoked[o.did] = []); if (!r.includes(what)) r.push(what); saveMod(); }
+    if (o.staff === what) { o.staff = null; sendRole(o); }
     send(o, { t: 'revoke', what });
     if (o.pendingRevoke) clearTimeout(o.pendingRevoke.timer);
-    o.pendingRevoke = { admin, timer: setTimeout(() => { o.pendingRevoke = null; send(admin, { t: 'actok', msg: nm + ' has an old version of the game. Ask them to reload, then try again.' }); }, 4000) };
-    return send(admin, { t: 'actok', msg: 'Removing...' });
+    o.pendingRevoke = { admin, timer: setTimeout(() => { o.pendingRevoke = null; say(admin, {msg: nm + ' has an old version of the game. Ask them to reload, then try again.' }); }, 4000) };
+    return say(admin, {msg: 'Removing...' });
   }
 }
 function nameOf(c) { const n = c.state && typeof c.state.nm === 'string' ? c.state.nm.replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 16) : ''; return n || 'Player ' + c.id.slice(1); }
@@ -366,11 +385,12 @@ function roleOf(c) { return c.state && (c.state.ro === 'Owner' || c.state.ro ===
 function stats() {
   const list = [];
   for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
-    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), me: !!o.admin })) });
+    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0 })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
-  return { t: 'stats', total: wss.clients.size, lobbies: list, bans: MOD.bans.slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player' })), ev: EV.on ? 1 : 0, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
+  return { t: 'stats', log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player' })), ev: EV.on ? 1 : 0, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
 }
-setInterval(() => { let s = null; for (const c of wss.clients) if (c.admin) send(c, s || (s = stats())); }, 2000);
+function statsFor(c, s) { return c.admin ? s : Object.assign({}, s, { orders: [] }); }
+setInterval(() => { let s = null; for (const c of wss.clients) if (rankOf(c) > 0) send(c, statsFor(c, s || (s = stats()))); }, 2000);
 
 // drop dead connections
 setInterval(() => { for (const c of wss.clients) { if (!c.isAlive) { c.terminate(); continue; } c.isAlive = false; c.ping(); } }, 25000);

@@ -112,7 +112,7 @@ body.touch #hint,body.touch #cross{display:none}
       <li>Eggs hatch on their own (40 seconds to 2 minutes). Stand at the nest and hold E, or rub the egg with your hands in VR, to hatch it six times faster.</li>
       <li>Bosses wait in their lairs around the island and only fight when you come close. Jump over their shockwave rings and punch fireballs back at them.</li>
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
-      <li>In VR: swing your fists to punch, push the ground with your hands to run and leap, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying grab the two rope handles to steer (push forward, pull back, lift, twist to turn), squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
+      <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height (or squeeze a grip to steer with the leash), squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
     </ul>
   </div>
 </section>
@@ -260,7 +260,7 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
  for(const m of MT)for(let k=0;k<6;k++){const a=rnd(0,PI*2),d=m.r+rnd(1,6),x=m.x+Math.cos(a)*d,z=m.z+Math.sin(a)*d;if(Math.hypot(x,z)<ISLAND-3&&!clear(x,z,1)&&!onMt(x,z,0))tree(x,z,rnd(1,1.7),1);}
  tree(10,14,1.4,0);tree(13,-4,1.1,0);tree(-14,-6,1.3,2);
  const PLATS=[];for(let i=0;i<5;i++){const a=i*1.3+.4,r=rnd(30,90),cx=Math.cos(a)*r,cz=Math.sin(a)*r;if(clear(cx,cz,8)||onMt(cx,cz,8))continue;const h=rnd(5,12),tr=rnd(5,8),br=tr+rnd(3,5);const side=P(new THREE.CylinderGeometry(tr,br,h,7),mat(0x8f8a7e),[1,1,1],[cx,h/2-.5,cz],world);P(new THREE.CylinderGeometry(tr-.5,tr,1.2,7),mat(0x79c45a),[1,1,1],[cx,h,cz],world);MT.push({x:cx,z:cz,r:tr,h:h+.6,flat:1});PLATS.push({cx,cz,h,tr,br,side,mt:MT[MT.length-1]});}
- {let best=null,bd=1e9;for(const p of PLATS){const d=Math.hypot(p.cx,p.cz+42);if(d<bd){bd=d;best=p;}}if(best){ROOM.pending=best;const R2=best.tr+1.8;for(const v of IN.values())v.l=v.l.filter(t=>Math.hypot(t[0][0]-best.cx,t[0][2]-best.cz)>R2);for(let k=TREES.length-1;k>=0;k--)if(Math.hypot(TREES[k].x-best.cx,TREES[k].z-best.cz)<R2)TREES.splice(k,1);}}
+ if(false){let best=null,bd=1e9;for(const p of PLATS){const d=Math.hypot(p.cx,p.cz+42);if(d<bd){bd=d;best=p;}}if(best){ROOM.pending=best;const R2=best.tr+1.8;for(const v of IN.values())v.l=v.l.filter(t=>Math.hypot(t[0][0]-best.cx,t[0][2]-best.cz)>R2);for(let k=TREES.length-1;k>=0;k--)if(Math.hypot(TREES[k].x-best.cx,TREES[k].z-best.cz)<R2)TREES.splice(k,1);}}
  for(let i=0;i<110;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-4),x=Math.cos(a)*r,z=Math.sin(a)*r;if(onMt(x,z,0))continue;if(Math.hypot(x+15,z-4)<9)continue;addI(GD,i%3?0x9a9a92:0x7f7c78,[x,.3,z],[rnd(.6,1.8),rnd(.5,1.2),rnd(.6,1.5)],[rnd(0,3),rnd(0,3),0]);}
  const oct=new THREE.OctahedronGeometry(1,0);
  // rivers and waterfalls off the island edge
@@ -1316,41 +1316,48 @@ function getGift(m){if(m.pecs!==undefined){if(m.pecs==='inf'){S.infP=1;updPecs()
  const b=typeof m.bird==='string'&&BY[m.bird];if(b&&b.r!=='owner'&&b.r!=='mod'){const v=Math.max(0,Math.min(VARS.length-1,m.v|0));giveBird(b.id,v);toast(`The owner gave you a ${vname(b,v)}! It's in your stone hedge.`,5,RAR[b.r].c);chime();}}
 const GIFTB=BIRDS.filter(b=>b.r!=='owner'&&b.r!=='mod');
 const ADM={view:null,sub:null,bpage:0,page:0,msg:'',confirm:null,btns:[],hover:-1,armed:true,trig:false};
-function admPlayers(){const out=[];for(const l of (NET.stats&&NET.stats.lobbies)||[])for(const p of l.players||[])out.push({...p,lob:l.pub?l.n:'Code '+l.n});return out;}
+function admPlayers(){const out=[];for(const l of (NET.stats&&NET.stats.lobbies)||[])for(const p of l.players||[])out.push({...p,me:p.id===NET.myId,lob:l.pub?l.n:'Code '+l.n});return out;}
+const admTR=p=>p.k?3:p.ro==='Owner'?2:p.ro==='Mod'?1:0;
+const admRank=()=>({mod:1,owner:2,kyle:3})[NET.role]||0;
+// tell the server if you're an owner or mod (from your birds), so you get the panel
+setInterval(()=>{if(!NET.ws||!NET.room||!NET.room.raw||!NET.hello)return;const r=myRole();if(r!==NET.sentRole){NET.sentRole=r;NET.room.raw({t:'staff',ro:r});}},1500);
 function admDo(a,id,xx){if(!NET.admin||!NET.room||!NET.room.act)return;if((a==='ban'||a==='unbanall'||a==='evstart'||a==='orddel'||a==='ordback')&&ADM.confirm!==a+(id||'')){ADM.confirm=a+(id||'');ADM.msg=a==='ordback'?'Tap Take back again to be sure.':a==='orddel'?'Tap Delete again to be sure.':a==='ban'?'Tap Ban again to be sure.':a==='evstart'?'Tap again to start the Sky Boss now.':'Tap again to unban everyone.';admDraw();return;}
  ADM.confirm=null;ADM.msg='...';NET.room.act(a,id,xx);if(a==='kick'||a==='ban')ADM.view=null;admDraw();}
 function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel').hidden=!on;const el=$('adm');el.hidden=!on;if(!on)return;const st=NET.stats,L=st.lobbies||[],inL=L.reduce((a,b)=>a+b.c,0);
  const lines=L.slice(0,9).map(l=>(l.pub?l.n:'Code '+l.n)+': '+l.c);if(L.length>9)lines.push(`+${L.length-9} more lobbies`);
- el.textContent=`Owner panel · ${st.total} online\n`+(lines.length?lines.join('\n'):'No one in a lobby')+(st.total>inL?`\nIn menus: ${st.total-inL}`:'')+'\nK to manage players';
+ const RK=admRank(),PN=RK>=2?'Owner panel':'Mod panel';el.textContent=`${PN} · ${st.total} online\n`+(lines.length?lines.join('\n'):'No one in a lobby')+(st.total>inL?`\nIn menus: ${st.total-inL}`:'')+'\nK to manage players';
  // html panel (desktop / phone)
  $('asum').textContent=`${st.total} playing · ${L.length} lobbies · ${(st.bans||[]).length} banned`;$('amsg').textContent=ADM.msg;
- const BN=Array.isArray(st.bans)?st.bans:[];const sig=JSON.stringify(L)+ADM.confirm+JSON.stringify(st.orders||[])+JSON.stringify(BN)+st.ev,box=$('aplist');if(ADM.sig!==sig){ADM.sig=sig;box.textContent='';
- {const O=st.orders||[];const h=document.createElement('div');h.className='alob';h.textContent=O.length?`💵 Cash App orders (${O.length}): find the code in a Cash App payment note, then press Payment found to give it.`:'💵 No Cash App orders to check';box.appendChild(h);
+ const BN=Array.isArray(st.bans)?st.bans:[];const sig=JSON.stringify(L)+ADM.confirm+JSON.stringify(st.orders||[])+JSON.stringify(BN)+st.ev+NET.role+JSON.stringify(st.log||[]),box=$('aplist');if(ADM.sig!==sig){ADM.sig=sig;box.textContent='';
+ {const h=document.createElement('div');h.className='alob';h.textContent=(RK>=2?'👑 Owner panel':'🛡️ Mod panel')+(RK<2?' · you can kick, ban and unban':'');box.appendChild(h);
+  for(const l of (st.log||[]).slice(0,5)){const r=document.createElement('div');r.className='apl';r.textContent=`📝 ${l.nm}: ${l.msg}`;r.style.cssText='font-size:12px;opacity:.85';box.appendChild(r);}}
+ if(RK>=3){const O=st.orders||[];const h=document.createElement('div');h.className='alob';h.textContent=O.length?`💵 Cash App orders (${O.length}): find the code in a Cash App payment note, then press Payment found to give it.`:'💵 No Cash App orders to check';box.appendChild(h);
   for(const o of O){const r=document.createElement('div');r.className='apl';const b=document.createElement('b');b.textContent=`${o.c} · ${o.nm} · ${o.it}${o.g?' · already given':''}`;r.appendChild(b);
    for(const [a,t,dz] of (o.g?[['ordclear','Payment found'],['ordback',ADM.confirm==='ordback'+o.c?'Sure? Take back':'Take back',1]]:[['ordgive','Payment found: give it'],['orddel',ADM.confirm==='orddel'+o.c?'Sure? Delete':'Delete',1]])){const bt=document.createElement('button');bt.type='button';bt.textContent=t;if(dz)bt.className='dz';bt.onclick=()=>admDo(a,o.c);r.appendChild(bt);}box.appendChild(r);}}
  for(const l of L){const h=document.createElement('div');h.className='alob';h.textContent=(l.pub?l.n:'Code '+l.n)+' · '+l.c+(l.c===1?' player':' players');box.appendChild(h);
-  for(const p of l.players||[]){const r=document.createElement('div');r.className='apl';const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':'')+(p.me?' · you':'');r.appendChild(b);
-   const acts=[['givemod','Give Mod'],['giveowner','Give Owner']];if(!p.me)acts.unshift(['kick','Kick'],['ban',ADM.confirm==='ban'+p.id?'Sure? Ban':'Ban',1],['unmod','Remove Mod'],['unowner','Remove Owner']);
+  for(const p of l.players||[]){const r=document.createElement('div');r.className='apl';const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':'')+(p.id===NET.myId?' · you':'');r.appendChild(b);
+   const acts=RK>=2?[['givemod','Give Mod'],['giveowner','Give Owner']]:[];const me=p.id===NET.myId;if(!me&&admTR(p)<RK){if(RK>=2)acts.unshift(['unmod','Remove Mod'],['unowner','Remove Owner']);acts.unshift(['kick','Kick'],['ban',ADM.confirm==='ban'+p.id?'Sure? Ban':'Ban',1]);}
    for(const [a,t,dz] of acts){const bt=document.createElement('button');bt.type='button';bt.textContent=t;if(dz)bt.className='dz';bt.onclick=()=>admDo(a,p.id);r.appendChild(bt);}
-   {const se=document.createElement('select');se.style.cssText='font-size:12px;border-radius:8px;padding:3px;max-width:150px';
+   if(RK>=2){const se=document.createElement('select');se.style.cssText='font-size:12px;border-radius:8px;padding:3px;max-width:150px';
     const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;se.appendChild(o);};add('','Spawn...');for(const [v,t] of [['p1000','+1,000 Pecs'],['p10000','+10,000 Pecs'],['p100000','+100,000 Pecs'],['pinf','Infinite Pecs ∞'],['pnoinf','Stop infinite Pecs']])add(v,t);for(let t=1;t<=5;t++)add('e'+t,EGGN[t]);for(const b of GIFTB)add('b'+b.id,b.name);
     se.onchange=()=>{const v=se.value;se.value='';if(!v)return;if(v[0]==='p'){const q=v.slice(1);admDo('gift',p.id,{pecs:/^\d+$/.test(q)?+q:q});}else if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});};r.appendChild(se);}
    box.appendChild(r);}}
  {const h=document.createElement('div');h.className='alob';h.textContent=BN.length?`🚫 Banned players (${BN.length})`:'🚫 No one is banned';box.appendChild(h);
   for(const b of BN){const r=document.createElement('div');r.className='apl';const t=document.createElement('b');t.textContent=b.nm;r.appendChild(t);const bt=document.createElement('button');bt.type='button';bt.textContent='Unban';bt.onclick=()=>admDo('unban',b.d);r.appendChild(bt);box.appendChild(r);}}
- {const bt=document.createElement('button');bt.id='aunban';bt.type='button';bt.textContent=ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone';bt.onclick=()=>admDo('unbanall');box.appendChild(bt);}
- {const bt=document.createElement('button');bt.id='aevs';bt.type='button';bt.textContent=ADM.confirm==='evstart'?'Sure? Start Sky Boss now':'Start Sky Boss now';bt.style.cssText='margin:8px 0 0 6px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#6a2a8a;color:#fff';bt.onclick=()=>admDo('evstart');box.appendChild(bt);const b2=document.createElement('button');b2.type='button';b2.textContent='🎁 Drop a present now';b2.style.cssText=bt.style.cssText.replace('#6a2a8a','#a8282e');b2.onclick=()=>admDo('xdrop');box.appendChild(b2);
+ if(RK>=2){const bt=document.createElement('button');bt.id='aunban';bt.type='button';bt.textContent=ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone';bt.onclick=()=>admDo('unbanall');box.appendChild(bt);}
+ if(RK>=2){const bt=document.createElement('button');bt.id='aevs';bt.type='button';bt.textContent=ADM.confirm==='evstart'?'Sure? Start Sky Boss now':'Start Sky Boss now';bt.style.cssText='margin:8px 0 0 6px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#6a2a8a;color:#fff';bt.onclick=()=>admDo('evstart');box.appendChild(bt);const b2=document.createElement('button');b2.type='button';b2.textContent='🎁 Drop a present now';b2.style.cssText=bt.style.cssText.replace('#6a2a8a','#a8282e');b2.onclick=()=>admDo('xdrop');box.appendChild(b2);
   const b3=document.createElement('button');b3.type='button';b3.textContent='⛔ Stop Sky Boss';b3.style.cssText=bt.style.cssText.replace('#6a2a8a','#8a2e3a');b3.onclick=()=>admDo('evstop');box.appendChild(b3);
   const b4=document.createElement('button');b4.type='button';b4.textContent='⛔ Stop Santa event';b4.style.cssText=b3.style.cssText;b4.onclick=()=>admDo('xstop');box.appendChild(b4);}}
  // VR card on the right controller (tap with your left hand)
  const x=admC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.96)';x.beginPath();x.roundRect(0,0,512,400,26);x.fill();x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(3,3,506,394,24);x.stroke();
  x.textBaseline='middle';const B=ADM.btns=[];const btn=(bx,by,bw,bh,t,act,col='#2a3a5c',fs=22)=>{const k=B.length;B.push({x:bx,y:by,w:bw,h:bh,act});x.fillStyle=ADM.hover===k?'#4a6290':col;x.beginPath();x.roundRect(bx,by,bw,bh,10);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.fillText(t,bx+bw/2,by+bh/2+1);};
  const P=admPlayers();let sel=ADM.view&&P.find(p=>p.id===ADM.view);if(ADM.view&&!sel)ADM.view=null;
- x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 30px Nunito,sans-serif';x.fillText(sel?sel.nm.slice(0,16):ADM.more?'Bans & events':'Owner panel',20,32);const OR=st.orders||[];if(!sel&&!ADM.ord&&!ADM.more&&OR.length)btn(300,10,200,42,`💵 Orders: ${OR.length}`,['ord',1],'#2e8a4a',22);else if(!ADM.ord){x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 26px Nunito,sans-serif';x.fillText(`${st.total} playing`,492,32);}
- if(ADM.more&&!ADM.ord&&!sel){btn(14,60,236,50,'Stop Sky Boss',['evstop'],'#8a2e3a',21);btn(262,60,236,50,'Stop Santa',['xstop'],'#8a2e3a',21);
-  const per=3,pages=Math.max(1,Math.ceil(BN.length/per));ADM.bpage=Math.min(ADM.bpage,pages-1);x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 20px Nunito,sans-serif';x.fillText(BN.length?`Banned players (${BN.length})`:'No one is banned',20,134);
+ x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 30px Nunito,sans-serif';x.fillText(sel?sel.nm.slice(0,16):ADM.more?(RK>=2?'Bans & events':'Bans & log'):PN,20,32);const OR=st.orders||[];if(RK>=3&&!sel&&!ADM.ord&&!ADM.more&&OR.length)btn(300,10,200,42,`💵 Orders: ${OR.length}`,['ord',1],'#2e8a4a',22);else if(!ADM.ord){x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 26px Nunito,sans-serif';x.fillText(`${st.total} playing`,492,32);}
+ if(ADM.more&&!ADM.ord&&!sel){if(RK>=2){btn(14,54,236,46,'Stop Sky Boss',['evstop'],'#8a2e3a',21);btn(262,54,236,46,'Stop Santa',['xstop'],'#8a2e3a',21);}
+  {const L0=(st.log||[]).slice(0,RK>=2?1:2);x.textAlign='left';x.fillStyle='#ffe9a8';x.font='700 16px Nunito,sans-serif';L0.forEach((l,i)=>x.fillText(('📝 '+l.nm+': '+l.msg).slice(0,46),20,(RK>=2?114:66)+i*22));}
+  const per=3,pages=Math.max(1,Math.ceil(BN.length/per));ADM.bpage=Math.min(ADM.bpage,pages-1);x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 20px Nunito,sans-serif';x.fillText(BN.length?`Banned players (${BN.length})`:'No one is banned',20,138);
   BN.slice(ADM.bpage*per,ADM.bpage*per+per).forEach((b,i)=>{const y=152+i*50;x.fillStyle='#2a3a5c';x.beginPath();x.roundRect(14,y,484,44,10);x.fill();x.textAlign='left';x.fillStyle='#fff';x.font='800 21px Nunito,sans-serif';x.fillText(b.nm.slice(0,18),26,y+23);btn(368,y+4,124,36,'Unban',['unban',b.d],'#2e8a4a',20);});
-  btn(14,330,120,50,'Back',['more',0]);if(pages>1){btn(144,330,60,50,'<',['bpg',-1]);btn(212,330,60,50,'>',['bpg',1]);}btn(282,330,216,50,ADM.confirm==='unbanall'?'Sure?':'Unban all',['unbanall'],'#2a3a5c',19);}
+  btn(14,330,120,50,'Back',['more',0]);if(pages>1){btn(144,330,60,50,'<',['bpg',-1]);btn(212,330,60,50,'>',['bpg',1]);}if(RK>=2)btn(282,330,216,50,ADM.confirm==='unbanall'?'Sure?':'Unban all',['unbanall'],'#2a3a5c',19);}
  else if(ADM.ord){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 17px Nunito,sans-serif';x.fillText('Code in a Cash App note? Tap Give.',20,66);
   OR.slice(0,5).forEach((o,i)=>{const y=84+i*48;x.fillStyle='#2a3a5c';x.beginPath();x.roundRect(14,y,484,44,10);x.fill();x.textAlign='left';x.fillStyle='#fff';x.font='800 19px Nunito,sans-serif';x.fillText(o.c+' '+o.nm.slice(0,10),22,y+13);x.fillStyle='#ffd23a';x.font='700 16px Nunito,sans-serif';x.fillText(o.it,22,y+33);
    if(o.g){btn(312,y+4,92,36,'Paid',['ordclear',o.c],'#2e8a4a',20);btn(410,y+4,82,36,ADM.confirm==='ordback'+o.c?'Sure?':'Take',['ordback',o.c],'#8a2e3a',18);}else{btn(312,y+4,92,36,'Give',['ordgive',o.c],'#2e8a4a',20);btn(410,y+4,82,36,ADM.confirm==='orddel'+o.c?'Sure?':'Delete',['orddel',o.c],'#8a2e3a',18);}});
@@ -1360,14 +1367,15 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);admP.visible=on;$('apanel')
   P.slice(ADM.page*per,ADM.page*per+per).forEach((p,i)=>{const y=60+i*44;const k=B.length;B.push({x:14,y,w:484,h:40,act:['sel',p.id]});x.fillStyle=ADM.hover===k?'#4a6290':'#2a3a5c';x.beginPath();x.roundRect(14,y,484,40,10);x.fill();
    x.textAlign='left';x.font='800 22px Nunito,sans-serif';x.fillStyle=p.ro==='Owner'?'#ffd23a':p.ro==='Mod'?'#3fd0ff':'#fff';x.fillText((p.nm+(p.me?' (you)':'')).slice(0,20),26,y+21);x.textAlign='right';x.fillStyle=p.lob.startsWith('Code')?'#ff9ef0':'#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText(p.lob,488,y+21);});
   if(!P.length){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No one in a lobby yet',22,80);}
-  if(pages>1){btn(14,330,70,50,'<',['pg',-1]);btn(94,330,70,50,'>',['pg',1]);}btn(172,330,104,50,ADM.confirm==='evstart'?'Sure?':'Sky Boss',['evstart'],'#6a2a8a',19);btn(282,330,104,50,'Present',['xdrop'],'#a8282e',19);
+  if(pages>1){btn(14,330,70,50,'<',['pg',-1]);btn(94,330,70,50,'>',['pg',1]);}if(RK>=2){btn(172,330,104,50,ADM.confirm==='evstart'?'Sure?':'Sky Boss',['evstart'],'#6a2a8a',19);btn(282,330,104,50,'Present',['xdrop'],'#a8282e',19);}
   btn(392,330,106,50,'More',['more',1],'#2a3a5c',19);}
  else{x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText(sel.lob+(sel.ro?' · '+sel.ro:''),22,72);
   if(ADM.sub==='pecs'){[[1000,'+1,000'],[10000,'+10,000'],[100000,'+100,000'],['inf','Infinite ∞'],['noinf','Stop infinite']].forEach(([v,t],i)=>btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,t,['gift',sel.id,{pecs:v}],v==='inf'?'#a07a10':v==='noinf'?'#8a2e3a':'#2a3a5c',22));btn(262,244,236,66,'Back',['sub',null]);}
   else if(ADM.sub==='egg'){for(let t=1;t<=5;t++){const i=t-1;btn(14+(i%2)*248,92+Math.floor(i/2)*76,236,66,EGGN[t],['gift',sel.id,{egg:t}],'#2a3a5c',22);}btn(14,330,160,50,'Back',['sub',null]);}
   else if(ADM.sub==='bird'){const per=9,pages=Math.ceil(GIFTB.length/per);ADM.bpage=Math.min(ADM.bpage,pages-1);GIFTB.slice(ADM.bpage*per,ADM.bpage*per+per).forEach((b,i)=>btn(14+(i%3)*163,92+Math.floor(i/3)*76,155,66,b.name.slice(0,12),['gift',sel.id,{bird:b.id}],'#2a3a5c',19));
    btn(14,330,120,50,'Back',['sub',null]);btn(144,330,60,50,'<',['bpg',-1]);btn(212,330,60,50,'>',['bpg',1]);}
-  else{let y=92;if(!sel.me){btn(14,y,236,54,'Kick',['kick',sel.id]);btn(262,y,236,54,ADM.confirm==='ban'+sel.id?'Sure? Ban':'Ban',['ban',sel.id],'#c0392b');y+=62;
+  else if(RK<2){if(!sel.me&&admTR(sel)<RK){btn(14,92,236,54,'Kick',['kick',sel.id]);btn(262,92,236,54,ADM.confirm==='ban'+sel.id?'Sure? Ban':'Ban',['ban',sel.id],'#c0392b');}else{x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 20px Nunito,sans-serif';x.fillText(sel.me?'This is you.':'You can\'t kick owners or mods.',22,120);}btn(14,340,160,48,'Back',['back']);}
+  else{let y=92;if(!sel.me&&admTR(sel)<RK){btn(14,y,236,54,'Kick',['kick',sel.id]);btn(262,y,236,54,ADM.confirm==='ban'+sel.id?'Sure? Ban':'Ban',['ban',sel.id],'#c0392b');y+=62;
     btn(14,y,236,54,'Remove Mod',['unmod',sel.id]);btn(262,y,236,54,'Remove Owner',['unowner',sel.id]);y+=62;}
    btn(14,y,236,54,'Give Mod',['givemod',sel.id],'#1f6fa0');btn(262,y,236,54,'Give Owner',['giveowner',sel.id],'#a07a10');y+=62;
    btn(14,y,236,54,'Spawn egg',['sub','egg'],'#3a7a3a');btn(262,y,236,54,'Spawn bird',['sub','bird'],'#3a7a3a');btn(14,340,160,48,'Back',['back']);btn(186,340,312,48,'Give Pecs',['sub','pecs'],'#a07a10');}}
@@ -1537,7 +1545,7 @@ function envUpdate(dt){const t=Date.now()/1000+timeSkip,p=(t%DAYLEN)/DAYLEN,ang=
 // ---------- tutorial ----------
 const TUTF={kill:false,hatch:false,ab:false,egg:false};
 const TUT=[
- {t:'Walk to the glowing circle: WASD to move, mouse to look.',v:'Walk to the glowing circle with the left stick, or push the ground with your hands like a monkey.',ok:()=>Math.hypot(feet.x-TM1.x,feet.z-TM1.z)<2.5},
+ {t:'Walk to the glowing circle: WASD to move, mouse to look.',v:'Walk to the glowing circle with the left stick.',ok:()=>Math.hypot(feet.x-TM1.x,feet.z-TM1.z)<2.5},
  {t:'Hop on your bird: press F.',v:'Hop on your bird: press X.',ok:()=>RIDE.on},
  {t:'Fly through the golden ring. Look where you want to go and hold W. Space goes up, Q goes down.',v:'Fly through the golden ring: push the left stick and look where you want to go. Right stick up and down changes height.',ok:()=>headW.distanceTo(TRING)<2.6},
  {t:"Use your bird's attack: press R. Every bird has a different one.",v:"Use your bird's attack: press B. Every bird has a different one.",ok:()=>TUTF.ab},
@@ -1715,7 +1723,7 @@ function update(dt,vr){
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
    const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(!IDX.open&&gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&!PL.bb)useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;openKP();}else PL.rsT=T;}PL.rs=rs;}}}
-  if(!RIDE.on&&rig.position.y>-1){PL.holding=gtStep(dt,IDX.open||KP.open||MVP.open);if(PL.holding)PL.vel.set(0,0,0);}else{GT.had=false;for(const c of hands){c.userData.gc=false;c.userData.gi=0;if(c.userData.fist)c.userData.fist.position.set(0,0,.03);}}
+  PL.holding=false;{GT.had=false;for(const c of hands){c.userData.gc=false;c.userData.gi=0;if(c.userData.fist)c.userData.fist.position.set(0,0,.03);}}
   if(MVP.open){mvUpdate();mx=mz=0;jump=false;}
   if(Math.abs(turn)>.7&&!PL.turned){PL.turned=true;camera.getWorldPosition(tmp);rig.rotation.y-=Math.sign(turn)*PI/4;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
   if(Math.abs(turn)<.3)PL.turned=false;
@@ -1723,9 +1731,13 @@ function update(dt,vr){
   if(vr)admUpdate();
   if(KP.open){kpUpdate();mx=mz=0;jump=false;}
   {const pm=PL.frozeT>T?0:PL.slowT>T?.45:1;mx*=pm;mz*=pm;}
-  if(RIDE.on&&RIDE.fly){reinsUpdate(dt);mx=mz=0;}
+  if(RIDE.on&&RIDE.fly){reinsUpdate(dt);
+   // joystick flying: left stick flies where you look, right stick up/down changes height (the leash still works too)
+   if(!REINS.h[0].hand&&(Math.hypot(mx,mz)>.15||Math.abs(ry)>.3)){camera.getWorldDirection(tmp);const sp=15,hl=Math.hypot(tmp.x,tmp.z)||1,rx=-tmp.z/hl,rz=tmp.x/hl;
+    rig.position.x+=(tmp.x*-mz+rx*mx)*sp*dt;rig.position.z+=(tmp.z*-mz+rz*mx)*sp*dt;rig.position.y+=(tmp.y*-mz*sp+(Math.abs(ry)>.3?-ry*8:0))*dt;if(mz<-.15)RIDE.yaw=Math.atan2(tmp.x,tmp.z);}
+   mx=mz=0;}
   camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
-  const ws=RIDE.on?11:3.5;if(!(RIDE.on&&RIDE.fly)&&(RIDE.on||MV.stick)&&Math.hypot(mx,mz)>.15){rig.position.x+=(fwd.x*-mz+-fwd.z*mx)*ws*dt;rig.position.z+=(fwd.z*-mz+fwd.x*mx)*ws*dt;}
+  const ws=RIDE.on?11:3.5;if(!(RIDE.on&&RIDE.fly)&&Math.hypot(mx,mz)>.15){rig.position.x+=(fwd.x*-mz+-fwd.z*mx)*ws*dt;rig.position.z+=(fwd.z*-mz+fwd.x*mx)*ws*dt;}
   if(jump&&PL.grounded&&!(RIDE.on&&RIDE.fly))PL.vel.y=RIDE.on?8:6;
  }else{
   let f=0,s=0;if(K.KeyW||K.ArrowUp)f++;if(K.KeyS||K.ArrowDown)f--;if(K.KeyD||K.ArrowRight)s++;if(K.KeyA||K.ArrowLeft)s--;f-=TC.y;s+=TC.x;
@@ -2081,7 +2093,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=29;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=30;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2128,11 +2140,11 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
    else if(m.t==='left'){const id=String(m.id);if(list.delete(id))fire([],[{peer:id}]);}
-   else if(m.t==='admin'){NET.admin=!!m.ok;admDraw();}else if(m.t==='stats'){NET.stats=m;admDraw();}
+   else if(m.t==='admin'){NET.admin=!!m.ok;NET.role=m.role||(m.ok?'kyle':'');admDraw();}else if(m.t==='stats'){NET.stats=m;admDraw();}
    else if(m.t==='actok'){ADM.msg=String(m.msg||'').slice(0,80);ADM.confirm=null;admDraw();}
    else if(m.t==='kicked'||m.t==='banned'){NET.blocked=m.t;stop=true;toast(m.t==='kicked'?'You were kicked from multiplayer.':'You are banned from multiplayer.',5,'#ff9a9a');updOnline();}
    else if(m.t==='revoke'){revokeRole(m.what);sendRaw({t:'revoked',what:m.what});}
-   else if(m.t==='hello'){NET.myId=String(m.id||'');if(typeof m.now==='number')TOFF=m.now-Date.now();if((m.ver|0)>GAME_VER){stop=true;needUpdate();}}
+   else if(m.t==='hello'){NET.hello=true;NET.sentRole=null;NET.myId=String(m.id||'');if(typeof m.now==='number')TOFF=m.now-Date.now();if((m.ver|0)>GAME_VER){stop=true;needUpdate();}}
    else if(m.t==='reload'){stop=true;needUpdate();}
    else if(m.t==='grant')grantRole(m.what);
    else if(m.t==='gift')getGift(m);
@@ -2145,7 +2157,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='xstop'){if(typeof m.at==='number'){const was=XMASL.cancel!==m.at&&Date.now()-m.at<5000;XMASL.cancel=m.at;if(was&&XM&&running)toast('🎅 The owner stopped the Santa event.',4,'#ffb3a3');}}
    else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);
    else if(/^ev(|atk|win|lose)$/.test(m.t))onEvMsg(m);};
-  ws.onclose=()=>{if(EV.on){EV.on=false;evDespawn();}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];const was=con;con=false;NET.admin=false;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
+  ws.onclose=()=>{if(EV.on){EV.on=false;evDespawn();}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];const was=con;con=false;NET.admin=false;NET.hello=false;NET.sentRole=null;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
  const base={peers:()=>snap,connected:()=>con,onPeers:(f)=>{pcb.add(f);setTimeout(()=>f({peers:snap,joined:snap,left:[],updated:[]}),0);return()=>pcb.delete(f);},onConnection:(f)=>{ccb.add(f);setTimeout(()=>f(con),0);return()=>ccb.delete(f);}};
  const setP=d=>{myP=Object.assign({},myP||{},d);me={...me,presence:myP};rebuild();sendRaw({t:'p',d:myP});return Promise.resolve();};
  const room={...base,presence:d=>cur==='public'?setP(d):Promise.resolve(),
