@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 34;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 35;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -246,7 +246,7 @@ function tradeMsg(c, m) {
 }
 
 // ---------- Sky Boss event: Tempest King every 90 minutes by the clock (so it runs even when nobody is online) ----------
-const EV_EVERY = 90 * 60e3, EV_FIGHT = 10 * 60e3, EV_HP = 100000;
+const EV_EVERY = 90 * 60e3, EV_FIGHT = 10 * 60e3, EV_HP = 300000;
 const EV_BIRDS = ['toucan', 'peacock', 'pterodactyl', 'phoenix'], EV_COLORS = [4, 13, 14, 15, 16, 17];
 const EV = { on: false, id: 0, win: 0, hp: EV_HP, end: 0, dmg: new Map(), nextAtk: 0, lastK: -1 };
 const evState = () => ({ t: 'ev', on: EV.on, id: EV.id, hp: Math.max(0, Math.round(EV.hp)), max: EV_HP, end: EV.end, low: EV.hp < EV_HP * 0.25 });
@@ -288,7 +288,7 @@ setInterval(() => {
   if (now >= EV.end) return evFinish(false);
   if (now - evLastSync >= 500) { evLastSync = now; sendAll(evState()); }
   if (now >= EV.nextAtk) {
-    const low = EV.hp < EV_HP * 0.25; EV.nextAtk = now + (low ? 3800 : 5500);
+    const low = EV.hp < EV_HP * 0.25; EV.nextAtk = now + (low ? 2400 : 3600);
     const tg = [...wss.clients].filter(c => c.evIn && c.lobby);
     if (!tg.length) return;
     let k = Math.floor(Math.random() * 5); if (k === EV.lastK) k = (k + 1 + Math.floor(Math.random() * 4)) % 5; EV.lastK = k;
