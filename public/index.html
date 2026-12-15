@@ -112,7 +112,7 @@ body.touch #hint,body.touch #cross{display:none}
       <li>Eggs hatch on their own (40 seconds to 2 minutes). Stand at the nest and hold E, or rub the egg with your hands in VR, to hatch it six times faster.</li>
       <li>Bosses wait in their lairs around the island and only fight when you come close. Jump over their shockwave rings and punch fireballs back at them.</li>
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
-      <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height (or squeeze a grip to steer with the leash), squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
+      <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height , squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
     </ul>
   </div>
 </section>
@@ -517,7 +517,8 @@ function burst(p,color,n,spd=4){for(let i=0;i<n&&parts.length<260;i++){const m=n
 
 // ---------- toast ----------
 let toastT=0;
-function toast(msg,sec=3.5,col='#fff'){$('toast').textContent=msg;$('toast').style.color=col;$('toast').classList.add('on');vrToast.set(msg,col);vrToast.visible=renderer.xr.isPresenting;toastT=sec;}
+const QUIET=/woke up!|appeared!|joined (the game|your lobby)|Covered in mud|Frozen solid|^Welcome|Bosses wait in lairs|^⚠|Squeeze a grip|is with you now|Sky Boss Island is arriving|Get closer to kick|^[A-Z][a-z]+ [A-Z][a-z]+: /;
+function toast(msg,sec=3.5,col='#fff'){if(QUIET.test(msg))return;$('toast').textContent=msg;$('toast').style.color=col;$('toast').classList.add('on');vrToast.set(msg,col);vrToast.visible=renderer.xr.isPresenting;toastT=sec;}
 
 // ---------- eggs ----------
 function makeEgg(t){const g=new THREE.Group(),[c,a]=EGGC[t];P(GS,mat(c,t>=5?0x553355:t>=3?0x222233:0),[.22,.29,.22],[0,.29,0],g);
@@ -1258,8 +1259,7 @@ const IDX={open:false,page:0,hover:-1,mv:0,armed:true,list:[]};
 function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,400,30);x.fill();
  x.fillStyle='#ffb35c';x.font='800 34px Nunito,sans-serif';x.textBaseline='middle';x.textAlign='center';x.fillText('Menu',256,46);
  x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,78,340,100,26);x.fill();x.fillStyle='#fff';x.font='800 42px Nunito,sans-serif';x.fillText('Codes',256,116);x.font='700 22px Nunito,sans-serif';x.fillText('and lobbies',256,152);
- x.fillStyle=IDX.hover===97?'#9fe8ff':'#2a7fa8';x.beginPath();x.roundRect(86,280,340,64,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText('Movement settings',256,313);
- x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,194,340,70,22);x.fill();x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,230);
+  x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,194,340,70,22);x.fill();x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,230);
  x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,372);
  tabT.needsUpdate=true;}
 function openIndex(){IDX.open=true;IDX.list=combos();IDX.hover=-1;drawTab();tab.visible=true;sfx(700,.08,'triangle',.05);}
@@ -1267,7 +1267,7 @@ function closeIndex(){IDX.open=false;tab.visible=false;}
 function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  let rh=null;for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')rh=c;if(!rh)return;
  rh.getWorldPosition(tmp);rh.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);tab.updateMatrixWorld(true);const lp=tab.worldToLocal(tmp.clone());
- let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=78&&py<=178)h=99;else if(px>=86&&px<=426&&py>=194&&py<=264)h=98;else if(px>=86&&px<=426&&py>=280&&py<=344)h=97;}
+ let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=78&&py<=178)h=99;else if(px>=86&&px<=426&&py>=194&&py<=264)h=98;}
  if(h!==IDX.hover){IDX.hover=h;drawTab();if(h>=0)haptic(rh.userData.src,.2,15);}
  if(lp.z>.05)IDX.armed=true;
  const trig=!!(rh.userData.src.gamepad&&rh.userData.src.gamepad.buttons[0]&&rh.userData.src.gamepad.buttons[0].pressed);
@@ -1428,7 +1428,7 @@ $('pgrid').addEventListener('click',e=>{const bt=e.target.closest('button');if(!
 const RIDE={on:false,b:null,m:null,s:1,pet:null};
 function canFly(b){return !b.walk;}
 function rideBird(b,v){if(RIDE.on)dismount();if(v===undefined)v=S.pick[b.id]||0;if(!S.owned[b.id]){toast(`You haven't hatched a ${b.name} yet!`,2.5,'#ffb3a3');return;}
- RIDE.on=true;RIDE.b=b;RIDE.fly=canFly(b);{camera.getWorldDirection(tmp);RIDE.yaw=Math.atan2(tmp.x,tmp.z);}RIDE.m=makeBird(b,v);S.pick[b.id]=v;RIDE.s=(b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1);RIDE.m.scale.setScalar(RIDE.s);
+ RIDE.on=true;RIDE.b=b;RIDE.fly=canFly(b);{camera.getWorldDirection(tmp);RIDE.yaw=Math.atan2(tmp.x,tmp.z);}RIDE.m=makeBird(b,v);S.pick[b.id]=v;RIDE.s=(b.ptero?.72:b.longLegs?.7:1.0)*(b.size||1);RIDE.m.scale.setScalar(RIDE.s);
  RIDE.back=(b.upright?1.05:.64+(b.longLegs?.9:.2))*RIDE.s;scene.add(RIDE.m);
  RIDE.pet=pets.find(p=>p.b.id===b.id);if(RIDE.pet){if(RIDE.pet.v!==v)setPetVar(RIDE.pet,v);RIDE.pet.m.visible=false;buddy=RIDE.pet;}S.buddy=b.id;save();
  PL.vel.set(0,0,0);rig.position.y+=RIDE.back+(RIDE.fly?.8:0);sfx(400,.3,'triangle',.08,2);
@@ -1497,7 +1497,7 @@ else vrUnavailable('No VR support in this browser, so this plays with mouse and 
 vrBtn.addEventListener('click',async()=>{initAudio();try{const ss=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(S.voice&&!VC.on)vcSet(true);const s=await ss;await renderer.xr.setSession(s);}catch(e){vrUnavailable('VR could not start here ('+(e.message||e.name)+'). Try opening the game page on its own in your headset browser.');}});
 renderer.xr.addEventListener('sessionstart',()=>{$('menu').hidden=true;$('hud').hidden=true;paused=false;fist.visible=false;camera.rotation.set(0,0,0);rig.rotation.y=PL.yaw;
  if(!running)running=true;toast('Welcome to Peiro! Look at your left wrist.',4);for(const c of hands)c.userData.prev.copy(c.position);});
-renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
+renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;PL.avgY=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
 function drawWrist(){const x=wx;x.clearRect(0,0,512,256);x.fillStyle='rgba(29,42,68,.92)';x.beginPath();x.roundRect(0,0,512,256,28);x.fill();
  x.font='800 30px Nunito,sans-serif';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('You',20,34);x.fillStyle='#000';x.fillRect(110,22,380,24);x.fillStyle='#7cc95b';x.fillRect(110,22,380*Math.max(0,PL.hp)/100,24);
  x.fillStyle='#fff';x.fillText(focus?(focusD<40?focus.d.name:`${focus.d.name}: ${Math.round(focusD)} m`):'No bosses awake',20,84);if(focus&&focusD<40){x.fillStyle='#000';x.fillRect(260,72,230,24);x.fillStyle='#ff5d3b';x.fillRect(260,72,230*Math.max(0,focus.hp)/focus.max,24);}
@@ -1713,7 +1713,7 @@ function mvUpdate(){if(!MVP.open)return;mvP.updateMatrixWorld(true);let hov=-1;
 let T=0,hurtA=0,hudT=0;const clock=new THREE.Clock();
 function groundAt(p){return Math.hypot(p.x,p.z)<ISLAND-.5||Math.hypot(p.x-TI.x,p.z-TI.z)<TIR-.5;}
 function update(dt,vr){
- if(vr){const cy=camera.position.y;if(cy>.6)PL.standY=Math.max(cy,(PL.standY||cy)-dt*.01);VOFS.position.y=-Math.max(0,(PL.standY||cy)-.95);}else VOFS.position.y=0;
+ if(vr){const cy=camera.position.y;if(!PL.avgY)PL.avgY=cy;PL.avgY+=(cy-PL.avgY)*Math.min(1,dt*.4);VOFS.position.y=1.3-PL.avgY;}else VOFS.position.y=0;
  camera.getWorldPosition(headW);
  // --- movement
  let wasHolding=PL.holding;PL.holding=false;const px=rig.position.x,pz=rig.position.z,py=rig.position.y;
@@ -1731,9 +1731,9 @@ function update(dt,vr){
   if(vr)admUpdate();
   if(KP.open){kpUpdate();mx=mz=0;jump=false;}
   {const pm=PL.frozeT>T?0:PL.slowT>T?.45:1;mx*=pm;mz*=pm;}
-  if(RIDE.on&&RIDE.fly){reinsUpdate(dt);
+  if(RIDE.on&&RIDE.fly){REINS.g.visible=false;
    // joystick flying: left stick flies where you look, right stick up/down changes height (the leash still works too)
-   if(!REINS.h[0].hand&&(Math.hypot(mx,mz)>.15||Math.abs(ry)>.3)){camera.getWorldDirection(tmp);const sp=15,hl=Math.hypot(tmp.x,tmp.z)||1,rx=-tmp.z/hl,rz=tmp.x/hl;
+   if(Math.hypot(mx,mz)>.15||Math.abs(ry)>.3){camera.getWorldDirection(tmp);const sp=15,hl=Math.hypot(tmp.x,tmp.z)||1,rx=-tmp.z/hl,rz=tmp.x/hl;
     rig.position.x+=(tmp.x*-mz+rx*mx)*sp*dt;rig.position.z+=(tmp.z*-mz+rz*mx)*sp*dt;rig.position.y+=(tmp.y*-mz*sp+(Math.abs(ry)>.3?-ry*8:0))*dt;if(mz<-.15)RIDE.yaw=Math.atan2(tmp.x,tmp.z);}
    mx=mz=0;}
   camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
@@ -1764,7 +1764,7 @@ function update(dt,vr){
  if(rig.position.y<-30)respawn('You fell off the island!');
  feet.set(headW.x,rig.position.y,headW.z);vigUpdate(vr,dt);
  if(RIDE.on){const m=RIDE.m;camera.getWorldDirection(tmp);const want=vr&&RIDE.fly?RIDE.yaw:Math.atan2(tmp.x,tmp.z);let dy=want-m.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));m.rotation.y+=dy*Math.min(1,dt*8);
-  m.position.set(feet.x+Math.sin(m.rotation.y)*.15*RIDE.s,rig.position.y-RIDE.back,feet.z+Math.cos(m.rotation.y)*.15*RIDE.s);m.rotation.x=0;m.rotation.z=0;const air=!PL.grounded;
+  m.position.set(feet.x-Math.sin(m.rotation.y)*.12*RIDE.s,rig.position.y-RIDE.back,feet.z-Math.cos(m.rotation.y)*.12*RIDE.s);m.rotation.x=0;m.rotation.z=0;const air=!PL.grounded;
   const mv=Math.hypot(rig.position.x-px,rig.position.z-pz)>.01;
   if(RIDE.b.ptero)flap(m,T,air?.5:.1,5);else if(RIDE.fly)flap(m,T,air?.9:.15,air?12:4);else{flap(m,T,.2,6);m.rotation.z=mv?Math.sin(T*10)*.06:0;}m.userData.body.rotation.x=RIDE.b.upright?-1.1:(air&&RIDE.fly?-.1:0);}
  PL.inv=Math.max(0,PL.inv-dt);if(T-PL.lastHurt>5)PL.hp=Math.min(100,PL.hp+4*dt);
@@ -2093,7 +2093,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=30;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=31;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
