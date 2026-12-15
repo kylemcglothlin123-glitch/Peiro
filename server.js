@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 31;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 32;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -16,7 +16,7 @@ const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655
 // Bans and removed roles. Saved to data/mod.json; Render's free plan wipes this file on redeploys and restarts.
 const DATA = path.join(__dirname, 'data', 'mod.json');
 // Bans go by device id, not IP, so people sharing wifi with a banned player (or you) aren't hit.
-let MOD = { bans: [], banNames: {}, revoked: {}, orders: {}, deliver: {}, done: [] };
+let MOD = { bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [] };
 try { MOD = Object.assign(MOD, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch {}
 // Cash App orders (website only): the game can't check payments, so the owner marks each order paid in the owner panel
 const ORDER_ITEMS = { b0: '400 Pecs · $1.99', b1: '1,000 Pecs · $4.99', b2: '2,200 Pecs · $9.99', b3: '5,000 Pecs · $19.99', gold: 'Golden Bundle · $1.99' };
@@ -30,7 +30,11 @@ function addOrder(c, o) {
 }
 function deliverTo(did) { for (const c of wss.clients) if (c.did === did && c.readyState === 1) return c; return null; }
 function saveMod() { try { fs.mkdirSync(path.dirname(DATA), { recursive: true }); fs.writeFileSync(DATA, JSON.stringify(MOD)); } catch {} }
-const isBanned = c => !!(c.did && MOD.bans.includes(c.did));
+// bans can last a while (until a time) or forever (0); timeouts are short bans
+function banLeft(did) { if (!did || !MOD.bans.includes(did)) return -1; const u = (MOD.banUntil || {})[did] || 0; if (!u) return 0; if (u > Date.now()) return u; unbanDid(did); saveMod(); return -1; }
+function unbanDid(d) { const i = MOD.bans.indexOf(d); if (i >= 0) MOD.bans.splice(i, 1); for (const k of ['banNames', 'banUntil', 'banTO']) if (MOD[k]) delete MOD[k][d]; }
+const isBanned = c => banLeft(c.did) >= 0;
+const banMsg = c => { const u = banLeft(c.did); return { t: 'banned', u, to: !!(MOD.banTO || {})[c.did] }; };
 const PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -51,7 +55,8 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MSG });
 const lobbies = new Map();
-let XDROP = 0, XSTOP = 0;   // last owner-panel Christmas present drop (ms)   // lobby name -> Set of clients
+let XDROP = 0, XSTOP = 0;
+const WORLD = { tod: null, wx: null, until: 0 };   // last owner-panel Christmas present drop (ms)   // lobby name -> Set of clients
 let nextId = 1;
 
 function send(c, m) { if (c.readyState === 1) c.send(JSON.stringify(m)); }
@@ -82,6 +87,7 @@ function join(c, want) {
   if (EV.on) send(c, evState());
   if (XDROP && Date.now() - XDROP < 3600000) send(c, { t: 'xdrop', at: XDROP });
   if (XSTOP && Date.now() - XSTOP < 3600000) send(c, { t: 'xstop', at: XSTOP });
+  if (WORLD.until > Date.now()) send(c, { t: 'world', w: WORLD });
   send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].map(o => ({ id: o.id, d: o.state })) });
   set.add(c);
   if (c.state) for (const o of set) if (o !== c) send(o, { t: 'p', id: c.id, d: c.state });
@@ -110,7 +116,7 @@ wss.on('connection', (c, req) => {
       c.v = Number(m.v) || 0;
       c.did = String(m.did || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32) || null;
       c.home = Number.isInteger(m.home) && m.home >= 0 && m.home < 6 ? m.home : 0;
-      if (isBanned(c)) { send(c, { t: 'banned' }); return c.close(); }
+      if (isBanned(c)) { send(c, banMsg(c)); return c.close(); }
       if (c.did && MOD.deliver[c.did]) { for (const d of MOD.deliver[c.did]) send(c, { t: d.back ? 'ordback' : 'ordok', c: d.c, i: d.i }); delete MOD.deliver[c.did]; saveMod(); }
       const r = c.did && MOD.revoked[c.did];
       if (r) for (const what of r) send(c, { t: 'revoke', what });
@@ -118,7 +124,7 @@ wss.on('connection', (c, req) => {
     else if (m.t === 'join') {
       // only up-to-date games with a device id may play online, so bans and panel actions always apply
       if ((c.v || 0) < GAME_VER || !c.did) { send(c, { t: 'reload' }); return c.close(); }
-      if (isBanned(c)) { send(c, { t: 'banned' }); return c.close(); }
+      if (isBanned(c)) { send(c, banMsg(c)); return c.close(); }
       join(c, m.lobby);
     }
     else if (m.t && m.t[0] === 't' && TRADE_MSGS.has(m.t) && c.lobby) tradeMsg(c, m);
@@ -298,7 +304,7 @@ const rankOf = c => c.admin ? 3 : c.staff === 'owner' ? 2 : c.staff === 'mod' ? 
 const roleName = c => ['', 'mod', 'owner', 'kyle'][rankOf(c)];
 const tgtRank = o => Math.max(rankOf(o), roleOf(o) === 'Owner' ? 2 : roleOf(o) === 'Mod' ? 1 : 0);
 function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }
-const MOD_ACTS = new Set(['kick', 'ban', 'unban']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
+const MOD_ACTS = new Set(['kick', 'ban', 'unban', 'timeout']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
 function act(admin, m) {
   const rk = rankOf(admin);
@@ -308,6 +314,13 @@ function act(admin, m) {
     // owner panel: Santa drops a Christmas present for everyone right now
     XDROP = Date.now(); for (const o of wss.clients) send(o, { t: 'xdrop', at: XDROP });
     return say(admin, {msg: 'Santa is dropping a present!' });
+  }
+  if (m.a === 'world') {
+    // owner panel: force time of day or weather for everyone for 30 minutes ('auto' goes back to normal)
+    const w = String((m.x && m.x.w) || '');
+    if (w === 'day' || w === 'night') WORLD.tod = w; else if (['clear', 'snow', 'rain', 'storm'].includes(w)) WORLD.wx = w; else if (w === 'auto') { WORLD.tod = null; WORLD.wx = null; } else return;
+    WORLD.until = Date.now() + 30 * 60e3; for (const o of wss.clients) send(o, { t: 'world', w: WORLD });
+    return say(admin, { msg: w === 'auto' ? 'Time and weather are back to normal.' : 'Set ' + ({ day: 'day', night: 'night', clear: 'clear sky', snow: 'snow', rain: 'rain', storm: 'a thunderstorm' })[w] + ' for everyone (30 minutes).' });
   }
   if (m.a === 'xstop') {
     // owner panel: stop the Santa event that is running (sleigh music, presents)
@@ -321,9 +334,9 @@ function act(admin, m) {
     return say(admin, {msg: 'Sky Boss stopped.' });
   }
   if (m.a === 'unban') {
-    const d = String(m.id || ''); const i = MOD.bans.indexOf(d);
+    const d = String(m.id || ''); const i = MOD.bans.indexOf(d); const nm1 = (MOD.banNames || {})[d] || 'Player';
     if (i < 0) return say(admin, {msg: 'That player is not banned.' });
-    MOD.bans.splice(i, 1); const nm = (MOD.banNames || {})[d] || 'Player'; if (MOD.banNames) delete MOD.banNames[d];
+    unbanDid(d); const nm = nm1;
     saveMod(); return say(admin, {msg: nm + ' is unbanned.' });
   }
   if (m.a === 'evstart') { if (EV.on) return say(admin, {msg: 'The Sky Boss is already here.' }); evStart(Date.now(), Date.now() + EV_FIGHT); return say(admin, {msg: 'Sky Boss is starting!' }); }
@@ -344,7 +357,7 @@ function act(admin, m) {
     if (to) send(to, { t: 'ordok', c: code, i: o.i }); else (MOD.deliver[o.did] = MOD.deliver[o.did] || []).push({ c: code, i: o.i });
     saveMod(); return say(admin, {msg: o.nm + (to ? ' got ' : ' gets it next time they play: ') + ORDER_ITEMS[o.i] });
   }
-  if (m.a === 'unbanall') { MOD.bans = []; MOD.banNames = {}; MOD.revoked = {}; saveMod(); return say(admin, {msg: 'Everyone is unbanned and roles are restored.' }); }
+  if (m.a === 'unbanall') { MOD.bans = []; MOD.banNames = {}; MOD.banUntil = {}; MOD.banTO = {}; MOD.revoked = {}; saveMod(); return say(admin, {msg: 'Everyone is unbanned and roles are restored.' }); }
   const o = findClient(String(m.id || ''));
   if (!o) return say(admin, {msg: 'That player already left.' });
   const nm0 = nameOf(o);
@@ -362,13 +375,18 @@ function act(admin, m) {
     send(o, { t: 'gift', egg: egg || undefined, bird: bird || undefined, pecs });
     return say(admin, {msg: 'Sent to ' + nm0 + '.' });
   }
-  if (o !== admin && ['kick', 'ban', 'unmod', 'unowner'].includes(m.a) && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t do that to ' + nameOf(o) + ': they are ' + (tgtRank(o) >= 2 ? 'an owner.' : 'a mod.') });
+  if (o !== admin && ['kick', 'ban', 'timeout', 'unmod', 'unowner'].includes(m.a) && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t do that to ' + nameOf(o) + ': they are ' + (tgtRank(o) >= 2 ? 'an owner.' : 'a mod.') });
   if (o.admin) return say(admin, {msg: nameOf(o) + ' has your Sky Crown code, so the panel can\'t change them.' });
   const nm = nameOf(o);
   if (m.a === 'kick') { send(o, { t: 'kicked' }); o.close(); return say(admin, {msg: nm + ' was kicked.' }); }
-  if (m.a === 'ban') {
-    if (o.did && !MOD.bans.includes(o.did)) { MOD.bans.push(o.did); (MOD.banNames || (MOD.banNames = {}))[o.did] = nm; }
-    saveMod(); send(o, { t: 'banned' }); o.close(); return say(admin, {msg: nm + ' was banned.' });
+  if (m.a === 'ban' || m.a === 'timeout') {
+    // minutes: 0 = forever (ban only)
+    const x = m.x && typeof m.x === 'object' ? m.x : {};
+    let min = Number.isFinite(x.min) ? Math.max(0, Math.min(525600, Math.round(x.min))) : 0;
+    if (m.a === 'timeout' && !min) min = 10;
+    if (o.did) { if (!MOD.bans.includes(o.did)) MOD.bans.push(o.did); (MOD.banNames || (MOD.banNames = {}))[o.did] = nm; (MOD.banUntil || (MOD.banUntil = {}))[o.did] = min ? Date.now() + min * 60e3 : 0; (MOD.banTO || (MOD.banTO = {}))[o.did] = m.a === 'timeout' ? 1 : 0; }
+    saveMod(); send(o, banMsg(o)); o.close();
+    return say(admin, { msg: nm + (m.a === 'timeout' ? ' was timed out for ' + durTxt(min) + '.' : min ? ' was banned for ' + durTxt(min) + '.' : ' was banned forever.') });
   }
   if (m.a === 'unmod' || m.a === 'unowner') {
     const what = m.a === 'unmod' ? 'mod' : 'owner';
@@ -380,6 +398,7 @@ function act(admin, m) {
     return say(admin, {msg: 'Removing...' });
   }
 }
+function durTxt(min) { const u = [[525600, 'year'], [43200, 'month'], [1440, 'day'], [60, 'hour'], [1, 'minute']]; for (const [n, w] of u) if (min >= n && min % n === 0 || n === 1) { const k = Math.round(min / n); return k + ' ' + w + (k === 1 ? '' : 's'); } }
 function nameOf(c) { const n = c.state && typeof c.state.nm === 'string' ? c.state.nm.replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 16) : ''; return n || 'Player ' + c.id.slice(1); }
 function roleOf(c) { return c.state && (c.state.ro === 'Owner' || c.state.ro === 'Mod') ? c.state.ro : ''; }
 function stats() {
@@ -387,7 +406,7 @@ function stats() {
   for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
     players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0 })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
-  return { t: 'stats', log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player' })), ev: EV.on ? 1 : 0, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
+  return { t: 'stats', log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.filter(d => banLeft(d) >= 0).slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player', u: (MOD.banUntil || {})[d] || 0, to: (MOD.banTO || {})[d] ? 1 : 0 })), world: WORLD, ev: EV.on ? 1 : 0, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
 }
 function statsFor(c, s) { return c.admin ? s : Object.assign({}, s, { orders: [] }); }
 setInterval(() => { let s = null; for (const c of wss.clients) if (rankOf(c) > 0) send(c, statsFor(c, s || (s = stats()))); }, 2000);
