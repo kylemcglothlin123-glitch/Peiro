@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 36;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 37;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -16,7 +16,7 @@ const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655
 // Bans and removed roles. Saved to data/mod.json; Render's free plan wipes this file on redeploys and restarts.
 const DATA = path.join(__dirname, 'data', 'mod.json');
 // Bans go by device id, not IP, so people sharing wifi with a banned player (or you) aren't hit.
-let MOD = { bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [] };
+let MOD = { og: [], bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [] };
 try { MOD = Object.assign(MOD, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch {}
 // Cash App orders (website only): the game can't check payments, so the owner marks each order paid in the owner panel
 const ORDER_ITEMS = { b0: '400 Pecs · $1.99', b1: '1,000 Pecs · $4.99', b2: '2,200 Pecs · $9.99', b3: '5,000 Pecs · $19.99', gold: 'Golden Bundle · $1.99' };
@@ -55,6 +55,7 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MSG });
 const lobbies = new Map();
+const OG_MAX = 100;
 let XDROP = 0, XSTOP = 0;
 const WORLD = { tod: null, wx: null, until: 0 };   // last owner-panel Christmas present drop (ms)   // lobby name -> Set of clients
 let nextId = 1;
@@ -117,6 +118,10 @@ wss.on('connection', (c, req) => {
       c.did = String(m.did || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32) || null;
       c.home = Number.isInteger(m.home) && m.home >= 0 && m.home < 6 ? m.home : 0;
       if (isBanned(c)) { send(c, banMsg(c)); return c.close(); }
+      // OG Bundle: the first 100 players (by device) get it automatically. Players who already have it are counted again after a server wipe.
+      if (c.did) { if (!Array.isArray(MOD.og)) MOD.og = []; const have = MOD.og.includes(c.did);
+        if (!have && (m.og || MOD.og.length < OG_MAX)) { MOD.og.push(c.did); saveMod(); if (!m.og) send(c, { t: 'oggive', n: MOD.og.length }); }
+        send(c, { t: 'ogcount', left: Math.max(0, OG_MAX - MOD.og.length) }); }
       if (c.did && MOD.deliver[c.did]) { for (const d of MOD.deliver[c.did]) send(c, { t: d.back ? 'ordback' : 'ordok', c: d.c, i: d.i }); delete MOD.deliver[c.did]; saveMod(); }
       const r = c.did && MOD.revoked[c.did];
       if (r) for (const what of r) send(c, { t: 'revoke', what });

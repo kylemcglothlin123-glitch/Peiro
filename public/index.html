@@ -1140,21 +1140,22 @@ function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){
  const mn=makeMann();mn.position.set(1.55,1.5,-.9);mn.scale.setScalar(1.5);g.add(mn);const fit=buildFit(GOLDB.ids);mn.add(fit);GOLDB.fit=fit;GOLDB.mn=mn;
  const ui=uiPanel({W:1.75,H:1.23,cw:1024,ch:720,draw:drawGold,press:goldPress});ui.pn.position.set(0,1.15,.45);ui.pn.rotation.x=-.12;g.add(ui.pn);GOLDB.ui=ui;}
 setInterval(()=>{GOLDB.ui.dirty=true;},1000);
-// ---------- OG Bundle: a purple and gold stand in the market. Free to claim for early players (until Jan 7, 2027); after that only OGs have it ----------
-const OGB={ids:['ogcap','ogshades','ogchain'],bird:'ograven',end:Date.UTC(2027,0,7,6),msg:'',msgT:0,confirm:false};
+// ---------- OG Bundle: a purple and gold stand in the market. The server gives it automatically to the first 100 players (website) ----------
+const OGB={ids:['ogcap','ogshades','ogchain'],bird:'ograven',left:-1,msg:'',msgT:0,confirm:false};
 const ogOwned=()=>!!S.og&&!!S.owned.ograven&&OGB.ids.every(id=>S.cosOwn.includes(id));
-const ogOpen=()=>srvNow()<OGB.end||!!S.adm;
-function claimOG(){if(ogOwned())return;S.og=1;for(const id of OGB.ids)if(!S.cosOwn.includes(id))S.cosOwn.push(id);S.cosEq=Object.assign({},S.cosEq||{},{head:'ogcap',face:'ogshades',neck:'ogchain'});if(!S.owned.ograven)giveBird('ograven',0);else save();save();updPecs();chime();hedgeDirty=true;
- burst(OGB.g.position.clone().add(new V3(0,1.6,0)),0xb48cff,60,6);toast('You are an OG! The OG Raven is in your stone hedge, and you are wearing the OG Cap, Shades and Chain.',6,'#b48cff');OGB.ui.dirty=true;}
+const ogOpen=()=>!!S.adm;
+function claimOG(n){if(ogOwned())return;S.og=1;for(const id of OGB.ids)if(!S.cosOwn.includes(id))S.cosOwn.push(id);S.cosEq=Object.assign({},S.cosEq||{},{head:'ogcap',face:'ogshades',neck:'ogchain'});if(!S.owned.ograven)giveBird('ograven',0);else save();save();updPecs();chime();hedgeDirty=true;
+ burst(OGB.g.position.clone().add(new V3(0,1.6,0)),0xb48cff,60,6);toast((n?`You are OG #${n} of 100! `:'You are an OG! ')+'The OG Raven is in your stone hedge, and you are wearing the OG Cap, Shades and Chain.',7,'#b48cff');OGB.ui.dirty=true;}
 function drawOG(x,bt){rr(x,0,0,1024,640,34,'rgba(26,14,52,.96)');x.strokeStyle='#b48cff';x.lineWidth=8;x.beginPath();x.roundRect(4,4,1016,632,30);x.stroke();x.textBaseline='middle';
  x.textAlign='left';x.fillStyle='#ffc81a';x.font='900 56px Nunito,sans-serif';x.fillText('OG BUNDLE',36,60);x.fillStyle='#d9c8ff';x.font='700 24px Nunito,sans-serif';x.fillText('For the players who were here first',40,108);
  x.drawImage(icon('ograven',0).c,30,140,230,230);OGB.ids.forEach((id,k)=>x.drawImage(cosIconC(id),300+k*220,160,190,190));
  x.fillStyle='#fff';x.font='700 24px Nunito,sans-serif';x.fillText('OG Raven bird + OG Cap, OG Shades, OG Chain + an OG name tag',40,410);
  const own=ogOwned(),open=ogOpen();
  if(own){rr(x,312,450,400,100,22,'#2e8a4a');x.textAlign='center';x.fillStyle='#fff';x.font='800 40px Nunito,sans-serif';x.fillText('YOU ARE AN OG ✓',512,500);}
- else if(open){const h=bt(312,450,400,100,['og']);rr(x,312,450,400,100,22,OGB.confirm?'#ff5fd2':h?'#c9a0ff':'#8a5cff');x.textAlign='center';x.fillStyle='#fff';x.font='800 40px Nunito,sans-serif';x.fillText(OGB.confirm?'Tap to confirm':'Claim it free',512,500);
-  const d=Math.max(0,Math.ceil((OGB.end-srvNow())/864e5));x.fillStyle='#d9c8ff';x.font='700 22px Nunito,sans-serif';x.fillText(S.adm&&srvNow()>=OGB.end?'Owner: you can always claim it':`Free for ${d} more day${d===1?'':'s'}. After that, only OGs have it.`,512,584);}
- else{rr(x,262,450,500,100,22,'#3a2a5a');x.textAlign='center';x.fillStyle='#d9c8ff';x.font='800 32px Nunito,sans-serif';x.fillText('Gone forever. Only OGs have it.',512,500);}
+ else if(open){const h=bt(312,450,400,100,['og']);rr(x,312,450,400,100,22,OGB.confirm?'#ff5fd2':h?'#c9a0ff':'#8a5cff');x.textAlign='center';x.fillStyle='#fff';x.font='800 40px Nunito,sans-serif';x.fillText(OGB.confirm?'Tap to confirm':'Owner: claim it',512,500);}
+ else{const L=OGB.left;rr(x,162,450,700,100,22,'#3a2a5a');x.textAlign='center';x.fillStyle='#d9c8ff';x.font='800 30px Nunito,sans-serif';
+  x.fillText(!NET.ws?'Play on the website to get it: peiro-qi6x.onrender.com':L===0?'All 100 OG spots are taken. Only OGs have it.':'Given free to the first 100 players.',512,500);}
+ {const L=OGB.left;if(L>0){x.textAlign='center';x.fillStyle='#ffc81a';x.font='800 26px Nunito,sans-serif';x.fillText(`${L} of 100 OG spots left`,512,584);}}
  if(OGB.msg&&T<OGB.msgT){x.textAlign='center';x.fillStyle='#ffe9a8';x.font='800 24px Nunito,sans-serif';x.fillText(OGB.msg,512,616);}}
 function ogPress(a){sfx(800,.04,'square',.03);if(a[0]!=='og'||ogOwned()||!ogOpen())return;if(!OGB.confirm){OGB.confirm=true;setTimeout(()=>{OGB.confirm=false;OGB.ui.dirty=true;},4000);return;}OGB.confirm=false;claimOG();}
 {const MX=-15,MZ=4,q=PI*.75,R=12.2,bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=Math.atan2(MX-bx,MZ-bz);scene.add(g);OGB.g=g;
@@ -2213,7 +2214,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=36;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=37;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2255,7 +2256,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});setTimeout(()=>{if(S.orders&&S.orders.length)sendRaw({t:'orders',list:S.orders.map(o=>({c:o.c,i:o.i,paid:o.paid?1:undefined}))});},4000);for(const f of ccb)f(true);};
+  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home,og:S.og?1:0});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});setTimeout(()=>{if(S.orders&&S.orders.length)sendRaw({t:'orders',list:S.orders.map(o=>({c:o.c,i:o.i,paid:o.paid?1:undefined}))});},4000);for(const f of ccb)f(true);};
   ws.onmessage=e=>{if(typeof e.data!=='string'){vcRecv(e.data);return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
@@ -2274,6 +2275,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='ordack'){S.orders=S.orders.filter(o=>o.c!==m.c);save();}
    else if(m.t==='ordback')takeBack(m);
    else if(m.t==='xdrop'){if(typeof m.at==='number')XMASL.force=m.at;}
+   else if(m.t==='oggive'){if(!ogOwned())claimOG(m.n|0);}else if(m.t==='ogcount'){OGB.left=m.left|0;OGB.ui.dirty=true;}
    else if(m.t==='world'){if(m.w&&typeof m.w==='object')WORLDO.v={tod:m.w.tod||null,wx:m.w.wx||null,until:(m.w.until||0)-TOFF};}
    else if(m.t==='xstop'){if(typeof m.at==='number'){const was=XMASL.cancel!==m.at&&Date.now()-m.at<5000;XMASL.cancel=m.at;if(was&&XM&&running)toast('🎅 The owner stopped the Santa event.',4,'#ffb3a3');}}
    else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);
