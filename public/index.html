@@ -1315,7 +1315,7 @@ const ABIL={
  mooncrown:{n:'Moonbeam',cd:5,f:o=>{for(let k=0;k<6;k++)shoot(o,{dmg:12,c:0xbfe8ff,sp:18,home:1,slow:2,spread:(k-2.5)*.3,up:.4,s:.24,glow:1});}},
  modhawk:{n:'Ban hammer (stuns)',cd:7,f:o=>{ring(11,30,0x3fd0ff,3);}},
 };
-const abCd={};
+const abCd={};const abCdOf=A=>Math.max(.35,A.cd*.3);// attacks recharge ~3x faster so you can spam them (Kyle's ask, v39)
 function aimTarget(){camera.getWorldDirection(fwd);let best=null,bs=-1;for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);tmp.sub(headW);const d=tmp.length();if(d>55)continue;const dot=tmp.normalize().dot(fwd);const sc=dot-d/120;if(dot>.15&&sc>bs){bs=sc;best=b;}}return best;}
 function shoot(o,op){const tg=aimTarget();const dir=new V3();if(tg)bossCenter(tg,dir).sub(o).normalize();else camera.getWorldDirection(dir);
  if(op.spread)dir.applyAxisAngle(new V3(0,1,0),op.spread);if(op.up)dir.y+=op.up;dir.normalize();
@@ -1332,7 +1332,7 @@ function kick(){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();let hit=fa
 function starfall(){const tg=aimTarget();const c=new V3();if(tg)c.copy(tg.g.position);else{camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();c.copy(feet).addScaledVector(fwd,14);}
  for(let k=0;k<12;k++){const m=new THREE.Mesh(GS0,mat(0xfff07a,0xffc400));m.scale.setScalar(.35);m.position.set(c.x+rnd(-4,4),22+k*2.2,c.z+rnd(-4,4));scene.add(m);shots.push({m,v:new V3(rnd(-1,1),-26,rnd(-1,1)),dmg:10,life:4,aoe:2.6,r:.35,c:0xffe066});}}
 function useAbility(){const b=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(!b){toast('Hatch a bird first. Each bird has its own attack!',3);return;}
- if(!RIDE.on){if(T-(PL.abMsg||-9)>3){PL.abMsg=T;toast('Hop on your bird to use its attack.',2);}return;}const A=ABIL[b.id];if((abCd[b.id]||0)>T)return;abCd[b.id]=T+A.cd;TUTF.ab=true;
+ if(!RIDE.on){if(T-(PL.abMsg||-9)>3){PL.abMsg=T;toast('Hop on your bird to use its attack.',2);}return;}const A=ABIL[b.id];if((abCd[b.id]||0)>T)return;abCd[b.id]=T+abCdOf(A);TUTF.ab=true;
  const o=new V3();if(RIDE.on)o.copy(RIDE.m.position).add(new V3(0,1.2*RIDE.s,0)).addScaledVector(camera.getWorldDirection(fwd),1.2);else if(buddy&&buddy.b.id===b.id&&buddy.m.visible)o.copy(buddy.m.position).add(new V3(0,.3,0));else o.copy(headW).addScaledVector(camera.getWorldDirection(fwd),.8);
  sfx(b.r==='legendary'||b.r==='owner'?300:520,.18,'square',.07,1.8);A.f(o);for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')haptic(c.userData.src,.5,60);}
 function updateShots(dt){
@@ -1846,7 +1846,7 @@ function update(dt,vr){
   for(const c of hands){const u=c.userData,lp=c.position;
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
-   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(!IDX.open&&gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&!PL.bb)useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;openKP();}else PL.rsT=T;}PL.rs=rs;}}}
+   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(!IDX.open&&gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;openKP();}else PL.rsT=T;}PL.rs=rs;}}}
   PL.holding=false;{GT.had=false;for(const c of hands){c.userData.gc=false;c.userData.gi=0;if(c.userData.fist)c.userData.fist.position.set(0,0,.03);}}
   if(MVP.open){mvUpdate();mx=mz=0;jump=false;}
   if(RD.on){NPV.mx=mx;NPV.mz=mz;NPV.turn=turn;NPV.ry=ry;mx=mz=0;turn=0;jump=false;}
@@ -1877,7 +1877,9 @@ function update(dt,vr){
  if(RD.on){rdMove(dt,vr,NPV);PL.vel.set(0,0,0);PL.grounded=false;camera.getWorldPosition(headW);PL.gy=Math.max(0,groundY(headW.x,headW.z,rig.position.y));feet.set(headW.x,rig.position.y,headW.z);}
  else{npSkate(dt,px,pz);
  const lift=RIDE.on?RIDE.back:0;
- if(RIDE.on&&RIDE.fly){PL.vel.set(0,0,0);{camera.getWorldPosition(tmp);const fy=rig.position.y-lift;if(groundAt(tmp)&&groundY(tmp.x,tmp.z,fy)>fy+.6){rig.position.x=px;rig.position.z=pz;}}rig.position.y=Math.min(70,Math.max(groundAt(rig.position)?groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift-.05:-12,rig.position.y));}
+ if(RIDE.on&&RIDE.fly){PL.vel.set(0,0,0);{camera.getWorldPosition(tmp);const fy=rig.position.y-lift;if(groundAt(tmp)&&groundY(tmp.x,tmp.z,fy)>fy+.6){rig.position.x=px;rig.position.z=pz;}}rig.position.y=Math.min(70,Math.max(groundAt(rig.position)?groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift-.05:-12,rig.position.y));
+  // not climbing and close to the ground: the bird settles down and lands instead of hovering
+  if(rig.position.y<=py+1e-4&&groundAt(rig.position)){const g0=groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift,hh=rig.position.y-g0;if(hh>0&&hh<1.6)rig.position.y=Math.max(g0-.05,rig.position.y-Math.max(.8,hh*3)*dt);}}
  else if(!PL.holding){PL.vel.y-=(vr?MV.g:15)*dt;if(vr&&!PL.grounded){const af=Math.exp(-MV.air*dt);PL.vel.x*=af;PL.vel.z*=af;}rig.position.addScaledVector(PL.vel,dt);}
  {const fy=rig.position.y-lift,tall=1.7+lift;camera.getWorldPosition(tmp);const ox=tmp.x-(rig.position.x-px),oz=tmp.z-(rig.position.z-pz);
   const hitN=solidAt(tmp.x,tmp.z,fy,tall);
@@ -2021,6 +2023,8 @@ function ambient(dt){
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.v.y-=9*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*6;if(p.life<=0){scene.remove(p.m);parts.splice(i,1);}else if(p.life<.3)p.m.scale.multiplyScalar(.9);}
  for(const p of pets){const m=p.m,b=p.b;let tgt;if(RIDE.on&&p===RIDE.pet)continue;m.visible=true;
   if(p===buddy&&running){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();tgt=tmp.set(headW.x+fwd.x*2.4-fwd.z*1.7,0,headW.z+fwd.z*2.4+fwd.x*1.7);tgt.y=b.walk?rig.position.y:headW.y+.5+Math.sin(T*2)*.15;if(b.walk&&!groundAt(tgt))tgt.y=0;
+   // flying buddy lands beside you while you stand on the ground (it only flies when you're in the air)
+   p.land=false;if(!b.walk&&PL.grounded&&!RIDE.on&&!RD.on&&groundAt(tgt)){const g0=groundY(tgt.x,tgt.z,rig.position.y+.5);if(Math.abs(g0-rig.position.y)<1.5){tgt.y=g0;p.land=true;}}
    if(ROOM.m&&Math.hypot(headW.x-ROOM.m.x,headW.z-ROOM.m.z)<ROOM.m.r+1&&headW.y<ROOM.m.h){const M=ROOM.m;tgt.set(ROOM.door0.x+M.room.ux*2.5,b.walk?0:2,ROOM.door0.z+M.room.uz*2.5);}}
   else if(b.walk){p.t-=dt;if(!p.tgt||p.t<=0){p.t=rnd(3,7);p.tgt=new V3(rnd(-1,1),0,rnd(-1,1)).normalize().multiplyScalar(rnd(2.5,6.5)).add(NEST);}tgt=p.tgt;}
   else{p.ang+=p.sp*dt;tgt=tmp.set(NEST.x+Math.cos(p.ang)*p.rad,NEST.y+p.h+Math.sin(T*.8+p.ang)*.7,NEST.z+Math.sin(p.ang)*p.rad);}
@@ -2028,8 +2032,8 @@ function ambient(dt){
   if(b.walk&&p!==buddy){if(d>.2){m.position.addScaledVector(tmp2,Math.min(1,1.2*dt/d));}m.position.y=NEST.y;}
   else m.position.lerp(tgt,1-Math.exp(-(p===buddy?3:2)*dt));
   if(d>.15){const want=Math.atan2(tmp2.x,tmp2.z);let dy=want-m.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));m.rotation.y+=dy*Math.min(1,dt*5);}
-  const air=!b.walk&&m.position.y>.3;
-  if(b.walk){m.rotation.z=d>.2?Math.sin(T*9)*.1:0;flap(m,T,.15,6);}else flap(m,T+p.ang,b.ptero?.5:.9,b.ptero?5:14);
+  if(p!==buddy)p.land=false;const air=!b.walk&&!(p.land&&m.position.y-tgt.y<.35)&&m.position.y>.3;
+  if(b.walk||!air){m.rotation.z=d>.2?Math.sin(T*9)*.1:0;flap(m,T,.15,6);}else flap(m,T+p.ang,b.ptero?.5:.9,b.ptero?5:14);
   m.userData.body.rotation.x=b.upright?-1.1:(air?-.15:0);}
 }
 
@@ -2231,7 +2235,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=38;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=39;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2447,7 +2451,7 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
   room.presence(P0).catch(()=>{});}
  const seen=new Set(),k=1-Math.exp(-16*dt);
  for(const pr of room.peers()){if(pr.isMe||pr.kind!=='viewer')continue;const ps=pr.presence||{};const h=sanV(ps.h);if(ps.v!==1||!h)continue;seen.add(pr.peer);
-  let a=NET.peers.get(pr.peer);if(!a){a=makeAvatar();NET.peers.set(pr.peer,a);updOnline();a.base='Player';a.tag=()=>{const tg=a.xt&&TAGS[a.xt];a.lb.set((a.xb&&BADGES[a.xb]?BADGES[a.xb].e+' ':'')+(a.ro?a.ro+' ':'')+(a.og?'OG ':'')+(tg?tg.e+' '+a.base+' '+tg.e:a.base),a.ro?ROLE_C[a.ro]:tg?tg.c:a.og?'#b48cff':'#ffffff');};a.tag();nameOf(pr.by).then(n=>{if(n){a.base=n.slice(0,24);a.tag();}});}
+  let a=NET.peers.get(pr.peer);if(!a){a=makeAvatar();NET.peers.set(pr.peer,a);updOnline();a.base='Player';a.tag=()=>{const tg=a.xt&&TAGS[a.xt];a.lb.set((a.xb&&BADGES[a.xb]?BADGES[a.xb].e+' ':'')+(a.ro?a.ro+' ':'')+(a.og?'OG ':'')+(tg?(tg.w?tg.e+' '+tg.w+' '+tg.e+' '+a.base:tg.e+' '+a.base+' '+tg.e):a.base),a.ro?ROLE_C[a.ro]:tg?(tg.c2&&a.xc?tg.c2:tg.c):a.og?'#b48cff':'#ffffff');};a.tag();nameOf(pr.by).then(n=>{if(n){a.base=n.slice(0,24);a.tag();}});}
   {const ro=ps.ro==='Owner'||ps.ro==='Mod'?ps.ro:'';const og=ps.og===1;if(a.ro!==ro||a.og!==og){a.ro=ro;a.og=og;a.tag();}}
   {const ce=Array.isArray(ps.ce)?ps.ce.slice(0,4).map((id,k)=>typeof id==='string'&&COSBY[id]&&COSBY[id].s===SLOTS4[k]?id:''):[],key=ce.join(',');if(a.fitKey!==key){if(a.fit)a.body.remove(a.fit);a.fit=buildFit(ce);a.body.add(a.fit);a.fitKey=key;}animFit(a.fit,T);}
   if(NET.ws)peerIsland(a,ps,dt);
@@ -2544,6 +2548,10 @@ const XCOS=[
  {id:'x_grumpus',n:'Grumpus Hat',s:'head',r:'exclusive',ex:'Grumpus reward',ok:XOWN('x_grumpus'),b:g=>{const fur=mat(0x5f9a2a),dk=mat(0x3a6a1a);P(HSPH,fur,[.22,.17,.22],[0,.05,0],g);for(const sx of[-1,1]){const h=new THREE.Group();h.position.set(sx*.13,.17,0);h.rotation.z=-sx*.7;g.add(h);P(CO16,mat(0xe8dcc0),[.035,.12,.035],[0,.06,0],h);P(CO16,mat(0xe8dcc0),[.025,.08,.025],[sx*.03,.14,0],h,[0,0,-sx*.9]);}
    for(let k=0;k<8;k++){const q=k/8*PI*2;P(GC,dk,[.03,.06,.03],[Math.cos(q)*.2,.06,Math.sin(q)*.2],g,[Math.sin(q)*.6,0,-Math.cos(q)*.6]);}}},
  {id:'x_helperstar',n:"Helper's Star",s:'head',r:'exclusive',ex:'All Christmas missions',ok:XOWN('x_helperstar'),b:g=>{const s=new THREE.Group();s.position.y=.38;g.add(s);P(GD,mat(0xffd23a,0xffb000),[.07,.09,.03],[0,0,0],s);const r=P(TORT,mat(0xfff4c0,0xb08a20),[.16,.16,.16],[0,-.06,0],g,[PI/2,0,0]);return t=>{s.rotation.y=t*1.6;s.position.y=.38+Math.sin(t*2)*.02;r.rotation.z=t*.6;};}},
+ {id:'x_giftcrown',n:'Gift Master Crown',s:'head',r:'exclusive',ex:'Find all 15 presents',ok:XOWN('x_giftcrown'),b:g=>{const au=mat(0xffc81a,0x705000);P(new THREE.CylinderGeometry(.18,.2,.07,10),au,[1,1,1],[0,.2,0],g);
+   const C=[[0xd8343a,0xffd23a],[0x2f9a4a,0xffffff],[0x3a6fd8,0xffd23a],[0x8a5cff,0xffffff],[0xf2c230,0xd8343a],[0xff7ac8,0xffffff]];C.forEach(([c,rb],k)=>{const q=k/6*PI*2,bx=new THREE.Group();bx.position.set(Math.cos(q)*.15,.29,Math.sin(q)*.15);bx.rotation.y=-q;g.add(bx);P(GB,mat(c),[.09,.09,.09],[0,0,0],bx);P(GB,mat(rb),[.095,.095,.02],[0,0,0],bx);P(GB,mat(rb),[.02,.095,.095],[0,0,0],bx);P(GS0,mat(rb),[.025,.02,.025],[0,.055,0],bx);});
+   const st=new THREE.Group();st.position.y=.48;g.add(st);P(GD,mat(0xffd84a,0xffb020),[.07,.07,.03],[0,0,0],st);const sp=[];for(let k=0;k<6;k++)sp.push(P(GS0,mat(0xfff4c0,0xfff4c0),[.012,.012,.012],[0,0,0],g));
+   return t=>{st.rotation.y=t*2.2;st.position.y=.48+Math.sin(t*2)*.02;sp.forEach((s,k)=>{const q=t*1.6+k*1.05;s.position.set(Math.cos(q)*.24,.3+Math.sin(t*3+k)*.08,Math.sin(q)*.24);});};}},
  {id:'x_goldantlers',n:'Golden Antlers',s:'head',r:'legendary',lim:1,b:g=>{const au=mat(0xffc81a,0x705000);for(const sx of[-1,1]){const a=new THREE.Group();a.position.set(sx*.1,.17,0);a.rotation.z=-sx*.35;g.add(a);P(GY,au,[.025,.26,.025],[0,.13,0],a);
    for(const [h,l,ang] of[[.1,.12,.9],[.18,.1,.7],[.25,.08,-.5]]){const t=new THREE.Group();t.position.y=h;t.rotation.z=-sx*ang;a.add(t);P(GY,au,[.018,l,.018],[0,l/2,0],t);P(GS0,mat(0xffffff,0xffffff),[.012,.012,.012],[0,l,0],t);}}const sp=[];for(let k=0;k<5;k++)sp.push(P(GS0,mat(0xfff4c0,0xfff4c0),[.012,.012,.012],[0,0,0],g));return t=>{sp.forEach((s,k)=>{const q=t*2+k*1.26;s.position.set(Math.cos(q)*.25,.35+Math.sin(t*3+k)*.05,Math.sin(q)*.25);});};}},
  {id:'x_frostking',n:'Frost King Crown',s:'head',r:'legendary',lim:1,b:g=>{const ic=mat(0xdff8ff,0x5ab0e0);P(new THREE.CylinderGeometry(.17,.19,.1,8),ic,[1,1,1],[0,.22,0],g);for(let k=0;k<8;k++){const q=k/8*PI*2;P(GC,ic,[.035,.2,.035],[Math.cos(q)*.17,.36,Math.sin(q)*.17],g);}const gm=P(GD,mat(0x3bd8ff,0x1a80c0),[.05,.06,.03],[0,.24,.19],g);
@@ -2552,7 +2560,8 @@ const XCOS=[
 for(const c of XCOS){c.xm=1;if(!c.ex){c.ex='Christmas shop';c.ok=XOWN(c.id);}COS.push(c);COSBY[c.id]=c;}
 // trails and name tags (bought in the Christmas shop; other players see them)
 const TRAILS={t_snow:{n:'Snowflake Trail',c:[0xffffff,0xdff4ff],p:250,r:'uncommon'},t_candy:{n:'Candy Sparkle Trail',c:[0xff3b3b,0xffffff],p:350,r:'rare'},t_holly:{n:'Holly Trail',c:[0x2f9a4a,0xd8343a],p:350,r:'rare'},t_aurora:{n:'Aurora Trail',c:[0x3bffb0,0x8a5cff,0x3bd8ff],p:700,r:'epic'},t_gold:{n:'Golden Glitter Trail',c:[0xffd23a,0xfff4c0],p:1500,r:'legendary',lim:1}};
-const TAGS={g_candy:{n:'Candy Cane Tag',e:'🍬',c:'#ff8a8a',p:200,r:'uncommon'},g_holly:{n:'Holly Tag',e:'🌿',c:'#7dff9a',p:200,r:'uncommon'},g_frost:{n:'Frosty Tag',e:'❄',c:'#9fe8ff',p:300,r:'rare'},g_ginger:{n:'Gingerbread Tag',e:'🍪',c:'#e0a060',p:300,r:'rare'},g_star:{n:'Golden Star Tag',e:'⭐',c:'#ffd23a',p:900,r:'legendary',lim:1}};
+const TAGS={g_candy:{n:'Candy Cane Tag',e:'🍬',c:'#ff8a8a',p:200,r:'uncommon'},g_holly:{n:'Holly Tag',e:'🌿',c:'#7dff9a',p:200,r:'uncommon'},g_frost:{n:'Frosty Tag',e:'❄',c:'#9fe8ff',p:300,r:'rare'},g_ginger:{n:'Gingerbread Tag',e:'🍪',c:'#e0a060',p:300,r:'rare'},g_star:{n:'Golden Star Tag',e:'⭐',c:'#ffd23a',p:900,r:'legendary',lim:1},
+ g_xmas:{n:'Christmas Tag',e:'🎄',w:'Christmas',c:'#ff6a6a',c2:'#7dff9a',p:0,r:'exclusive',ex:'Find all 15 presents'}};// only from finding every present
 
 const VCM=new Map();// merged-mesh vertex-colour materials (see npMergeParts)
 // places on the North Pole that scenery must keep clear of (island-local x, z, radius)
@@ -2592,16 +2601,19 @@ const NPX={tw:[],smoke:[],spin:[],anim:[],lightM:[],labels:[]};
  // ---- the giant Christmas tree ----
  {const T0=[0,0];NI(GY,0x5a3a22,[0,1.5,0],[.95,3,.95]);col({t:'c',x:0,z:0,r:1.3,y0:-1,y1:4});
   const tiers=[[7,3.2,1.4],[6.1,3,4.2],[5.2,2.8,6.9],[4.3,2.6,9.4],[3.4,2.4,11.7],[2.5,2.2,13.8],[1.6,2,15.6]];
-  tiers.forEach(([r,h,y],k)=>{NI(GC,k%2?0x1f7a3a:0x2a8f48,[0,y+h/2,0],[r,h*1.15,r],[0,k*.5,0]);NI(GC,0xf2f6fb,[0,y+h*.92,0],[r*.32,h*.3,r*.32],[0,k*.5,0]);col({t:'c',x:0,z:0,r:r*.82,y0:y-.2,y1:y+h*.7});
-   for(let j=0;j<Math.round(r*2.6);j++){const q=j/Math.round(r*2.6)*PI*2+k,d=r*.92;NI(GS0,0xf6f9ff,[Math.cos(q)*d,y+.15,Math.sin(q)*d],[.45,.14,.45],[0,q,0]);}});
+  const GCT=new THREE.ConeGeometry(1,1,16);// rounder cone just for the Great Tree
+  // outside of the tree at height Y (so lights and baubles sit ON the branches, not floating)
+  const tR=Y=>{let m=0;for(const [r,h,y] of tiers){const y0=y-.075*h,f=(Y-y0)/(1.15*h);if(f>=0&&f<=1)m=Math.max(m,r*(1-f));}return m*.96;};
+  tiers.forEach(([r,h,y],k)=>{NI(GCT,k%2?0x1f7a3a:0x2a8f48,[0,y+h/2,0],[r,h*1.15,r],[0,k*.5,0]);NI(GCT,0xf2f6fb,[0,y+h*.92,0],[r*.3,h*.25,r*.3],[0,k*.5,0]);col({t:'c',x:0,z:0,r:r*.82,y0:y-.2,y1:y+h*.7});});
   // ornaments and lights (4 shared materials so they can twinkle cheaply)
   const LM=[0xff3b3b,0x3bff6a,0xffd23a,0x4aa8ff].map(c=>new THREE.MeshBasicMaterial({color:c}));NPX.lightM=LM;NPX.lightC=[0xff3b3b,0x3bff6a,0xffd23a,0x4aa8ff];
-  let n=0;tiers.forEach(([r,h,y],k)=>{const cnt=Math.round(r*4);for(let j=0;j<cnt;j++){const q=j/cnt*PI*2+k*.7,d=r*.86;NIM(GS0,LM[(n++)%4],[Math.cos(q)*d,y+.35,Math.sin(q)*d],[.2,.2,.2]);}});
-  for(let k=0;k<150;k++){const t=k/150,y=1.6+t*15,q=t*PI*12,r0=7*(1-t*.82);NIM(GS0,LM[k%4],[Math.cos(q)*r0*.9,y+.5,Math.sin(q)*r0*.9],[.13,.13,.13]);}
-  for(let k=0;k<40;k++){const t=nr(.05,.9),y=1.6+t*15,q=nr(0,PI*2),r0=7*(1-t*.82)*.8;NI(GS,[0xd8343a,0xffd23a,0x3a6fd8,0xc0c8d8][k%4],[Math.cos(q)*r0,y,Math.sin(q)*r0],[.32,.32,.32],null,[0x300000,0x403000,0x000a30,0x202020][k%4]);}
+  let n=0;tiers.forEach(([r,h,y],k)=>{const cnt=Math.round(r*4),Y=y+.1;for(let j=0;j<cnt;j++){const q=j/cnt*PI*2+k*.7,d=tR(Y)+.05;NIM(GS0,LM[(n++)%4],[Math.cos(q)*d,Y,Math.sin(q)*d],[.2,.2,.2]);}});
+  for(let k=0;k<150;k++){const t=k/150,y=1.4+t*15.5,q=t*PI*12,d=tR(y);if(d<.3)continue;NIM(GS0,LM[k%4],[Math.cos(q)*(d+.04),y,Math.sin(q)*(d+.04)],[.13,.13,.13]);}
+  for(let k=0;k<40;k++){const y=nr(1.4,15),q=nr(0,PI*2),d=tR(y);if(d<.5)continue;NI(GS,[0xd8343a,0xffd23a,0x3a6fd8,0xc0c8d8][k%4],[Math.cos(q)*(d+.12),y-.3,Math.sin(q)*(d+.12)],[.32,.32,.32],null,[0x300000,0x403000,0x000a30,0x202020][k%4]);}
   const star=new THREE.Group();star.position.set(0,18.6,0);npG.add(star);{const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*PI*2+PI/2,r=i%2?.55:1.3;i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
    const sg=new THREE.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:1});sg.center();P(sg,mat(0xffd84a,0xffb020),[1,1,1],[0,0,0],star);
-   const halo=new THREE.Mesh(new THREE.CircleGeometry(2.2,24),new THREE.MeshBasicMaterial({color:0xfff1a0,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide}));star.add(halo);NPX.halo=halo;}NPX.star=star;
+   const hc=document.createElement('canvas');hc.width=hc.height=64;{const x=hc.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,241,160,1)');gr.addColorStop(1,'rgba(255,241,160,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);}
+   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(hc),transparent:true,opacity:.25,depthWrite:false}));halo.scale.set(5,5,1);halo.position.y=18.6;npG.add(halo);NPX.halo=halo;}NPX.star=star;
   // presents under the tree (just decoration; the 15 hidden ones are elsewhere)
   for(let k=0;k<14;k++){const q=k/14*PI*2+.2,d=nr(2.2,3.6),s=nr(.5,.9),c=[0xd8343a,0x2f9a4a,0x3a6fd8,0xf2c230,0x8a5cff,0xffffff][k%6],rb=[0xffd23a,0xffffff,0xd8343a][k%3];
    NI(GB,c,[Math.cos(q)*d,s/2,Math.sin(q)*d],[s,s,s],[0,q,0]);NI(GB,rb,[Math.cos(q)*d,s/2,Math.sin(q)*d],[s+.02,s+.02,.12],[0,q,0]);NI(GB,rb,[Math.cos(q)*d,s/2,Math.sin(q)*d],[.12,s+.02,s+.02],[0,q,0]);}
@@ -2611,7 +2623,7 @@ const NPX={tw:[],smoke:[],spin:[],anim:[],lightM:[],labels:[]};
  // ---- outer snowy mountains, pine forest, frozen waterfall ----
  const mtn=(x,z,R,h,cap=true)=>{const ry=nr(0,3);NI(GC,0x8a93a3,[x,h/2-1,z],[R,h,R],[0,ry,0]);NI(GC,SNOW,[x,h*.62-1,z],[R*.62,h*.77,R*.62],[0,ry+.3,0]);if(cap)NI(GC,0xffffff,[x,h*.86-1,z],[R*.3,h*.3,R*.3],[0,ry,0]);MT.push({x:NPC.x+x,z:NPC.z+z,r:R,h});};
  for(let i=0;i<30;i++){const a=i/30*PI*2+nr(-.05,.05),r=NPR-nr(6,13),x=Math.cos(a)*r,z=Math.sin(a)*r;const da=Math.atan2(Math.sin(a-PI/2),Math.cos(a-PI/2)),dc=Math.atan2(Math.sin(a-Math.atan2(-50,-60)),Math.cos(a-Math.atan2(-50,-60)));if(Math.abs(da)<.32||Math.abs(dc)<.5)continue;
-  if(Math.hypot(x-4,z+86)<10)continue;const R0=nr(10,16),H0=nr(24,44);if([[-72,30],[57,-62],[-76,-8],[68,18],[24,68],[-14,84],[-40,24]].some(([px,pz])=>Math.hypot(x-px,z-pz)<R0+3))continue;mtn(x,z,R0,H0);}
+  if(Math.hypot(x-4,z+86)<10)continue;const R0=nr(10,16),H0=nr(24,44);if([[-72,30],[57,-62],[74,-48],[-14,-38],[-76,-8],[68,18],[24,68],[-14,84],[-40,24]].some(([px,pz])=>Math.hypot(x-px,z-pz)<R0+3))continue;mtn(x,z,R0,H0);}
  mtn(70,-62,10,25,false);MT.push({x:NPC.x+70,z:NPC.z-62,r:3.2,h:24.2,flat:1});P(new THREE.CylinderGeometry(3.2,3.6,.6,10),mat(SNOW),[1,1,1],[70,23.9,-62],npG);// Lookout Peak
  const pine=(x,z,s)=>{TREES.push({x:NPC.x+x,z:NPC.z+z,s});NI(GY,0x5a3a22,[x,.7*s,z],[.2*s,1.4*s,.2*s]);for(let k=0;k<3;k++){NI(GC,k%2?0x1f6a3a:0x2a7d48,[x,(1.9+k*1.05)*s,z],[(1.5-k*.4)*s,1.8*s,(1.5-k*.4)*s],[0,k,0]);NI(GC,0xf6f9ff,[x,(2.45+k*1.05)*s,z],[(.75-k*.2)*s,.7*s,(.75-k*.2)*s],[0,k,0]);}};
  NPX.pine=pine;let pc=0;for(let i=0;i<900&&pc<150;i++){const q=nr(0,PI*2),d=nr(18,NPR-8),x=Math.cos(q)*d,z=Math.sin(q)*d;if(npBusy(x,z,4)||TREES.some(t=>Math.hypot(t.x-NPC.x-x,t.z-NPC.z-z)<3.2))continue;pine(x,z,nr(1,1.9));pc++;}
@@ -2620,16 +2632,41 @@ const NPX={tw:[],smoke:[],spin:[],anim:[],lightM:[],labels:[]};
   NI(GC,0x8a93a3,[0,9,-92],[9,20,6],[0,0,0]);col({t:'b',x:0,z:-88.5,hw:4,hd:.8,y0:-1,y1:18});const l=label(560,90,58);l.set('Frozen Falls','#bfe8ff');l.position.set(0,18,-86);l.scale.multiplyScalar(4);npG.add(l);}
  // ---- cottages with warm windows, smoking chimneys and roof lights ----
  const HC=[0xc8423a,0x3a6fd8,0x2f8a4a,0xd8a83a,0x8a5cff,0xc8623a,0x3a9a9a,0xb83a6a];
+ // real little houses: walls with a pointed gable (one solid shape), sloped snowy roof with overhang,
+ // trimmed windows with crossbars and shutters, a front door with a step and porch roof, chimney in the roof
+ const HW=5.4,HD=5.6,HH=3,HR=2.3,HOV=.45;
+ const hGeo=(()=>{const s=new THREE.Shape();s.moveTo(-HW/2,0);s.lineTo(HW/2,0);s.lineTo(HW/2,HH);s.lineTo(0,HH+HR);s.lineTo(-HW/2,HH);s.lineTo(-HW/2,0);const g=new THREE.ExtrudeGeometry(s,{depth:HD,bevelEnabled:false});g.translate(0,0,-HD/2);return g;})();
+ const HTH=Math.atan2(HR,HW/2),HLR=Math.hypot(HW/2,HR)+HOV;
  NPX.houses=[];[[-20,40],[-32,26],[20,40],[32,28],[-26,-20],[22,-24],[-12,58],[14,60]].forEach(([x,z],i)=>{const a=Math.atan2(-x,-z),g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=a;npG.add(g);
-  const w=5.4,d=4.6,h=3.2;P(GB,mat(HC[i]),[w,h,d],[0,h/2,0],g);P(GB,mat(0x5a3a22),[w+.2,.3,d+.2],[0,.15,0],g);
-  for(const sx of[-1,1]){const r=P(GB,mat(0x6a3424),[w+.7,.28,d*.62],[0,h+.9,sx*d*.27],g,[sx*.62,0,0]);P(GB,mat(SNOW),[w+.75,.16,d*.62],[0,h+1.04,sx*d*.27+sx*.06],g,[sx*.62,0,0]);}
-  P(GB,mat(HC[i]),[.1,1.6,d*.9],[w/2-.05,h+.5,0],g);P(GB,mat(HC[i]),[.1,1.6,d*.9],[-w/2+.05,h+.5,0],g);
-  P(GB,mat(0x5a3a22),[1.1,1.9,.12],[0,.95,d/2+.02],g);P(TOR,mat(0x2f8a4a),[.28,.28,.28],[0,1.45,d/2+.1],g);P(GS0,mat(0xd8343a),[.08,.08,.05],[0,1.2,d/2+.12],g);
-  for(const sx of[-1,1]){P(GB,mat(0xffd88a,0xffb040),[.9,.8,.06],[sx*1.6,1.7,d/2+.02],g);P(GB,mat(0xffffff),[1.05,.1,.08],[sx*1.6,1.25,d/2+.04],g);P(GB,mat(0xffd88a,0xffb040),[.06,.8,.9],[sx*(w/2+.02),1.7,0],g);}
-  const cx=w*.28,cz=-d*.2;P(GB,mat(0x8a4a3a),[.7,2.2,.7],[cx,h+1.3,cz],g);P(GB,mat(SNOW),[.8,.15,.8],[cx,h+2.45,cz],g);
-  const sp=new V3(cx,h+2.6,cz);g.localToWorld(sp);npG.worldToLocal(sp);NPX.smoke.push(sp);
-  for(let k=0;k<12;k++){const t=k/11,lx=-w/2-.35+t*(w+.7);P(GS0,NPX.lightM[k%4],[.1,.13,.1],[lx,h+.05,d/2+.45],g);}
-  NPX.houses.push(g);col({t:'b',x,z,hw:w/2+.1,hd:d/2+.1,a,y0:-1,y1:h+2});});
+  const w=HW,d=HD,h=HH,wc=HC[i],trim=mat(0xf4efe6),dk=mat(0x4a2e1c),roofC=mat([0x6a3424,0x3a4a5a,0x5a2a2a,0x4a3a2a][i%4]);
+  P(hGeo,mat(wc),[1,1,1],[0,.25,0],g);P(GB,mat(0x8a8f99),[w+.3,.3,d+.3],[0,.15,0],g);// walls + stone base
+  for(let k=1;k<5;k++)for(const sx of[-1,1])P(GB,mat(new THREE.Color(wc).multiplyScalar(.82).getHex()),[.04,.06,d],[sx*(w/2+.01),.25+k*.6,0],g);// siding lines
+  for(const sx of[-1,1])for(const sz of[-1,1])P(GB,trim,[.16,h,.16],[sx*(w/2-.02),.25+h/2,sz*(d/2-.02)],g);// corner trim
+  for(const sx of[-1,1]){const c=Math.cos(HTH),s=Math.sin(HTH),mx=sx*w/4,my=.25+h+HR/2;
+   P(GB,roofC,[HLR,.22,d+.9],[mx+sx*(c*HOV/2+s*.12),my-s*HOV/2+c*.12,0],g,[0,0,-sx*HTH]);
+   P(GB,mat(SNOW),[HLR-.1,.14,d+.8],[mx+sx*(c*HOV/2+s*.29),my-s*HOV/2+c*.29,0],g,[0,0,-sx*HTH]);
+   for(const sz of[-1,1])P(GB,trim,[HLR,.12,.12],[mx+sx*(c*HOV/2+s*.02),my-s*HOV/2+c*.02,sz*(d/2+.45)],g,[0,0,-sx*HTH]);}// fascia boards
+  P(GB,mat(SNOW),[.3,.3,d+.9],[0,.25+h+HR+.25,0],g,[0,0,PI/4]);// snowy ridge
+  // front: door with frame, step, little porch roof and a wreath
+  const fz=d/2;P(GB,dk,[1.1,2,.1],[0,.25+1,fz+.03],g);P(GB,trim,[1.35,.14,.14],[0,.25+2.05,fz+.05],g);for(const sx of[-1,1])P(GB,trim,[.12,2.1,.14],[sx*.62,.25+1.02,fz+.05],g);
+  P(GS0,mat(0xffc81a,0x504000),[.07,.07,.07],[.35,.25+1,fz+.12],g);P(GB,mat(0x9aa0aa),[1.6,.25,.7],[0,.12,fz+.4],g);
+  P(GB,roofC,[1.9,.12,1],[0,.25+2.45,fz+.45],g,[.35,0,0]);P(GB,mat(SNOW),[1.9,.08,.95],[0,.25+2.55,fz+.47],g,[.35,0,0]);
+  for(const sx of[-1,1])P(GY,trim,[.06,2.35,.06],[sx*.85,.25+1.15,fz+.85],g);
+  P(TOR,mat(0x2f8a4a),[.26,.26,.26],[0,.25+1.45,fz+.12],g);P(GS0,mat(0xd8343a),[.07,.07,.05],[0,.25+1.22,fz+.16],g);
+  // windows (glowing glass, white frame, crossbars, shutters, snowy sill)
+  const win=(px,py,pz,ry)=>{const wg=new THREE.Group();wg.position.set(px,py,pz);wg.rotation.y=ry;g.add(wg);
+   P(GB,mat(0xffd88a,0xffb040),[.8,.8,.05],[0,0,.02],wg);P(GB,trim,[.96,.1,.1],[0,.45,.04],wg);P(GB,trim,[.96,.1,.1],[0,-.45,.04],wg);for(const sx of[-1,1])P(GB,trim,[.1,.96,.1],[sx*.45,0,.04],wg);
+   P(GB,trim,[.05,.8,.06],[0,0,.05],wg);P(GB,trim,[.8,.05,.06],[0,0,.05],wg);P(GB,mat(SNOW),[1.05,.1,.22],[0,-.52,.1],wg);
+   for(const sx of[-1,1])P(GB,mat(0x2a4a3a),[.32,.9,.05],[sx*.66,0,.03],wg);};
+  for(const sx of[-1,1])win(sx*1.65,.25+1.5,fz+.01,0);
+  for(const sx of[-1,1])for(const sz of[-1,1])win(sx*(w/2+.01),.25+1.5,sz*1.3,sx*PI/2);
+  {const r=new THREE.Mesh(new THREE.CircleGeometry(.38,12),mat(0xffd88a,0xffb040));r.position.set(0,.25+h+.85,fz+.02);g.add(r);P(TOR,trim,[.4,.4,.25],[0,.25+h+.85,fz+.03],g);}// attic window
+  // chimney sitting in the roof
+  const cx=-w*.22,cz=-d*.2,ry=.25+h+HR*(1-Math.abs(cx)/(w/2));P(GB,mat(0x8a4a3a),[.75,2.2,.75],[cx,ry+.5,cz],g);P(GB,mat(0x6a3a2a),[.9,.18,.9],[cx,ry+1.65,cz],g);P(GB,mat(SNOW),[.92,.12,.92],[cx,ry+1.78,cz],g);
+  const sp=new V3(cx,ry+1.9,cz);g.localToWorld(sp);npG.worldToLocal(sp);NPX.smoke.push(sp);
+  // string lights along both eaves
+  for(const sx of[-1,1])for(let k=0;k<10;k++){const lz=-d/2-.3+k/9*(d+.6);P(GS0,NPX.lightM[(k+i)%4],[.1,.13,.1],[sx*(w/2+.42),.25+h-.12,lz],g);}
+  NPX.houses.push(g);col({t:'b',x,z,hw:w/2+.15,hd:d/2+.15,a,y0:-1,y1:h+HR+.4});});
  // igloo (someone's present is hidden inside)
  {const ig=new THREE.Group();ig.position.set(28,0,-6);ig.rotation.y=-PI/2;npG.add(ig);const geo=new THREE.SphereGeometry(3,18,10,0,PI*2,0,PI/2);const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0xf4f9ff,side:THREE.DoubleSide,flatShading:true}));ig.add(m);
   for(let k=0;k<4;k++)P(new THREE.TorusGeometry(3-k*.1,.05,4,24),mat(0xd8e4f0),[1,1,1],[0,.7+k*.6,0],ig,[PI/2,0,0]);P(new THREE.CylinderGeometry(1.1,1.1,1.8,12,1,true,0,PI),new THREE.MeshLambertMaterial({color:0xeaf2fc,side:THREE.DoubleSide}),[1,1,1],[0,.9,3],ig,[PI/2,0,0]);
@@ -2715,9 +2752,9 @@ const STB={deer:[]};
   for(const y of[.5,1])NI(GB,0x8a5a34,[mx,y,mz],[.08,.12,L],[0,a,0]);NI(GB,0xf6f9ff,[mx,1.1,mz],[.12,.06,L],[0,a,0]);col({t:'b',x:mx,z:mz,hw:.12,hd:L/2,a,y0:-1,y1:1.2});}
  // shelter with 4 stalls
  {const sx=cx-6;for(const z of[cz-7,cz+7])for(const x of[sx-2.4,sx+2.4]){NI(GY,0x5a3a22,[x,1.8,z],[.18,3.6,.18]);col({t:'c',x,z,r:.25,y0:-1,y1:3.8});}
-  NI(GB,0x6a3424,[6,.25,15.4],[sx,3.9,cz],[0,0,.18]);NI(GB,0xf2f6fb,[6.1,.16,15.5],[sx,4.07,cz],[0,0,.18]);NI(GB,0x8a5a34,[.2,2.2,14],[sx-2.5,1.1,cz]);col({t:'b',x:sx-2.5,z:cz,hw:.15,hd:7,y0:-1,y1:2.3});
-  for(let k=0;k<5;k++)NI(GB,0x8a5a34,[3,1,.12],[sx-.6,.5,cz-7+k*3.5]);for(let k=0;k<4;k++){NI(CY16,0xd8b46a,[sx-1.7,.4,cz-5.25+k*3.5],[.5,.8,.5],[PI/2,0,0]);}
-  NI(GB,0x5a3a22,[.8,.5,3],[sx+1.9,.25,cz-11]);for(let k=0;k<6;k++)NPX.NIM(GS0,NPX.lightM[k%4],[sx+3,3.55,cz-7+k*2.8],[.12,.15,.12]);}
+  NI(GB,0x6a3424,[sx,3.9,cz],[6,.25,15.4],[0,0,.18]);NI(GB,0xf2f6fb,[sx,4.07,cz],[6.1,.16,15.5],[0,0,.18]);NI(GB,0x8a5a34,[sx-2.5,1.1,cz],[.2,2.2,14]);col({t:'b',x:sx-2.5,z:cz,hw:.15,hd:7,y0:-1,y1:2.3});
+  for(let k=0;k<5;k++)NI(GB,0x8a5a34,[sx-.6,.5,cz-7+k*3.5],[3,1,.12]);for(let k=0;k<4;k++){NI(CY16,0xd8b46a,[sx-1.7,.4,cz-5.25+k*3.5],[.5,.8,.5],[PI/2,0,0]);}
+  NI(GB,0x5a3a22,[sx+1.9,.25,cz-11],[.8,.5,3]);for(let k=0;k<6;k++)NPX.NIM(GS0,NPX.lightM[k%4],[sx+3,3.55,cz-7+k*2.8],[.12,.15,.12]);}
  for(let k=0;k<5;k++)NI(CY16,0xd8b46a,[cx-9+(k%3)*1.1,.45+(k>2?.85:0),cz+6.5],[.55,1,.55],[0,0,PI/2]);
  const l=label(560,90,58);l.set('Reindeer Stable','#ffd27a');l.position.set(cx,6,cz);l.scale.multiplyScalar(4.5);npG.add(l);
  const l2=label(640,70,34);l2.set('Touch a saddle (or press X / F) to ride','#ffffff');l2.position.set(cx,4.8,cz);l2.scale.multiplyScalar(3.2);npG.add(l2);STB.c=[cx,cz];}
@@ -2855,8 +2892,8 @@ const PLZ={};
 {const g=new THREE.Group();g.position.set(11,0,-3);g.rotation.y=-PI/2;npG.add(g);P(GB,mat(0x7a3a22),[1,1,.8],[0,.5,0],g);P(GB,mat(0xffc81a,0x504000),[1.05,.08,.85],[0,1,0],g);const horn=new THREE.Group();horn.position.set(0,1.1,0);g.add(horn);
  P(GY,mat(0xffc81a,0x504000),[.05,.6,.05],[0,.3,0],horn);P(new THREE.ConeGeometry(.45,.8,16,1,true),new THREE.MeshLambertMaterial({color:0xffc81a,emissive:0x403000,side:THREE.DoubleSide}),[1,1,1],[0,.8,.25],horn,[-1.9,0,0]);PLZ.horn=horn;
  PLZ.mlb=label(620,70,36);PLZ.mlb.position.set(0,2.4,0);PLZ.mlb.scale.multiplyScalar(2.2);g.add(PLZ.mlb);NPX.col({t:'c',x:11,z:-3,r:.6,y0:-1,y1:1.6});}
-{const g=new THREE.Group();g.position.set(0,0,7);npG.add(g);P(GB,mat(0x3a3a44),[.8,1,.4],[0,.5,0],g);P(GB,mat(0xffd23a,0x403000),[.85,.08,.45],[0,1.02,0],g);const lv=new THREE.Group();lv.position.set(0,1.05,0);g.add(lv);P(GY,mat(0xc0c8d8),[.04,.5,.04],[0,.25,0],lv);P(GS,mat(0xe0201a,0x400000),[.08,.08,.08],[0,.5,0],lv);PLZ.lever=lv;
- PLZ.llb=label(520,70,36);PLZ.llb.position.set(0,1.9,0);PLZ.llb.scale.multiplyScalar(1.6);g.add(PLZ.llb);NPX.col({t:'c',x:0,z:7,r:.45,y0:-1,y1:1.1});}
+{const g=new THREE.Group();g.position.set(0,0,10.2);npG.add(g);P(GB,mat(0x3a3a44),[.8,1,.4],[0,.5,0],g);P(GB,mat(0xffd23a,0x403000),[.85,.08,.45],[0,1.02,0],g);const lv=new THREE.Group();lv.position.set(0,1.05,0);g.add(lv);P(GY,mat(0xc0c8d8),[.04,.5,.04],[0,.25,0],lv);P(GS,mat(0xe0201a,0x400000),[.08,.08,.08],[0,.5,0],lv);PLZ.lever=lv;
+ PLZ.llb=label(520,70,36);PLZ.llb.position.set(0,1.9,0);PLZ.llb.scale.multiplyScalar(1.6);g.add(PLZ.llb);NPX.col({t:'c',x:0,z:10.2,r:.45,y0:-1,y1:1.1});}
 {const g=new THREE.Group();g.position.set(-6,0,-10);npG.add(g);P(GY,mat(0x6a4428),[.5,.8,.5],[0,.4,0],g);P(GY,mat(0xffc81a,0x504000),[.55,.1,.55],[0,.82,0],g);
  P(new THREE.SphereGeometry(.7,20,14),new THREE.MeshLambertMaterial({color:0xdff4ff,transparent:true,opacity:.3,depthWrite:false}),[1,1,1],[0,1.55,0],g);P(GC,mat(0x2a8f48),[.25,.55,.25],[0,1.3,0],g);P(GS0,mat(0xffd23a,0xffb000),[.05,.05,.05],[0,1.6,0],g);
  const fl=[];for(let k=0;k<24;k++)fl.push(P(GS0,mat(0xffffff,0x808080),[.025,.025,.025],[nr(-.4,.4),nr(1,2),nr(-.4,.4)],g));PLZ.globe={g,fl,t:0};NPX.col({t:'c',x:-6,z:-10,r:.7,y0:-1,y1:2.3});}
@@ -2876,7 +2913,7 @@ function npInteract(vr,dt){if(!NPNEAR)return;
  const o=npBest();if(o&&o.hint){HINT.set(`${document.body.classList.contains('touch')?'Tap':'Click / E'}: ${o.hint}`,'#ffffff');HINT.position.copy(o.wp()).add(new V3(0,o.hy||.9,0));HINT.visible=true;}else HINT.visible=false;
  if(K.KeyE&&!NPX.eDown&&o&&T>o.cd){o.cd=T+.35;o.act(null);}NPX.eDown=!!K.KeyE;}
 // ---------- 15 hidden presents ----------
-const XPR=[[6,0,-61],[-6,12.15,-48],[70,0,2],[-55,0,17],[70,24.3,-62],[20,5.45,40],[-72,.15,30],[5,0,-89.6],[48,13,6],[-14,0,84],[-46,8.95,28],[57,0,-62],[-76,0,-8],[28,0,-6],[-58,4.4,10]];
+const XPR=[[6,0,-61],[-14,0,-38],[70,0,2],[-55,0,17],[74,0,-48],[25,0,44],[-72,.15,30],[5,0,-89.6],[48,.05,6],[-14,0,84],[-50,0,31],[57,0,-62],[-76,0,-8],[28,0,-6],[-41,0,15]];// all on the ground (Kyle's ask)
 const XPRC=[[0xd8343a,0xffd23a],[0x2f9a4a,0xffffff],[0x3a6fd8,0xffd23a],[0xf2c230,0xd8343a],[0x8a5cff,0xffd23a],[0xffffff,0xd8343a],[0xff7ac8,0xffffff],[0x1fa8a0,0xffd23a],[0xd8343a,0x2f9a4a],[0x1a1a2a,0xffc81a],[0xff9a1a,0xffffff],[0x9fe8ff,0x3a6fd8],[0x2f9a4a,0xd8343a],[0xc8a070,0xd8343a],[0xffd23a,0x8a5cff]];
 const PRES=[];
 function makePresent(i){const g=new THREE.Group(),[c,rb]=XPRC[i],sh=i%5,cm=mat(c),rm=mat(rb);let w=.62,h=.55,d=.62;
@@ -2898,7 +2935,18 @@ function openPresent(pr){if(pr.got||pr.open>=0)return;pr.got=true;pr.open=0;XMS.
  if(r<.03&&!XMS.badges.includes('lucky'))got={b:'lucky'};else if(r<.15&&miss(PRZ_RARE).length)got={c:miss(PRZ_RARE)[Math.floor(Math.random()*miss(PRZ_RARE).length)]};
  else if(r<.5&&miss(PRZ_COS).length)got={c:miss(PRZ_COS)[Math.floor(Math.random()*miss(PRZ_COS).length)]};else got={n:Math.round(nr(6,18))*10};
  pr.rew=got;save();jingle(8,.05);[784,988,1175].forEach((f,i)=>bell(f,.7,.05,.25+i*.08));xchAdd('present',1);msAdd('presents',1);
- if(XMS.pf.length>=15)setTimeout(()=>giveBadge('hunter',pr.g.position),2600);}
+ if(XMS.pf.length>=15)setTimeout(()=>{giveBadge('hunter',pr.g.position);xHunterReward(pr.g.position.clone(),true);},2600);}
+// the big prize for finding every present: the exclusive Christmas name tag + Gift Master Crown + 500 coins
+function xHunterReward(at,show){const first=!XMS.own.includes('g_xmas');if(first){XMS.own.push('g_xmas');if(show)XMS.tag='g_xmas';}
+ const crown=!S.cosOwn.includes('x_giftcrown');if(crown){S.cosOwn.push('x_giftcrown');if(show)S.cosEq.head='x_giftcrown';}
+ if(!first&&!crown)return;save();for(const p of NPUI.panels)p.dirty=true;
+ if(!show)return;addCoins(500,at&&at.clone().add(new V3(0,1.4,0)));
+ announce('🎄 YOU FOUND ALL 15 PRESENTS! 🎄','Your prize: the CHRISTMAS name tag (only from finding every present), the Gift Master Crown and 500 coins. You are wearing them now!','#7dff9a',9);
+ if(at){floatText(at.clone().add(new V3(0,2.6,0)),'🎄 CHRISTMAS name tag unlocked! 🎄','#ff6a6a',1.8,6);
+  for(let i=0;i<6;i++)setTimeout(()=>{const p=at.clone().add(new V3(nr(-3,3),nr(3,6),nr(-3,3)));burst(p,[0xd8343a,0x2f9a4a,0xffd23a,0xffffff][i%4],30,6);bell(880+i*110,.5,.05);},i*350);}
+ jingle(12,.06);}
+// players who already found all 15 before this update get the prize too
+if(XMS.pf.length>=15)setTimeout(()=>xHunterReward(null,false),1500);
 function presUpd(dt){for(const pr of PRES){const g=pr.g;if(!g.visible)continue;
   if(pr.open<0){if(!pr.got){g.userData.body.rotation.z=Math.sin(T*2+pr.i)*.03;if(Math.random()<dt*.35)burst(pr.wp.clone().add(new V3(rnd(-.3,.3),.5,rnd(-.3,.3))),0xfff4c0,1,.6);
     if(!RD.on&&Math.hypot(feet.x-pr.wp.x,feet.z-pr.wp.z)<1&&Math.abs(feet.y-(pr.wp.y-.3))<1.2)openPresent(pr);}continue;}
@@ -2997,7 +3045,7 @@ function deerUpd(dt){for(const d of STB.deer){d.m.visible=NPNEAR;if(!NPNEAR||d.b
 // ---------- GRUMPUS INVASION: every 30 minutes (server clock) Grumpus raids the North Pole ----------
 // Server keeps the shared HP, the 4 ice totems (his shield), the stolen presents and rewards. 2-minute warning, then up to 8 minutes of fighting.
 const GRP=30*60e3,GRW=2*60e3,GRF=8*60e3;
-const GR={ph:'off',id:0,hp:1,max:1,tot:[0,0,0,0],tmax:1,ret:0,goal:8,end:0,start:0,stun:0,low:false,seen:'',acc:0,accT:0,tacc:[0,0,0,0],inSent:null,inT:0,atk:null,gifts:new Map(),res:null,keepT:0};
+const GR={ph:'off',id:0,hp:1,max:1,tot:[0,0,0,0],tmax:1,ret:0,goal:10,end:0,start:0,stun:0,low:false,seen:'',acc:0,accT:0,tacc:[0,0,0,0],inSent:null,inT:0,atk:null,gifts:new Map(),res:null,keepT:0};
 const GRC={on:false,i:-1,g:null};
 const GRD={name:'Grumpus',tier:5,color:0x5f9a2a,accent:0x8fd14a,sc:2.2};
 const GRB={ev:true,gr:true,d:GRD,alive:false,respawnAt:Infinity,hp:1,max:1,rad:2.6,state:'idle',bar:{g:new THREE.Group()}};
@@ -3047,18 +3095,18 @@ function grClearMarks(){for(const g of GRTM){scene.remove(g);g.children[0].geome
 const GRATK=['SNOWBALL BARRAGE','COAL STOMP','SACK SWIPE','GRUMBLE ROAR'];
 function grTargetPos(tg,s){if(tg&&tg===NET.myId)return new V3(feet.x,GRA.y,feet.z);const a=tg&&NET.peers.get(tg);if(a&&a.body){const p=a.body.getWorldPosition(new V3());if(Math.hypot(p.x-GRA.x,p.z-GRA.z)<GRR)return new V3(p.x,GRA.y,p.z);}
  const r=seeded(s|0),q=r()*PI*2,d=r()*8;return new V3(GRA.x+Math.cos(q)*d,GRA.y,GRA.z+Math.sin(q)*d);}
-function grStartAtk(k,tg,s){if(!GRB.alive||GRB.state==='dead')return;grClearMarks();const p=grTargetPos(tg,s),r=seeded((s|0)+7),A={k,p,t:0,warn:k===1?1.8:k===3?1.7:1.6,hit:false,from:GRB.g.position.clone(),pts:[]};
+function grStartAtk(k,tg,s){if(!GRB.alive||GRB.state==='dead')return;grClearMarks();const p=grTargetPos(tg,s),r=seeded((s|0)+7),A={k,p,t:0,warn:k===1?1.4:k===3?1.35:1.25,hit:false,from:GRB.g.position.clone(),pts:[]};
  if(k===0){for(let i=0;i<8;i++){const q=r()*PI*2,d=i?1.5+r()*5:0,x=p.x+Math.cos(q)*d,z=p.z+Math.sin(q)*d;if(Math.hypot(x-GRA.x,z-GRA.z)>GRR)continue;A.pts.push(new V3(x,GRA.y,z));grMark('c',x,z,2);}}
  else if(k===1)grMark('c',p.x,p.z,5);
  else if(k===2){const o=GRB.g.position,dx=p.x-o.x,dz=p.z-o.z,L=Math.hypot(dx,dz)||1;A.dir=new V3(dx/L,0,dz/L);grMark('r',o.x+A.dir.x*10,o.z+A.dir.z*10,4.5,20,Math.atan2(dx,dz));}
  else grMark('c',GRA.x,GRA.z,GRR);
  GRB.atk=A;if(nearGR())floatText(GRB.g.position.clone().add(new V3(0,9,0)),k===3?'GRUMBLE ROAR! JUMP!':GRATK[k]+'!','#ff8a8a',2.2,1.6);growl(.08);}
 function grImpact(A){const inA=nearGR(),f=new V3(feet.x,GRA.y,feet.z),air=!PL.grounded&&feet.y>GRA.y+.5&&!RD.on;let dmg=0;
- if(A.k===0){for(const q of A.pts){burst(q.clone().add(new V3(0,.5,0)),0xffffff,8,4);noiseHit(.2,1500,.05,'lowpass');if(inA&&f.distanceTo(q)<2)dmg=18;}}
- else if(A.k===1){addFx(A.p.clone().add(new V3(0,.4,0)),5,0x3a3a3a);burst(A.p.clone().add(new V3(0,.6,0)),0x2a2a2a,24,6);if(inA&&f.distanceTo(A.p)<5&&!air)dmg=30;}
+ if(A.k===0){for(const q of A.pts){burst(q.clone().add(new V3(0,.5,0)),0xffffff,8,4);noiseHit(.2,1500,.05,'lowpass');if(inA&&f.distanceTo(q)<2)dmg=25;}}
+ else if(A.k===1){addFx(A.p.clone().add(new V3(0,.4,0)),5,0x3a3a3a);burst(A.p.clone().add(new V3(0,.6,0)),0x2a2a2a,24,6);if(inA&&f.distanceTo(A.p)<5&&!air)dmg=40;}
  else if(A.k===2){const o=A.from,rel=f.clone().sub(o),along=rel.x*A.dir.x+rel.z*A.dir.z,side=Math.abs(rel.x*A.dir.z-rel.z*A.dir.x);for(let i=0;i<8;i++)burst(o.clone().addScaledVector(A.dir,i*2.5).setY(GRA.y+1.2),0x6a2a8a,2,4);
-  if(inA&&along>0&&along<20&&side<2.3){dmg=20;if(!RD.on){PL.vel.x+=A.dir.x*8;PL.vel.z+=A.dir.z*8;PL.vel.y=4;}}}
- else{addFx(new V3(GRA.x,GRA.y+.3,GRA.z),GRR,0x8fd14a);addFx(new V3(GRA.x,GRA.y+.3,GRA.z),GRR*.55,0x8fd14a);if(inA&&!air&&Math.hypot(feet.x-GRA.x,feet.z-GRA.z)<GRR)dmg=26;}
+  if(inA&&along>0&&along<20&&side<2.3){dmg=28;if(!RD.on){PL.vel.x+=A.dir.x*8;PL.vel.z+=A.dir.z*8;PL.vel.y=4;}}}
+ else{addFx(new V3(GRA.x,GRA.y+.3,GRA.z),GRR,0x8fd14a);addFx(new V3(GRA.x,GRA.y+.3,GRA.z),GRR*.55,0x8fd14a);if(inA&&!air&&Math.hypot(feet.x-GRA.x,feet.z-GRA.z)<GRR)dmg=36;}
  noiseHit(.5,200,.14,'lowpass');if(inA)hurtA=Math.max(hurtA,.25);if(dmg)hurt(dmg);grClearMarks();}
 // stolen presents scattered around the arena: pick one up, carry it to Santa's sack
 function grGift(i,x,z){if(GR.gifts.has(i))return;const g=makePresent(i%15);g.scale.setScalar(.9);g.position.copy(NPL(x,z,0));scene.add(g);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,6,6,1,true),new THREE.MeshBasicMaterial({color:0x7dff9a,transparent:true,opacity:.4,depthWrite:false}));beam.position.y=3;g.add(beam);
@@ -3142,7 +3190,7 @@ const XPRICE={common:150,uncommon:300,rare:600,epic:1000,legendary:2000};
 const XNOTSOLD=new Set(['x_icecrown','x_starwings','x_frostcrown','x_auroracape','x_grumpus','x_helperstar']);
 const XLIMIT_END=Date.UTC(2027,0,7,6);// limited items leave the shop after Jan 6 (US Central)
 const SHOPX=[...XCOS.filter(c=>!XNOTSOLD.has(c.id)).map(c=>({k:'c',id:c.id,n:c.n,r:c.r,p:XPRICE[c.r]||300,lim:c.lim,tab:c.lim?5:c.s==='head'?0:c.s==='back'?2:1})),
- ...Object.entries(TRAILS).map(([id,t])=>({k:'t',id,n:t.n,r:t.r,p:t.p,lim:t.lim,tab:t.lim?5:3})),...Object.entries(TAGS).map(([id,t])=>({k:'g',id,n:t.n,r:t.r,p:t.p,lim:t.lim,tab:t.lim?5:4})),
+ ...Object.entries(TRAILS).map(([id,t])=>({k:'t',id,n:t.n,r:t.r,p:t.p,lim:t.lim,tab:t.lim?5:3})),...Object.entries(TAGS).map(([id,t])=>({k:'g',id,n:t.n,r:t.r,p:t.p,lim:t.lim,ex:t.ex,tab:t.lim?5:4})),
  {k:'set',id:'elfset',n:'Elf Outfit (4 items)',r:'rare',p:600,tab:1,ids:['x_elfhat','x_elfears','x_elfcollar','x_elfcape']}];
 const XTABS=['Hats','Face & neck','Back','Trails','Name tags','Limited'];
 const XSH={tab:0,page:0,msg:'Welcome to the Christmas shop!',mc:'#c9d3e8'};
@@ -3150,9 +3198,9 @@ const xOwn=it=>it.k==='c'?S.cosOwn.includes(it.id):it.k==='set'?it.ids.every(i=>
 const xWearing=it=>it.k==='c'?S.cosEq[COSBY[it.id].s]===it.id:it.k==='t'?XMS.trail===it.id:it.k==='g'?XMS.tag===it.id:false;
 const XICON={};function xIcon(it){if(it.k==='c')return cosIconC(it.id);if(XICON[it.id])return XICON[it.id];const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d');
  if(it.k==='t'){const T0=TRAILS[it.id];for(let i=0;i<70;i++){const t=i/70,px=20+t*150,py=150-t*100+Math.sin(t*12)*14;x.fillStyle='#'+T0.c[i%T0.c.length].toString(16).padStart(6,'0');x.globalAlpha=.3+t*.7;x.beginPath();x.arc(px,py,2+t*7,0,PI*2);x.fill();}x.globalAlpha=1;}
- else if(it.k==='g'){const T0=TAGS[it.id];rr(x,12,62,168,68,20,'rgba(20,28,46,.9)');x.fillStyle=T0.c;x.font='800 30px Nunito,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(T0.e+' Name',96,97);}
+ else if(it.k==='g'){const T0=TAGS[it.id];rr(x,12,62,168,68,20,'rgba(20,28,46,.9)');x.fillStyle=T0.c;x.font='800 30px Nunito,sans-serif';x.textAlign='center';x.textBaseline='middle';x.font=T0.w?'800 22px Nunito,sans-serif':x.font;x.fillText(T0.w?T0.e+T0.w+T0.e:T0.e+' Name',96,97);}
  else{x.font='90px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🧝',96,100);}return XICON[it.id]=c;}
-function xBuy(it){if(it.lim&&srvNow()>XLIMIT_END){XSH.msg='That limited item has left the shop.';XSH.mc='#ffb3a3';return;}
+function xBuy(it){if(it.ex&&!xOwn(it)){XSH.msg=`You can't buy this one. ${it.ex} to get it!`;XSH.mc='#ffd23a';sfx(220,.08,'square',.03);return;}if(it.lim&&srvNow()>XLIMIT_END){XSH.msg='That limited item has left the shop.';XSH.mc='#ffb3a3';return;}
  if(xOwn(it)){xWear(it);return;}const own=it.k==='set'?it.ids.filter(i=>!S.cosOwn.includes(i)).length:1,price=it.k==='set'?Math.round(it.p*own/4):it.p;
  if((XMS.coins|0)<price){XSH.msg=`You need ${price-(XMS.coins|0)} more Christmas Coins. Earn them with presents, challenges, missions, races and Grumpus.`;XSH.mc='#ffb3a3';sfx(220,.08,'square',.03);return;}
  XMS.coins-=price;if(it.k==='c')S.cosOwn.push(it.id);else if(it.k==='set'){for(const i of it.ids)if(!S.cosOwn.includes(i))S.cosOwn.push(i);for(const i of it.ids)S.cosEq[COSBY[i].s]=i;}else XMS.own.push(it.id);
@@ -3167,7 +3215,7 @@ function drawXShop(x,bt){rr(x,0,0,1024,680,30,'rgba(40,14,18,.95)');x.strokeStyl
   rr(x,cx,cy,243,218,16,h?'#6a3a40':'#3a1c22');if(wear){x.strokeStyle='#7dff9a';x.lineWidth=5;x.beginPath();x.roundRect(cx+3,cy+3,237,212,14);x.stroke();}
   x.drawImage(xIcon(it),cx+61,cy+4,120,120);x.textAlign='center';x.fillStyle=CRAR[it.r]?CRAR[it.r].c:'#fff';x.font='800 21px Nunito,sans-serif';x.fillText(it.n.slice(0,22),cx+121,cy+140);
   x.font='700 16px Nunito,sans-serif';x.fillText((CRAR[it.r]?CRAR[it.r].n:'')+(it.lim?' · LIMITED':''),cx+121,cy+164);
-  x.fillStyle=own?(wear?'#7dff9a':'#c9d3e8'):(XMS.coins|0)>=it.p?'#bfe8ff':'#ff9a9a';x.font='800 20px Nunito,sans-serif';x.fillText(own?(it.k==='set'?'Owned · tap to wear':wear?'Wearing ✓ (tap to take off)':'Owned · tap to wear'):`❄ ${it.p} · tap to buy`,cx+121,cy+196);});
+  x.fillStyle=own?(wear?'#7dff9a':'#c9d3e8'):it.ex?'#ffd23a':(XMS.coins|0)>=it.p?'#bfe8ff':'#ff9a9a';x.font='800 20px Nunito,sans-serif';x.fillText(own?(it.k==='set'?'Owned · tap to wear':wear?'Wearing ✓ (tap to take off)':'Owned · tap to wear'):it.ex?'🔒 '+it.ex:`❄ ${it.p} · tap to buy`,cx+121,cy+196);});
  x.textAlign='left';x.fillStyle=XSH.mc;x.font='700 20px Nunito,sans-serif';x.fillText(XSH.msg.slice(0,90),24,650);
  if(XSH.tab===5){x.fillStyle='#ffd23a';x.textAlign='right';x.font='700 18px Nunito,sans-serif';x.fillText(`Limited items leave on Jan 7 (${fmtLeft(XLIMIT_END-srvNow())} left)`,996,620);}
  if(pages>1){const h1=bt(800,630,80,40,['pg',-1]),h2=bt(900,630,80,40,['pg',1]);rr(x,800,630,80,40,10,h1?'#6a3a40':'#4a2228');rr(x,900,630,80,40,10,h2?'#6a3a40':'#4a2228');x.textAlign='center';x.fillStyle='#fff';x.font='800 24px Nunito,sans-serif';x.fillText('<',840,650);x.fillText('>',940,650);}}
@@ -3176,7 +3224,7 @@ XSH.ui=uiPanel({W:2.6,H:1.727,cw:1024,ch:680,draw:drawXShop,press:xShopPress});{
 // ---------- the Christmas Board on the plaza: countdown + advent calendar, daily challenges, missions, badges ----------
 const XB={tab:0};
 const ADV_SP={5:{c:'x_elfears'},10:{c:'x_antlers'},15:{t:'t_snow'},20:{g:'g_holly'},25:{c:'x_treehat'}};
-const XCHP=[{k:'present',t:n=>`Open ${n} hidden present${n>1?'s':''}`,n:[1,2]},{k:'ride',t:n=>`Ride a reindeer for ${Math.round(n/60)} minute${n>60?'s':''}`,n:[60,180]},{k:'race',t:n=>`Finish ${n} reindeer race${n>1?'s':''}`,n:[1,2]},
+const XCHP=[{k:'present',t:n=>`Open ${n} hidden present${n>1?'s':''}`,n:[1,2]},{k:'craft',t:n=>`Make ${n} presents in the Present Maker`,n:[3,6]},{k:'ride',t:n=>`Ride a reindeer for ${Math.round(n/60)} minute${n>60?'s':''}`,n:[60,180]},{k:'race',t:n=>`Finish ${n} reindeer race${n>1?'s':''}`,n:[1,2]},
  {k:'skate',t:n=>`Skate ${n} m on the frozen lake`,n:[100,250]},{k:'grhit',t:n=>`Hit Grumpus or his totems ${n} times`,n:[20,50]},{k:'gret',t:n=>`Save ${n} stolen present${n>1?'s':''} from Grumpus`,n:[1,3]},{k:'deco',t:n=>`Play with ${n} decorations (bells, snowmen, music box...)`,n:[5,12]}];
 function xchToday(){const d=shopDay();if(!XMS.ch||XMS.ch.day!==d){const r=seeded(d*1231+7),pool=XCHP.filter(c=>c.k!=='present'||XMS.pf.length<14),list=[];for(let i=0;i<3;i++){const c=pool.splice(Math.floor(r()*pool.length),1)[0];const [a,b]=c.n;const n=Math.round(a+r()*(b-a));list.push({k:c.k,n:a>=60?Math.round(n/10)*10:n,p:0,done:false});}XMS.ch={day:d,list,bonus:false};}return XMS.ch;}
 function xchAdd(k,amt){if(!XMAS)return;const ch=xchToday();for(const c of ch.list){if(c.k!==k||c.done)continue;c.p=Math.min(c.n,c.p+amt);if(c.p>=c.n){c.done=true;setTimeout(()=>addCoins(75,feet.clone().add(new V3(0,2.4,0))),500);[659,784,1047].forEach((f,i)=>bell(f,.6,.05,i*.1));}XB.ui&&(XB.ui.dirty=true);}
@@ -3335,7 +3383,7 @@ npAdd({wp:()=>NPL(11,-3,1.2),r:.7,hint:'Change the music',hy:1.4,act:()=>{if(!XM
 // tree light switch
 const LMODES=['twinkle','chase','rainbow','steady','off'];
 function lightLabel(){PLZ.llb.set(`Tree lights: ${LMODES[XMS.light%LMODES.length]} (touch)`,'#ffd23a');}
-npAdd({wp:()=>NPL(0,7,1.4),r:.5,hint:'Switch the tree lights',hy:.8,act:()=>{XMS.light=(XMS.light+1)%LMODES.length;save();lightLabel();sfx(300,.08,'square',.04);bell(660,.2,.03,.05);deco('lv');}});
+npAdd({wp:()=>NPL(0,10.2,1.4),r:.5,hint:'Switch the tree lights',hy:.8,act:()=>{XMS.light=(XMS.light+1)%LMODES.length;save();lightLabel();sfx(300,.08,'square',.04);bell(660,.2,.03,.05);deco('lv');}});
 // snow globe
 npAdd({wp:()=>NPL(-6,-10,1.55),r:.8,hint:'Shake the snow globe',hy:1.1,act:()=>{PLZ.globe.t=4;jingle(5,.03);deco('sg');}});
 // workshop button
@@ -3402,7 +3450,7 @@ for(const s of NPX.snowmen)npMergeParts(s.g,[s.hat]);
 for(const g of [...WS.gifts.map(g=>g.g),...WS.gears.map(g=>g.g),...WS.ham.map(h=>h.arm),WS.plane,...PLZ.bells.map(b=>b.g),PLZ.horn,PLZ.lever,...BELLS.list.map(b=>b.g),CAVE.chest.g,NPX.sack,...PORT.map(p=>p.g),NPX.boardG])if(g)npMergeParts(g);
 // ---------- the per-frame update ----------
 let npWasOn=false;
-function npUpdate(dt,vr){const d=Math.hypot(rig.position.x-NPC.x,rig.position.z-NPC.z);NPNEAR=d<NPR+150;NPON=d<NPR+20;
+function npUpdate(dt,vr){const d=Math.hypot(rig.position.x-NPC.x,rig.position.z-NPC.z);NPNEAR=d<NPR+150;NPON=d<NPR+20;if(NPNEAR)pmUpdate(dt);
  npG.visible=NPNEAR;PNP.g.visible=NPNEAR;world.visible=!NPON;for(const p of NPUI.panels)p.pn.visible=NPNEAR;if(NPX.boardG)NPX.boardG.visible=NPNEAR;
  for(const pr of PRES)pr.g.visible=NPNEAR&&(!pr.got||pr.open>=0);
  if(NPON!==npWasOn){npWasOn=NPON;coinsUI();if(NPON)msAdd('visit',1);}
@@ -3441,11 +3489,85 @@ function xGetGift(m){if(m.xcoins){const n=Math.max(0,Math.min(1e6,m.xcoins|0));i
  if(m.xreset==='pres'){XMS.pf=[];for(const pr of PRES){pr.got=false;pr.open=-1;pr.g.scale.setScalar(1);pr.g.userData.lid.position.set(0,pr.g.userData.h,0);pr.g.userData.lid.rotation.set(0,0,0);}save();xNote('The owner hid all 15 presents again. Happy hunting!','#7dff9a');return true;}
  return false;}
 // test hook (only on localhost with ?test in the address)
-if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]test\b/.test(location.search))window.__NP={groundY,solidAt,groundAt,punch,useAbility,toggleRide,RIDE,SK,MUS,xShopPress,xBoardPress,LAKEW,NPL,rig,PL,RD,STB,XMS,S,GR,PRES,CAVE,BELLS,CLUES,PMAIN,PNP,npTravel,rdMount,rdDismount,openPresent,onGrMsg,feet,camera,renderer,scene,NPI,npClick,K,save,XB,XSH,RCB,NET,admDo,bosses,hitBoss,GRB,GRT,PLZ,toast};
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]test\b/.test(location.search))window.__NP={THREE,groundY,solidAt,groundAt,punch,useAbility,toggleRide,RIDE,SK,MUS,xShopPress,xBoardPress,LAKEW,NPL,rig,PL,RD,STB,XMS,S,GR,PRES,CAVE,BELLS,CLUES,PMAIN,PNP,npTravel,rdMount,rdDismount,openPresent,onGrMsg,feet,camera,renderer,scene,NPI,npClick,K,save,XB,XSH,RCB,NET,admDo,bosses,hitBoss,GRB,GRT,PLZ,toast};
 // boards with timers redraw once a second
 {let s0=-1;const tk=()=>{const s=Math.floor(srvNow()/1000);if(s!==s0){s0=s;return true;}return false;};
  RCB.ui.tick=()=>{if(RCB.grp&&srvNow()<RCB.grp.at+181e3&&tk())RCB.ui.dirty=true;};
  let x0=-1;XB.ui.tick=()=>{const s=Math.floor(srvNow()/1000);if(s!==x0){x0=s;XB.ui.dirty=true;}};}
+// the Christmas name tag twinkles red and green over other players
+setInterval(()=>{if(!NET.peers)return;for(const a of NET.peers.values())if(a.xt==='g_xmas'&&a.tag){a.xc=!a.xc;a.tag();}},900);
+
+// ---- Present Maker in Santa's workshop: fill elf orders (box, paper, ribbon, bow) to earn ❄ coins ----
+// VR: touch the panel; desktop: click it. Each made present rides off to the conveyor belt.
+const PM={st:'idle',step:0,ord:null,pick:[],t0:0,msg:'Fill elf orders to earn ❄ coins!',mc:'#c9d3e8',fly:0,combo:0};
+const PMDAY=30;// paid presents per day
+const PMO=[
+ {q:'Pick the box colour',l:[['Red','#d8343a'],['Green','#2f9a4a'],['Blue','#3a6fd8'],['Purple','#8a5cff']]},
+ {q:'Pick the wrapping paper',l:[['Stripes','#ffffff'],['Dots','#ffffff'],['Stars','#ffd23a'],['Plain','#9aa4b8']]},
+ {q:'Pick the ribbon',l:[['Gold','#ffd23a'],['White','#ffffff'],['Red','#ff4a4a'],['Silver','#c0c8d8']]},
+ {q:'Pick the topper',l:[['Big bow','#ff6a8a'],['Star','#ffd23a'],['Pom-pom','#ffffff'],['Holly','#3bbf5a']]}];
+if(!XMS.pm||typeof XMS.pm!=='object')XMS.pm={n:0,day:-1,d:0};
+const pmToday=()=>{const d=shopDay();if(XMS.pm.day!==d){XMS.pm.day=d;XMS.pm.d=0;}return XMS.pm.d;};
+// the workbench (island local x -11.3, z -50), the panel stands on it facing the room
+{const g=new THREE.Group();g.position.set(-11.3,0,-50);npG.add(g);PM.g=g;const wd=mat(0x8a5a34),dk=mat(0x5a3a22);
+ P(GB,wd,[.9,.12,4.2],[0,1,0],g);for(const sz of[-1,1])for(const sx of[-1,1])P(GB,dk,[.12,1,.12],[sx*.35,.5,sz*1.95],g);P(GB,dk,[.8,.08,4],[0,.3,0],g);
+ for(let k=0;k<4;k++)P(GY,mat([0xd8343a,0x2f9a4a,0xffd23a,0x3a6fd8][k]),[.12,.5,.12],[-.25,1.06+.0,-1.8+k*.28],g,[PI/2,0,0]);// ribbon rolls
+ for(let k=0;k<3;k++)P(GB,mat([0xd8343a,0x3a6fd8,0x8a5cff][k]),[.3,.3,.3],[.1,.35+.15,-1.2+k*.4],g);// spare boxes under the bench
+ const sg=label(560,80,44);sg.set('🎁 Present Maker','#ffd23a');sg.position.set(0,3.25,-.5);sg.scale.multiplyScalar(2.2);g.add(sg);
+ NPX.col({t:'b',x:-11.3,z:-50,hw:.5,hd:2.15,y0:-1,y1:1.1});}
+// the present being made (sits on the bench, changes as you pick)
+{const g=new THREE.Group();scene.add(g);PM.p=g;const cv=document.createElement('canvas');cv.width=cv.height=128;PM.cv=cv;PM.tex=new THREE.CanvasTexture(cv);PM.tex.colorSpace=THREE.SRGBColorSpace;
+ PM.box=new THREE.Mesh(GB,new THREE.MeshLambertMaterial({map:PM.tex}));PM.box.scale.setScalar(.42);PM.box.position.y=.21;g.add(PM.box);
+ PM.rm=new THREE.MeshLambertMaterial({color:0xffd23a});PM.rib=[P(GB,PM.rm,[.44,.44,.06],[0,.21,0],g),P(GB,PM.rm,[.06,.44,.44],[0,.21,0],g)];
+ const t=new THREE.Group();t.position.y=.43;g.add(t);PM.tops=[];
+ {const b=new THREE.Group();t.add(b);for(const sx of[-1,1])P(TOR,mat(0xff6a8a),[.08,.08,.12],[sx*.07,.04,0],b,[0,PI/2,0]);P(GS,mat(0xff6a8a),[.04,.04,.04],[0,.02,0],b);PM.tops.push(b);}
+ {const b=new THREE.Group();t.add(b);P(GD,mat(0xffd23a,0x604000),[.08,.08,.04],[0,.09,0],b);PM.tops.push(b);}
+ {const b=new THREE.Group();t.add(b);P(GS,mat(0xffffff),[.08,.08,.08],[0,.06,0],b);PM.tops.push(b);}
+ {const b=new THREE.Group();t.add(b);for(const sx of[-1,1])P(GS,mat(0x2f9a4a),[.09,.02,.04],[sx*.06,.02,0],b,[0,0,sx*.4]);for(let k=0;k<3;k++)P(GS0,mat(0xd8343a),[.025,.025,.025],[(k-1)*.03,.05,.02],b);PM.tops.push(b);}
+ PM.home=NPL(-11.3,-48.4,1.06);g.position.copy(PM.home);}
+function pmPaint(){const x=PM.cv.getContext('2d'),c=PM.pick[0]!=null?PMO[0].l[PM.pick[0]][1]:'#b8a07a',pt=PM.pick[1];x.fillStyle=c;x.fillRect(0,0,128,128);
+ if(pt===0){x.fillStyle='rgba(255,255,255,.75)';for(let i=-128;i<256;i+=28){x.beginPath();x.moveTo(i,0);x.lineTo(i+12,0);x.lineTo(i+140,128);x.lineTo(i+128,128);x.fill();}}
+ else if(pt===1){x.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<5;i++)for(let j=0;j<5;j++){x.beginPath();x.arc(12+i*26+(j%2)*13,12+j*26,6,0,PI*2);x.fill();}}
+ else if(pt===2){x.fillStyle='#ffd23a';x.font='26px sans-serif';x.textAlign='center';x.textBaseline='middle';for(let i=0;i<4;i++)for(let j=0;j<4;j++)x.fillText('★',16+i*32+(j%2)*12,16+j*32);}
+ else if(pt==null){x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=3;for(let i=0;i<128;i+=21){x.beginPath();x.moveTo(0,i);x.lineTo(128,i);x.stroke();}}
+ PM.tex.needsUpdate=true;const rb=PM.pick[2]!=null;PM.rib.forEach(r=>r.visible=rb);if(rb)PM.rm.color.set(PMO[2].l[PM.pick[2]][1]);PM.tops.forEach((t,k)=>t.visible=PM.pick[3]===k);}
+pmPaint();
+function pmNew(){PM.st='make';PM.step=0;PM.pick=[];PM.ord=PMO.map(o=>Math.floor(Math.random()*o.l.length));PM.t0=T;PM.msg='Make the present on the order ticket!';PM.mc='#c9d3e8';pmPaint();}
+function pmDone(){const ok=PM.ord.filter((v,i)=>PM.pick[i]===v).length,sec=T-PM.t0,fast=ok===4&&sec<10,paid=pmToday()<PMDAY;
+ XMS.pm.n++;PM.combo=ok===4?PM.combo+1:0;let c=0;
+ if(paid){XMS.pm.d++;c=ok===4?8+(fast?2:0)+Math.min(4,PM.combo-1):ok===3?4:2;}
+ const at=PM.p.position.clone().add(new V3(0,1,0));if(c)addCoins(c,at);
+ PM.msg=!paid?`Present ${XMS.pm.n} made! The sleigh is full for today (${PMDAY} paid presents), so no coins until tomorrow.`:ok===4?`Perfect present! +${c} ❄${fast?' (speedy!)':''}${PM.combo>1?` · ${PM.combo} perfect in a row`:''}`:`${ok} of 4 right. +${c} ❄ · check the ticket next time!`;
+ PM.mc=ok===4?'#7dff9a':'#ffd23a';burst(at,ok===4?0x7dff9a:0xffd23a,ok===4?26:12,3);if(ok===4)jingle(6,.05);else bell(660,.3,.04);
+ if(XMS.pm.n>=25&&!XMS.own.includes('g_toy')){XMS.own.push('g_toy');floatText(at.clone().add(new V3(0,1,0)),'🧸 Toymaker name tag unlocked! (Christmas shop)','#ffb06a',1.5,5);}
+ for(const p of NPUI.panels)p.dirty=true;xchAdd('craft',1);save();PM.st='idle';PM.fly=1;WS.boost=Math.max(WS.boost||0,2);}
+function pmPress(a){const [k,v]=a;sfx(800,.04,'square',.03);if(k==='new'){pmNew();return;}
+ if(k==='pick'&&PM.st==='make'){PM.pick[PM.step]=v;pmPaint();bell(880+PM.step*120,.2,.03);PM.step++;if(PM.step>=4)pmDone();}
+ else if(k==='back'&&PM.st==='make'&&PM.step>0){PM.step--;PM.pick.length=PM.step;pmPaint();}}
+function drawPM(x,bt){rr(x,0,0,900,580,28,'rgba(40,24,14,.95)');x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(4,4,892,572,26);x.stroke();x.textBaseline='middle';
+ x.textAlign='left';x.fillStyle='#ffd23a';x.font="40px 'Lilita One',sans-serif";x.fillText('Present Maker',24,40);
+ x.textAlign='right';x.fillStyle='#bfe8ff';x.font='800 22px Nunito,sans-serif';x.fillText(`❄ ${XMS.coins|0} · made ${XMS.pm.n} · today ${Math.min(PMDAY,pmToday())}/${PMDAY}`,876,40);
+ // order ticket
+ rr(x,20,78,300,400,16,'#f4ecd8');x.fillStyle='#8a3a2a';x.textAlign='center';x.font="30px 'Lilita One',sans-serif";x.fillText('Elf order',170,108);
+ if(PM.ord){PMO.forEach((o,i)=>{const y=160+i*78,want=o.l[PM.ord[i]],got=PM.pick[i];rr(x,36,y-28,268,62,12,got==null?'#e6dcc4':got===PM.ord[i]?'#bfe8c4':'#f2c0b8');
+  rr(x,48,y-16,38,38,8,want[1]);x.fillStyle='#3a2a1a';x.textAlign='left';x.font='800 24px Nunito,sans-serif';x.fillText(want[0]+(i===0?' box':i===1?' paper':i===2?' ribbon':''),98,y+3);
+  if(got!=null){x.textAlign='right';x.font='800 28px Nunito,sans-serif';x.fillStyle=got===PM.ord[i]?'#2f8a3a':'#c8342a';x.fillText(got===PM.ord[i]?'✓':'✗',292,y+3);}});}
+ else{x.fillStyle='#6a5a4a';x.font='700 22px Nunito,sans-serif';['Copy the order the','elves give you.','All 4 right = 8 ❄','Fast + in a row = more!',`25 made = 🧸 Toymaker tag`].forEach((s,i)=>x.fillText(s,170,170+i*48));}
+ // right side: steps or start button
+ if(PM.st==='make'){const o=PMO[PM.step];x.textAlign='left';x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(`Step ${PM.step+1} of 4: ${o.q}`,344,104);
+  o.l.forEach(([n,c],i)=>{const bx=344+(i%2)*270,by=140+Math.floor(i/2)*160,h=bt(bx,by,256,146,['pick',i]);rr(x,bx,by,256,146,18,h?'#6a4a30':'#4a3020');rr(x,bx+78,by+14,100,80,12,c);
+   if(PM.step===1){x.fillStyle=n==='Plain'?'rgba(0,0,0,0)':'rgba(0,0,0,.35)';x.font='800 30px sans-serif';x.textAlign='center';x.fillText(n==='Stripes'?'////':n==='Dots'?'● ● ●':n==='Stars'?'★ ★':'',bx+128,by+54);}
+   if(PM.step===3){x.font='40px sans-serif';x.textAlign='center';x.fillStyle='#000';x.fillText(['🎀','⭐','⚪','🌿'][i],bx+128,by+56);}
+   x.textAlign='center';x.fillStyle='#fff';x.font='800 26px Nunito,sans-serif';x.fillText(n,bx+128,by+120);});
+  if(PM.step>0){const h=bt(344,470,180,50,['back',0]);rr(x,344,470,180,50,12,h?'#6a4a30':'#4a3020');x.fillStyle='#fff';x.textAlign='center';x.font='800 22px Nunito,sans-serif';x.fillText('◀ Undo',434,495);}}
+ else{const h=bt(380,170,480,170,['new',0]);rr(x,380,170,480,170,26,h?'#3aa860':'#2f8a4a');x.fillStyle='#fff';x.textAlign='center';x.font="48px 'Lilita One',sans-serif";x.fillText('🎁 New order',620,240);x.font='800 22px Nunito,sans-serif';x.fillText(document.body.classList.contains('touch')?'tap to start':'touch or click to start',620,292);}
+ x.textAlign='left';x.fillStyle=PM.mc;x.font='700 20px Nunito,sans-serif';const m=PM.msg;if(m.length>70){const cut=m.lastIndexOf(' ',70);x.fillText(m.slice(0,cut),24,528);x.fillText(m.slice(cut+1,140),24,556);}else x.fillText(m,24,540);}
+PM.ui=uiPanel({W:2.2,H:1.42,cw:900,ch:580,draw:drawPM,press:pmPress});{const p=NPL(-10.95,-50.6,1.85);PM.ui.pn.position.copy(p);PM.ui.pn.rotation.y=PI/2;scene.add(PM.ui.pn);}NPUI.panels.push(PM.ui);
+// per frame: the finished present hops onto the conveyor belt, then a fresh plain box appears
+function pmUpdate(dt){if(PM.fly>0){PM.fly=Math.max(0,PM.fly-dt*1.1);const k=1-PM.fly,b=NPL(-9,-53,1.3);PM.p.position.lerpVectors(PM.home,b,k);PM.p.position.y+=Math.sin(k*PI)*1.6;PM.p.rotation.y+=dt*6;
+  if(PM.fly===0){PM.p.position.copy(PM.home);PM.p.rotation.y=0;PM.pick=[];pmPaint();PM.ui.dirty=true;}}}
+if(window.__NP)Object.assign(window.__NP,{PM,pmPress,xHunterReward,TAGS});
+npMergeParts(PM.g);
 
 // peers at the North Pole: their reindeer, badge, name tag style and trail
 const NPV={mx:0,mz:0,turn:0,ry:0};
