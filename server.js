@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 37;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 38;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -16,7 +16,7 @@ const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655
 // Bans and removed roles. Saved to data/mod.json; Render's free plan wipes this file on redeploys and restarts.
 const DATA = path.join(__dirname, 'data', 'mod.json');
 // Bans go by device id, not IP, so people sharing wifi with a banned player (or you) aren't hit.
-let MOD = { og: [], bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [] };
+let MOD = { og: [], race: [], bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [] };
 try { MOD = Object.assign(MOD, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch {}
 // Cash App orders (website only): the game can't check payments, so the owner marks each order paid in the owner panel
 const ORDER_ITEMS = { b0: '400 Pecs · $1.99', b1: '1,000 Pecs · $4.99', b2: '2,200 Pecs · $9.99', b3: '5,000 Pecs · $19.99', gold: 'Golden Bundle · $1.99' };
@@ -89,6 +89,8 @@ function join(c, want) {
   if (XDROP && Date.now() - XDROP < 3600000) send(c, { t: 'xdrop', at: XDROP });
   if (XSTOP && Date.now() - XSTOP < 3600000) send(c, { t: 'xstop', at: XSTOP });
   if (WORLD.until > Date.now()) send(c, { t: 'world', w: WORLD });
+  if (GR.ph !== 'off') { send(c, grState()); if (GR.gifts.size) send(c, { t: 'grgift', list: [...GR.gifts.values()] }); }
+  send(c, raceLb());
   send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].map(o => ({ id: o.id, d: o.state })) });
   set.add(c);
   if (c.state) for (const o of set) if (o !== c) send(o, { t: 'p', id: c.id, d: c.state });
@@ -134,6 +136,8 @@ wss.on('connection', (c, req) => {
     }
     else if (m.t && m.t[0] === 't' && TRADE_MSGS.has(m.t) && c.lobby) tradeMsg(c, m);
     else if (m.t === 'evhit' || m.t === 'evin') evMsg(c, m);
+    else if (m.t === 'grhit' || m.t === 'grin' || m.t === 'grpick' || m.t === 'grret') grMsg(c, m);
+    else if (m.t === 'rcreq' || m.t === 'rcfin') raceMsg(c, m);
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
     else if (m.t === 'staff') {
       // the game says this player has an owner or mod bird: open the owner/mod panel for them (unless that role was taken away)
@@ -301,6 +305,119 @@ setInterval(() => {
   }
 }, 250);
 
+// ---------- Christmas (Dec 1 - Jan 6): Grumpus invades the North Pole every 30 minutes (2 min warning, then up to 8 min fight) ----------
+const XMAS_ON = () => { const d = new Date(), m = d.getUTCMonth(), day = d.getUTCDate(); return m === 11 || (m === 0 && day <= 7) || (m === 10 && day === 30); };   // a day of slack for time zones
+const GR_EVERY = 30 * 60e3, GR_WARN = 2 * 60e3, GR_FIGHT = 8 * 60e3, GR_GOAL = 8, GR_STUN = 12000;
+const GR = { ph: 'off', id: 0, win: -1, hp: 1, max: 1, tot: [0, 0, 0, 0], tmax: 1, ret: 0, stun: 0, start: 0, end: 0, dmg: new Map(), nextAtk: 0, lastK: -1, gifts: new Map(), gn: 0, nextGift: 0, half: false };
+const grState = () => ({ t: 'gr', ph: GR.ph, id: GR.id, hp: Math.max(0, Math.round(GR.hp)), max: GR.max, tot: GR.tot.map(h => Math.max(0, Math.round(h))), tmax: GR.tmax, ret: GR.ret, goal: GR_GOAL, end: GR.end, start: GR.start, stun: GR.stun, low: GR.hp < GR.max * 0.25 });
+const grFighters = () => [...wss.clients].filter(c => c.grIn && c.lobby && c.readyState === 1);
+const grHpFor = n => Math.min(300000, 30000 + 25000 * Math.max(0, n - 1));
+const grTotFor = n => 3000 + 1500 * Math.max(0, n - 1);
+function grWarn(id, start) { GR.ph = 'warn'; GR.id = id; GR.start = start; GR.end = start + GR_FIGHT; GR.dmg = new Map(); GR.ret = 0; GR.stun = 0; GR.gifts.clear(); for (const c of wss.clients) c.grCarry = null; sendAll(grState()); }
+function grFight() {
+  const n = Math.max(1, grFighters().length);
+  GR.ph = 'fight'; GR.max = grHpFor(n); GR.hp = GR.max; GR.tmax = grTotFor(n); GR.tot = [GR.tmax, GR.tmax, GR.tmax, GR.tmax]; GR.half = false; GR.stun = 0;
+  GR.nextAtk = Date.now() + 6000; GR.nextGift = Date.now() + 2000; sendAll(grState());
+}
+const grScore = p => p.d + p.r * 1000;
+function grTop() { return [...GR.dmg.values()].sort((a, b) => grScore(b) - grScore(a)).slice(0, 5).map(p => ({ nm: p.nm, d: Math.round(p.d), r: p.r })); }
+function grFinish(won, stopped) {
+  GR.ph = 'off'; GR.gifts.clear(); const top = grTop();
+  const ranked = [...GR.dmg.entries()].sort((a, b) => grScore(b[1]) - grScore(a[1])).map(e => e[0]);
+  for (const c of wss.clients) {
+    if (!c.lobby) continue; c.grCarry = null;
+    const i = !stopped && c.did ? ranked.indexOf(c.did) : -1; let me = null;
+    if (i >= 0) {
+      const p = GR.dmg.get(c.did);
+      if (!p.paid && (p.d > 0 || p.r > 0)) {
+        p.paid = true;
+        me = won ? { rank: i + 1, d: Math.round(p.d), ret: p.r, coins: 150 + Math.min(350, Math.round(p.d / 100)) + p.r * 20 + (i === 0 ? 100 : 0), hat: i === 0 || Math.random() < 0.35 }
+                 : { rank: i + 1, d: Math.round(p.d), ret: p.r, coins: 40 + p.r * 10, hat: false };
+      }
+    }
+    send(c, { t: won ? 'grwin' : 'grlose', id: GR.id, top, me, stopped: stopped ? 1 : undefined });
+  }
+  sendAll(grState());
+}
+function grGiftSpawn() {
+  const i = ++GR.gn, q = Math.random() * Math.PI * 2, d = 4 + Math.random() * 9;
+  const g = { i, x: Math.round((46 + Math.cos(q) * d) * 10) / 10, z: Math.round((-46 + Math.sin(q) * d) * 10) / 10 };
+  GR.gifts.set(i, g); sendAll({ t: 'grgift', list: [g] });
+}
+function grMsg(c, m) {
+  if (m.t === 'grin') { c.grIn = !!m.on; return; }
+  if (GR.ph !== 'fight' || m.id !== GR.id || !c.did) return;
+  const now = Date.now(), p = GR.dmg.get(c.did) || { nm: nameOf(c), d: 0, r: 0 }; p.nm = nameOf(c); GR.dmg.set(c.did, p);
+  if (m.t === 'grhit') {
+    let n = Number(m.n); if (!Number.isFinite(n) || n <= 0) return;
+    // at most 4000 damage a second per player
+    if (!c.grW || now - c.grW > 1000) { c.grW = now; c.grD = 0; }
+    n = Math.min(n, 4000 - c.grD); if (n <= 0) return; c.grD += n;
+    const tg = Number.isInteger(m.tg) ? m.tg : -1;
+    if (tg >= 0 && tg < 4) { if (GR.tot[tg] <= 0) return; GR.tot[tg] = Math.max(0, GR.tot[tg] - n); p.d += n * 0.5; if (GR.tot[tg] <= 0) sendAll(grState()); return; }
+    if (GR.tot.some(h => h > 0)) return;            // shielded: break the totems first
+    p.d += n; GR.hp -= n;
+    if (!GR.half && GR.hp <= GR.max / 2 && GR.hp > 0) { GR.half = true; const t = Math.round(GR.tmax * 0.6); GR.tot = [t, t, t, t]; sendAll({ t: 'grshield' }); sendAll(grState()); }
+    if (GR.hp <= 0) { GR.hp = 0; grFinish(true); }
+    return;
+  }
+  if (m.t === 'grpick') {
+    const i = m.i | 0, g = GR.gifts.get(i); if (!g || c.grCarry) return;
+    GR.gifts.delete(i); c.grCarry = i; sendAll({ t: 'grgone', i, by: c.id }); return;
+  }
+  if (m.t === 'grret') {
+    if (!c.grCarry) return; c.grCarry = null; GR.ret++; p.r++;
+    if (GR.ret % GR_GOAL === 0) { GR.stun = now + GR_STUN; sendAll({ t: 'grstun' }); }
+    sendAll(grState());
+  }
+}
+let grLastSync = 0;
+setInterval(() => {
+  const now = Date.now(), ws = Math.floor(now / GR_EVERY) * GR_EVERY;
+  if (!XMAS_ON()) { if (GR.ph !== 'off') grFinish(false, true); return; }
+  if (GR.ph === 'off' && now - ws < GR_WARN + GR_FIGHT - 60e3 && GR.win !== ws) { GR.win = ws; grWarn(ws, ws + GR_WARN); }
+  if (GR.ph === 'warn') { if (now >= GR.start) grFight(); else if (now - grLastSync > 5000) { grLastSync = now; sendAll(grState()); } return; }
+  if (GR.ph !== 'fight') return;
+  if (now >= GR.end) return grFinish(false);
+  // more helpers arrive: Grumpus gets tougher (only goes up)
+  const n = Math.max(1, grFighters().length), want = grHpFor(n);
+  if (want > GR.max) { GR.hp += want - GR.max; GR.max = want; const tw = grTotFor(n); if (tw > GR.tmax) { GR.tot = GR.tot.map(h => h > 0 ? h + (tw - GR.tmax) : 0); GR.tmax = tw; } }
+  if (now - grLastSync >= 500) { grLastSync = now; sendAll(grState()); }
+  if (now >= GR.nextGift) { GR.nextGift = now + 9000; if (GR.gifts.size < 6) grGiftSpawn(); }
+  if (now >= GR.nextAtk) {
+    const low = GR.hp < GR.max * 0.25, stun = GR.stun > now; GR.nextAtk = now + (stun ? GR.stun - now + 1500 : low ? 2600 : 3800);
+    if (stun) return;
+    const tg = grFighters(); if (!tg.length) return;
+    let k = Math.floor(Math.random() * 4); if (k === GR.lastK) k = (k + 1 + Math.floor(Math.random() * 3)) % 4; GR.lastK = k;
+    sendAll({ t: 'gratk', k, tg: tg[Math.floor(Math.random() * tg.length)].id, s: Math.floor(Math.random() * 1e9) });
+  }
+}, 250);
+
+// ---------- reindeer races: best times (top 10, saved in data/mod.json) and group races inside a lobby ----------
+const RACES = new Map();   // lobby -> { id, at, list: [{ did, cid, nm, ms }], timer }
+function raceLb() { return { t: 'rclb', list: (MOD.race || []).slice(0, 10).map(r => ({ nm: r.nm, ms: r.ms })) }; }
+function raceRes(r, fin) { for (const c of lobbies.get(r.lobby) || []) send(c, { t: 'rcres', id: r.id, fin: fin ? 1 : 0, list: r.list.slice().sort((a, b) => a.ms - b.ms).slice(0, 8).map(e => ({ nm: e.nm, ms: e.ms, me: e.cid === c.id ? 1 : undefined })) }); }
+function raceMsg(c, m) {
+  if (!c.lobby || !c.did) return;
+  if (m.t === 'rcreq') {
+    const now = Date.now(), cur = RACES.get(c.lobby);
+    if (cur && now < cur.at + 120000) return send(c, { t: 'rcmsg', msg: 'A group race is already on. Wait for it to finish!' });
+    const r = { id: now, at: now + 10000, lobby: c.lobby, list: [] }; RACES.set(c.lobby, r);
+    r.timer = setTimeout(() => { if (RACES.get(r.lobby) === r) { raceRes(r, true); RACES.delete(r.lobby); } }, 130000);
+    for (const o of lobbies.get(c.lobby) || []) send(o, { t: 'rcgo', id: r.id, at: r.at, nm: nameOf(c) });
+    return;
+  }
+  if (m.t === 'rcfin') {
+    const ms = Math.round(Number(m.ms));
+    if (!Number.isFinite(ms) || ms < 12000 || ms > 600000) return;
+    if (!Array.isArray(MOD.race)) MOD.race = [];
+    const nm = nameOf(c), old = MOD.race.find(r => r.did === c.did);
+    if (!old || ms < old.ms) { if (old) { old.ms = ms; old.nm = nm; } else MOD.race.push({ did: c.did, nm, ms }); MOD.race.sort((a, b) => a.ms - b.ms); MOD.race.length = Math.min(MOD.race.length, 50); saveMod(); sendAll(raceLb()); }
+    const r = RACES.get(c.lobby);
+    if (r && m.grp === r.id && !r.list.some(e => e.did === c.did)) { r.list.push({ did: c.did, cid: c.id, nm, ms }); raceRes(r, false); }
+  }
+}
+
 // owners and mods share one panel: everyone on staff sees the same players, bans and a log of what was done
 const LOG = [];
 const ERR = /already left|is gone|can't|not here|not banned|already here|Removing|old version|Only owners|Mods can/;
@@ -344,6 +461,17 @@ function act(admin, m) {
     unbanDid(d); const nm = nm1;
     saveMod(); return say(admin, {msg: nm + ' is unbanned.' });
   }
+  if (m.a === 'grstart') {
+    if (!XMAS_ON()) return say(admin, { msg: 'Grumpus only comes at Christmas (Dec 1 to Jan 6).' });
+    if (GR.ph === 'fight') return say(admin, { msg: 'Grumpus is already here.' });
+    GR.win = Math.floor(Date.now() / GR_EVERY) * GR_EVERY; grWarn(Date.now(), Date.now() + 15000);
+    return say(admin, { msg: 'Grumpus arrives at the North Pole in 15 seconds!' });
+  }
+  if (m.a === 'grstop') {
+    if (GR.ph === 'off') return say(admin, { msg: 'Grumpus is not here right now.' });
+    GR.win = Math.floor(Date.now() / GR_EVERY) * GR_EVERY; grFinish(false, true);
+    return say(admin, { msg: 'Grumpus stopped.' });
+  }
   if (m.a === 'evstart') { if (EV.on) return say(admin, {msg: 'The Sky Boss is already here.' }); evStart(Date.now(), Date.now() + EV_FIGHT); return say(admin, {msg: 'Sky Boss is starting!' }); }
   if (m.a === 'ordclear' || m.a === 'ordback') {
     // orders the game already gave out: clear once the payment is in Cash App, or take the item back if it never came
@@ -376,8 +504,12 @@ function act(admin, m) {
     const egg = Number.isInteger(x.egg) && x.egg >= 1 && x.egg <= 5 ? x.egg : 0;
     const bird = typeof x.bird === 'string' && /^[a-z]{1,16}$/.test(x.bird) ? x.bird : '';
     const pecs = x.pecs === 'inf' || x.pecs === 'noinf' ? x.pecs : Number.isInteger(x.pecs) && x.pecs > 0 && x.pecs <= 1e7 ? x.pecs : undefined;
-    if (!egg && !bird && pecs === undefined) return;
-    send(o, { t: 'gift', egg: egg || undefined, bird: bird || undefined, pecs });
+    // Christmas: coins, a Christmas item, or hide the 15 presents again
+    const xcoins = Number.isInteger(x.xcoins) && x.xcoins > 0 && x.xcoins <= 1e6 ? x.xcoins : 0;
+    const xitem = typeof x.xitem === 'string' && /^[a-z]_[a-z]{2,16}$/.test(x.xitem) ? x.xitem : '';
+    const xreset = x.xreset === 'pres' ? 'pres' : '';
+    if (!egg && !bird && pecs === undefined && !xcoins && !xitem && !xreset) return;
+    send(o, { t: 'gift', egg: egg || undefined, bird: bird || undefined, pecs, xcoins: xcoins || undefined, xitem: xitem || undefined, xreset: xreset || undefined });
     return say(admin, {msg: 'Sent to ' + nm0 + '.' });
   }
   if (o !== admin && ['kick', 'ban', 'timeout', 'unmod', 'unowner'].includes(m.a) && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t do that to ' + nameOf(o) + ': they are ' + (tgtRank(o) >= 2 ? 'an owner.' : 'a mod.') });
@@ -411,7 +543,7 @@ function stats() {
   for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
     players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0 })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
-  return { t: 'stats', log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.filter(d => banLeft(d) >= 0).slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player', u: (MOD.banUntil || {})[d] || 0, to: (MOD.banTO || {})[d] ? 1 : 0 })), world: WORLD, ev: EV.on ? 1 : 0, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
+  return { t: 'stats', log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.filter(d => banLeft(d) >= 0).slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player', u: (MOD.banUntil || {})[d] || 0, to: (MOD.banTO || {})[d] ? 1 : 0 })), world: WORLD, ev: EV.on ? 1 : 0, gr: GR.ph, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
 }
 function statsFor(c, s) { return c.admin ? s : Object.assign({}, s, { orders: [] }); }
 setInterval(() => { let s = null; for (const c of wss.clients) if (rankOf(c) > 0) send(c, statsFor(c, s || (s = stats()))); }, 2000);
