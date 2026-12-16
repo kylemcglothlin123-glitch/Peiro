@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 39;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 40;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -255,7 +255,7 @@ function tradeMsg(c, m) {
 }
 
 // ---------- Sky Boss event: Tempest King every 90 minutes by the clock (so it runs even when nobody is online) ----------
-const EV_EVERY = 90 * 60e3, EV_FIGHT = 10 * 60e3, EV_HP = 300000;
+const EV_EVERY = 90 * 60e3, EV_FIGHT = 10 * 60e3, EV_HP = 450000;
 const EV_BIRDS = ['toucan', 'peacock', 'pterodactyl', 'phoenix'], EV_COLORS = [4, 13, 14, 15, 16, 17];
 const EV = { on: false, id: 0, win: 0, hp: EV_HP, end: 0, dmg: new Map(), nextAtk: 0, lastK: -1 };
 const evState = () => ({ t: 'ev', on: EV.on, id: EV.id, hp: Math.max(0, Math.round(EV.hp)), max: EV_HP, end: EV.end, low: EV.hp < EV_HP * 0.25 });
@@ -297,7 +297,7 @@ setInterval(() => {
   if (now >= EV.end) return evFinish(false);
   if (now - evLastSync >= 500) { evLastSync = now; sendAll(evState()); }
   if (now >= EV.nextAtk) {
-    const low = EV.hp < EV_HP * 0.25; EV.nextAtk = now + (low ? 2400 : 3600);
+    const low = EV.hp < EV_HP * 0.25; EV.nextAtk = now + (low ? 1600 : 2400);
     const tg = [...wss.clients].filter(c => c.evIn && c.lobby);
     if (!tg.length) return;
     let k = Math.floor(Math.random() * 5); if (k === EV.lastK) k = (k + 1 + Math.floor(Math.random() * 4)) % 5; EV.lastK = k;
@@ -307,12 +307,12 @@ setInterval(() => {
 
 // ---------- Christmas (Dec 1 - Jan 6): Grumpus invades the North Pole every 30 minutes (2 min warning, then up to 8 min fight) ----------
 const XMAS_ON = () => { const d = new Date(), m = d.getUTCMonth(), day = d.getUTCDate(); return m === 11 || (m === 0 && day <= 7) || (m === 10 && day === 30); };   // a day of slack for time zones
-const GR_EVERY = 30 * 60e3, GR_WARN = 2 * 60e3, GR_FIGHT = 8 * 60e3, GR_GOAL = 10, GR_STUN = 9000;
+const GR_EVERY = 30 * 60e3, GR_WARN = 2 * 60e3, GR_FIGHT = 8 * 60e3, GR_GOAL = 12, GR_STUN = 8000;
 const GR = { ph: 'off', id: 0, win: -1, hp: 1, max: 1, tot: [0, 0, 0, 0], tmax: 1, ret: 0, stun: 0, start: 0, end: 0, dmg: new Map(), nextAtk: 0, lastK: -1, gifts: new Map(), gn: 0, nextGift: 0, half: false };
 const grState = () => ({ t: 'gr', ph: GR.ph, id: GR.id, hp: Math.max(0, Math.round(GR.hp)), max: GR.max, tot: GR.tot.map(h => Math.max(0, Math.round(h))), tmax: GR.tmax, ret: GR.ret, goal: GR_GOAL, end: GR.end, start: GR.start, stun: GR.stun, low: GR.hp < GR.max * 0.25 });
 const grFighters = () => [...wss.clients].filter(c => c.grIn && c.lobby && c.readyState === 1);
-const grHpFor = n => Math.min(450000, 45000 + 35000 * Math.max(0, n - 1));
-const grTotFor = n => 4500 + 2000 * Math.max(0, n - 1);
+const grHpFor = n => Math.min(600000, 60000 + 45000 * Math.max(0, n - 1));
+const grTotFor = n => 6000 + 2500 * Math.max(0, n - 1);
 function grWarn(id, start) { GR.ph = 'warn'; GR.id = id; GR.start = start; GR.end = start + GR_FIGHT; GR.dmg = new Map(); GR.ret = 0; GR.stun = 0; GR.gifts.clear(); for (const c of wss.clients) c.grCarry = null; sendAll(grState()); }
 function grFight() {
   const n = Math.max(1, grFighters().length);
@@ -385,7 +385,7 @@ setInterval(() => {
   if (now - grLastSync >= 500) { grLastSync = now; sendAll(grState()); }
   if (now >= GR.nextGift) { GR.nextGift = now + 9000; if (GR.gifts.size < 6) grGiftSpawn(); }
   if (now >= GR.nextAtk) {
-    const low = GR.hp < GR.max * 0.25, stun = GR.stun > now; GR.nextAtk = now + (stun ? GR.stun - now + 1500 : low ? 1900 : 2800);
+    const low = GR.hp < GR.max * 0.25, stun = GR.stun > now; GR.nextAtk = now + (stun ? GR.stun - now + 1500 : low ? 1400 : 2100);
     if (stun) return;
     const tg = grFighters(); if (!tg.length) return;
     let k = Math.floor(Math.random() * 4); if (k === GR.lastK) k = (k + 1 + Math.floor(Math.random() * 3)) % 4; GR.lastK = k;
