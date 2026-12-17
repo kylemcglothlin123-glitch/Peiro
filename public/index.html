@@ -542,9 +542,12 @@ $('strip').innerHTML=['pigeon','mockingbird','parrot','peacock','pterodactyl','p
 // ---------- player ----------
 const PL={hp:100,inv:0,lastHurt:-9,vel:new V3(),grounded:true,holding:false,pushVel:new V3(),turned:false,punchCd:0,punchT:0,yaw:0,pitch:0,fullMsg:0};
 const fist=P(GS,mat(0x6b4428),[.05,.045,.065],[.3,-.3,-.6],camera);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],fist);P(GY,mat(0x6b4428),[.55,6,.55],[.15,-.6,3.2],fist,[-1.35,0,.1]);
+// VR hands (also used for other players' hands): a mitt with fingers pointing forward (-z), palm down, thumb on the inside
+function handModel(par,left){const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,0],par);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,-.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.1,-.85],f);
+ f.userData.th=P(GS,mat(0x5a3820),[.25,.25,.45],[left?.8:-.8,-.1,-.4],f);return f;}
 // VR hands
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);VOFS.add(c);
- const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,.03],c);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.15,.85],f);const th=P(GS,mat(0x5a3820),[.25,.25,.45],[.8,-.1,.4],f);f.visible=false;
+ const f=handModel(c,true);f.position.set(0,0,.03);const th=f.userData.th;f.visible=false;
  c.userData={src:null,prev:new V3(),vel:new V3(),cd:0,contact:false,fist:f,th};
  c.addEventListener('connected',e=>{c.userData.src=e.data;f.visible=true;th.position.x=e.data.handedness==='left'?.8:-.8;if(e.data.handedness==='left'){c.add(wrist);c.add(tab);c.add(kp);c.add(mvP);}else c.add(admP);});
  c.addEventListener('disconnected',()=>{c.userData.src=null;f.visible=false;});return c;});
@@ -1493,7 +1496,27 @@ function funGet(m){if(!running)return;if(m.k==='launch'){if(RIDE.on)dismount();P
  else if(m.k==='speed'){PL.fastT=T+30;sfx(900,.3,'square',.04,2);xNote('⚡ Super speed for 30 seconds!','#ffd23a');}
  else if(m.k==='moon'){PL.moonT=T+30;sfx(300,.5,'sine',.05,.5);xNote('🌙 Moon jump for 30 seconds!','#bfe8ff');}
  else if(m.k==='bring'&&Array.isArray(m.p)&&m.p.length===3&&m.p.every(Number.isFinite)){if(RIDE.on)dismount();rig.position.set(m.p[0]+rnd(-2,2),m.p[1]+.5,m.p[2]+rnd(-2,2));PL.vel.set(0,0,0);xNote('📍 The owner brought you to them!','#c97cff');}
+ else if(m.k==='slow'){PL.slowT=T+30;xNote('🐌 The owner made you slow for 30 seconds!','#ffb3a3');}
+ else if(m.k==='fw'){FX.fw=T+20;FX.next=T;xNote('🎆 Fireworks just for you!','#ffd23a');}
+ else if(m.k==='rain'){FX.rain=T+30;xNote('❄ Snow coins are falling on you! Grab them!','#bfe8ff');}
+ else if(m.k==='fakeban'){fbanStart();}
+ else if(m.k==='unfake'){fbanStop();}
  else if(m.k==='heal'){PL.hp=100;for(const k in BHP)if(BY[k])BHP[k]=bhpMax(BY[k]);for(const k in BREST)delete BREST[k];chime();xNote('💚 The owner healed you!','#7dff9a');}}
+// ---------- fake ban (an owner prank): black screen that says BANNED, then "just kidding". Nobody is really banned. ----------
+const FBAN={on:false,end:0,hide:0};
+{const d=document.createElement('div');d.id='fban';d.style.cssText='position:fixed;inset:0;background:#000;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font-family:Nunito,sans-serif;text-align:center;padding:20px';
+ d.innerHTML='<b style="font-size:min(18vw,140px);color:#ff2a2a;letter-spacing:6px">BANNED</b><span style="font-size:24px;font-weight:800">You have been banned from Peiro.</span><span style="font-size:18px;color:#bbb">Reason: breaking the rules · Length: forever</span><i style="font-size:16px;color:#888;font-style:normal"></i>';document.body.appendChild(d);FBAN.el=d;}
+{const c=document.createElement('canvas');c.width=1024;c.height=512;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;FBAN.c=c;FBAN.t=t;
+ const sph=new THREE.Mesh(new THREE.SphereGeometry(.4,16,10),new THREE.MeshBasicMaterial({color:0,side:THREE.BackSide,depthTest:false,depthWrite:false}));sph.renderOrder=998;sph.visible=false;camera.add(sph);FBAN.sph=sph;
+ const pl=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),new THREE.MeshBasicMaterial({map:t,transparent:true,depthTest:false,depthWrite:false}));pl.position.set(0,0,-.35);pl.renderOrder=999;sph.add(pl);}
+function fbanDraw(joke){const x=FBAN.c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1024,512);x.textAlign='center';x.textBaseline='middle';
+ if(joke){x.fillStyle='#7dff9a';x.font='800 96px Nunito,sans-serif';x.fillText('😜 JUST KIDDING!',512,200);x.fillStyle='#fff';x.font='800 44px Nunito,sans-serif';x.fillText('The owner pranked you. You are not banned.',512,320);}
+ else{x.fillStyle='#ff2a2a';x.font='900 190px Nunito,sans-serif';x.fillText('BANNED',512,190);x.fillStyle='#fff';x.font='800 44px Nunito,sans-serif';x.fillText('You have been banned from Peiro.',512,330);x.fillStyle='#aaa';x.font='700 32px Nunito,sans-serif';x.fillText('Reason: breaking the rules · Length: forever',512,400);}
+ FBAN.t.needsUpdate=true;}
+function fbanStart(){FBAN.on=true;FBAN.end=performance.now()/1000+25;FBAN.hide=0;fbanDraw(false);const d=FBAN.el;d.children[0].textContent='BANNED';d.children[0].style.color='#ff2a2a';d.children[1].textContent='You have been banned from Peiro.';d.children[2].style.display='';d.children[3].textContent='';d.style.display='flex';
+ FBAN.sph.visible=true;if(document.pointerLockElement)document.exitPointerLock();sfx(70,1.2,'sawtooth',.1,.6);}
+function fbanStop(){if(!FBAN.on)return;FBAN.on=false;FBAN.hide=performance.now()/1000+4;fbanDraw(true);const d=FBAN.el;d.children[0].textContent='😜 JUST KIDDING!';d.children[0].style.color='#7dff9a';d.children[1].textContent='The owner pranked you. You are not banned.';d.children[2].style.display='none';chime();}
+function fbanUpdate(){const now=performance.now()/1000;if(FBAN.on){PL.frozeT=T+.2;if(now>FBAN.end)fbanStop();}else if(FBAN.hide&&now>FBAN.hide){FBAN.hide=0;FBAN.el.style.display='none';FBAN.sph.visible=false;}}
 function admGoto(id){const a=NET.peers.get(id);if(!a||!a.body){ADM.msg='They are not in your lobby.';admDraw();return;}const p=a.body.getWorldPosition(new V3());if(RIDE.on)dismount();rig.position.set(p.x+1.5,p.y+.5,p.z);PL.vel.set(0,0,0);ADM.msg='Went to '+(a.base||'them').slice(0,12)+'.';admDraw();}
 function getGift(m){if(xGetGift(m))return;const ev=m.all?'The owner gave everyone':'The owner gave you';
  if(m.cos){const c=giveCos(m.cos);if(c){xNote(`${ev} the ${c.n}! It's in your wardrobe.`,CRAR[c.r].c);chime();}return;}
@@ -1536,13 +1559,13 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
   if(RK>=2){const O=hdiv(box,'acol');hdiv(O,'ahd','👑 Owner panel');
    hdiv(O,'alob','Time and weather (everyone, 30 min)');{const r=hdiv(O,'apl');for(const [t,w] of WXB)hbtn(r,t,()=>admDo('world','',{w}));}
    hdiv(O,'alob','Events');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='evstart'?'Sure? Start Sky Boss':'Start Sky Boss',()=>admDo('evstart'));hbtn(r,'Stop Sky Boss',()=>admDo('evstop'),'dz');hbtn(r,'🎁 Drop a present',()=>admDo('xdrop'));hbtn(r,'Stop Santa',()=>admDo('xstop'),'dz');hbtn(r,ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone',()=>admDo('unbanall'));}
-   hdiv(O,'alob','🎁 Gifts & surprises for everyone');{const r=hdiv(O,'apl');hbtn(r,'❄ Coin rain',()=>admDo('fx','',{k:'coinrain'}));hbtn(r,'🎆 Fireworks',()=>admDo('fx','',{k:'fireworks'}));hbtn(r,'🎉 Snow party',()=>admDo('fx','',{k:'party'}));hbtn(r,'+100 ❄ coins',()=>admDo('giftall','',{xcoins:100}));hbtn(r,'+1,000 ❄ coins',()=>admDo('giftall','',{xcoins:1000}));hbtn(r,'🎁 Mystery box',()=>admDo('giftall','',{mystery:1}));hbtn(r,'🥚 Random egg',()=>admDo('giftall','',{eggr:1}));hsel(r,'👕 Cosmetic for everyone...',giftC().map(c=>[c.n,c.id]),v=>admDo('giftall','',{cos:v}));hbtn(r,'🚀 Launch everyone',()=>admDo('funall','',{k:'launch'}));hbtn(r,'🧊 Freeze everyone',()=>admDo('funall','',{k:'freeze'}));hbtn(r,'💚 Heal everyone',()=>admDo('funall','',{k:'heal'}));hbtn(r,ADM.confirm==='koall'?'Sure? KO everyone':'💥 Knock out everyone',()=>admDo('funall','',{k:'ko'}),'dz');hbtn(r,'⚡ Speed everyone',()=>admDo('funall','',{k:'speed'}));hbtn(r,'🌙 Moon jump everyone',()=>admDo('funall','',{k:'moon'}));hbtn(r,'📍 Bring everyone to me',()=>admDo('funall','',{k:'bring',p:[rig.position.x,rig.position.y,rig.position.z].map(v=>+v.toFixed(2))}));}
+   hdiv(O,'alob','🎁 Gifts & surprises for everyone');{const r=hdiv(O,'apl');hbtn(r,'❄ Coin rain',()=>admDo('fx','',{k:'coinrain'}));hbtn(r,'🎆 Fireworks',()=>admDo('fx','',{k:'fireworks'}));hbtn(r,'🎉 Snow party',()=>admDo('fx','',{k:'party'}));hbtn(r,'+100 ❄ coins',()=>admDo('giftall','',{xcoins:100}));hbtn(r,'+1,000 ❄ coins',()=>admDo('giftall','',{xcoins:1000}));hbtn(r,'🎁 Mystery box',()=>admDo('giftall','',{mystery:1}));hbtn(r,'🥚 Random egg',()=>admDo('giftall','',{eggr:1}));hsel(r,'👕 Cosmetic for everyone...',giftC().map(c=>[c.n,c.id]),v=>admDo('giftall','',{cos:v}));hbtn(r,'🚀 Launch everyone',()=>admDo('funall','',{k:'launch'}));hbtn(r,'🧊 Freeze everyone',()=>admDo('funall','',{k:'freeze'}));hbtn(r,'💚 Heal everyone',()=>admDo('funall','',{k:'heal'}));hbtn(r,ADM.confirm==='koall'?'Sure? KO everyone':'💥 Knock out everyone',()=>admDo('funall','',{k:'ko'}),'dz');hbtn(r,'⚡ Speed everyone',()=>admDo('funall','',{k:'speed'}));hbtn(r,'🌙 Moon jump everyone',()=>admDo('funall','',{k:'moon'}));hbtn(r,'🐌 Slow everyone',()=>admDo('funall','',{k:'slow'}));hbtn(r,'🚫 Fake ban everyone (prank)',()=>admDo('funall','',{k:'fakeban'}));hbtn(r,'✅ End fake ban',()=>admDo('funall','',{k:'unfake'}));hbtn(r,'📍 Bring everyone to me',()=>admDo('funall','',{k:'bring',p:[rig.position.x,rig.position.y,rig.position.z].map(v=>+v.toFixed(2))}));}
    hdiv(O,'alob','🎄 Christmas (North Pole)');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='grstart'?'Sure? Start Grumpus':'Start Grumpus now',()=>admDo('grstart'));hbtn(r,'Stop Grumpus',()=>admDo('grstop'),'dz');hbtn(r,'☃️ Snowman Siege',()=>admDo('xev','',{k:'siege'}));hbtn(r,'🎁 Gloomlin Heist',()=>admDo('xev','',{k:'heist'}));hbtn(r,'Stop event',()=>admDo('xev','',{k:'stop'}),'dz');}
    hdiv(O,'alob','Players');
    for(const p of P){const r=hdiv(O,'apl');const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':'')+(p.me?' · you':'');r.appendChild(b);
     hbtn(r,'Give Mod',()=>admDo('givemod',p.id));hbtn(r,'Give Owner',()=>admDo('giveowner',p.id));if(!p.me&&admTR(p)<RK){hbtn(r,'Remove Mod',()=>admDo('unmod',p.id),'dz');hbtn(r,'Remove Owner',()=>admDo('unowner',p.id),'dz');}
     hsel(r,'Spawn...',[['+1,000 Pecs','p1000'],['+10,000 Pecs','p10000'],['+100,000 Pecs','p100000'],['Infinite Pecs ∞','pinf'],['Stop infinite Pecs','pnoinf'],...[1,2,3,4,5].map(t=>[EGGN[t],'e'+t]),...GIFTB.map(b=>[b.name,'b'+b.id])],v=>{if(v[0]==='p'){const q=v.slice(1);admDo('gift',p.id,{pecs:/^\d+$/.test(q)?+q:q});}else if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});});
-    hsel(r,'🎮 Fun...',[['🚀 Launch','launch'],['🧊 Freeze 5 s','freeze'],['💚 Heal','heal'],['💥 Knock out','ko'],['⚡ Super speed','speed'],['🌙 Moon jump','moon'],...(p.me?[]:[['📍 Bring to me','bring'],['📍 Go to them','goto']])],v=>{if(v==='goto')admGoto(p.id);else admDo('fun',p.id,v==='bring'?{k:v,p:[rig.position.x,rig.position.y,rig.position.z].map(q=>+q.toFixed(2))}:{k:v});});
+    hsel(r,'🎮 Fun...',[['🚀 Launch','launch'],['🧊 Freeze 5 s','freeze'],['💚 Heal','heal'],['💥 Knock out','ko'],['⚡ Super speed','speed'],['🌙 Moon jump','moon'],['🐌 Slow 30 s','slow'],['🎆 Fireworks','fw'],['❄ Coin rain','rain'],['🚫 Fake ban (prank)','fakeban'],['✅ End fake ban','unfake'],...(p.me?[]:[['📍 Bring to me','bring'],['📍 Go to them','goto']])],v=>{if(v==='goto')admGoto(p.id);else admDo('fun',p.id,v==='bring'?{k:v,p:[rig.position.x,rig.position.y,rig.position.z].map(q=>+q.toFixed(2))}:{k:v});});
     hsel(r,'🎁 Gifts...',[['+100 ❄ coins','c100'],['+1,000 ❄ coins','c1000'],['🎁 Mystery box','m'],['🥚 Random egg','e'],...giftC().map(c=>['👕 '+c.n,'k'+c.id])],v=>{if(v[0]==='c')admDo('gift',p.id,{xcoins:+v.slice(1)});else if(v==='m')admDo('gift',p.id,{mystery:1});else if(v==='e')admDo('gift',p.id,{eggr:1});else admDo('gift',p.id,{cos:v.slice(1)});});
     hsel(r,'🎄 Christmas...',[['+500 Christmas Coins','c500'],['+5,000 Christmas Coins','c5000'],['+50,000 Christmas Coins','c50000'],['Hide the 15 presents again','r'],...XGIFT.map(([n,id])=>['🎁 '+n,'i'+id])],v=>{if(v[0]==='c')admDo('gift',p.id,{xcoins:+v.slice(1)});else if(v==='r')admDo('gift',p.id,{xreset:'pres'});else admDo('gift',p.id,{xitem:v.slice(1)});});}
    if(RK>=3){hdiv(O,'alob',OR.length?`💵 Cash App orders (${OR.length}): find the code in a payment note, then press Payment found.`:'💵 No Cash App orders');
@@ -1595,7 +1618,13 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
    F.forEach(([t,k,c],i)=>btn(14+(i%4)*122,68+Math.floor(i/4)*50,114,44,k==='ko'&&ADM.confirm==='koall'?'Sure?':t,['funall','',{k}],c,18));btn(258,118,240,44,'📍 Bring all to me',['funall','',{k:'bring',...me()}],'#5a3a8a',18);
    if(sel){txt(x,'For '+sel.nm.slice(0,16)+':',18,186,'#fff',17);F.forEach(([t,k,c],i)=>btn(14+(i%4)*122,198+Math.floor(i/4)*50,114,44,t,['fun',sel.id,{k}],c,18));
     if(!sel.me){btn(258,248,118,44,'📍 Bring',['fun',sel.id,{k:'bring',...me()}],'#5a3a8a',18);btn(380,248,118,44,'Go to',['goto',sel.id],'#5a3a8a',18);}}
-   else txt(x,'Tap a player on the mod panel for one player.',18,200,'#c9d3e8',15);btn(14,340,484,48,'Back',['ov','gifts']);}
+   else txt(x,'Tap a player on the mod panel for one player.',18,200,'#c9d3e8',15);btn(14,340,236,48,'Back',['ov','gifts']);btn(262,340,236,48,'More ▶',['ov','fun2'],'#b0306a',20);}
+  else if(ADM.ov==='fun2'){head(x,'🎮 More fun','#7dff9a');txt(x,'Everyone:',18,56,'#fff',17);
+   const F2=[['🐌 Slow','slow','#6a5a2b'],['🎆 Fireworks','fw','#6a2a8a'],['❄ Coin rain','rain','#1f6fa0'],['🚫 Fake ban','fakeban','#000000'],['✅ Unban','unfake','#2e7a3a']];
+   F2.forEach(([t,k,c],i)=>btn(14+(i%3)*163,68+Math.floor(i/3)*50,155,44,t,['funall','',{k}],c,18));
+   if(sel){txt(x,'For '+sel.nm.slice(0,16)+':',18,186,'#fff',17);F2.forEach(([t,k,c],i)=>btn(14+(i%3)*163,198+Math.floor(i/3)*50,155,44,t,['fun',sel.id,{k}],c,18));}
+   else txt(x,'Tap a player on the mod panel for one player.',18,200,'#c9d3e8',15);
+   txt(x,'Fake ban = prank: black screen, then "just kidding".',18,308,'#ffe9a8',14);btn(14,340,484,48,'Back',['ov','fun'],'#2a3a5c',20);}
   else if((ADM.ov==='cos'&&sel)||ADM.ov==='cosall'){const all=ADM.ov==='cosall',L2=giftC();head(x,all?'Cosmetic for everyone':'Cosmetic for '+sel.nm.slice(0,10),'#ff9aff');const per=9,pages=Math.ceil(L2.length/per);ADM.opage=Math.max(0,Math.min(ADM.opage||0,pages-1));
    L2.slice(ADM.opage*per,ADM.opage*per+per).forEach((c,i)=>btn(14+(i%3)*163,56+Math.floor(i/3)*70,155,60,c.n.slice(0,15),all?['giftall','',{cos:c.id}]:['gift',sel.id,{cos:c.id}],'#3a2a5c',16));
    btn(14,336,120,50,'Back',['ov','gifts']);btn(144,336,60,50,'<',['opg',-1]);btn(212,336,60,50,'>',['opg',1]);txt(x,`${ADM.opage+1}/${pages}`,290,362,'#c9d3e8',18);}
@@ -2365,7 +2394,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=45;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=46;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2373,10 +2402,11 @@ const NET={room:null,user:null,peers:new Map(),last:0,names:{},n:0};
 const sanV=a=>Array.isArray(a)&&a.length===3&&a.every(n=>typeof n==='number'&&isFinite(n)&&Math.abs(n)<5000)?a:null;
 const sanN=(n,d=0)=>typeof n==='number'&&isFinite(n)?n:d;
 const r2=v=>Math.round(v*100)/100,v3=o=>[r2(o.x),r2(o.y),r2(o.z)];
-const AV_HQ=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),PI);
+const AV_HQ=new THREE.Quaternion(),AV_WQ=new THREE.Quaternion(),AV_FZ=new V3(0,0,-1);
+const sanQ=a=>Array.isArray(a)&&a.length===4&&a.every(n=>typeof n==='number'&&isFinite(n)&&Math.abs(n)<=1.01)?a:null;
 function makeAvatar(){const g=new THREE.Group();scene.add(g);const br=mat(0x6b4428),tn=mat(0xe2bf95);
  const body=new THREE.Group();g.add(body);monkeyParts(body,true);
- const hands=[0,1].map(()=>{const f=P(GS,br,[.055,.05,.065],[0,0,0],g);P(GS,tn,[.8,.5,.8],[0,-.45,.15],f);return f;});
+ const hands=[0,1].map(i=>handModel(g,i===0));
  const arms=[0,1].map(()=>{const a=new THREE.Group();P(GY,br,[.05,1,.05],[0,.5,0],a);g.add(a);return a;});
  const lb=label(360,80,40);lb.scale.multiplyScalar(1.3);g.add(lb);
  return {g,body,hands,arms,lb,yo:0,bird:null,bk:'',h:new V3(),fa:0,L:new V3(),R:new V3(),mp:new V3(),my:0,init:false};}
@@ -2580,7 +2610,7 @@ function vcUI(){for(const b of [$('vcBtn'),$('vcMenu')]){if(!b)continue;b.textCo
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
  if(T-NET.last>1/(NET.ws&&vr?20:12)){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
   const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0]):undefined,ro:myRole()||undefined,og:S.og?1:undefined,ce:myEq(),vc:VC.on?1:undefined,nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0,rd:RD.on?RD.d.i+1:undefined,dm:RD.on?v3(RD.d.m.position):undefined,dy:RD.on?r2(RD.yaw):undefined,xb:XMAS&&XMS.badge?XMS.badge:undefined,xt:XMAS&&XMS.tag?XMS.tag:undefined,xr:XMAS&&XMS.trail?XMS.trail:undefined};
-  if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;c.getWorldPosition(tmp2);if(src.handedness==='left')P0.L=v3(tmp2);else P0.R=v3(tmp2);}
+  if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;c.getWorldPosition(tmp2);c.getWorldQuaternion(AV_WQ);const q=[r2(AV_WQ.x),r2(AV_WQ.y),r2(AV_WQ.z),r2(AV_WQ.w)];if(src.handedness==='left'){P0.L=v3(tmp2);P0.Lq=q;}else{P0.R=v3(tmp2);P0.Rq=q;}}
   if(RIDE.on&&RIDE.m){P0.rb=RIDE.b.id;P0.rv=S.pick[RIDE.b.id]||0;P0.mp=v3(RIDE.m.position);P0.my=r2(RIDE.m.rotation.y);}
   room.presence(P0).catch(()=>{});}
  const seen=new Set(),k=1-Math.exp(-16*dt);
@@ -2593,13 +2623,13 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
   AV_T.fromArray(h);const fa=sanN(ps.fa);if(!a.init){a.h.copy(AV_T);a.fa=fa;}else{a.h.lerp(AV_T,k);let d=fa-a.fa;d=Math.atan2(Math.sin(d),Math.cos(d));a.fa+=d*k;}
   {const vrp=!!(sanV(ps.L)||sanV(ps.R)),rid=!!ps.rb;a.yo+=((vrp||rid?0:-.68)-(a.yo||0))*Math.min(1,dt*6)||0;}a.body.position.copy(a.h);a.body.position.y+=a.yo||0;a.body.rotation.y=a.fa;a.body.updateMatrixWorld(true);a.lb.position.copy(a.body.position).add(AV_Q.set(0,.45,0));
   [ps.L,ps.R].forEach((hv,i)=>{const hh=sanV(hv);if(hh)AV_T.fromArray(hh);else{AV_T.set((i?-1:1)*.25,-.52,.2);a.body.localToWorld(AV_T);}
-   const cur=i?a.R:a.L;if(!a.init)cur.copy(AV_T);else cur.lerp(AV_T,k);a.hands[i].position.copy(cur);a.hands[i].rotation.y=a.fa;
+   const cur=i?a.R:a.L;if(!a.init)cur.copy(AV_T);else cur.lerp(AV_T,k);a.hands[i].position.copy(cur);
    AV_Q.set((i?-1:1)*.2,-.33,0);a.body.localToWorld(AV_Q);tmp2.copy(cur).sub(AV_Q);let L=tmp2.length();const arm=a.arms[i];
    // keep the hand joined to the arm: never further than an arm's reach from the shoulder
    if(L>.95){tmp2.multiplyScalar(.95/L);L=.95;a.hands[i].position.copy(AV_Q).add(tmp2);}
    if(L<.05)arm.visible=false;else{arm.visible=true;arm.position.copy(AV_Q);arm.quaternion.setFromUnitVectors(UPV,tmp2.normalize());arm.scale.set(1,L-.03,1);}
-   // palm faces away from the shoulder (not backwards)
-   a.hands[i].quaternion.setFromUnitVectors(UPV,tmp2).multiply(AV_HQ);});
+   // hand rotation: the real controller rotation for VR players, otherwise fingers point along the arm
+   {const hq=sanQ(i?ps.Rq:ps.Lq);if(hh&&hq){AV_HQ.set(hq[0],hq[1],hq[2],hq[3]).normalize();}else{AV_HQ.setFromUnitVectors(AV_FZ,L>.05?tmp2:AV_T.set(0,0,-1));}a.hands[i].quaternion.slerp(AV_HQ,a.init?k:1);}});
   const rb=typeof ps.rb==='string'&&BY[ps.rb]?ps.rb:null,rv=Math.max(0,Math.min(VARS.length-1,sanN(ps.rv)|0)),mp=sanV(ps.mp);
   const key=rb&&mp?rb+':'+rv:'';if(key!==a.bk){if(a.bird){scene.remove(a.bird);a.bird=null;}a.bk=key;if(key){const b=BY[rb];a.bird=makeBird(b,rv);a.bird.scale.setScalar((b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1));a.bird.userData.fly=!b.walk;a.bird.userData.b=b;scene.add(a.bird);a.mp.fromArray(mp);a.my=sanN(ps.my);}}
   if(a.bird&&mp){AV_T.fromArray(mp);a.mp.lerp(AV_T,k);a.bird.position.copy(a.mp);let d=sanN(ps.my)-a.my;d=Math.atan2(Math.sin(d),Math.cos(d));a.my+=d*k;a.bird.rotation.y=a.my;
@@ -3844,7 +3874,7 @@ coinsUI();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
- envUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fxUpdate(dt);xevUpdate(dt,vr);netUpdate(dt,vr);
+ envUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fxUpdate(dt);fbanUpdate();xevUpdate(dt,vr);netUpdate(dt,vr);
  ambient(dt);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  renderer.render(scene,camera);});
