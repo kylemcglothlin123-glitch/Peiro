@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 46;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 47;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -445,11 +445,11 @@ function giftOf(x) {
   return g;
 }
 // owner panel fun things: launch, freeze, heal, knock out, super speed, moon jump, bring to the owner
-const FUN_K = ['launch', 'freeze', 'heal', 'ko', 'speed', 'moon', 'bring', 'slow', 'fw', 'rain', 'fakeban', 'unfake'];
+const FUN_K = ['launch', 'freeze', 'heal', 'ko', 'speed', 'moon', 'bring', 'slow', 'fw', 'rain', 'fakeban', 'unfake', 'fakekick', 'scare'];
 // fake ban is a prank: it works on anyone (owners and mods too) and never really bans
 const FUN_RANKED = ['ko', 'freeze', 'slow'];
-const FUN_ALL = { launch: 'Launched everyone into the sky!', freeze: 'Froze everyone for 5 seconds!', heal: 'Healed everyone!', ko: 'Knocked out everyone!', speed: 'Super speed for everyone!', moon: 'Moon jump for everyone!', bring: 'Brought everyone in your lobby to you!', slow: 'Everyone is slow for 30 seconds!', fw: 'Fireworks over everyone!', rain: 'Snow coins on everyone!', fakeban: 'Fake-banned everyone (prank)!', unfake: 'Ended the fake ban for everyone.' };
-const FUN_ONE = { launch: 'Launched ', freeze: 'Froze ', heal: 'Healed ', ko: 'Knocked out ', speed: 'Super speed for ', moon: 'Moon jump for ', bring: 'Brought ', slow: 'Slowed ', fw: 'Fireworks for ', rain: 'Snow coins for ', fakeban: 'Fake-banned (prank) ', unfake: 'Ended the fake ban for ' };
+const FUN_ALL = { launch: 'Launched everyone into the sky!', freeze: 'Froze everyone for 5 seconds!', heal: 'Healed everyone!', ko: 'Knocked out everyone!', speed: 'Super speed for everyone!', moon: 'Moon jump for everyone!', bring: 'Brought everyone in your lobby to you!', slow: 'Everyone is slow for 30 seconds!', fw: 'Fireworks over everyone!', rain: 'Snow coins on everyone!', fakeban: 'Fake-banned everyone (prank)!', unfake: 'Ended the fake ban for everyone.', fakekick: 'Fake-kicked everyone (prank)!', scare: 'Scared everyone! 👹' };
+const FUN_ONE = { launch: 'Launched ', freeze: 'Froze ', heal: 'Healed ', ko: 'Knocked out ', speed: 'Super speed for ', moon: 'Moon jump for ', bring: 'Brought ', slow: 'Slowed ', fw: 'Fireworks for ', rain: 'Snow coins for ', fakeban: 'Fake-banned (prank) ', unfake: 'Ended the fake ban for ', fakekick: 'Fake-kicked (prank) ', scare: 'Scared ' };
 function funPos(x) { const p = x && Array.isArray(x.p) ? x.p : null; if (!p || p.length !== 3 || !p.every(v => Number.isFinite(v) && Math.abs(v) < 1e5)) return null; return p.map(v => Math.round(v * 100) / 100); }
 function act(admin, m) {
   const rk = rankOf(admin);
