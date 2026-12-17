@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 49;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 50;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -473,6 +473,13 @@ function act(admin, m) {
     if (!['siege', 'heist', 'stop'].includes(k)) return;
     sendAll({ t: 'xev', k });
     return say(admin, { msg: k === 'stop' ? 'Christmas event stopped.' : (k === 'siege' ? 'Snowman Siege' : 'Gloomlin Heist') + ' started for everyone!' });
+  }
+  if (m.a === 'pipe') {
+    // secret metal pipe: a loud clang for your lobby (or everyone). Rate limited.
+    const now = Date.now(); if (now - (admin.pipeT || 0) < 100) return; admin.pipeT = now;
+    const all = m.x && m.x.w === 'all';
+    for (const o of wss.clients) if (o !== admin && o.lobby && o.readyState === 1 && (all || o.lobby === admin.lobby)) send(o, { t: 'pipe' });
+    return;
   }
   if (m.a === 'funall') {
     // owner panel: fun things for everyone (launch, freeze, heal)
