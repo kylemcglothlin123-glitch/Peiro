@@ -1019,16 +1019,16 @@ Reflector.ReflectorShader = {
 		}`
 };
 const MIR={h:new V3(),q:new THREE.Quaternion(),fitKey:null};
-{const c=COSH.c,u=COSH.u,y=NEST.y,g=new THREE.Group();scene.add(g);HOME.push(g);
- g.position.set(c.x+u.z*2.05+u.x*.3,y,c.z-u.x*2.05+u.z*.3);g.lookAt(g.position.x+u.x,y,g.position.z+u.z);
- const fr=mat(0x6a4428),au=mat(0xffc81a,0x604000);P(GB,fr,[1.3,1.95,.12],[0,1.02,-.08],g);P(GB,au,[1.36,.07,.14],[0,2.02,-.06],g);P(GB,au,[1.36,.07,.14],[0,.05,-.06],g);
- for(const sx of[-1,1])P(GB,au,[.07,1.98,.14],[sx*.66,1.03,-.06],g);P(GB,fr,[.9,.08,.5],[0,.04,-.1],g);
- const m=new Reflector(new THREE.PlaneGeometry(1.2,1.85),{textureWidth:512,textureHeight:768,multisample:0,color:0xb0b0b0});m.position.set(0,1.03,0);g.add(m);MIR.m=m;
- m.camera.layers.enable(5);m.camera.layers.disable(6);
- const lb=label(300,70);lb.set('Mirror','#cfe3ff');lb.position.set(0,2.3,0);g.add(lb);
- // you, as other players see you (only drawn in the mirror)
+// small mirror right beside the wardrobe panel. To stay fast it only draws YOU (and your outfit) on a plain background.
+{const c=COSH.c,u=COSH.u,y=NEST.y,g=new THREE.Group();scene.add(g);HOME.push(g);const sd=new V3(u.z,0,-u.x),sp=c.clone().addScaledVector(u,-.6).addScaledVector(sd,.98);
+ g.position.set(sp.x,y,sp.z);g.lookAt(g.position.x+u.x,y,g.position.z+u.z);
+ const fr=mat(0x6a4428),au=mat(0xffc81a,0x604000);P(GY,fr,[.05,.55,.05],[0,.28,-.05],g);P(GB,fr,[.74,1.08,.06],[0,1.05,-.05],g);
+ P(GB,au,[.76,.045,.08],[0,1.58,-.03],g);P(GB,au,[.76,.045,.08],[0,.52,-.03],g);for(const sx of[-1,1])P(GB,au,[.045,1.1,.08],[sx*.36,1.05,-.03],g);
+ const m=new Reflector(new THREE.PlaneGeometry(.66,1.0),{textureWidth:384,textureHeight:576,multisample:0,color:0xb8b8b8});m.position.set(0,1.05,0);g.add(m);MIR.m=m;
+ m.camera.layers.set(5);{const ob=m.onBeforeRender,bg=new THREE.Color(0x9fb4d0);m.onBeforeRender=function(r,sc,cam,...rest){const o=sc.background,f=sc.fog;sc.background=bg;sc.fog=null;ob.call(this,r,sc,cam,...rest);sc.background=o;sc.fog=f;};}
+ const lb=label(300,70);lb.set('Mirror','#cfe3ff');lb.scale.multiplyScalar(.5);lb.position.set(0,1.72,0);g.add(lb);
  const a=makeAvatar();a.lb.visible=false;MIR.me=a;a.g.traverse(o=>o.layers.set(5));}
-function mirUpdate(vr){const a=MIR.me;camera.getWorldPosition(MIR.h);const on=running&&!NPON&&MIR.h.distanceTo(MIR.m.getWorldPosition(tmp3))<8;MIR.m.visible=on;a.g.visible=on;if(!on)return;
+function mirUpdate(vr){const a=MIR.me;camera.getWorldPosition(MIR.h);const on=running&&!NPON&&MIR.h.distanceTo(MIR.m.getWorldPosition(tmp3))<5;MIR.m.visible=on;a.g.visible=on;if(!on)return;if(!MIR.lit){MIR.lit=1;scene.traverse(o=>{if(o.isLight)o.layers.enable(5);});}
  const eq=myEq(),key=eq.join(',');if(MIR.fitKey!==key){if(a.fit)a.body.remove(a.fit);a.fit=buildFit(eq);a.body.add(a.fit);a.fit.traverse(o=>o.layers.set(5));MIR.fitKey=key;}animFit(a.fit,T);
  camera.getWorldDirection(tmp3);a.body.position.copy(MIR.h);if(!vr)a.body.position.y-=.68;a.body.rotation.y=Math.atan2(tmp3.x,tmp3.z);a.body.updateMatrixWorld(true);
  for(let i=0;i<2;i++){let c=null;if(vr)for(const h of hands){const src=h.userData.src;if(src&&(src.handedness==='left')===(i===0))c=h;}
@@ -1671,6 +1671,7 @@ function funGet(m){if(!running)return;if(m.k==='launch'){if(RIDE.on)dismount();P
  else if(m.k==='slow'){PL.slowT=T+30;xNote('🐌 The owner made you slow for 30 seconds!','#ffb3a3');}
  else if(m.k==='fw'){FX.fw=T+20;FX.next=T;xNote('🎆 Fireworks just for you!','#ffd23a');}
  else if(m.k==='rain'){FX.rain=T+30;xNote('❄ Snow coins are falling on you! Grab them!','#bfe8ff');}
+ else if(trollGet(m.k)){}
  else if(m.k==='fakeban'){fbanStart('ban');}
  else if(m.k==='fakekick'){fbanStart('kick');}
  else if(m.k==='scare'){fbanStart('scare');}
@@ -1686,7 +1687,12 @@ const pnow=()=>performance.now()/1000;
 function fbanDraw(){const x=FBAN.c.getContext('2d'),e=pnow()-FBAN.t0,W=1024;x.fillStyle='#000';x.fillRect(0,0,W,512);x.textAlign='center';x.textBaseline='middle';
  const txt=(t,y,f,c)=>{x.font=f;x.fillStyle=c;x.fillText(t,W/2,y);};
  if(!FBAN.on){txt('😜 JUST KIDDING!',190,'800 100px Nunito,sans-serif','#7dff9a');txt(FBAN.mode==='kick'?'The owner pranked you. You were never kicked.':'The owner pranked you. You are not banned.',310,'800 42px Nunito,sans-serif','#fff');txt('Your birds and stuff are all safe.',370,'700 32px Nunito,sans-serif','#aaa');}
- else if(FBAN.mode==='scare'){const s=1+Math.sin(e*30)*.04;x.save();x.translate(W/2,256);x.scale(s,s);x.font='360px sans-serif';x.fillText('👹',0,10);x.restore();txt('RAAAAAH!',470,'900 64px Nunito,sans-serif','#ff2a2a');}
+ else if(FBAN.mode==='scare'){if(e<1.4){const r=6+e*10;x.fillStyle='#ff1010';x.shadowColor='#ff0000';x.shadowBlur=30;for(const sx of[-1,1]){x.beginPath();x.ellipse(W/2+sx*(60+e*20),250,r*1.6,r,0,0,PI*2);x.fill();}x.shadowBlur=0;}
+  else{const k=e-1.4,fl=Math.floor(k*14)%2;x.fillStyle=fl?'#5a0000':'#000';x.fillRect(0,0,W,512);x.save();x.translate(W/2+(Math.random()-.5)*40,262+(Math.random()-.5)*40);const z=Math.min(1.25,.6+k*3);x.scale(z,z);
+   x.fillStyle='#1a1a14';x.beginPath();x.ellipse(0,0,330,300,0,0,PI*2);x.fill();x.fillStyle='#2b2b20';x.beginPath();x.ellipse(0,-40,300,230,0,0,PI*2);x.fill();
+   x.fillStyle='#fff7a0';x.shadowColor='#ff2a00';x.shadowBlur=40;for(const sx of[-1,1]){x.beginPath();x.ellipse(sx*110,-70,70,46,sx*.35,0,PI*2);x.fill();}x.shadowBlur=0;x.fillStyle='#000';for(const sx of[-1,1]){x.beginPath();x.ellipse(sx*110,-70,12,40,0,0,PI*2);x.fill();}
+   x.fillStyle='#000';x.beginPath();x.ellipse(0,110,230,120,0,0,PI*2);x.fill();x.fillStyle='#e8e2c8';for(let i=-5;i<=5;i++){x.beginPath();x.moveTo(i*40-18,20);x.lineTo(i*40+18,20);x.lineTo(i*40,95+Math.abs(i)*-4);x.fill();x.beginPath();x.moveTo(i*40-18,205);x.lineTo(i*40+18,205);x.lineTo(i*40,135);x.fill();}
+   x.restore();x.fillStyle='#ff1a1a';x.font='900 70px Nunito,sans-serif';x.fillText('RAAAAAAAH!',W/2,470);}}
  else if(FBAN.mode==='kick'){txt('DISCONNECTED',150,'900 120px Nunito,sans-serif','#ff8a2a');txt('You were kicked from the server.',270,'800 42px Nunito,sans-serif','#fff');
   txt('Reconnecting'+'.'.repeat(1+Math.floor(e*2)%3),340,'700 34px Nunito,sans-serif','#aaa');txt('Error code: PX-'+FBAN.id,400,'700 26px Nunito,sans-serif','#666');}
  else{txt('BANNED',130,'900 190px Nunito,sans-serif','#ff2a2a');txt('You have been banned from Peiro.',265,'800 42px Nunito,sans-serif','#fff');
@@ -1695,20 +1701,44 @@ function fbanDraw(){const x=FBAN.c.getContext('2d'),e=pnow()-FBAN.t0,W=1024;x.fi
   if(e>5){const tot=Math.max(1,Object.keys(S.owned).length),n=Math.min(tot,Math.floor((e-5)/10*tot));const bw=600;x.fillStyle='#222';x.fillRect(W/2-bw/2,420,bw,24);x.fillStyle='#ff2a2a';x.fillRect(W/2-bw/2,420,bw*n/tot,24);
    txt(e<16?`Deleting your birds... ${n}/${tot}`:e<21?'Deleting your save...':'Goodbye.',475,'800 28px Nunito,sans-serif','#ff8a8a');}}
  FBAN.t.needsUpdate=true;}
-function fbanStart(mode='ban'){FBAN.on=true;FBAN.mode=mode;FBAN.t0=pnow();FBAN.end=FBAN.t0+(mode==='scare'?1.6:mode==='kick'?8:25);FBAN.hide=0;FBAN.id=Math.random().toString(36).slice(2,7).toUpperCase();
+function fbanStart(mode='ban'){FBAN.on=true;FBAN.mode=mode;FBAN.t0=pnow();FBAN.end=FBAN.t0+(mode==='scare'?3.4:mode==='kick'?8:25);FBAN.boom=0;FBAN.hide=0;FBAN.id=Math.random().toString(36).slice(2,7).toUpperCase();
  FBAN.el.style.display='flex';if(document.pointerLockElement)document.exitPointerLock();fbanDraw();
- if(mode==='scare'){sfx(80,1.2,'sawtooth',.25,.4);sfx(140,1,'square',.15,.5);}else sfx(70,1.2,'sawtooth',.1,.6);}
+ if(mode==='scare'){[0,.7].forEach(d=>setTimeout(()=>{sfx(55,.18,'sine',.25);setTimeout(()=>sfx(50,.15,'sine',.2),180);},d*1000));}else sfx(70,1.2,'sawtooth',.1,.6);}
+function scream(){if(!AC)return;const t=AC.currentTime,n=AC.sampleRate*1.6,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(500,t+1.5);f.Q.value=1.5;const g=AC.createGain();g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.01,t+1.6);src.connect(f).connect(g).connect(AC.destination);src.start(t);
+ sfx(900,1.4,'sawtooth',.3,.15);sfx(620,1.4,'square',.2,.2);sfx(60,1.2,'sawtooth',.35,.5);for(const c of hands)haptic(c.userData.src,1,1200);}
 function fbanStop(){if(!FBAN.on)return;FBAN.on=false;if(FBAN.mode==='scare'){FBAN.hide=pnow()+.01;return;}FBAN.hide=pnow()+4;fbanDraw();chime();}
-function fbanUpdate(){const now=pnow();if(FBAN.on){PL.frozeT=T+.2;if(now-FBAN.last>.2){FBAN.last=now;fbanDraw();if(FBAN.mode==='ban'&&now-FBAN.t0>5&&Math.floor(now*2)%2===0)sfx(880,.08,'square',.03);}if(now>FBAN.end)fbanStop();}
+function fbanUpdate(){const now=pnow();if(FBAN.on){PL.frozeT=T+.2;if(FBAN.mode==='scare'&&!FBAN.boom&&now-FBAN.t0>1.4){FBAN.boom=1;scream();}if(now-FBAN.last>(FBAN.mode==='scare'?.03:.2)){FBAN.last=now;fbanDraw();if(FBAN.mode==='ban'&&now-FBAN.t0>5&&Math.floor(now*2)%2===0)sfx(880,.08,'square',.03);}if(now>FBAN.end)fbanStop();}
  else if(FBAN.hide&&now>FBAN.hide){FBAN.hide=0;FBAN.el.style.display='none';}}
 // the world isn't drawn while a prank screen shows: only the black screen with the sign in front of your eyes
 function fbanRender(){if(!FBAN.on&&!FBAN.hide)return false;camera.getWorldPosition(tmp);camera.getWorldQuaternion(FBAN.pl.quaternion);FBAN.pl.position.copy(tmp).add(tmp2.set(0,0,-.9).applyQuaternion(FBAN.pl.quaternion));renderer.render(FBAN.scene,camera);return true;}
+// ---------- trolls (owner panel): spin, backwards controls, bouncy, float away, whiteout, disco, fart, fake boss, fake gift ----------
+const TR={spin:0,inv:0,bounce:0,float:0,tint:0,tmode:''};
+{const sph=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.BackSide,transparent:true,opacity:0,depthTest:false,depthWrite:false,fog:false}));sph.renderOrder=996;sph.visible=false;camera.add(sph);TR.sph=sph;
+ const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9998;display:none';document.body.appendChild(d);TR.el=d;}
+function trollGet(k){const now=pnow();
+ if(k==='spin'){TR.spin=now+2.2;sfx(300,2,'sine',.05,3);xNote('🌀 Wheeee!','#c97cff');}
+ else if(k==='invert'){TR.inv=now+20;xNote('🔄 Your controls are backwards for 20 seconds!','#ffb3a3');}
+ else if(k==='bounce'){TR.bounce=now+12;xNote('🏀 Boing boing boing!','#ffd23a');}
+ else if(k==='float'){if(RIDE.on)dismount();TR.float=now+6;xNote('🎈 You are floating away!','#bfe8ff');}
+ else if(k==='blind'){TR.tint=now+8;TR.tmode='blind';sfx(200,1,'sine',.05,.5);}
+ else if(k==='disco'){TR.tint=now+12;TR.tmode='disco';xNote('🪩 DISCO TIME!','#ff9aff');}
+ else if(k==='fart'){const n=AC&&AC.sampleRate;if(n){sfx(90,.7,'sawtooth',.12,.6);sfx(70,.6,'square',.08,.8);}burst(new V3(feet.x,feet.y+.6,feet.z),0x8fd14a,26,2.5);xNote('💨 Pffffrrrrt!','#8fd14a');}
+ else if(k==='fakeboss'){announce('⚠️ GIANT BOSS INCOMING!','A boss 10x bigger than the Sky Boss is coming for YOU!','#ff4a4a',5);sfx(60,1.5,'sawtooth',.2,.5);setTimeout(()=>xNote('😜 Just kidding! The owner trolled you.','#7dff9a'),5500);}
+ else if(k==='fakegift'){xNote('💰 The owner gave you 1,000,000 Pecs!','#ffd23a');chime();setTimeout(()=>xNote('...just kidding 😜','#ffb3a3'),4000);}
+ else return false;return true;}
+function trollUpdate(dt,vr){const now=pnow();
+ if(TR.spin>now){const a=dt*PI*2.2;if(vr){camera.getWorldPosition(tmp);rig.rotation.y+=a;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}else PL.yaw+=a;}
+ if(TR.bounce>now&&PL.grounded&&!(RIDE.on&&RIDE.fly))PL.vel.y=9;
+ if(TR.float>now){PL.vel.y=Math.max(PL.vel.y,2.6);PL.grounded=false;}
+ const on=TR.tint>now;TR.sph.visible=on;TR.el.style.display=on?'block':'none';
+ if(on){let c,o;if(TR.tmode==='blind'){c='#ffffff';o=Math.min(.95,(TR.tint-now)*.5);}else{c=`hsl(${(now*400)%360},100%,55%)`;o=.35+.15*Math.sin(now*20);}TR.sph.material.color.set(c);TR.sph.material.opacity=o;TR.el.style.background=c;TR.el.style.opacity=o;}}
 function admGoto(id){const a=NET.peers.get(id);if(!a||!a.body){ADM.msg='They are not in your lobby.';admDraw();return;}const p=a.body.getWorldPosition(new V3());if(RIDE.on)dismount();rig.position.set(p.x+1.5,p.y+.5,p.z);PL.vel.set(0,0,0);ADM.msg='Went to '+(a.base||'them').slice(0,12)+'.';admDraw();}
 function getGift(m){if(xGetGift(m))return;const ev=m.all?'The owner gave everyone':'The owner gave you';
  if(m.cos){const c=giveCos(m.cos);if(c){xNote(`${ev} the ${c.n}! It's in your wardrobe.`,CRAR[c.r].c);chime();}return;}
  if(m.mystery){const pool=giftC().filter(c=>!S.cosOwn.includes(c.id));const c=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;if(c)giveCos(c.id);addCoins(250);xNote(`🎁 Mystery box! You got ${c?'the '+c.n+' and ':''}250 ❄ coins!`,'#ff9aff');chime();fxPop();return;}
  if(m.eggr){const r=Math.random(),t=r<.4?1:r<.7?2:r<.88?3:r<.97?4:5;giveEgg(t);xNote(`${ev} a ${EGGN[t]}! It's at your stone hedge.`,'#ffd27a');chime();return;}if(m.pecs!==undefined){if(m.pecs==='inf'){S.infP=1;updPecs();save();toast('The owner gave you INFINITE Pecs! ∞',5,'#ffd23a');chime();}else if(m.pecs==='noinf'){S.infP=0;S.pecs=0;updPecs();save();toast('Your infinite Pecs were turned off.',4,'#ffb3a3');}else{const n=Math.max(0,Math.min(1e7,m.pecs|0));if(n)addPecs(n,'gift from the owner');chime();}return;}const t=m.egg|0;if(t>=1&&t<=5){giveEgg(t);toast(`The owner gave you a ${EGGN[t]}! It's at your stone hedge.`,5,'#ffd27a');chime();return;}
  const b=typeof m.bird==='string'&&BY[m.bird];if(b&&b.r!=='owner'&&b.r!=='mod'){const v=Math.max(0,Math.min(VARS.length-1,m.v|0));giveBird(b.id,v);toast(`The owner gave you a ${vname(b,v)}! It's in your stone hedge.`,5,RAR[b.r].c);chime();}}
+const TROLLS=[['🌀 Spin','spin'],['🔄 Backwards controls','invert'],['🏀 Bouncy','bounce'],['🎈 Float away','float'],['🌫️ Whiteout','blind'],['🪩 Disco','disco'],['💨 Fart','fart'],['⚠️ Fake boss','fakeboss'],['💰 Fake gift','fakegift']];
 const GIFTB=BIRDS.filter(b=>b.r!=='owner'&&b.r!=='mod');
 const ADM={hid:true,view:null,sub:null,bpage:0,page:0,msg:'',confirm:null,btns:[],hover:-1,armed:true,trig:false};
 function admPlayers(){const out=[];for(const l of (NET.stats&&NET.stats.lobbies)||[])for(const p of l.players||[])out.push({...p,me:p.id===NET.myId,lob:l.pub?l.n:'Code '+l.n});return out;}
@@ -1745,12 +1775,13 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
   if(RK>=2){const O=hdiv(box,'acol');hdiv(O,'ahd','👑 Owner panel');
    hdiv(O,'alob','Time and weather (everyone, 30 min)');{const r=hdiv(O,'apl');for(const [t,w] of WXB)hbtn(r,t,()=>admDo('world','',{w}));}
    hdiv(O,'alob','Events');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='evstart'?'Sure? Start Sky Boss':'Start Sky Boss',()=>admDo('evstart'));hbtn(r,'Stop Sky Boss',()=>admDo('evstop'),'dz');hbtn(r,'🎁 Drop a present',()=>admDo('xdrop'));hbtn(r,'Stop Santa',()=>admDo('xstop'),'dz');hbtn(r,ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone',()=>admDo('unbanall'));}
-   hdiv(O,'alob','🎁 Gifts & surprises for everyone');{const r=hdiv(O,'apl');hbtn(r,'❄ Coin rain',()=>admDo('fx','',{k:'coinrain'}));hbtn(r,'🎆 Fireworks',()=>admDo('fx','',{k:'fireworks'}));hbtn(r,'🎉 Snow party',()=>admDo('fx','',{k:'party'}));hbtn(r,'+100 ❄ coins',()=>admDo('giftall','',{xcoins:100}));hbtn(r,'+1,000 ❄ coins',()=>admDo('giftall','',{xcoins:1000}));hbtn(r,'🎁 Mystery box',()=>admDo('giftall','',{mystery:1}));hbtn(r,'🥚 Random egg',()=>admDo('giftall','',{eggr:1}));hsel(r,'👕 Cosmetic for everyone...',giftC().map(c=>[c.n,c.id]),v=>admDo('giftall','',{cos:v}));hbtn(r,'🚀 Launch everyone',()=>admDo('funall','',{k:'launch'}));hbtn(r,'🧊 Freeze everyone',()=>admDo('funall','',{k:'freeze'}));hbtn(r,'💚 Heal everyone',()=>admDo('funall','',{k:'heal'}));hbtn(r,ADM.confirm==='koall'?'Sure? KO everyone':'💥 Knock out everyone',()=>admDo('funall','',{k:'ko'}),'dz');hbtn(r,'⚡ Speed everyone',()=>admDo('funall','',{k:'speed'}));hbtn(r,'🌙 Moon jump everyone',()=>admDo('funall','',{k:'moon'}));hbtn(r,'🐌 Slow everyone',()=>admDo('funall','',{k:'slow'}));hbtn(r,'🚫 Fake ban everyone (prank)',()=>admDo('funall','',{k:'fakeban'}));hbtn(r,'✅ End fake ban',()=>admDo('funall','',{k:'unfake'}));hbtn(r,'👢 Fake kick everyone',()=>admDo('funall','',{k:'fakekick'}));hbtn(r,'👹 Scare everyone',()=>admDo('funall','',{k:'scare'}));hbtn(r,'📍 Bring everyone to me',()=>admDo('funall','',{k:'bring',p:[rig.position.x,rig.position.y,rig.position.z].map(v=>+v.toFixed(2))}));}
+   hdiv(O,'alob','🎁 Gifts & surprises for everyone');{const r=hdiv(O,'apl');hbtn(r,'❄ Coin rain',()=>admDo('fx','',{k:'coinrain'}));hbtn(r,'🎆 Fireworks',()=>admDo('fx','',{k:'fireworks'}));hbtn(r,'🎉 Snow party',()=>admDo('fx','',{k:'party'}));hbtn(r,'+100 ❄ coins',()=>admDo('giftall','',{xcoins:100}));hbtn(r,'+1,000 ❄ coins',()=>admDo('giftall','',{xcoins:1000}));hbtn(r,'🎁 Mystery box',()=>admDo('giftall','',{mystery:1}));hbtn(r,'🥚 Random egg',()=>admDo('giftall','',{eggr:1}));hsel(r,'👕 Cosmetic for everyone...',giftC().map(c=>[c.n,c.id]),v=>admDo('giftall','',{cos:v}));hbtn(r,'🚀 Launch everyone',()=>admDo('funall','',{k:'launch'}));hbtn(r,'🧊 Freeze everyone',()=>admDo('funall','',{k:'freeze'}));hbtn(r,'💚 Heal everyone',()=>admDo('funall','',{k:'heal'}));hbtn(r,ADM.confirm==='koall'?'Sure? KO everyone':'💥 Knock out everyone',()=>admDo('funall','',{k:'ko'}),'dz');hbtn(r,'⚡ Speed everyone',()=>admDo('funall','',{k:'speed'}));hbtn(r,'🌙 Moon jump everyone',()=>admDo('funall','',{k:'moon'}));hbtn(r,'🐌 Slow everyone',()=>admDo('funall','',{k:'slow'}));hbtn(r,'🚫 Fake ban everyone (prank)',()=>admDo('funall','',{k:'fakeban'}));hbtn(r,'✅ End fake ban',()=>admDo('funall','',{k:'unfake'}));hbtn(r,'👢 Fake kick everyone',()=>admDo('funall','',{k:'fakekick'}));hbtn(r,'👹 Scare everyone',()=>admDo('funall','',{k:'scare'}));hsel(r,'😈 Troll everyone...',TROLLS,v=>admDo('funall','',{k:v}));hbtn(r,'📍 Bring everyone to me',()=>admDo('funall','',{k:'bring',p:[rig.position.x,rig.position.y,rig.position.z].map(v=>+v.toFixed(2))}));}
    hdiv(O,'alob','🎄 Christmas (North Pole)');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='grstart'?'Sure? Start Grumpus':'Start Grumpus now',()=>admDo('grstart'));hbtn(r,'Stop Grumpus',()=>admDo('grstop'),'dz');hbtn(r,'☃️ Snowman Siege',()=>admDo('xev','',{k:'siege'}));hbtn(r,'🎁 Gloomlin Heist',()=>admDo('xev','',{k:'heist'}));hbtn(r,'Stop event',()=>admDo('xev','',{k:'stop'}),'dz');}
    hdiv(O,'alob','Players');
    for(const p of P){const r=hdiv(O,'apl');const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':'')+(p.me?' · you':'');r.appendChild(b);
     hbtn(r,'Give Mod',()=>admDo('givemod',p.id));hbtn(r,'Give Owner',()=>admDo('giveowner',p.id));if(!p.me&&admTR(p)<RK){hbtn(r,'Remove Mod',()=>admDo('unmod',p.id),'dz');hbtn(r,'Remove Owner',()=>admDo('unowner',p.id),'dz');}
     hsel(r,'Spawn...',[['+1,000 Pecs','p1000'],['+10,000 Pecs','p10000'],['+100,000 Pecs','p100000'],['Infinite Pecs ∞','pinf'],['Stop infinite Pecs','pnoinf'],...[1,2,3,4,5].map(t=>[EGGN[t],'e'+t]),...GIFTB.map(b=>[b.name,'b'+b.id])],v=>{if(v[0]==='p'){const q=v.slice(1);admDo('gift',p.id,{pecs:/^\d+$/.test(q)?+q:q});}else if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});});
+    hsel(r,'😈 Troll...',TROLLS,v=>admDo('fun',p.id,{k:v}));
     hsel(r,'🎮 Fun...',[['🚀 Launch','launch'],['🧊 Freeze 5 s','freeze'],['💚 Heal','heal'],['💥 Knock out','ko'],['⚡ Super speed','speed'],['🌙 Moon jump','moon'],['🐌 Slow 30 s','slow'],['🎆 Fireworks','fw'],['❄ Coin rain','rain'],['🚫 Fake ban (prank)','fakeban'],['👢 Fake kick (prank)','fakekick'],['👹 Jump scare','scare'],['✅ End fake ban','unfake'],...(p.me?[]:[['📍 Bring to me','bring'],['📍 Go to them','goto']])],v=>{if(v==='goto')admGoto(p.id);else admDo('fun',p.id,v==='bring'?{k:v,p:[rig.position.x,rig.position.y,rig.position.z].map(q=>+q.toFixed(2))}:{k:v});});
     hsel(r,'🎁 Gifts...',[['+100 ❄ coins','c100'],['+1,000 ❄ coins','c1000'],['🎁 Mystery box','m'],['🥚 Random egg','e'],...giftC().map(c=>['👕 '+c.n,'k'+c.id])],v=>{if(v[0]==='c')admDo('gift',p.id,{xcoins:+v.slice(1)});else if(v==='m')admDo('gift',p.id,{mystery:1});else if(v==='e')admDo('gift',p.id,{eggr:1});else admDo('gift',p.id,{cos:v.slice(1)});});
     hsel(r,'🎄 Christmas...',[['+500 Christmas Coins','c500'],['+5,000 Christmas Coins','c5000'],['+50,000 Christmas Coins','c50000'],['Hide the 15 presents again','r'],...XGIFT.map(([n,id])=>['🎁 '+n,'i'+id])],v=>{if(v[0]==='c')admDo('gift',p.id,{xcoins:+v.slice(1)});else if(v==='r')admDo('gift',p.id,{xreset:'pres'});else admDo('gift',p.id,{xitem:v.slice(1)});});}
@@ -1810,7 +1841,10 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
    F2.forEach(([t,k,c],i)=>btn(14+(i%4)*122,68+Math.floor(i/4)*50,114,44,t,['funall','',{k}],c,17));
    if(sel){txt(x,'For '+sel.nm.slice(0,16)+':',18,186,'#fff',17);F2.forEach(([t,k,c],i)=>btn(14+(i%4)*122,198+Math.floor(i/4)*50,114,44,t,['fun',sel.id,{k}],c,17));}
    else txt(x,'Tap a player on the mod panel for one player.',18,200,'#c9d3e8',15);
-   txt(x,'Pranks only: nobody is really banned or kicked.',18,312,'#ffe9a8',14);btn(14,340,484,48,'Back',['ov','fun'],'#2a3a5c',20);}
+   txt(x,'Pranks only: nobody is really banned or kicked.',18,312,'#ffe9a8',14);btn(14,340,236,48,'Back',['ov','fun'],'#2a3a5c',20);btn(262,340,236,48,'😈 Trolls ▶',['ov','troll'],'#6a1a6a',20);}
+  else if(ADM.ov==='troll'){head(x,'😈 Trolls','#ff9aff');const all=ADM.tall||!sel;btn(14,50,484,40,all?'Target: EVERYONE (tap to change)':'Target: '+sel.nm.slice(0,14)+' (tap to change)',['tgl'],all?'#8a2e3a':'#1f6fa0',18);
+   const TRL=[['🌀 Spin','spin'],['🔄 Backwards','invert'],['🏀 Bouncy','bounce'],['🎈 Float away','float'],['🌫️ Whiteout','blind'],['🪩 Disco','disco'],['💨 Fart','fart'],['⚠️ Fake boss','fakeboss'],['💰 Fake gift','fakegift'],['👹 Scare','scare'],['🚫 Fake ban','fakeban'],['👢 Fake kick','fakekick']];
+   TRL.forEach(([t,k],i)=>btn(14+(i%3)*163,98+Math.floor(i/3)*58,155,52,t,all?['funall','',{k}]:['fun',sel.id,{k}],'#3a2a5c',18));btn(14,340,484,48,'Back',['ov','fun2'],'#2a3a5c',20);}
   else if((ADM.ov==='cos'&&sel)||ADM.ov==='cosall'){const all=ADM.ov==='cosall',L2=giftC();head(x,all?'Cosmetic for everyone':'Cosmetic for '+sel.nm.slice(0,10),'#ff9aff');const per=9,pages=Math.ceil(L2.length/per);ADM.opage=Math.max(0,Math.min(ADM.opage||0,pages-1));
    L2.slice(ADM.opage*per,ADM.opage*per+per).forEach((c,i)=>btn(14+(i%3)*163,56+Math.floor(i/3)*70,155,60,c.n.slice(0,15),all?['giftall','',{cos:c.id}]:['gift',sel.id,{cos:c.id}],'#3a2a5c',16));
    btn(14,336,120,50,'Back',['ov','gifts']);btn(144,336,60,50,'<',['opg',-1]);btn(212,336,60,50,'>',['opg',1]);txt(x,`${ADM.opage+1}/${pages}`,290,362,'#c9d3e8',18);}
@@ -1828,7 +1862,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
 function admToggle(){ADM.hid=!ADM.hid;ADM.hover=-1;admDraw();sfx(ADM.hid?500:800,.08,'triangle',.05);for(const c of hands){const u=c.userData.src;if(u&&u.handedness==='right')haptic(u,.5,40);}}
 function admPress(pi,k){const b=(pi?ADM.btns2:ADM.btns)[k];if(!b||!b.act)return;const [a,v]=b.act;sfx(900,.04,'square',.03);
  if(a==='sel'){ADM.view=v;ADM.confirm=null;ADM.msg='';ADM.mv=null;}else if(a==='back'){ADM.view=null;ADM.confirm=null;ADM.ov=null;}else if(a==='mv'){ADM.mv=v;ADM.bpage=0;}else if(a==='ov'){ADM.ov=v;ADM.opage=0;ADM.confirm=null;}
- else if(a==='pg'){ADM.page=Math.max(0,ADM.page+v);}else if(a==='bpg'){ADM.bpage=Math.max(0,ADM.bpage+v);}else if(a==='opg'){ADM.opage=Math.max(0,(ADM.opage||0)+v);}else if(a==='goto'){admGoto(v);return;}else{admDo(a,v,b.act[2]);return;}admDraw();}
+ else if(a==='pg'){ADM.page=Math.max(0,ADM.page+v);}else if(a==='bpg'){ADM.bpage=Math.max(0,ADM.bpage+v);}else if(a==='opg'){ADM.opage=Math.max(0,(ADM.opage||0)+v);}else if(a==='goto'){admGoto(v);return;}else if(a==='tgl'){ADM.tall=!ADM.tall;}else{admDo(a,v,b.act[2]);return;}admDraw();}
 function admUpdate(){if(!admP.visible||!admP.parent)return;let hov=-1;
  for(const c of hands){const src=c.userData.src;if(!src||src.handedness!=='left')continue;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);let near=false,ph=-1,pz=1;
   for(const [pi,pn] of [[0,admP],[1,admP2]]){if(!pn.visible)continue;pn.updateMatrixWorld(true);const lp=pn.worldToLocal(tmp.clone());
@@ -2198,7 +2232,7 @@ function update(dt,vr){
   if(IDX.open){idxInput(mx);tabUpdate();}
   if(vr)admUpdate();
   if(KP.open)kpUpdate();
-  {const pm=PL.frozeT>T?0:PL.slowT>T?.45:1;mx*=pm;mz*=pm;}
+  {const pm=(PL.frozeT>T?0:PL.slowT>T?.45:1)*(TR.inv>pnow()?-1:1);mx*=pm;mz*=pm;}
   if(RIDE.on&&RIDE.fly){REINS.g.visible=false;
    // joystick flying: left stick flies where you look, right stick up/down changes height (the leash still works too)
    if(Math.hypot(mx,mz)>.15||Math.abs(ry)>.3){camera.getWorldDirection(tmp);const sp=15*(PL.fastT>T?2.2:1),hl=Math.hypot(tmp.x,tmp.z)||1,rx=-tmp.z/hl,rz=tmp.x/hl;
@@ -2209,7 +2243,7 @@ function update(dt,vr){
   if(jump&&PL.grounded&&!(RIDE.on&&RIDE.fly))PL.vel.y=RIDE.on?8:6;
  }else{
   let f=0,s=0;if(K.KeyW||K.ArrowUp)f++;if(K.KeyS||K.ArrowDown)f--;if(K.KeyD||K.ArrowRight)s++;if(K.KeyA||K.ArrowLeft)s--;f-=TC.y;s+=TC.x;if(RD.on){f=0;s=0;}
-  {const pm=PL.frozeT>T?0:PL.slowT>T?.45:1;f*=pm;s*=pm;}
+  {const pm=(PL.frozeT>T?0:PL.slowT>T?.45:1)*(TR.inv>pnow()?-1:1);f*=pm;s*=pm;}
   const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}const sp=(K.ShiftLeft||K.ShiftRight?9:5.5)*(PL.fastT>T?2.2:1),y=PL.yaw,fx=-Math.sin(y),fz=-Math.cos(y);
   if(RIDE.on&&RIDE.fly){const cp=Math.cos(PL.pitch),spd=(K.ShiftLeft||K.ShiftRight?24:15)*(PL.fastT>T?2.2:1);rig.position.x+=(fx*cp*f-fz*s)*spd*dt;rig.position.z+=(fz*cp*f+fx*s)*spd*dt;rig.position.y+=(Math.sin(PL.pitch)*f*spd+((K.Space?1:0)-(K.KeyQ?1:0))*8)*dt;}
   else{const ws=RIDE.on?(K.ShiftLeft||K.ShiftRight?18:12)*(PL.fastT>T?2.2:1):sp;rig.position.x+=(fx*f-fz*s)*ws*dt;rig.position.z+=(fz*f+fx*s)*ws*dt;}
@@ -2580,7 +2614,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=47;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=48;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -3991,7 +4025,7 @@ function rlmBuild(R){if(R.g)return;const th=RTH[R.b.id]||RTH.sparrow,c=R.c,RR=RL
 // build biomes as you get close (one per frame), show them while they're in view range
 function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;
  for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.g&&!built&&d<340&&!NPON){rlmBuild(Q);built=true;}if(Q.g)Q.g.visible=d<420&&!NPON;}}
-if(window.__NP)Object.assign(window.__NP,{RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,addShelf,shelf,nest});
+if(window.__NP)Object.assign(window.__NP,{RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
 
 // ---------- v44 Christmas events: Snowman Siege and Gloomlin Heist (every hour at :15 and :45 at Christmas, or started from the owner panel) ----------
 const XEV={k:null,end:0,win:-1,mobs:[],balls:[],got:0,n:0,force:0};
@@ -4060,7 +4094,7 @@ coinsUI();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
- envUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fxUpdate(dt);fbanUpdate();mirUpdate(vr);xevUpdate(dt,vr);netUpdate(dt,vr);
+ envUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);netUpdate(dt,vr);
  ambient(dt);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  if(!fbanRender())renderer.render(scene,camera);});
