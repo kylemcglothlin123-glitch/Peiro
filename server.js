@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 43;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 44;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -460,6 +460,20 @@ function act(admin, m) {
     sendAll({ t: 'fx', k, at: Date.now() });
     return say(admin, { msg: ({ coinrain: 'Snow coins are raining on everyone!', fireworks: 'Fireworks for everyone!', party: 'Snow party for everyone!' })[k] });
   }
+  if (m.a === 'xev') {
+    // owner panel: start a Christmas event (Snowman Siege / Gloomlin Heist) for everyone
+    const k = String((m.x && m.x.k) || '');
+    if (!['siege', 'heist', 'stop'].includes(k)) return;
+    sendAll({ t: 'xev', k });
+    return say(admin, { msg: k === 'stop' ? 'Christmas event stopped.' : (k === 'siege' ? 'Snowman Siege' : 'Gloomlin Heist') + ' started for everyone!' });
+  }
+  if (m.a === 'funall') {
+    // owner panel: fun things for everyone (launch, freeze, heal)
+    const k = String((m.x && m.x.k) || '');
+    if (!['launch', 'freeze', 'heal'].includes(k)) return;
+    for (const o of wss.clients) if (o.lobby && o.readyState === 1 && o !== admin) send(o, { t: 'fun', k, all: 1 });
+    return say(admin, { msg: ({ launch: 'Launched everyone into the sky!', freeze: 'Froze everyone for 5 seconds!', heal: 'Healed everyone!' })[k] });
+  }
   if (m.a === 'giftall') {
     // owner panel: give every player online the same gift
     const g = giftOf(m.x); if (!g) return;
@@ -527,6 +541,12 @@ function act(admin, m) {
     const what = m.a === 'givemod' ? 'mod' : 'owner';
     if (o.did && MOD.revoked[o.did]) { MOD.revoked[o.did] = MOD.revoked[o.did].filter(w => w !== what); if (!MOD.revoked[o.did].length) delete MOD.revoked[o.did]; saveMod(); }
     send(o, { t: 'grant', what }); return say(admin, {msg: nm0 + (what === 'mod' ? ' is a Mod now.' : ' is an Owner now.') });
+  }
+  if (m.a === 'fun') {
+    const k = String((m.x && m.x.k) || '');
+    if (!['launch', 'freeze', 'heal'].includes(k)) return;
+    if (k === 'freeze' && o !== admin && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t freeze ' + nm0 + '.' });
+    send(o, { t: 'fun', k }); return say(admin, { msg: ({ launch: 'Launched ', freeze: 'Froze ', heal: 'Healed ' })[k] + nm0 + '.' });
   }
   if (m.a === 'gift') {
     const g = giftOf(m.x); if (!g) return;
