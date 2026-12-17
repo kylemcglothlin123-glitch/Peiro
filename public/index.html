@@ -1278,7 +1278,8 @@ function respawn(msg){dismount();if(RD.on){RD.on=false;RD.landing=false;RD.d.bus
 
 // ---------- input ----------
 const K={};let locked=false,paused=true,running=false,bookOpen=false;
-addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape')toggleCodes(false);return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
+const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!pickOpen&&!codesOpen&&!renderer.xr.isPresenting)showMenu();});
@@ -1299,7 +1300,7 @@ $('bPunch').addEventListener('pointerdown',e=>{e.preventDefault();punch();});
 $('bBook').addEventListener('click',()=>toggleBook());$('bCode').addEventListener('click',()=>toggleCodes(true));$('bRide').addEventListener('click',()=>{if(RD.on)rdDismount();else togglePicker();});$('bPow').addEventListener('pointerdown',e=>{e.preventDefault();useAbility();});
 
 function punch(){if(hedgeClick())return;if(npClick())return;if(PL.punchCd>0)return;PL.punchCd=.32;PL.punchT=.18;sfx(150,.06,'triangle',.05);
- camera.getWorldPosition(headW);camera.getWorldDirection(fwd);wildPunch();
+ camera.getWorldPosition(headW);camera.getWorldDirection(fwd);
  const fx=fwd.x,fz=fwd.z,fl=Math.hypot(fx,fz)||1;
  for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);const dx=tmp.x-headW.x,dz=tmp.z-headW.z,d=Math.hypot(dx,dz);
   if(d-b.rad<2.3&&Math.abs(headW.y-tmp.y)<3.5*b.d.sc&&(dx*fx+dz*fz)/(d*fl)>.5){tmp2.copy(headW).lerp(tmp,(d-b.rad)/d);hitBoss(b,12,tmp2);}}
@@ -1355,7 +1356,6 @@ function updateShots(dt){
   if(s.arc)s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.y+=dt*8;
   let gone=s.life<=0||s.m.position.y<groundY(s.m.position.x,s.m.position.z,s.m.position.y)+.05;
   if(!gone)for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(s.m.position)<b.rad+s.r+.2){if(!s.aoe){hitBoss(b,s.dmg,s.m.position.clone());if(s.slow&&b.alive)b.slow=T+s.slow;}gone=true;break;}}
-  if(!gone&&wildShot(s))gone=true;
   if(gone){if(s.aoe)explode(s.m.position.clone(),s.aoe,s.dmg,s.c);else burst(s.m.position,s.c,6,2.5);scene.remove(s.m);shots.splice(i,1);}}
  for(let i=fxs.length-1;i>=0;i--){const f=fxs[i];f.t+=dt;const k=Math.min(1,f.t/.35);f.m.scale.set(f.r*k+.01,f.r*k+.01,1);f.m.material.opacity=.9*(1-k);if(k>=1){scene.remove(f.m);fxs.splice(i,1);}}}
 
@@ -1422,10 +1422,44 @@ function revokeRole(what){const ids=what==='mod'?['modhawk']:what==='owner'?['sk
 function giveBird(id,v=0){if(!BY[id])return false;birdAdd(id,v);save();return true;}
 function grantRole(what){if(what==='mod'){S.noMod=0;giveBird('modhawk');toast('The owner made you a Mod! Mod Hawk is in your stone hedge.',5,'#3fd0ff');}
  else if(what==='owner'){S.noOwner=0;giveBird('mooncrown');toast('The owner made you an Owner! Moon Crown is in your stone hedge.',5,'#ffd23a');}chime();}
-function getGift(m){if(xGetGift(m))return;if(m.pecs!==undefined){if(m.pecs==='inf'){S.infP=1;updPecs();save();toast('The owner gave you INFINITE Pecs! ∞',5,'#ffd23a');chime();}else if(m.pecs==='noinf'){S.infP=0;S.pecs=0;updPecs();save();toast('Your infinite Pecs were turned off.',4,'#ffb3a3');}else{const n=Math.max(0,Math.min(1e7,m.pecs|0));if(n)addPecs(n,'gift from the owner');chime();}return;}const t=m.egg|0;if(t>=1&&t<=5){giveEgg(t);toast(`The owner gave you a ${EGGN[t]}! It's at your stone hedge.`,5,'#ffd27a');chime();return;}
+// ---------- owner surprises: give cosmetics, mystery boxes, random eggs; snow coin rain, fireworks, snow party ----------
+const giftC=()=>COS.filter(c=>!c.free&&(!c.ex||String(c.ok).includes('cosOwn')));
+function giveCos(id){const c=COSBY[id];if(!c||!giftC().includes(c))return null;if(!S.cosOwn.includes(id))S.cosOwn.push(id);save();for(const q of NPUI.panels)q.dirty=true;return c;}
+const FX={rain:0,fw:0,next:0,coins:[],shows:[]};
+const SNF=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='50px sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#ffffff';x.shadowBlur=10;x.fillStyle='#d8f2ff';x.fillText('❄',32,34);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const FWC=[0xff4a5a,0xffd23a,0x5affa0,0x5ac8ff,0xc97cff,0xffffff,0xff9a3c];
+function fxStart(k){if(k==='coinrain'||k==='party'){FX.rain=T+30;xNote('❄ Snow coins are falling! Grab them!','#bfe8ff');}
+ if(k==='fireworks'||k==='party'){FX.fw=T+25;FX.next=T;if(k==='fireworks')xNote('🎆 Fireworks from the owner!','#ffd23a');}
+ if(k==='party'){announce('🎉 SNOW PARTY!','The owner is throwing a party: grab the snow coins and watch the fireworks!','#ff9aff',6);WXSNOW();}
+ chime();}
+function WXSNOW(){const W=WORLDO.v&&WORLDO.v.until>Date.now()?WORLDO.v:null;if(!W)WORLDO.v={tod:null,wx:'snow',until:Date.now()+60e3};}
+function fxPop(){camera.getWorldPosition(tmp);camera.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,2);fwBurst(tmp.clone(),0xff9aff,.5);}
+function fwBurst(at,col,sz=1){if(FX.shows.length>=8){const o=FX.shows.shift();scene.remove(o.p);o.p.geometry.dispose();o.p.material.dispose();}
+ const n=90,pos=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){pos[i*3]=at.x;pos[i*3+1]=at.y;pos[i*3+2]=at.z;const v=new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1));if(v.lengthSq()<.01)v.set(0,1,0);vel.push(v.normalize().multiplyScalar(rnd(7,11)*sz));}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const p=new THREE.Points(g,new THREE.PointsMaterial({color:col,size:.7*Math.max(.4,sz),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(p);FX.shows.push({p,vel,t:0});}
+function fxUpdate(dt){
+ // fireworks: a burst every 0.7 s high around you
+ if(FX.fw>T&&T>=FX.next){FX.next=T+rnd(.45,.9);camera.getWorldPosition(tmp);const a=rnd(0,PI*2),d=rnd(18,34);const at=new V3(tmp.x+Math.cos(a)*d,tmp.y+rnd(16,28),tmp.z+Math.sin(a)*d);fwBurst(at,FWC[Math.floor(Math.random()*FWC.length)]);sfx(rnd(90,140),.45,'sawtooth',.05,.3);setTimeout(()=>sfx(2400,.08,'square',.015,.5),150);}
+ for(let i=FX.shows.length-1;i>=0;i--){const o=FX.shows[i];o.t+=dt;const a=o.p.geometry.attributes.position;for(let k=0;k<o.vel.length;k++){const v=o.vel[k];v.multiplyScalar(1-1.6*dt);v.y-=4*dt;a.array[k*3]+=v.x*dt;a.array[k*3+1]+=v.y*dt;a.array[k*3+2]+=v.z*dt;}a.needsUpdate=true;o.p.material.opacity=Math.max(0,1-o.t/1.8);
+  if(o.t>1.8){scene.remove(o.p);o.p.geometry.dispose();o.p.material.dispose();FX.shows.splice(i,1);}}
+ // snow coin rain: big snowflakes fall around you, touch one for 5 coins
+ if(FX.rain>T&&FX.coins.length<26){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:SNF,transparent:true,depthWrite:false}));m.scale.setScalar(.8);scene.add(m);FX.coins.push({m,on:false,v:0,ph:0});}
+ if(!FX.coins.length)return;camera.getWorldPosition(tmp);let left=0;
+ for(const c of FX.coins){const m=c.m;
+  if(!c.on){if(FX.rain>T){const a=rnd(0,PI*2),d=rnd(2,13);m.position.set(tmp.x+Math.cos(a)*d,tmp.y+rnd(6,16),tmp.z+Math.sin(a)*d);c.v=rnd(2,3.5);c.ph=rnd(0,6);c.on=true;m.visible=true;}else{m.visible=false;continue;}}
+  left++;m.position.y-=c.v*dt;m.position.x+=Math.sin(T*1.5+c.ph)*dt*.6;m.material.rotation=Math.sin(T*2+c.ph)*.5;
+  const hx=m.position.x-tmp.x,hz=m.position.z-tmp.z,dy=m.position.y;let got=Math.hypot(hx,hz)<1.3&&dy<tmp.y+.6&&dy>Math.min(feet.y,tmp.y-1.8)-.3;
+  if(!got)for(const h of hands){if(!h.userData.src)continue;h.getWorldPosition(tmp2);if(tmp2.distanceTo(m.position)<.55){got=true;break;}}
+  if(got){c.on=false;addCoins(5,m.position.clone());burst(m.position,0xbfe8ff,8,2);continue;}
+  if(m.position.y<Math.min(feet.y,tmp.y-2)-4)c.on=false;}
+ if(!left&&FX.rain<=T){for(const c of FX.coins){scene.remove(c.m);c.m.material.dispose();}FX.coins.length=0;}}
+function getGift(m){if(xGetGift(m))return;const ev=m.all?'The owner gave everyone':'The owner gave you';
+ if(m.cos){const c=giveCos(m.cos);if(c){xNote(`${ev} the ${c.n}! It's in your wardrobe.`,CRAR[c.r].c);chime();}return;}
+ if(m.mystery){const pool=giftC().filter(c=>!S.cosOwn.includes(c.id));const c=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;if(c)giveCos(c.id);addCoins(250);xNote(`🎁 Mystery box! You got ${c?'the '+c.n+' and ':''}250 ❄ coins!`,'#ff9aff');chime();fxPop();return;}
+ if(m.eggr){const r=Math.random(),t=r<.4?1:r<.7?2:r<.88?3:r<.97?4:5;giveEgg(t);xNote(`${ev} a ${EGGN[t]}! It's at your stone hedge.`,'#ffd27a');chime();return;}if(m.pecs!==undefined){if(m.pecs==='inf'){S.infP=1;updPecs();save();toast('The owner gave you INFINITE Pecs! ∞',5,'#ffd23a');chime();}else if(m.pecs==='noinf'){S.infP=0;S.pecs=0;updPecs();save();toast('Your infinite Pecs were turned off.',4,'#ffb3a3');}else{const n=Math.max(0,Math.min(1e7,m.pecs|0));if(n)addPecs(n,'gift from the owner');chime();}return;}const t=m.egg|0;if(t>=1&&t<=5){giveEgg(t);toast(`The owner gave you a ${EGGN[t]}! It's at your stone hedge.`,5,'#ffd27a');chime();return;}
  const b=typeof m.bird==='string'&&BY[m.bird];if(b&&b.r!=='owner'&&b.r!=='mod'){const v=Math.max(0,Math.min(VARS.length-1,m.v|0));giveBird(b.id,v);toast(`The owner gave you a ${vname(b,v)}! It's in your stone hedge.`,5,RAR[b.r].c);chime();}}
 const GIFTB=BIRDS.filter(b=>b.r!=='owner'&&b.r!=='mod');
-const ADM={view:null,sub:null,bpage:0,page:0,msg:'',confirm:null,btns:[],hover:-1,armed:true,trig:false};
+const ADM={hid:true,view:null,sub:null,bpage:0,page:0,msg:'',confirm:null,btns:[],hover:-1,armed:true,trig:false};
 function admPlayers(){const out=[];for(const l of (NET.stats&&NET.stats.lobbies)||[])for(const p of l.players||[])out.push({...p,me:p.id===NET.myId,lob:l.pub?l.n:'Code '+l.n});return out;}
 const admTR=p=>p.k?3:p.ro==='Owner'?2:p.ro==='Mod'?1:0;
 const admRank=()=>({mod:1,owner:2,kyle:3})[NET.role]||0;
@@ -1441,7 +1475,7 @@ function admDo(a,id,xx){if(!NET.admin||!NET.room||!NET.room.act)return;const key
 function hbtn(par,t,fn,cls){const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onclick=fn;par.appendChild(b);return b;}
 function hsel(par,first,opts,fn){const se=document.createElement('select');const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;se.appendChild(o);};add('',first);for(const [t,v] of opts)add(String(v),t);se.onchange=()=>{const v=se.value;se.value='';if(v!=='')fn(v);};par.appendChild(se);return se;}
 function hdiv(par,cls,txt){const d=document.createElement('div');d.className=cls;if(txt!==undefined)d.textContent=txt;par.appendChild(d);return d;}
-function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.visible=on;admP2.visible=on&&RK>=2;$('apanel').hidden=!on;const el=$('adm');el.hidden=!on;if(!on)return;
+function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.visible=on&&!ADM.hid;admP2.visible=on&&RK>=2;$('apanel').hidden=!on;const el=$('adm');el.hidden=!on;if(!on)return;
  const st=NET.stats,L=st.lobbies||[],inL=L.reduce((a,b)=>a+b.c,0),BN=Array.isArray(st.bans)?st.bans:[],OR=st.orders||[],P=admPlayers();
  const lines=L.slice(0,9).map(l=>(l.pub?l.n:'Code '+l.n)+': '+l.c);if(L.length>9)lines.push(`+${L.length-9} more lobbies`);
  el.textContent=`${RK>=2?'Owner + Mod panel':'Mod panel'} · ${st.total} online\n`+(lines.length?lines.join('\n'):'No one in a lobby')+(st.total>inL?`\nIn menus: ${st.total-inL}`:'')+'\nK to open the panel';
@@ -1460,11 +1494,13 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
   if(RK>=2){const O=hdiv(box,'acol');hdiv(O,'ahd','👑 Owner panel');
    hdiv(O,'alob','Time and weather (everyone, 30 min)');{const r=hdiv(O,'apl');for(const [t,w] of WXB)hbtn(r,t,()=>admDo('world','',{w}));}
    hdiv(O,'alob','Events');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='evstart'?'Sure? Start Sky Boss':'Start Sky Boss',()=>admDo('evstart'));hbtn(r,'Stop Sky Boss',()=>admDo('evstop'),'dz');hbtn(r,'🎁 Drop a present',()=>admDo('xdrop'));hbtn(r,'Stop Santa',()=>admDo('xstop'),'dz');hbtn(r,ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone',()=>admDo('unbanall'));}
+   hdiv(O,'alob','🎁 Gifts & surprises for everyone');{const r=hdiv(O,'apl');hbtn(r,'❄ Coin rain',()=>admDo('fx','',{k:'coinrain'}));hbtn(r,'🎆 Fireworks',()=>admDo('fx','',{k:'fireworks'}));hbtn(r,'🎉 Snow party',()=>admDo('fx','',{k:'party'}));hbtn(r,'+100 ❄ coins',()=>admDo('giftall','',{xcoins:100}));hbtn(r,'+1,000 ❄ coins',()=>admDo('giftall','',{xcoins:1000}));hbtn(r,'🎁 Mystery box',()=>admDo('giftall','',{mystery:1}));hbtn(r,'🥚 Random egg',()=>admDo('giftall','',{eggr:1}));hsel(r,'👕 Cosmetic for everyone...',giftC().map(c=>[c.n,c.id]),v=>admDo('giftall','',{cos:v}));}
    hdiv(O,'alob','🎄 Christmas (North Pole)');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='grstart'?'Sure? Start Grumpus':'Start Grumpus now',()=>admDo('grstart'));hbtn(r,'Stop Grumpus',()=>admDo('grstop'),'dz');}
    hdiv(O,'alob','Players');
    for(const p of P){const r=hdiv(O,'apl');const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':'')+(p.me?' · you':'');r.appendChild(b);
     hbtn(r,'Give Mod',()=>admDo('givemod',p.id));hbtn(r,'Give Owner',()=>admDo('giveowner',p.id));if(!p.me&&admTR(p)<RK){hbtn(r,'Remove Mod',()=>admDo('unmod',p.id),'dz');hbtn(r,'Remove Owner',()=>admDo('unowner',p.id),'dz');}
     hsel(r,'Spawn...',[['+1,000 Pecs','p1000'],['+10,000 Pecs','p10000'],['+100,000 Pecs','p100000'],['Infinite Pecs ∞','pinf'],['Stop infinite Pecs','pnoinf'],...[1,2,3,4,5].map(t=>[EGGN[t],'e'+t]),...GIFTB.map(b=>[b.name,'b'+b.id])],v=>{if(v[0]==='p'){const q=v.slice(1);admDo('gift',p.id,{pecs:/^\d+$/.test(q)?+q:q});}else if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});});
+    hsel(r,'🎁 Gifts...',[['+100 ❄ coins','c100'],['+1,000 ❄ coins','c1000'],['🎁 Mystery box','m'],['🥚 Random egg','e'],...giftC().map(c=>['👕 '+c.n,'k'+c.id])],v=>{if(v[0]==='c')admDo('gift',p.id,{xcoins:+v.slice(1)});else if(v==='m')admDo('gift',p.id,{mystery:1});else if(v==='e')admDo('gift',p.id,{eggr:1});else admDo('gift',p.id,{cos:v.slice(1)});});
     hsel(r,'🎄 Christmas...',[['+500 Christmas Coins','c500'],['+5,000 Christmas Coins','c5000'],['+50,000 Christmas Coins','c50000'],['Hide the 15 presents again','r'],...XGIFT.map(([n,id])=>['🎁 '+n,'i'+id])],v=>{if(v[0]==='c')admDo('gift',p.id,{xcoins:+v.slice(1)});else if(v==='r')admDo('gift',p.id,{xreset:'pres'});else admDo('gift',p.id,{xitem:v.slice(1)});});}
    if(RK>=3){hdiv(O,'alob',OR.length?`💵 Cash App orders (${OR.length}): find the code in a payment note, then press Payment found.`:'💵 No Cash App orders');
     for(const o of OR){const r=hdiv(O,'apl');const b=document.createElement('b');b.textContent=`${o.c} · ${o.nm} · ${o.it}${o.g?' · already given':''}`;r.appendChild(b);
@@ -1503,9 +1539,18 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
   else if(ADM.ov==='xmas'){head(x,'🎄 Christmas','#7dff9a',sel?'For '+sel.nm.slice(0,10):'');btn(14,52,236,52,ADM.confirm==='grstart'?'Sure? Start':'Start Grumpus',['grstart'],'#2e7a3a',21);btn(262,52,236,52,'Stop Grumpus',['grstop'],'#8a2e3a',21);
    if(sel){[[500,'+500 coins'],[5000,'+5,000 coins'],[50000,'+50,000 coins']].forEach(([v,t],i)=>btn(14+i*163,124,155,50,t,['gift',sel.id,{xcoins:v}],'#1f6fa0',19));btn(14,184,236,50,'Give an item',['ov','xitem'],'#a07a10',20);btn(262,184,236,50,'Hide presents again',['gift',sel.id,{xreset:'pres'}],'#5a3a8a',18);}
    else txt(x,'Tap a player on the mod panel to give them coins or Christmas items.',18,150,'#c9d3e8',15);btn(14,336,484,50,'Back',['ov',null]);}
+  else if(ADM.ov==='gifts'){head(x,'🎁 Gifts & surprises','#ff9aff');txt(x,'For everyone online:',18,58,'#fff',17);
+   btn(14,72,155,46,'❄ Coin rain',['fx','',{k:'coinrain'}],'#1f6fa0',19);btn(177,72,155,46,'🎆 Fireworks',['fx','',{k:'fireworks'}],'#6a2a8a',19);btn(340,72,158,46,'🎉 Snow party',['fx','',{k:'party'}],'#b0306a',19);
+   btn(14,124,155,46,'+100 ❄ all',['giftall','',{xcoins:100}],'#1f6fa0',19);btn(177,124,155,46,'+1,000 ❄ all',['giftall','',{xcoins:1000}],'#1f6fa0',19);btn(340,124,158,46,'🎁 Mystery all',['giftall','',{mystery:1}],'#a07a10',18);
+   btn(14,176,155,46,'🥚 Egg for all',['giftall','',{eggr:1}],'#3a7a3a',19);btn(177,176,155,46,'👕 Cosmetic all',['ov','cosall'],'#5a3a8a',19);
+   if(sel){txt(x,'For '+sel.nm.slice(0,16)+':',18,244,'#fff',17);btn(14,258,155,46,'+500 ❄',['gift',sel.id,{xcoins:500}],'#1f6fa0',19);btn(177,258,155,46,'🎁 Mystery',['gift',sel.id,{mystery:1}],'#a07a10',19);btn(340,258,158,46,'👕 Cosmetic',['ov','cos'],'#5a3a8a',19);}
+   else txt(x,'Tap a player on the mod panel to give just them a gift.',18,262,'#c9d3e8',15);btn(14,336,484,50,'Back',['ov',null]);}
+  else if((ADM.ov==='cos'&&sel)||ADM.ov==='cosall'){const all=ADM.ov==='cosall',L2=giftC();head(x,all?'Cosmetic for everyone':'Cosmetic for '+sel.nm.slice(0,10),'#ff9aff');const per=9,pages=Math.ceil(L2.length/per);ADM.opage=Math.max(0,Math.min(ADM.opage||0,pages-1));
+   L2.slice(ADM.opage*per,ADM.opage*per+per).forEach((c,i)=>btn(14+(i%3)*163,56+Math.floor(i/3)*70,155,60,c.n.slice(0,15),all?['giftall','',{cos:c.id}]:['gift',sel.id,{cos:c.id}],'#3a2a5c',16));
+   btn(14,336,120,50,'Back',['ov','gifts']);btn(144,336,60,50,'<',['opg',-1]);btn(212,336,60,50,'>',['opg',1]);txt(x,`${ADM.opage+1}/${pages}`,290,362,'#c9d3e8',18);}
   else if(ADM.ov==='xitem'&&sel){head(x,'Item for '+sel.nm.slice(0,12),'#7dff9a');const per=9,pages=Math.ceil(XGIFT.length/per);ADM.opage=Math.max(0,Math.min(ADM.opage||0,pages-1));XGIFT.slice(ADM.opage*per,ADM.opage*per+per).forEach(([n,id],i)=>btn(14+(i%3)*163,56+Math.floor(i/3)*70,155,60,n.slice(0,14),['gift',sel.id,{xitem:id}],'#2a5a3a',16));
    btn(14,336,120,50,'Back',['ov','xmas']);btn(144,336,60,50,'<',['opg',-1]);btn(212,336,60,50,'>',['opg',1]);txt(x,`${ADM.opage+1}/${pages}`,290,362,'#c9d3e8',18);}
-  else{ADM.ov=null;head(x,'👑 Owner panel','#ffd23a',RK>=3&&OR.length?'':'');btn(218,8,106,40,'🎄 Xmas',['ov','xmas'],'#2e7a3a',18);if(RK>=3)btn(330,8,170,40,`💵 Orders: ${OR.length}`,['ov','ord'],'#2e8a4a',19);
+  else{ADM.ov=null;head(x,'👑','#ffd23a');btn(60,8,150,40,'🎁 Gifts',['ov','gifts'],'#b0306a',20);btn(216,8,130,40,'🎄 Xmas',['ov','xmas'],'#2e7a3a',19);if(RK>=3)btn(352,8,146,40,`💵 Orders ${OR.length}`,['ov','ord'],'#2e8a4a',18);
    if(sel){txt(x,'For '+sel.nm.slice(0,16)+':',18,62,'#fff',18);const ok=!sel.me&&admTR(sel)<RK;
     btn(14,76,118,44,'Give Mod',['givemod',sel.id],'#1f6fa0',18);btn(136,76,118,44,'Give Owner',['giveowner',sel.id],'#a07a10',18);btn(258,76,118,44,ok?'Take Mod':'—',ok?['unmod',sel.id]:null,'#8a2e3a',18);btn(380,76,118,44,ok?'Take Owner':'—',ok?['unowner',sel.id]:null,'#8a2e3a',17);
     btn(14,124,160,40,'Spawn egg',['ov','egg'],'#3a7a3a',18);btn(178,124,160,40,'Spawn bird',['ov','bird'],'#3a7a3a',18);btn(342,124,156,40,'Give Pecs',['ov','pecs'],'#a07a10',18);}
@@ -1514,6 +1559,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
    txt(x,'Time and weather (30 min)',18,256,'#ffd23a',17);WXB.slice(0,4).forEach(([t,w],i)=>btn(14+i*122,268,114,40,t,['world','',{w}],'#2a3a5c',17));WXB.slice(4).forEach(([t,w],i)=>btn(14+i*122,312,114,40,t,['world','',{w}],'#2a3a5c',17));
    btn(380,312,118,40,ADM.confirm==='unbanall'?'Sure?':'Unban all',['unbanall'],'#5a2a3a',17);}
   admT2.needsUpdate=true;}}
+function admToggle(){ADM.hid=!ADM.hid;ADM.hover=-1;admDraw();sfx(ADM.hid?500:800,.08,'triangle',.05);for(const c of hands){const u=c.userData.src;if(u&&u.handedness==='right')haptic(u,.5,40);}}
 function admPress(pi,k){const b=(pi?ADM.btns2:ADM.btns)[k];if(!b||!b.act)return;const [a,v]=b.act;sfx(900,.04,'square',.03);
  if(a==='sel'){ADM.view=v;ADM.confirm=null;ADM.msg='';ADM.mv=null;}else if(a==='back'){ADM.view=null;ADM.confirm=null;ADM.ov=null;}else if(a==='mv'){ADM.mv=v;ADM.bpage=0;}else if(a==='ov'){ADM.ov=v;ADM.opage=0;ADM.confirm=null;}
  else if(a==='pg'){ADM.page=Math.max(0,ADM.page+v);}else if(a==='bpg'){ADM.bpage=Math.max(0,ADM.bpage+v);}else if(a==='opg'){ADM.opage=Math.max(0,(ADM.opage||0)+v);}else{admDo(a,v,b.act[2]);return;}admDraw();}
@@ -1877,15 +1923,15 @@ function update(dt,vr){
   for(const c of hands){const u=c.userData,lp=c.position;
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
-   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(!IDX.open&&gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;openKP();}else PL.rsT=T;}PL.rs=rs;}}}
+   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc){if(NET.admin){if(T-(PL.lsT||-9)<.4){PL.lsT=-9;PL.lsQ=0;admToggle();}else{PL.lsT=T;PL.lsQ=T+.4;}}else(IDX.open?closeIndex():openIndex());}PL.sc=sc;if(PL.lsQ&&T>PL.lsQ){PL.lsQ=0;IDX.open?closeIndex():openIndex();}const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;openKP();}else PL.rsT=T;}PL.rs=rs;}}}
   PL.holding=false;{GT.had=false;for(const c of hands){c.userData.gc=false;c.userData.gi=0;if(c.userData.fist)c.userData.fist.position.set(0,0,.03);}}
   if(MVP.open){mvUpdate();mx=mz=0;jump=false;}
   if(RD.on){NPV.mx=mx;NPV.mz=mz;NPV.turn=turn;NPV.ry=ry;mx=mz=0;turn=0;jump=false;}
   if(Math.abs(turn)>.7&&!PL.turned){PL.turned=true;camera.getWorldPosition(tmp);rig.rotation.y-=Math.sign(turn)*PI/4;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
   if(Math.abs(turn)<.3)PL.turned=false;
-  if(IDX.open){idxInput(mx);tabUpdate();mx=mz=0;jump=false;}
+  if(IDX.open){idxInput(mx);tabUpdate();}
   if(vr)admUpdate();
-  if(KP.open){kpUpdate();mx=mz=0;jump=false;}
+  if(KP.open)kpUpdate();
   {const pm=PL.frozeT>T?0:PL.slowT>T?.45:1;mx*=pm;mz*=pm;}
   if(RIDE.on&&RIDE.fly){REINS.g.visible=false;
    // joystick flying: left stick flies where you look, right stick up/down changes height (the leash still works too)
@@ -2268,7 +2314,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=42;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=43;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2328,6 +2374,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='ordok')orderArrived(m);
    else if(m.t==='ordack'){S.orders=S.orders.filter(o=>o.c!==m.c);save();}
    else if(m.t==='ordback')takeBack(m);
+   else if(m.t==='fx'){if(running&&typeof m.k==='string')fxStart(m.k);}
    else if(m.t==='xdrop'){if(typeof m.at==='number')XMASL.force=m.at;}
    else if(m.t==='oggive'){if(!ogOwned())claimOG(m.n|0);}else if(m.t==='ogcount'){OGB.left=m.left|0;OGB.ui.dirty=true;}
    else if(m.t==='world'){if(m.w&&typeof m.w==='object')WORLDO.v={tod:m.w.tod||null,wx:m.w.wx||null,until:(m.w.until||0)-TOFF};}
@@ -3483,7 +3530,7 @@ for(const s of NPX.snowmen)npMergeParts(s.g,[s.hat]);
 for(const g of [...WS.gifts.map(g=>g.g),...WS.gears.map(g=>g.g),...WS.ham.map(h=>h.arm),WS.plane,...PLZ.bells.map(b=>b.g),PLZ.horn,PLZ.lever,...BELLS.list.map(b=>b.g),CAVE.chest.g,NPX.sack,...PORT.map(p=>p.g),NPX.boardG])if(g)npMergeParts(g);
 // ---------- the per-frame update ----------
 let npWasOn=false;
-function npUpdate(dt,vr){rlmUpdate();wildUpdate(dt,vr);const d=Math.hypot(rig.position.x-NPC.x,rig.position.z-NPC.z);NPNEAR=d<NPR+150;NPON=d<NPR+20;if(NPNEAR)pmUpdate(dt);
+function npUpdate(dt,vr){rlmUpdate();const d=Math.hypot(rig.position.x-NPC.x,rig.position.z-NPC.z);NPNEAR=d<NPR+150;NPON=d<NPR+20;if(NPNEAR)pmUpdate(dt);
  npG.visible=NPNEAR;PNP.g.visible=NPNEAR;world.visible=!NPON;for(const p of NPUI.panels)p.pn.visible=NPNEAR;if(NPX.boardG)NPX.boardG.visible=NPNEAR;
  for(const pr of PRES)pr.g.visible=NPNEAR&&(!pr.got||pr.open>=0);
  if(NPON!==npWasOn){npWasOn=NPON;coinsUI();if(NPON)msAdd('visit',1);}
@@ -3670,31 +3717,7 @@ function rlmBuild(R){if(R.g)return;const th=RTH[R.b.id]||RTH.sparrow,c=R.c,RR=RL
 // build biomes as you get close (one per frame), show them while they're in view range
 function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;
  for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.g&&!built&&d<340&&!NPON){rlmBuild(Q);built=true;}if(Q.g)Q.g.visible=d<420&&!NPON;}}
-// ---------- wild birds: they fly around the map and dive at you (they can knock you out). Shoot or punch them. ----------
-const WILD={list:[],t:0};
-{const pool=BIRDS.filter(b=>!['golden','og','owner','mod'].includes(b.r));
- for(let i=0;i<9;i++){const g=new THREE.Group();scene.add(g);WILD.list.push({g,m:null,b:null,st:'off',t:0,hp:0,max:0,c:new V3(),ph:Math.random()*6,rad:10,h:15,cd:0,v:new V3()});}
- WILD.pick=()=>{const R=rlmOf(rig.position,20);if(R&&Math.random()<.8)return R.b;return pool[Math.floor(Math.random()*pool.length)];};}
-function wildSpawn(w){const b=WILD.pick();if(w.m)w.g.remove(w.m);w.b=b;w.m=makeBird(b,0);w.m.scale.setScalar(1.1*(b.size||1));npMergeParts(w.m);w.g.add(w.m);
- for(let t=0;t<20;t++){const a=Math.random()*PI*2,d=40+Math.random()*60,x=feet.x+Math.cos(a)*d,z=feet.z+Math.sin(a)*d;if(walkIn(x,z,8)){w.c.set(x,0,z);break;}w.c.set(feet.x,0,feet.z);}
- const tier={common:1,uncommon:2,rare:3,epic:4,legendary:5}[b.r]||1;w.max=w.hp=20+tier*12;w.dmg=6+tier*2;w.st='circle';w.rad=8+Math.random()*10;w.h=groundY(w.c.x,w.c.z,60)+12+Math.random()*12;w.cd=3+Math.random()*5;w.g.visible=true;
- w.g.position.set(w.c.x+w.rad,w.h,w.c.z);}
-function wildKill(w,at){burst(at,w.b.body,26,5);burst(at,0xffffff,10,3);sfx(600,.2,'triangle',.06,.4);w.st='off';w.t=T+18+Math.random()*12;w.g.visible=false;if(XMAS)addCoins(3,at.clone().add(new V3(0,1,0)));}
-function wildHurt(w,n,at){if(w.st==='off')return;w.hp-=n;burst(at,0xffffff,6,2);sfx(380,.06,'square',.04);w.st=w.st==='dive'?'flee':w.st;w.t=T+1.2;if(w.hp<=0)wildKill(w,at);}
-function wildShot(s){for(const w of WILD.list){if(w.st==='off')continue;if(w.g.position.distanceTo(s.m.position)<1+(s.r||.2)){wildHurt(w,s.dmg,s.m.position.clone());return true;}}return false;}
-function wildPunch(){for(const w of WILD.list){if(w.st==='off')continue;tmp2.copy(w.g.position).sub(headW);const d=tmp2.length();if(d<3&&tmp2.dot(fwd)/d>.4)wildHurt(w,12,w.g.position.clone());}}
-function wildUpdate(dt,vr){const safe=!running||paused||S.tut<TUT.length||NPON||(ROOM.m&&Math.hypot(feet.x-ROOM.m.x,feet.z-ROOM.m.z)<ROOM.m.r+2);
- for(const w of WILD.list){if(w.st==='off'){w.g.visible=false;if(!safe&&T>w.t)wildSpawn(w);continue;}
-  const p=w.g.position,dP=Math.hypot(p.x-feet.x,p.z-feet.z);if(dP>170||safe){w.st='off';w.t=T+2;continue;}
-  if(vr)for(const c of hands){const u=c.userData;if(!u.src||u.cd>0||u.vel.length()<1.6)continue;c.getWorldPosition(tmp);if(tmp.distanceTo(p)<.9){u.cd=.3;wildHurt(w,14,p.clone());haptic(u.src,1,60);}}
-  if(w.st==='circle'){w.ph+=dt*.6;tmp.set(w.c.x+Math.cos(w.ph)*w.rad,w.h+Math.sin(T+w.ph)*.8,w.c.z+Math.sin(w.ph)*w.rad);w.c.lerp(tmp2.set(feet.x,0,feet.z),dt*.05);
-   w.cd-=dt;if(w.cd<=0&&dP<45){w.st='dive';w.t=T+4;sfx(900,.25,'sawtooth',.04,.3);}}
-  else if(w.st==='dive'){camera.getWorldPosition(tmp);tmp.y-=.35;if(p.distanceTo(tmp)<1.3){hurt(w.dmg);PL.vel.addScaledVector(tmp2.copy(tmp).sub(p).setY(0).normalize(),4);w.st='flee';w.t=T+1.6;}else if(T>w.t){w.st='flee';w.t=T+1;}}
-  else{tmp.copy(p).add(tmp2.copy(p).sub(feet).setY(0).normalize().multiplyScalar(8));tmp.y=w.h+4;if(T>w.t){w.st='circle';w.cd=2.5+Math.random()*4;}}
-  const sp=w.st==='dive'?15:w.st==='flee'?11:7;tmp2.copy(tmp).sub(p);const L=tmp2.length();if(L>.01){w.v.lerp(tmp2.multiplyScalar(Math.min(sp,L*3)/L),Math.min(1,dt*4));}
-  p.addScaledVector(w.v,dt);const gy=groundAt(p)?groundY(p.x,p.z,p.y):-40;if(p.y<gy+1)p.y=gy+1;
-  if(w.v.lengthSq()>.1)w.g.rotation.y=Math.atan2(w.v.x,w.v.z);w.g.rotation.z=Math.sin(T*9+w.ph)*.12;w.g.rotation.x=w.st==='dive'?.5:0;}}
-if(window.__NP)Object.assign(window.__NP,{RLM,rlmBuild,rlmOf,WILD,wildUpdate,walkIn,brOf});
+if(window.__NP)Object.assign(window.__NP,{RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update});
 
 // peers at the North Pole: their reindeer, badge, name tag style and trail
 const NPV={mx:0,mz:0,turn:0,ry:0};
@@ -3708,9 +3731,9 @@ function npPeer(a,ps,dt,k){const rd=(ps.rd|0)>=1&&(ps.rd|0)<=4?ps.rd|0:0,dm=sanV
 coinsUI();
 
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
- if(running&&(!paused&&!bookOpen&&!pickOpen&&!codesOpen||vr))update(dt,vr);
+ if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
- envUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);netUpdate(dt,vr);
+ envUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fxUpdate(dt);netUpdate(dt,vr);
  ambient(dt);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  renderer.render(scene,camera);});

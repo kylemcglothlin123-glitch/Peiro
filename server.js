@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 42;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 43;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -428,6 +428,22 @@ const tgtRank = o => Math.max(rankOf(o), roleOf(o) === 'Owner' ? 2 : roleOf(o) =
 function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }
 const MOD_ACTS = new Set(['kick', 'ban', 'unban', 'timeout']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
+// what the owner panel can give: egg, bird, Pecs, Christmas coins/items, a cosmetic, a mystery box
+function giftOf(x) {
+  x = x && typeof x === 'object' ? x : {};
+  const egg = Number.isInteger(x.egg) && x.egg >= 1 && x.egg <= 5 ? x.egg : 0;
+  const bird = typeof x.bird === 'string' && /^[a-z]{1,16}$/.test(x.bird) ? x.bird : '';
+  const pecs = x.pecs === 'inf' || x.pecs === 'noinf' ? x.pecs : Number.isInteger(x.pecs) && x.pecs > 0 && x.pecs <= 1e7 ? x.pecs : undefined;
+  const xcoins = Number.isInteger(x.xcoins) && x.xcoins > 0 && x.xcoins <= 1e6 ? x.xcoins : 0;
+  const xitem = typeof x.xitem === 'string' && /^[a-z]_[a-z]{2,16}$/.test(x.xitem) ? x.xitem : '';
+  const xreset = x.xreset === 'pres' ? 'pres' : '';
+  const cos = typeof x.cos === 'string' && /^[a-z0-9_]{1,24}$/.test(x.cos) ? x.cos : '';
+  const mystery = x.mystery === 1 ? 1 : 0;
+  const eggr = x.eggr === 1 ? 1 : 0;
+  if (!egg && !bird && pecs === undefined && !xcoins && !xitem && !xreset && !cos && !mystery && !eggr) return null;
+  const g = {}; for (const [k, v] of Object.entries({ egg, bird, pecs, xcoins, xitem, xreset, cos, mystery, eggr })) if (v) g[k] = v;
+  return g;
+}
 function act(admin, m) {
   const rk = rankOf(admin);
   if (KYLE_ACTS.has(m.a) && rk < 3) return say(admin, { msg: 'Only the main owner can handle Cash App orders.' });
@@ -436,6 +452,19 @@ function act(admin, m) {
     // owner panel: Santa drops a Christmas present for everyone right now
     XDROP = Date.now(); for (const o of wss.clients) send(o, { t: 'xdrop', at: XDROP });
     return say(admin, {msg: 'Santa is dropping a present!' });
+  }
+  if (m.a === 'fx') {
+    // owner panel surprises for everyone: snow coin rain, fireworks show, snow party
+    const k = String((m.x && m.x.k) || '');
+    if (!['coinrain', 'fireworks', 'party'].includes(k)) return;
+    sendAll({ t: 'fx', k, at: Date.now() });
+    return say(admin, { msg: ({ coinrain: 'Snow coins are raining on everyone!', fireworks: 'Fireworks for everyone!', party: 'Snow party for everyone!' })[k] });
+  }
+  if (m.a === 'giftall') {
+    // owner panel: give every player online the same gift
+    const g = giftOf(m.x); if (!g) return;
+    let n = 0; for (const o of wss.clients) if (o.lobby && o.readyState === 1) { send(o, { t: 'gift', ...g, all: 1 }); n++; }
+    return say(admin, { msg: 'Gave everyone a gift (' + n + ' players).' });
   }
   if (m.a === 'world') {
     // owner panel: force time of day or weather for everyone for 30 minutes ('auto' goes back to normal)
@@ -500,16 +529,8 @@ function act(admin, m) {
     send(o, { t: 'grant', what }); return say(admin, {msg: nm0 + (what === 'mod' ? ' is a Mod now.' : ' is an Owner now.') });
   }
   if (m.a === 'gift') {
-    const x = m.x && typeof m.x === 'object' ? m.x : {};
-    const egg = Number.isInteger(x.egg) && x.egg >= 1 && x.egg <= 5 ? x.egg : 0;
-    const bird = typeof x.bird === 'string' && /^[a-z]{1,16}$/.test(x.bird) ? x.bird : '';
-    const pecs = x.pecs === 'inf' || x.pecs === 'noinf' ? x.pecs : Number.isInteger(x.pecs) && x.pecs > 0 && x.pecs <= 1e7 ? x.pecs : undefined;
-    // Christmas: coins, a Christmas item, or hide the 15 presents again
-    const xcoins = Number.isInteger(x.xcoins) && x.xcoins > 0 && x.xcoins <= 1e6 ? x.xcoins : 0;
-    const xitem = typeof x.xitem === 'string' && /^[a-z]_[a-z]{2,16}$/.test(x.xitem) ? x.xitem : '';
-    const xreset = x.xreset === 'pres' ? 'pres' : '';
-    if (!egg && !bird && pecs === undefined && !xcoins && !xitem && !xreset) return;
-    send(o, { t: 'gift', egg: egg || undefined, bird: bird || undefined, pecs, xcoins: xcoins || undefined, xitem: xitem || undefined, xreset: xreset || undefined });
+    const g = giftOf(m.x); if (!g) return;
+    send(o, { t: 'gift', ...g });
     return say(admin, {msg: 'Sent to ' + nm0 + '.' });
   }
   if (o !== admin && ['kick', 'ban', 'timeout', 'unmod', 'unowner'].includes(m.a) && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t do that to ' + nameOf(o) + ': they are ' + (tgtRank(o) >= 2 ? 'an owner.' : 'a mod.') });
