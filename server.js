@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 44;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 45;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -444,6 +444,11 @@ function giftOf(x) {
   const g = {}; for (const [k, v] of Object.entries({ egg, bird, pecs, xcoins, xitem, xreset, cos, mystery, eggr })) if (v) g[k] = v;
   return g;
 }
+// owner panel fun things: launch, freeze, heal, knock out, super speed, moon jump, bring to the owner
+const FUN_K = ['launch', 'freeze', 'heal', 'ko', 'speed', 'moon', 'bring'];
+const FUN_ALL = { launch: 'Launched everyone into the sky!', freeze: 'Froze everyone for 5 seconds!', heal: 'Healed everyone!', ko: 'Knocked out everyone!', speed: 'Super speed for everyone!', moon: 'Moon jump for everyone!', bring: 'Brought everyone in your lobby to you!' };
+const FUN_ONE = { launch: 'Launched ', freeze: 'Froze ', heal: 'Healed ', ko: 'Knocked out ', speed: 'Super speed for ', moon: 'Moon jump for ', bring: 'Brought ' };
+function funPos(x) { const p = x && Array.isArray(x.p) ? x.p : null; if (!p || p.length !== 3 || !p.every(v => Number.isFinite(v) && Math.abs(v) < 1e5)) return null; return p.map(v => Math.round(v * 100) / 100); }
 function act(admin, m) {
   const rk = rankOf(admin);
   if (KYLE_ACTS.has(m.a) && rk < 3) return say(admin, { msg: 'Only the main owner can handle Cash App orders.' });
@@ -470,9 +475,15 @@ function act(admin, m) {
   if (m.a === 'funall') {
     // owner panel: fun things for everyone (launch, freeze, heal)
     const k = String((m.x && m.x.k) || '');
-    if (!['launch', 'freeze', 'heal'].includes(k)) return;
-    for (const o of wss.clients) if (o.lobby && o.readyState === 1 && o !== admin) send(o, { t: 'fun', k, all: 1 });
-    return say(admin, { msg: ({ launch: 'Launched everyone into the sky!', freeze: 'Froze everyone for 5 seconds!', heal: 'Healed everyone!' })[k] });
+    if (!FUN_K.includes(k)) return;
+    const pos = funPos(m.x); if (k === 'bring' && !pos) return;
+    let n = 0;
+    for (const o of wss.clients) if (o.lobby && o.readyState === 1 && o !== admin) {
+      if (k === 'bring' && o.lobby !== admin.lobby) continue;
+      if ((k === 'ko' || k === 'freeze') && tgtRank(o) >= rankOf(admin)) continue;
+      send(o, { t: 'fun', k, all: 1, p: pos || undefined }); n++;
+    }
+    return say(admin, { msg: FUN_ALL[k] + ' (' + n + ' players)' });
   }
   if (m.a === 'giftall') {
     // owner panel: give every player online the same gift
@@ -544,9 +555,11 @@ function act(admin, m) {
   }
   if (m.a === 'fun') {
     const k = String((m.x && m.x.k) || '');
-    if (!['launch', 'freeze', 'heal'].includes(k)) return;
-    if (k === 'freeze' && o !== admin && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t freeze ' + nm0 + '.' });
-    send(o, { t: 'fun', k }); return say(admin, { msg: ({ launch: 'Launched ', freeze: 'Froze ', heal: 'Healed ' })[k] + nm0 + '.' });
+    if (!FUN_K.includes(k)) return;
+    const pos = funPos(m.x); if (k === 'bring' && !pos) return;
+    if ((k === 'freeze' || k === 'ko') && o !== admin && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t do that to ' + nm0 + '.' });
+    if (k === 'bring' && o.lobby !== admin.lobby) return say(admin, { msg: nm0 + ' is in another lobby.' });
+    send(o, { t: 'fun', k, p: pos || undefined }); return say(admin, { msg: FUN_ONE[k] + nm0 + '.' });
   }
   if (m.a === 'gift') {
     const g = giftOf(m.x); if (!g) return;
