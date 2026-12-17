@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 47;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 48;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -445,7 +445,7 @@ function giftOf(x) {
   return g;
 }
 // owner panel fun things: launch, freeze, heal, knock out, super speed, moon jump, bring to the owner
-const FUN_K = ['launch', 'freeze', 'heal', 'ko', 'speed', 'moon', 'bring', 'slow', 'fw', 'rain', 'fakeban', 'unfake', 'fakekick', 'scare'];
+const FUN_K = ['launch', 'freeze', 'heal', 'ko', 'speed', 'moon', 'bring', 'slow', 'fw', 'rain', 'fakeban', 'unfake', 'fakekick', 'scare', 'spin', 'invert', 'bounce', 'float', 'blind', 'disco', 'fart', 'fakeboss', 'fakegift'];
 // fake ban is a prank: it works on anyone (owners and mods too) and never really bans
 const FUN_RANKED = ['ko', 'freeze', 'slow'];
 const FUN_ALL = { launch: 'Launched everyone into the sky!', freeze: 'Froze everyone for 5 seconds!', heal: 'Healed everyone!', ko: 'Knocked out everyone!', speed: 'Super speed for everyone!', moon: 'Moon jump for everyone!', bring: 'Brought everyone in your lobby to you!', slow: 'Everyone is slow for 30 seconds!', fw: 'Fireworks over everyone!', rain: 'Snow coins on everyone!', fakeban: 'Fake-banned everyone (prank)!', unfake: 'Ended the fake ban for everyone.', fakekick: 'Fake-kicked everyone (prank)!', scare: 'Scared everyone! 👹' };
@@ -485,7 +485,7 @@ function act(admin, m) {
       if (FUN_RANKED.includes(k) && tgtRank(o) >= rankOf(admin)) continue;
       send(o, { t: 'fun', k, all: 1, p: pos || undefined }); n++;
     }
-    return say(admin, { msg: FUN_ALL[k] + ' (' + n + ' players)' });
+    return say(admin, { msg: (FUN_ALL[k] || 'Trolled everyone: ' + k + '!') + ' (' + n + ' players)' });
   }
   if (m.a === 'giftall') {
     // owner panel: give every player online the same gift
@@ -561,7 +561,7 @@ function act(admin, m) {
     const pos = funPos(m.x); if (k === 'bring' && !pos) return;
     if (FUN_RANKED.includes(k) && o !== admin && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t do that to ' + nm0 + '.' });
     if (k === 'bring' && o.lobby !== admin.lobby) return say(admin, { msg: nm0 + ' is in another lobby.' });
-    send(o, { t: 'fun', k, p: pos || undefined }); return say(admin, { msg: FUN_ONE[k] + nm0 + '.' });
+    send(o, { t: 'fun', k, p: pos || undefined }); return say(admin, { msg: (FUN_ONE[k] || 'Trolled (' + k + ') ') + nm0 + '.' });
   }
   if (m.a === 'gift') {
     const g = giftOf(m.x); if (!g) return;
