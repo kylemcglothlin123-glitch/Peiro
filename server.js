@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 51;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 52;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -92,6 +92,7 @@ function join(c, want) {
   if (WORLD.until > Date.now()) send(c, { t: 'world', w: WORLD });
   if (GR.ph !== 'off') { send(c, grState()); if (GR.gifts.size) send(c, { t: 'grgift', list: [...GR.gifts.values()] }); }
   send(c, raceLb());
+  if (CHAT.length) send(c, { t: 'chatlog', list: CHAT.slice(-20) });
   send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].map(o => ({ id: o.id, d: o.state })) });
   set.add(c);
   if (c.state) for (const o of set) if (o !== c) send(o, { t: 'p', id: c.id, d: c.state });
@@ -108,7 +109,14 @@ wss.on('connection', (c, req) => {
       // voice chat: 40 ms of mic audio, passed on to players in the same lobby who have voice on
       if (now - (c.vwin || 0) > 1000) { c.vwin = now; c.vn = 0; }
       if (++c.vn > 30 || !c.lobby || raw.length > 1200 || isBanned(c)) return;
-      const idb = Buffer.from(c.id), out = Buffer.concat([Buffer.from([idb.length]), idb, raw]);
+      const idb = Buffer.from(c.id);
+      // v52: an owner who turned on "talk to everyone" is heard in every lobby (first byte 0 marks it)
+      if (c.gv && rankOf(c) >= 2) {
+        const out = Buffer.concat([Buffer.from([0, idb.length]), idb, raw]);
+        for (const o of wss.clients) if (o !== c && o.lobby && o.state && o.state.vc === 1 && o.readyState === 1) o.send(out, { binary: true });
+        return;
+      }
+      const out = Buffer.concat([Buffer.from([idb.length]), idb, raw]);
       for (const o of lobbies.get(c.lobby) || []) if (o !== c && o.state && o.state.vc === 1 && o.readyState === 1) o.send(out, { binary: true });
       return;
     }
@@ -141,6 +149,8 @@ wss.on('connection', (c, req) => {
     else if (m.t === 'rcreq' || m.t === 'rcfin') raceMsg(c, m);
     else if ((m.t === 'btreq' || m.t === 'btans' || m.t === 'btmove' || m.t === 'btquit') && c.lobby) btMsg(c, m);
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
+    else if (m.t === 'chat' && c.lobby) chatMsg(c, m);
+    else if (m.t === 'gvc') { const on = !!m.on && rankOf(c) >= 2; if (on !== !!c.gv) { c.gv = on; send(c, { t: 'gvc', on }); if (on) chatSys('📢 ' + nameOf(c) + ' is talking to the whole server. Turn your voice on to hear them.'); } }
     else if (m.t === 'staff') {
       // the game says this player has an owner or mod bird: open the owner/mod panel for them (unless that role was taken away)
       const ro = m.ro === 'Owner' ? 'owner' : m.ro === 'Mod' ? 'mod' : '';
@@ -168,6 +178,26 @@ wss.on('connection', (c, req) => {
   c.on('close', () => leave(c));
   c.isAlive = true; c.on('pong', () => { c.isAlive = true; });
 });
+
+// ---------- v52: server-wide text chat (every lobby sees it). Owners start a message with ! to show it as a big banner ----------
+const CHAT = [];
+const CHAT_BAD = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|fag\w*|retard\w*|whore\w*|slut\w*|dick|pussy|asshole\w*|porn\w*|rape\w*|kys)\b/gi;
+function chatPush(o) { o.ts = Date.now(); CHAT.push(o); if (CHAT.length > 40) CHAT.shift(); sendAll(o); }
+function chatSys(tx) { chatPush({ t: 'chat', sys: 1, tx: String(tx).slice(0, 140) }); }
+function chatMsg(c, m) {
+  if (isBanned(c)) return;
+  const now = Date.now();
+  if (now - (c.cwin || 0) > 10000) { c.cwin = now; c.cn = 0; }
+  if (++c.cn > 5 || now - (c.clast || 0) < 900) return send(c, { t: 'chatno', why: 'Slow down! Wait a few seconds before chatting again.' });
+  c.clast = now;
+  let tx = String(m.tx || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const rk = rankOf(c), big = rk >= 2 && tx[0] === '!';
+  if (big) tx = tx.slice(1).trim();
+  if (!tx) return;
+  tx = tx.replace(CHAT_BAD, w => '*'.repeat(w.length));
+  const lob = c.lobby && c.lobby.startsWith('public-') ? '' : String(c.lobby || '').replace(/^peiro-/, '').toUpperCase();
+  chatPush({ t: 'chat', id: c.id, nm: nameOf(c), ro: rk >= 2 ? 'Owner' : rk === 1 ? 'Mod' : '', lob, tx, big: big ? 1 : undefined });
+}
 
 // ---------- bird trading: up to 5 birds + Pecs each side; both accept, both confirm, then both games check and swap ----------
 // ---------- v51 bird battles: the server runs player vs player battles turn by turn ----------
