@@ -2113,9 +2113,10 @@ if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupporte
 else vrUnavailable('No VR support in this browser, so this plays with mouse and keyboard. Open this page in your headset browser to play in VR.');
 vrBtn.addEventListener('click',async()=>{initAudio();try{const ss=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(S.voice&&!VC.on)vcSet(true);const s=await ss;await renderer.xr.setSession(s);}catch(e){vrUnavailable('VR could not start here ('+(e.message||e.name)+'). Try opening the game page on its own in your headset browser.');}});
 // Quest app (immersive TWA): the headset grants a VR session at launch and shows a loading void until the page takes it
-let autoVR=false;function grantedVR(){if(autoVR||renderer.xr.isPresenting)return;autoVR=true;vrBtn.click();}
-if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('sessiongranted',grantedVR);
-if(STOREAPP&&navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)setTimeout(grantedVR,300);}).catch(()=>{});
+let autoVR=0;const INAPP=STOREAPP||typeof window.getDigitalGoodsService!=='undefined'||(()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;}catch(e){return false;}})();
+async function grantedVR(){if(renderer.xr.isPresenting||autoVR>8)return;autoVR++;initAudio();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(s);}catch(e){if(INAPP&&autoVR<=8)setTimeout(grantedVR,600*autoVR);}}
+if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('sessiongranted',()=>{autoVR=0;grantedVR();});
+if(INAPP&&navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)setTimeout(grantedVR,200);}).catch(()=>{});
 renderer.xr.addEventListener('sessionstart',()=>{$('menu').hidden=true;$('hud').hidden=true;paused=false;fist.visible=false;camera.rotation.set(0,0,0);rig.rotation.y=PL.yaw;
  if(!running)running=true;toast('Welcome to Peiro! Look at your left wrist.',4);for(const c of hands)c.userData.prev.copy(c.position);});
 renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;PL.avgY=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
