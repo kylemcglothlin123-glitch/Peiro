@@ -2922,7 +2922,7 @@ async function vcSet(on,auto){if(on===VC.on||VC.busy)return;if(!auto)VC.off=!on;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser can\'t use a microphone.',4,'#ffb3a3');return;}
   initAudio();if(!AC){toast('Sound is not working in this browser.',4,'#ffb3a3');return;}
   VC.busy=true;try{if(VC.pre&&VC.pre.getTracks().some(t=>t.readyState==='live')){VC.st=VC.pre;VC.pre=null;}else VC.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
-  catch(e){VC.busy=false;S.voice=0;save();vcUI();toast(renderer.xr.isPresenting?'Mic blocked. Leave VR, press "Voice chat" on the start menu and allow the mic, then Enter VR.':'Mic blocked. Allow the microphone for this site, then try again.',7,'#ffb3a3');return;}
+  catch(e){VC.busy=false;S.voice=0;save();vcUI();toast(INAPP?'Mic blocked. Get the newest Peiro app on SideQuest and allow the microphone when it asks.':renderer.xr.isPresenting?'Mic blocked. Leave VR, press "Voice chat" on the start menu and allow the mic, then Enter VR.':'Mic blocked. Allow the microphone for this site, then try again.',7,'#ffb3a3');return;}
   try{await vcMic();}catch(e){VC.busy=false;for(const t of VC.st.getTracks())t.stop();VC.st=null;toast('Could not start the mic ('+(e.message||e.name)+').',5,'#ffb3a3');return;}
   VC.busy=false;VC.on=true;VC.heard=false;S.voice=1;save();toast(auto?'🎤 Your mic is on. Press V (or Voice) to mute.':'Voice chat on. Players near you can hear you.',4,'#7dff9a');}
  else{VC.on=false;S.voice=0;save();vcStopMic();if(CHT.gv)gvSet(false);toast('Muted. Voice chat off.',2);}
