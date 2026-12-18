@@ -13,7 +13,7 @@
   "navigationDividerColorDark": "#000000",
   "backgroundColor": "#1D2A44",
   "enableNotifications": true,
-  "enableMicrophone": false,
+  "enableMicrophone": true,
   "enableXRScene": false,
   "startUrl": "/",
   "iconUrl": "https://peiro-qi6x.onrender.com/icons/icon-512.png",
@@ -23,8 +23,8 @@
     "path": "/home/user/apkbuild/proj/android.keystore",
     "alias": "android"
   },
-  "appVersionName": "1",
-  "appVersionCode": 1,
+  "appVersionName": "2",
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://peiro-qi6x.onrender.com/manifest.webmanifest",
@@ -51,5 +51,5 @@
   "fileHandlers": [],
   "launchHandlerClientMode": "",
   "displayOverride": [],
-  "appVersion": "1"
+  "appVersion": "2"
 }
