@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 50;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 51;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -67,6 +67,7 @@ function publicLobby() {
 }
 function leave(c) {
   tradeDrop(c);
+  btDrop(c);
   if (!c.lobby) return;
   const set = lobbies.get(c.lobby);
   if (set) { set.delete(c); for (const o of set) send(o, { t: 'left', id: c.id }); if (!set.size) lobbies.delete(c.lobby); }
@@ -138,6 +139,7 @@ wss.on('connection', (c, req) => {
     else if (m.t === 'evhit' || m.t === 'evin') evMsg(c, m);
     else if (m.t === 'grhit' || m.t === 'grin' || m.t === 'grpick' || m.t === 'grret') grMsg(c, m);
     else if (m.t === 'rcreq' || m.t === 'rcfin') raceMsg(c, m);
+    else if ((m.t === 'btreq' || m.t === 'btans' || m.t === 'btmove' || m.t === 'btquit') && c.lobby) btMsg(c, m);
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
     else if (m.t === 'staff') {
       // the game says this player has an owner or mod bird: open the owner/mod panel for them (unless that role was taken away)
@@ -168,6 +170,94 @@ wss.on('connection', (c, req) => {
 });
 
 // ---------- bird trading: up to 5 birds + Pecs each side; both accept, both confirm, then both games check and swap ----------
+// ---------- v51 bird battles: the server runs player vs player battles turn by turn ----------
+// ---- bird battle rules (same code in public/index.html and server.js) ----
+const BT_SC=4,BT_MAXT=25,BT_RM={common:1,uncommon:1.07,rare:1.14,epic:1.22,legendary:1.3,golden:1.34,og:1.34,owner:1.4,mod:1.4};
+function btStats(r,L,e){const R=BT_RM[r]||1;L=Math.max(1,Math.min(25,L|0||1));e=Math.max(0,Math.min(2,e|0));
+ return {mhp:Math.round(120*R*(1+.06*(L-1))*(1+.12*e)),hp:0,atk:14*R*(1+.05*(L-1))*(1+.12*e),spd:10*R*(1+.015*(L-1))*(1+.05*e),L,e,sup:L>=10,sc:0,cd:0,g:false};}
+// one turn: both fighters pick a move (peck, spec, guard, super). Changes A and B, returns what happened in order.
+function btTurn(A,B,ma,mb,rnd){const F=[A,B],M=[ma,mb],ev=[];
+ for(let i=0;i<2;i++){let m=M[i];const f=F[i];if(!['peck','spec','guard','super'].includes(m))m='peck';if(m==='spec'&&f.cd>0)m='peck';if(m==='super'&&!(f.sup&&f.sc>=BT_SC))m='peck';M[i]=m;f.g=m==='guard';}
+ for(let i=0;i<2;i++)if(M[i]==='guard'){const f=F[i],h=Math.min(f.mhp-f.hp,Math.round(f.mhp*.06));f.hp+=h;f.sc=Math.min(BT_SC,f.sc+1);ev.push({s:i,m:'guard',h,hp:f.hp});}
+ const ord=F[0].spd===F[1].spd?(rnd()<.5?[0,1]:[1,0]):(F[0].spd>F[1].spd?[0,1]:[1,0]);
+ for(const i of ord){const m=M[i];if(m==='guard')continue;const a=F[i],d=F[1-i];if(a.hp<=0||d.hp<=0)continue;
+  const e={s:i,m,d:0};let mul=m==='super'?3.2:m==='spec'?1.7:1;
+  if(m==='spec'&&rnd()<.15)e.miss=1;
+  else{if(rnd()<.08){mul*=1.5;e.crit=1;}let dmg=a.atk*mul*(.85+rnd()*.3);if(d.g)dmg*=m==='super'?.6:.35;dmg=Math.max(1,Math.round(dmg));
+   if(m!=='super'){const ch=a.L>=15?.5:a.L>=5?.25:0;if(rnd()<ch){const x=Math.max(1,Math.round(dmg*.4));e.echo=x;dmg+=x;}}
+   d.hp=Math.max(0,d.hp-dmg);e.d=dmg;if(m!=='peck')d.sc=Math.min(BT_SC,d.sc+1);if(d.hp<=0)e.ko=1;}
+  if(m==='spec')a.cd=2;if(m==='super')a.sc=0;e.hp=d.hp;ev.push(e);}
+ for(const f of F){f.sc=Math.min(BT_SC,f.sc+1);if(f.cd>0)f.cd--;f.g=false;}
+ return {ev,M};}
+// who won: -1 = nobody yet. After BT_MAXT turns the bird with more health left (as a share) wins.
+function btWinner(A,B,turn){if(A.hp<=0&&B.hp<=0)return 0;if(B.hp<=0)return 0;if(A.hp<=0)return 1;if(turn>=BT_MAXT)return A.hp/A.mhp>=B.hp/B.mhp?0:1;return -1;}
+
+const BT_RAR = { pigeon: 'common', sparrow: 'common', crow: 'common', duck: 'common', mockingbird: 'uncommon', bluejay: 'uncommon', parrot: 'uncommon', owl: 'rare', penguin: 'rare', flamingo: 'rare',
+  toucan: 'epic', peacock: 'epic', pterodactyl: 'legendary', phoenix: 'legendary', goldking: 'golden', ograven: 'og', skycrown: 'owner', mooncrown: 'owner', modhawk: 'mod' };
+const BT_TURN_MS = 25000;
+function btClean(b) {
+  if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !BT_RAR[b.id]) return null;
+  const n = (x, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+x) ? Math.floor(+x) : lo));
+  return { id: b.id, v: n(b.v, 0, 17), e: n(b.e, 0, 2), l: n(b.l, 1, 25) };
+}
+function btPub(f) { return { mhp: f.mhp, hp: f.hp, atk: f.atk, spd: f.spd, L: f.L, e: f.e, sup: f.sup, sc: f.sc, cd: f.cd }; }
+function btFinish(bt, win, why) {
+  if (bt.done) return; bt.done = true; if (bt.timer) clearTimeout(bt.timer);
+  for (const c of bt.c) { if (c.battle === bt) c.battle = null; send(c, { t: 'btend', win, why: why || '' }); }
+}
+function btArm(bt) {
+  if (bt.timer) clearTimeout(bt.timer);
+  bt.timer = setTimeout(() => { bt.timer = null; if (bt.done) return; for (let i = 0; i < 2; i++) if (!bt.M[i]) bt.M[i] = 'peck'; btResolve(bt); }, BT_TURN_MS);
+}
+function btResolve(bt) {
+  const r = btTurn(bt.F[0], bt.F[1], bt.M[0], bt.M[1], Math.random); bt.turn++; bt.M = [null, null];
+  const win = btWinner(bt.F[0], bt.F[1], bt.turn);
+  const st = bt.F.map(f => ({ hp: f.hp, sc: f.sc, cd: f.cd }));
+  for (const c of bt.c) send(c, { t: 'btturn', turn: bt.turn, ev: r.ev, M: r.M, st, win });
+  if (win >= 0) { bt.done = true; clearTimeout(bt.timer); for (const c of bt.c) if (c.battle === bt) c.battle = null; } else btArm(bt);
+}
+function btDrop(c) {
+  if (c.battle && !c.battle.done) { const bt = c.battle, me = bt.c.indexOf(c); btFinish(bt, 1 - me, nameOf(c) + ' left the battle.'); }
+  for (const o of wss.clients) if (o.btreqs && o.btreqs.delete(c.id)) send(o, { t: 'btreqgone', from: c.id });
+  c.btreqs = null; c.battle = null;
+}
+function btMsg(c, m) {
+  if (m.t === 'btreq') {
+    const o = findClient(String(m.to || '')), b = btClean(m.b);
+    if (!b) return;
+    if (!o || o === c || o.lobby !== c.lobby) return send(c, { t: 'btmsg', msg: 'That player is not in your server.' });
+    if (c.battle) return;
+    if (o.battle) return send(c, { t: 'btmsg', msg: nameOf(o) + ' is in a battle. Try again soon.' });
+    c.btOffer = b; o.btreqs = o.btreqs || new Set(); o.btreqs.add(c.id);
+    return send(o, { t: 'btreq', from: c.id, nm: nameOf(c), b: 'Lv ' + b.l + ' ' + b.id });
+  }
+  if (m.t === 'btans') {
+    const o = findClient(String(m.from || ''));
+    if (c.btreqs) c.btreqs.delete(String(m.from || ''));
+    if (!o) return send(c, { t: 'btmsg', msg: 'That player left.' });
+    if (!m.ok) return send(o, { t: 'btmsg', msg: nameOf(c) + ' said no to a battle.' });
+    const b = btClean(m.b), a = o.btOffer;
+    if (!b || !a) return send(c, { t: 'btmsg', msg: 'That challenge ran out. Ask them again.' });
+    if (o.lobby !== c.lobby) return send(c, { t: 'btmsg', msg: 'That player is not in your server.' });
+    if (c.battle || o.battle) return send(c, { t: 'btmsg', msg: 'Someone is already in a battle.' });
+    o.btOffer = null;
+    const F = [a, b].map(x => { const f = btStats(BT_RAR[x.id], x.l, x.e); f.hp = f.mhp; return f; });
+    const bt = { c: [o, c], F, M: [null, null], turn: 0, timer: null, done: false };
+    o.battle = c.battle = bt;
+    const nm = [nameOf(o), nameOf(c)], f = [a, b], st = F.map(btPub);
+    bt.c.forEach((cl, side) => send(cl, { t: 'btstart', side, f, nm, st }));
+    return btArm(bt);
+  }
+  const bt = c.battle; if (!bt || bt.done) return;
+  const me = bt.c.indexOf(c);
+  if (m.t === 'btquit') return btFinish(bt, 1 - me, nameOf(c) + ' gave up.');
+  if (m.t === 'btmove') {
+    if (bt.M[me]) return;
+    bt.M[me] = ['peck', 'spec', 'guard', 'super'].includes(m.m) ? m.m : 'peck';
+    if (bt.M[0] && bt.M[1]) btResolve(bt);
+  }
+}
+
 const TRADE_MSGS = new Set(['treq', 'tans', 'toffer', 'tacc', 'tconf', 'tready', 'tcancel']);
 const emptyOffer = () => ({ birds: [], pecs: 0 });
 function cleanOffer(m) {
