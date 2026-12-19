@@ -269,7 +269,7 @@ if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,meta:S.meta||''}));}catch(e){}}
 // ---------- pets that level up (v49): every bird earns XP while you ride and fight with it, up to Lv 25 ----------
 if(!S.plv||typeof S.plv!=='object')S.plv={};
 const PLMAX=25,PLSC=40;// max level, super meter size
@@ -371,7 +371,7 @@ function solidAt(x,z,fy,tall){const hy=fy+tall;
 function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if(d>=m.r){y=Math.max(y,-.5+m.sh*(m.br-d)/(m.br-m.r));continue;}// v59: a rock plateau's sloped side is rock too (you used to walk inside it)
  if(m.cave&&cy<m.cave.ceil&&npCaveIn(m,x,z))continue;if(m.flat){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}
  // v59: low steps (rocks, platforms) are ground; the top of any solid prop is ground once you're up there (land on a bench, a stall, a stone)
- {const L=solCell(x,z);if(L)for(const o of L){if(o.y1<=y||(o.v&&!o.v.visible)||!(o.st||cy>=o.y1-.5))continue;const dx=x-o.x,dz=z-o.z,m=o.p;if(o.t==='c'?dx*dx+dz*dz<(o.r-m)*(o.r-m):Math.abs(dx*o.c-dz*o.s)<o.hw-m&&Math.abs(dx*o.s+dz*o.c)<o.hd-m)y=o.y1;}}return y;}
+ {const L=solCell(x,z);if(L)for(const o of L){if(o.y1<=y||(o.v&&!o.v.visible)||!(o.st?cy>=o.y0-.8:cy>=o.y1-.5))continue;/* v60: a low step only counts when you're at its height (the Sky Boss Island's floor used to count as ground under it and walled off the trading table) */const dx=x-o.x,dz=z-o.z,m=o.p;if(o.t==='c'?dx*dx+dz*dz<(o.r-m)*(o.r-m):Math.abs(dx*o.c-dz*o.s)<o.hw-m&&Math.abs(dx*o.s+dz*o.c)<o.hd-m)y=o.y1;}}return y;}
 {
  const isl=new THREE.CylinderGeometry(ISLAND,ISLAND*.55,14,44,2);
  const pos=isl.attributes.position;
@@ -483,13 +483,12 @@ function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m
   P(new THREE.CylinderGeometry(7.5,7.7,.14,32),mat(0xb5afa4),[1,1,1],[0,.07,0],mg);P(new THREE.CylinderGeometry(3.2,3.2,.16,24),mat(0x9f998e),[1,1,1],[0,.08,0],mg);
   for(let k=0;k<26;k++){const q=rnd(0,PI*2),d=rnd(1,7),w=rnd(.5,1.4);P(new THREE.CylinderGeometry(w,w,.02,7),mat(k%2?0xa8a297:0xc4beb2),[1,1,rnd(.5,1)],[Math.cos(q)*d,.155,Math.sin(q)*d],mg,[0,rnd(0,3),0]);}
   for(let k=0;k<24;k++){const q=k/24*PI*2;P(GB,mat(k%2?0xb9ab8e:0xa89a7e),[.9,.18,.5],[Math.cos(q)*7.4,.09,Math.sin(q)*7.4],mg,[0,-q,0]);}
-  // trading table: two sides, one for each player
-  {const tt=new THREE.Group();mg.add(tt);const st=mat(0x6f6a62);
-   for(const lx of[-1.3,1.3])P(GB,st,[.35,.75,.9],[lx,.45,0],tt);P(GB,mat(0x8d877d),[3.3,.16,1.3],[0,.9,0],tt);
-   P(GB,mat(0x3b6fe0,0x0a1a40),[1.55,.05,1.15],[-.8,1,0],tt);P(GB,mat(0xe0525a,0x40080c),[1.55,.05,1.15],[.8,1,0],tt);P(GB,mat(0xf3ead8),[.08,.09,1.2],[0,1.02,0],tt);
-   for(const sx of[-1,1]){P(new THREE.CylinderGeometry(.22,.22,.04,16),mat(0xffffff,0x333333),[1,1,1],[sx*.8,1.05,0],tt);P(GB,mat(0x4a3220),[.5,.5,.5],[sx*2.1,.25,.2],tt,[0,.4*sx,0]);}
-   const tl=label(420,80);tl.set('Trading table','#ffffff');tl.position.set(0,2.75,0);tl.scale.multiplyScalar(1.5);tt.add(tl);
-   for(const cx of[-1.1,0,1.1])MT.push({x:MX+cx,z:MZ,r:.66,h:1.0,flat:1});for(const sx of[-1,1])MT.push({x:MX+sx*2.1,z:MZ+.2,r:.34,h:.5,flat:1});}
+  // v60 trading table: a chunky blue stone table. Stand at one end, put birds in the slots on your half, thumbs up when you like the deal (slots + buttons are drawn later as flat touch panels on the top)
+  {const tt=new THREE.Group();mg.add(tt);const b1=mat(0x4a6fe0),b2=mat(0x3a58c0),b3=mat(0x5f86f2),dk=mat(0x2c3f8a);
+   P(GB,b2,[1.46,.62,1.1],[0,.31,0],tt);P(GB,b1,[1.66,.1,1.3],[0,.66,0],tt);P(GB,b3,[1.84,.16,1.5],[0,.79,0],tt);
+   for(const sx of[-1,1])for(const sz of[-1,1]){P(GD,b2,[.26,.3,.26],[sx*.7,.14,sz*.5],tt,[sx,sz,0]);P(GB,dk,[.1,.16,.1],[sx*.87,.79,sz*.7],tt,[0,PI/4,0]);}
+   P(GB,mat(0xf3ead8),[.05,.012,1.44],[0,.876,0],tt);
+   }
   // rock canopy: four dark rock beams leaning into a peak, with a boulder hanging in a rope net
   const rockM=mat(0x3a3836),rope=mat(0x2c5a5a),bulb=[mat(0xff3b3b,0xff2020),mat(0x3bff6a,0x20ff40)],apex=new V3(0,8.2,0);
   for(let k=0;k<4;k++){const q=k/4*PI*2,f=new V3(Math.cos(q)*7.3,0,Math.sin(q)*7.3),dir=apex.clone().sub(f),L=dir.length();dir.normalize();
@@ -681,7 +680,7 @@ function burst(p,color,n,spd=4){for(let i=0;i<n&&parts.length<260;i++){const m=n
 let toastT=0;
 const QUIET=/woke up!|appeared!|joined (the game|your lobby)|Covered in mud|Frozen solid|^Welcome|Bosses wait in lairs|^⚠|Squeeze a grip|is with you now|Sky Boss Island is arriving|Get closer to kick|^[A-Z][a-z]+ [A-Z][a-z]+: /;
 // pop-ups: only warnings and important messages (kicks, bans, updates, trades, mic, purchases, owner gifts) still show; game events don't
-const TKEEP=/bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
+const TKEEP=/on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
 function toast(msg,sec=3.5,col='#fff'){if(!msg||QUIET.test(msg)||THIDE.test(msg))return;if(!TKEEP.test(msg)&&col!=='#ffb3a3'&&col!=='#ff9a9a')return;$('toast').textContent=msg;$('toast').style.color=col;$('toast').classList.add('on');vrToast.set(msg,col);vrToast.visible=renderer.xr.isPresenting;toastT=sec;}
 
 // ---------- eggs ----------
@@ -1206,7 +1205,7 @@ function tDirty(){for(const p of TRD.panels)p.dirty=true;}
 function onTradeMsg(m){
  if(m.t==='treq'){if(!TRD.reqs.some(r=>r.from===m.from))TRD.reqs.push({from:m.from,nm:String(m.nm||'Player').slice(0,16)});toast(`${String(m.nm||'Someone').slice(0,16)} wants to trade! Go to the Trading table in the market.`,5,'#7fe0ff');tDirty();}
  else if(m.t==='treqgone'){TRD.reqs=TRD.reqs.filter(r=>r.from!==m.from);tDirty();}
- else if(m.t==='tstate'){const was=TRD.st;TRD.st=m;if(!was){TRD.mine={birds:[],pecs:0};TRD.view='offer';toast(`Trading with ${m.them.nm}.`,3,'#7fe0ff');}if(m.stage==='confirm'&&TRD.view!=='confirm')TRD.view='confirm';if(m.stage==='offer'&&TRD.view==='confirm')TRD.view='offer';tDirty();}
+ else if(m.t==='tstate'){const was=TRD.st;TRD.st=m;if(!was){TRD.mine={birds:[],pecs:0};TRD.view='offer';TTS.sel=0;toast(`Trading with ${m.them.nm}.`,3,'#7fe0ff');}if(m.stage==='confirm'&&TRD.view!=='confirm')TRD.view='confirm';if(m.stage==='offer'&&TRD.view==='confirm')TRD.view='offer';tDirty();}
  else if(m.t==='tprep'){const ok=canGive(m.give);tSend({t:'tready',ok});if(!ok)tMsg("You don't have everything in your offer anymore.",'#ff9a9a');}
  else if(m.t==='tdone'){const g=m.give||{},r=m.get||{};let fine=canGive(g);if(fine){for(const [id,v] of g.birds||[])birdRemove(id,v);S.pecs=(S.pecs|0)-(g.pecs|0);
    for(const [id,v] of r.birds||[])if(BY[id]&&tradeable(BY[id]))birdAdd(id,Math.max(0,Math.min(VARS.length-1,v|0)));S.pecs=(S.pecs|0)+Math.max(0,r.pecs|0);save();updPecs();chime();
@@ -1215,79 +1214,124 @@ function onTradeMsg(m){
  else if(m.t==='tend'){if(TRD.st)toast(String(m.why||'Trade cancelled.'),4,'#ffb3a3');TRD.st=null;TRD.view='idle';TRD.mine={birds:[],pecs:0};tMsg(String(m.why||'Trade cancelled.'),'#ffb3a3');}
  else if(m.t==='tmsg')tMsg(String(m.msg||''));}
 function lobbyPeople(){const out=[];for(const [id,a] of NET.peers)out.push({id,nm:(a.base||'Player').slice(0,16)});return out;}
-function slotCard(x,bt,cx,cy,w,h,bird,act,empty){const hv=bt(cx,cy,w,h,act);rr(x,cx,cy,w,h,12,hv?'#4a6290':bird?'#2a3a5c':'#1d2640');
- if(bird){const [id,v]=bird,b=BY[id];if(!b)return;x.drawImage(icon(id,v).c,cx+(w-86)/2,cy+2,86,86);x.textAlign='center';x.fillStyle='#fff';x.font='800 15px Nunito,sans-serif';x.fillText(vname(b,v).slice(0,16),cx+w/2,cy+h-30);
-  x.fillStyle=RAR[b.r].c;x.font='800 13px Nunito,sans-serif';x.fillText(RAR[b.r].n,cx+w/2,cy+h-12);}
- else{x.textAlign='center';x.fillStyle='#55618a';x.font='800 '+(empty?'40':'18')+'px Nunito,sans-serif';x.fillText(empty||'empty',cx+w/2,cy+h/2);}}
-function drawTrade(x,bt){rr(x,0,0,1024,640,30,'rgba(20,28,50,.96)');x.strokeStyle='#4fb3ff';x.lineWidth=6;x.beginPath();x.roundRect(4,4,1016,632,28);x.stroke();x.textBaseline='middle';
- const B=(bx,by,bw,bh,t,act,col='#2a3a5c',fs=24)=>{const h=bt(bx,by,bw,bh,act);rr(x,bx,by,bw,bh,12,h?'#4a6290':col);x.textAlign='center';x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.fillText(t,bx+bw/2,by+bh/2+1);};
- x.textAlign='left';x.fillStyle='#7fe0ff';x.font='800 36px Nunito,sans-serif';x.fillText('Trading table',26,40);x.textAlign='right';x.fillStyle='#ffd23a';x.font='800 28px Nunito,sans-serif';x.fillText(`🪙 ${S.pecs|0}`,996,40);
- if(TRD.msg&&T<TRD.msgT){x.textAlign='center';x.fillStyle=TRD.msgC||'#ffe9a8';x.font='800 22px Nunito,sans-serif';x.fillText(TRD.msg.slice(0,60),512,612);}
- const st=TRD.st;
- if(!NET.ws||!NET.room||!NET.room.raw){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 30px Nunito,sans-serif';x.fillText('Trading works when you play on the Peiro website.',512,300);return;}
- if(!st){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 24px Nunito,sans-serif';x.fillText('Trade birds and Pecs with someone in your server. Up to 5 birds each.',26,92);
-  let y=130;for(const r of TRD.reqs.slice(0,3)){rr(x,26,y,972,64,14,'#2e4a7a');x.textAlign='left';x.fillStyle='#fff';x.font='800 26px Nunito,sans-serif';x.fillText(`${r.nm} wants to trade with you`,46,y+32);B(650,y+8,160,48,'Accept',['tans',r.from,true],'#2e8a4a');B(822,y+8,160,48,'No',['tans',r.from,false],'#8a2e3a');y+=74;}
-  const P=lobbyPeople();x.textAlign='left';x.fillStyle='#ffb35c';x.font='800 26px Nunito,sans-serif';x.fillText(P.length?'Ask someone to trade:':'Nobody else is in your server right now.',26,y+26);y+=56;
-  P.slice(0,8).forEach((p,i)=>B(26+(i%4)*244,y+Math.floor(i/4)*72,232,60,p.nm,['treq',p.id],'#2a3a5c',24));return;}
- // offer / confirm screens
- const me=st.me||{},th=st.them||{};
- if(TRD.view==='pick'){x.textAlign='left';x.fillStyle='#ffb35c';x.font='800 28px Nunito,sans-serif';x.fillText('Pick a bird to offer',26,92);
-  const L=myBirdList().filter(([id,v,n])=>TRD.mine.birds.filter(q=>q[0]===id&&q[1]===v).length<n),per=12,pages=Math.max(1,Math.ceil(L.length/per));TRD.pick=Math.min(TRD.pick,pages-1);
-  L.slice(TRD.pick*per,TRD.pick*per+per).forEach(([id,v,n],k)=>{const cx=26+(k%6)*164,cy=116+Math.floor(k/6)*196;slotCard(x,bt,cx,cy,154,186,[id,v],['add',id,v]);if(n>1){x.textAlign='right';x.fillStyle='#ffd23a';x.font='800 18px Nunito,sans-serif';x.fillText('x'+n,cx+146,cy+16);}});
-  if(!L.length){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 26px Nunito,sans-serif';x.fillText('No more birds you can trade.',512,300);}
-  B(26,520,170,56,'Back',['view','offer']);if(pages>1){B(210,520,80,56,'<',['ppg',-1]);B(300,520,80,56,'>',['ppg',1]);}return;}
- const half=(ox,title,off,mine,acc)=>{x.textAlign='left';x.fillStyle=mine?'#7dff9a':'#ff9ec7';x.font='800 26px Nunito,sans-serif';x.fillText(title,ox,84);if(acc){x.textAlign='right';x.fillStyle='#7dff9a';x.fillText('✓ Accepted',ox+478,84);}
-  for(let k=0;k<5;k++){const bd=(off.birds||[])[k],cx=ox+(k%3)*162,cy=104+Math.floor(k/3)*180;slotCard(x,bt,cx,cy,154,170,bd,mine&&TRD.view==='offer'?(bd?['rem',k]:['view','pick']):null,mine&&!bd&&TRD.view==='offer'?'+':null);}
-  x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 26px Nunito,sans-serif';x.fillText(`🪙 ${off.pecs|0} Pecs`,ox+330,330);
-  if(mine&&TRD.view==='offer'){B(ox+324,360,70,44,'-100',['pec',-100],'#2a3a5c',18);B(ox+400,360,70,44,'-10',['pec',-10],'#2a3a5c',18);B(ox+324,410,70,44,'+10',['pec',10],'#2a3a5c',18);B(ox+400,410,70,44,'+100',['pec',100],'#2a3a5c',18);}};
- half(26,'Your offer',TRD.view==='offer'?TRD.mine:me,true,me.acc);half(520,`${th.nm||'Them'}'s offer`,th,false,th.acc);
- x.fillStyle='#3a4870';x.fillRect(510,70,3,400);
- if(TRD.view==='offer'){const same=JSON.stringify(TRD.mine)===JSON.stringify({birds:me.birds||[],pecs:me.pecs|0});
-  B(26,520,250,64,me.acc?'Waiting...':'Accept',me.acc?['none']:['acc'],me.acc?'#4a4f60':'#2e8a4a',28);B(290,520,200,64,'Cancel',['cancel'],'#8a2e3a',26);
-  x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 18px Nunito,sans-serif';x.fillText(same?'Both players must accept. Any change resets it.':'Sending your offer...',520,552);}
- else if(TRD.view==='confirm'){rr(x,26,480,972,120,16,'#1d3a2a');x.textAlign='left';x.fillStyle='#7dff9a';x.font='800 26px Nunito,sans-serif';x.fillText('Final check: is this the trade you want?',46,512);
-  x.fillStyle='#c9d3e8';x.font='700 18px Nunito,sans-serif';x.fillText(`You give ${(me.birds||[]).length} bird(s) + ${me.pecs|0} Pecs, you get ${(th.birds||[]).length} bird(s) + ${th.pecs|0} Pecs.`,46,546);
-  B(640,494,180,90,me.conf?'Waiting...':'Confirm',me.conf?['none']:['conf'],me.conf?'#4a4f60':'#2e8a4a',28);B(830,494,150,90,'Cancel',['cancel'],'#8a2e3a',24);}}
-function tradePress(a){const [k,v,w]=a;sfx(800,.04,'square',.03);
- if(k==='treq'){tSend({t:'treq',to:v});tMsg('Trade request sent!');}
- else if(k==='tans'){tSend({t:'tans',from:v,ok:!!w});TRD.reqs=TRD.reqs.filter(r=>r.from!==v);}
- else if(k==='view'){if(v==='pick'&&TRD.mine.birds.length>=5)return;TRD.view=v;TRD.pick=0;}
- else if(k==='ppg')TRD.pick=Math.max(0,TRD.pick+v);
- else if(k==='add'){if(TRD.mine.birds.length<5){TRD.mine.birds.push([v,w]);if(TRD.mine.birds.length>=totalBirds()){TRD.mine.birds.pop();tMsg('You have to keep at least one bird.','#ff9a9a');}else tOffer();}TRD.view='offer';}
- else if(k==='rem'){TRD.mine.birds.splice(v,1);tOffer();}
- else if(k==='pec'){TRD.mine.pecs=Math.max(0,Math.min(S.pecs|0,(TRD.mine.pecs|0)+v));tOffer();}
- else if(k==='acc'){if(!canGive(TRD.mine)){tMsg("You can't give that offer.",'#ff9a9a');return;}tSend({t:'tacc'});}
- else if(k==='conf'){if(!canGive(TRD.mine)){tMsg("You can't give that offer.",'#ff9a9a');return;}tSend({t:'tconf'});}
- else if(k==='cancel')tSend({t:'tcancel'});}
-{// two panels back to back above the trading table
- for(const sd of[-1,1]){const p=uiPanel({W:1.5,H:.94,cw:1024,ch:640,draw:drawTrade,press:tradePress});p.pn.position.set(-15+sd*.02,1.42,4);p.pn.rotation.y=sd*PI/2;scene.add(p.pn);TRD.panels.push(p);}
- setInterval(()=>{if(TRD.msg&&T>TRD.msgT)TRD.msg='';tDirty();},1500);}
-// ---------- birds sit on the trading table; a small "Your birds" panel beside each side ----------
-const TTB={key:'',g:new THREE.Group(),side:-1,near:false,pg:0,panels:[]};TTB.g.position.set(-15,0,4);scene.add(TTB.g);
-function ttMine(){const st=TRD.st;if(!st)return null;return TRD.view==='confirm'?st.me:TRD.mine;}
-function ttBuild(){const st=TRD.st,mine=ttMine(),th=st&&st.them,sd=TTB.side;const key=JSON.stringify([sd,mine&&mine.birds,th&&th.birds]);if(key===TTB.key)return;TTB.key=key;
- while(TTB.g.children.length)TTB.g.remove(TTB.g.children[0]);
- const put=(list,s)=>(list||[]).forEach(([id,v],k)=>{const b=BY[id];if(!b)return;const m=makeBird(b,v);m.scale.setScalar(.22);m.position.set(s*.75,1.08,-.44+k*.22);m.rotation.y=s*PI/2;m.userData.k=k;TTB.g.add(m);burst(TTB.g.position.clone().add(m.position),parseInt(RAR[b.r].c.slice(1),16),4,1.5);});
- put(mine&&mine.birds,sd);put(th&&th.birds,-sd);}
-function drawTB(x,bt){rr(x,0,0,768,512,26,'rgba(20,28,50,.95)');x.strokeStyle='#ff9ec7';x.lineWidth=6;x.beginPath();x.roundRect(4,4,760,504,24);x.stroke();x.textBaseline='middle';
- x.textAlign='left';x.fillStyle='#ff9ec7';x.font='800 32px Nunito,sans-serif';x.fillText('Your birds',22,34);
- const msg=t=>{x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 26px Nunito,sans-serif';t.split('\n').forEach((l,i)=>x.fillText(l,384,230+i*38));};
- if(!NET.ws)return msg('Trading works on the Peiro website.');
- if(!TRD.st)return msg('Start a trade on the big screen above\nthe table, then put your birds\non the table from here.');
- const mine=ttMine()||{birds:[]},lock=TRD.view==='confirm';
- x.textAlign='right';x.fillStyle='#c9d3e8';x.font='700 18px Nunito,sans-serif';x.fillText(lock?'Final check: cancel to change':'Tap a bird to put it on the table',746,34);
- x.textAlign='left';x.fillStyle='#7dff9a';x.font='800 20px Nunito,sans-serif';x.fillText(`On the table (${mine.birds.length}/5) · tap to take back`,22,74);
- for(let k=0;k<5;k++){const bd=mine.birds[k],cx=22+k*146,cy=90;const h=bd&&!lock?bt(cx,cy,136,96,['rem',k]):false;rr(x,cx,cy,136,96,12,h?'#4a6290':bd?'#2e4a7a':'#1d2640');if(bd){x.drawImage(icon(bd[0],bd[1]).c,cx+28,cy+6,80,80);}else{x.textAlign='center';x.fillStyle='#55618a';x.font='800 18px Nunito,sans-serif';x.fillText('empty',cx+68,cy+48);}}
- const L=myBirdList().filter(([id,v,n])=>mine.birds.filter(q=>q[0]===id&&q[1]===v).length<n),per=10,pages=Math.max(1,Math.ceil(L.length/per));TTB.pg=Math.min(TTB.pg,pages-1);
- x.textAlign='left';x.fillStyle='#ffb35c';x.font='800 20px Nunito,sans-serif';x.fillText('Pick a bird',22,212);
- L.slice(TTB.pg*per,TTB.pg*per+per).forEach(([id,v,n],k)=>{const cx=22+(k%5)*146,cy=228+Math.floor(k/5)*128,b=BY[id];const h=!lock&&mine.birds.length<5?bt(cx,cy,136,120,['add',id,v]):false;rr(x,cx,cy,136,120,12,h?'#4a6290':'#2a3a5c');
-  x.drawImage(icon(id,v).c,cx+30,cy+2,76,76);x.textAlign='center';x.fillStyle='#fff';x.font='800 14px Nunito,sans-serif';x.fillText(vname(b,v).slice(0,15),cx+68,cy+90);x.fillStyle=RAR[b.r].c;x.font='800 13px Nunito,sans-serif';x.fillText(RAR[b.r].n+(n>1?' x'+n:''),cx+68,cy+108);});
- if(!L.length){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 22px Nunito,sans-serif';x.fillText('No more birds you can trade.',384,300);}
- if(pages>1){const B=(bx,t,a)=>{const h=bt(bx,470,70,34,a);rr(x,bx,470,70,34,10,h?'#4a6290':'#2a3a5c');x.textAlign='center';x.fillStyle='#fff';x.font='800 22px Nunito,sans-serif';x.fillText(t,bx+35,488);};B(600,'<',['tpg',-1]);B(680,'>',['tpg',1]);x.textAlign='right';x.fillStyle='#8f9bb8';x.font='700 18px Nunito,sans-serif';x.fillText(`${TTB.pg+1}/${pages}`,590,488);}}
-function tbPress(a){if(a[0]==='tpg'){TTB.pg=Math.max(0,TTB.pg+a[1]);return;}if(TRD.view==='confirm')return;if(TRD.view==='pick')TRD.view='offer';tradePress(a);if(a[0]==='add')sfx(660,.12,'sine',.06,1.5);tDirty();}
-for(const sd of[-1,1]){const p=uiPanel({W:.9,H:.6,cw:768,ch:512,draw:drawTB,press:tbPress});p.pn.position.set(-15+sd*1.85,1.15,4+1.35);p.pn.lookAt(-15+sd*3.2,1.25,4+.2);scene.add(p.pn);TRD.panels.push(p);TTB.panels.push(p);}
-function ttUpdate(){const d=Math.hypot(feet.x+15,feet.z-4),near=d<7;for(const p of TTB.panels)p.pn.visible=near&&Math.abs(feet.y-1)<4;
- if(near&&Math.abs(feet.x+15)>.3)TTB.side=feet.x<-15?-1:1;ttBuild();for(const m of TTB.g.children){m.position.y=1.08+Math.abs(Math.sin(T*3+m.userData.k))*.03;flap(m,T+m.userData.k,.15,6);}}
+// ---------- v60 trading table: stand at one end of the table. When someone stands at the other end, the trade starts by itself.
+// Your half of the table has 5 bird slots and a Pecs slot; tap a slot, pick what goes in it from the "Your birds" board beside you.
+// Thumbs up = I like this deal (both players, then both again to finish). Thumbs down = take back my thumbs up, or clear my side. Walk away = cancel.
+const TTS={s:{'-1':null,'1':null},tab:null,me:0,want:0,outT:0,sel:0,pg:0,halves:{},pick:{},key:'',g:new THREE.Group(),flash:0};
+const TTC={x:-15,z:4,y:.877,L:.8,W:1.3};// table centre, top height, half length (x) and width (z) of each half panel
+TTS.g.position.set(TTC.x,0,TTC.z);scene.add(TTS.g);
+const ttSeat=sd=>TTS.s[sd>0?'1':'-1'];
+const ttMineSd=()=>{for(const sd of[-1,1]){const q=ttSeat(sd);if(q&&q[0]===NET.myId)return sd;}return 0;};
+// what is on each half right now (my own half uses my live offer so it reacts instantly)
+function ttHalf(sd){const q=ttSeat(sd);if(!q)return null;const t=TTS.tab&&TTS.tab[sd>0?'1':'-1'];const out={id:q[0],nm:q[1],birds:(t&&t.birds)||[],pecs:(t&&t.pecs)|0,acc:!!(t&&t.acc),conf:!!(t&&t.conf)};
+ if(q[0]===NET.myId&&TRD.st){const me=TRD.st.me||{};if(TRD.view!=='confirm'){out.birds=TRD.mine.birds;out.pecs=TRD.mine.pecs|0;}out.acc=!!me.acc;out.conf=!!me.conf;}return out;}
+const ttStage=()=>TRD.st?TRD.st.stage:TTS.tab?TTS.tab.stage:null;
+// slot k (0-2 near row, 3-4 far row birds, 5 = Pecs) -> canvas box
+const TT_SL=k=>{const r=k<3?1:0,c=k%3;return [16+c*275,16+r*184,250,170];};
+const TT_UP=[330,448],TT_DN=[502,448],TT_R=54;
+function ttThumb(x,cx,cy,up,on,hv,lit){x.save();x.beginPath();x.arc(cx,cy+6,TT_R,0,PI*2);x.fillStyle=up?'#1d6b2c':'#7a1820';x.fill();
+ x.beginPath();x.arc(cx,cy,TT_R,0,PI*2);x.fillStyle=!on?'#56607a':hv?(up?'#6dff8a':'#ff7a7a'):(up?'#2fc44f':'#e0343f');x.fill();x.lineWidth=6;x.strokeStyle=lit?'#ffffff':'rgba(255,255,255,.55)';x.stroke();
+ x.translate(cx+2,cy+4);if(!up)x.scale(1,-1);x.fillStyle='#fff';// a thumbs up: fist with the thumb sticking up on the left (flipped for thumbs down)
+ const bg=!on?'#56607a':up?'#2fc44f':'#e0343f';x.beginPath();x.roundRect(-12,-8,34,34,9);x.fill();x.beginPath();x.roundRect(-26,-6,13,32,5);x.fill();
+ x.save();x.translate(-6,-8);x.rotate(-.18);x.beginPath();x.roundRect(-7,-30,15,34,7);x.fill();x.restore();
+ x.fillStyle=bg;for(const yy of[0,8,16])x.fillRect(4,yy,18,2.5);x.fillRect(-14,-6,2.5,32);x.restore();}
+function ttDrawHalf(sd,x,bt){const H=ttHalf(sd),mySd=ttMineSd(),mine=mySd===sd&&!!TRD.st,st=ttStage(),lock=st==='confirm'||st==='swap';
+ x.clearRect(0,0,832,512);x.textBaseline='middle';
+ // slots
+ for(let k=0;k<6;k++){const [cx,cy,w,h]=TT_SL(k),pe=k===5,bd=H&&!pe?H.birds[k]:null;let act=null;
+  if(mine&&!lock)act=pe?['tsel',5]:bd?['trem',k]:['tsel',k];
+  const hv=act?bt(cx,cy,w,h,act):false,sel=mine&&TTS.sel===k&&!lock;
+  rr(x,cx,cy,w,h,16,hv?'rgba(120,160,255,.55)':sel?'rgba(90,255,140,.28)':'rgba(20,30,70,.34)');
+  x.lineWidth=sel?10:8;x.strokeStyle=sel?'#5aff8c':'#121a3a';x.beginPath();x.roundRect(cx+4,cy+4,w-8,h-8,14);x.stroke();
+  x.textAlign='center';
+  if(pe){const n=H?H.pecs|0:0;x.fillStyle=n?'#ffd23a':'rgba(255,255,255,.35)';x.font='900 46px Nunito,sans-serif';x.fillText('🪙',cx+w/2,cy+62);x.font='900 30px Nunito,sans-serif';x.fillText(n?n.toLocaleString():'Pecs',cx+w/2,cy+124);}
+  else if(bd){const b=BY[bd[0]];if(b){x.fillStyle=RAR[b.r].c;x.font='900 20px Nunito,sans-serif';x.fillText(vname(b,bd[1]).slice(0,18),cx+w/2,cy+h-26);}}
+  else if(mine&&!lock){x.fillStyle='rgba(255,255,255,.4)';x.font='900 60px Nunito,sans-serif';x.fillText('+',cx+w/2,cy+h/2);}}
+ // thumbs + status
+ const canUp=mine&&(st==='offer'&&!(H&&H.acc)||st==='confirm'&&!(H&&H.conf)),canDn=mine&&(st==='offer'||st==='confirm');
+ ttThumb(x,...TT_UP,true,!!H&&(canUp||H.acc||H.conf),canUp&&bt(TT_UP[0]-TT_R,TT_UP[1]-TT_R,TT_R*2,TT_R*2,['tup']),H&&(H.acc||H.conf));
+ ttThumb(x,...TT_DN,false,!!H&&canDn,canDn&&bt(TT_DN[0]-TT_R,TT_DN[1]-TT_R,TT_R*2,TT_R*2,['tdn']),false);
+ const line=(t,c,xx,al='left',fs=26)=>{x.textAlign=al;x.fillStyle=c;x.font=`900 ${fs}px Nunito,sans-serif`;x.fillText(t,xx,448);};
+ if(!H){line('Stand here',  '#ffffff',16);line('to trade',  '#ffffff',816,'right');}
+ else if(!st){line((H.nm||'Player').slice(0,12),'#ffffff',16);line(mine||mySd===sd?'Waiting for a trader...':'is waiting',  '#c9d3e8',816,'right',22);}
+ else{line((H.nm||'Player').slice(0,12),'#ffffff',16,'left',24);
+  if(st==='swap')line('Trading...','#7fe0ff',816,'right');
+  else if(st==='confirm')line(H.conf?'✓ Done!':'Thumbs up to finish','#7dff9a',816,'right',H.conf?28:20);
+  else line(H.acc?'✓ Likes the deal':'Not yet',H.acc?'#7dff9a':'#c9d3e8',816,'right',H.acc?24:24);}}
+function ttPress(a){const k=a[0],st=ttStage();sfx(800,.04,'square',.03);if(!TRD.st)return;
+ if(k==='tsel'){TTS.sel=a[1];TTS.pg=0;sfx(660,.08,'sine',.05,1.4);}
+ else if(k==='trem'){if(TRD.view==='confirm')return;TRD.mine.birds.splice(a[1],1);tOffer();TTS.sel=Math.min(a[1],TRD.mine.birds.length);}
+ else if(k==='tup'){if(!canGive(TRD.mine)){tMsg("You can't give that offer.",'#ff9a9a');return;}tSend({t:st==='confirm'?'tconf':'tacc'});sfx(880,.1,'triangle',.06,1.5);}
+ else if(k==='tdn'){const me=TRD.st.me||{};if(st==='confirm'||me.acc){TRD.view='offer';tOffer();tMsg('You took back your thumbs up.','#ffb3a3');}
+  else if(TRD.mine.birds.length||TRD.mine.pecs){TRD.mine={birds:[],pecs:0};tOffer();tMsg('Your side is cleared.','#ffb3a3');}sfx(300,.12,'triangle',.06,.6);}
+ ttDirty();}
+function ttDirty(){for(const p of TRD.panels)p.dirty=true;}
+// "Your birds" board beside each end: pick what goes into the selected slot, and set Pecs
+function ttDrawPick(sd,x,bt){rr(x,0,0,768,512,26,'rgba(20,28,60,.95)');x.strokeStyle='#5f86f2';x.lineWidth=6;x.beginPath();x.roundRect(4,4,760,504,24);x.stroke();x.textBaseline='middle';
+ const msg=t=>{x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 28px Nunito,sans-serif';t.split('\n').forEach((l,i)=>x.fillText(l,384,200+i*42));};
+ x.textAlign='left';x.fillStyle='#9fd0ff';x.font='900 34px Nunito,sans-serif';x.fillText('Your birds',24,40);
+ x.textAlign='right';x.fillStyle='#ffd23a';x.font='800 26px Nunito,sans-serif';x.fillText(`🪙 ${S.infP?'∞':(S.pecs|0).toLocaleString()}`,744,40);
+ if(TRD.msg&&T<TRD.msgT){x.textAlign='center';x.fillStyle=TRD.msgC||'#ffe9a8';x.font='800 22px Nunito,sans-serif';x.fillText(TRD.msg.slice(0,54),384,488);}
+ if(!NET.ws)return msg('Trading works when you play\non the Peiro website.');
+ if(ttMineSd()!==sd)return msg('Stand at this end of the table\nto trade.');
+ if(!TRD.st)return msg('Waiting for someone to stand\nat the other end of the table...');
+ if(TRD.view==='confirm'||ttStage()!=='offer')return msg('You both gave a thumbs up!\nCheck the table, then thumbs up\nagain to finish (thumbs down to change).');
+ if(TTS.sel===5){x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 26px Nunito,sans-serif';x.fillText(`Pecs on the table: ${(TRD.mine.pecs|0).toLocaleString()}`,24,96);
+  const B=(bx,by,t,a,c='#2a3a6c')=>{const h=bt(bx,by,160,70,a);rr(x,bx,by,160,70,14,h?'#4a6290':c);x.textAlign='center';x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(t,bx+80,by+36);};
+  B(24,130,'+10',['pec',10]);B(208,130,'+100',['pec',100]);B(392,130,'+1,000',['pec',1000]);B(576,130,'All',['pec',1e9]);
+  B(24,220,'-10',['pec',-10]);B(208,220,'-100',['pec',-100]);B(392,220,'-1,000',['pec',-1000]);B(576,220,'Clear',['pec',-1e9],'#7a2a34');
+  const h=bt(24,330,352,80,['tsel',0]);rr(x,24,330,352,80,14,h?'#4a6290':'#2a3a6c');x.textAlign='center';x.fillStyle='#fff';x.font='800 26px Nunito,sans-serif';x.fillText('← Back to birds',200,370);return;}
+ const full=TRD.mine.birds.length>=5;
+ x.textAlign='left';x.fillStyle='#7dff9a';x.font='800 22px Nunito,sans-serif';x.fillText(full?'All 5 bird slots are full. Tap a bird on the table to take it back.':'Tap a bird to put it on the table',24,86);
+ const L=myBirdList().filter(([id,v,n])=>TRD.mine.birds.filter(q=>q[0]===id&&q[1]===v).length<n),per=10,pages=Math.max(1,Math.ceil(L.length/per));TTS.pg=Math.min(TTS.pg,pages-1);
+ L.slice(TTS.pg*per,TTS.pg*per+per).forEach(([id,v,n],k)=>{const cx=24+(k%5)*146,cy=108+Math.floor(k/5)*156,b=BY[id];const h=!full?bt(cx,cy,136,146,['add',id,v]):false;rr(x,cx,cy,136,146,14,h?'#4a6290':'#2a3a6c');
+  x.drawImage(icon(id,v).c,cx+22,cy+4,92,92);x.textAlign='center';x.fillStyle='#fff';x.font='800 15px Nunito,sans-serif';x.fillText(vname(b,v).slice(0,15),cx+68,cy+108);x.fillStyle=RAR[b.r].c;x.font='800 14px Nunito,sans-serif';x.fillText(RAR[b.r].n+(n>1?' x'+n:''),cx+68,cy+128);});
+ if(!L.length){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 24px Nunito,sans-serif';x.fillText('No more birds you can trade.',384,260);}
+ const B=(bx,t,a)=>{const h=bt(bx,428,110,46,a);rr(x,bx,428,110,46,12,h?'#4a6290':'#2a3a6c');x.textAlign='center';x.fillStyle='#fff';x.font='800 24px Nunito,sans-serif';x.fillText(t,bx+55,452);};
+ B(24,'🪙 Pecs',['tsel',5]);if(pages>1){B(520,'<',['tpg',-1]);B(634,'>',['tpg',1]);x.textAlign='right';x.fillStyle='#8f9bb8';x.font='700 20px Nunito,sans-serif';x.fillText(`${TTS.pg+1}/${pages}`,508,452);}}
+function ttPickPress(a){const k=a[0];sfx(800,.04,'square',.03);if(!TRD.st||TRD.view==='confirm')return;
+ if(k==='tpg'){TTS.pg=Math.max(0,TTS.pg+a[1]);}
+ else if(k==='tsel'){TTS.sel=a[1];}
+ else if(k==='pec'){const max=S.infP?1e7:(S.pecs|0);TRD.mine.pecs=Math.max(0,Math.min(max,(TRD.mine.pecs|0)+a[1]));tOffer();}
+ else if(k==='add'){if(TRD.mine.birds.length>=5)return;if(TRD.mine.birds.length+1>=totalBirds()){tMsg('You have to keep at least one bird.','#ff9a9a');return;}
+  const at=Math.max(0,Math.min(TRD.mine.birds.length,TTS.sel<5?TTS.sel:TRD.mine.birds.length));TRD.mine.birds.splice(at,0,[a[1],a[2]]);tOffer();TTS.sel=Math.min(4,TRD.mine.birds.length);sfx(660,.12,'sine',.06,1.5);}
+ ttDirty();}
+// the two halves (flat touch panels on the table top), the two pick boards, and a sign above
+{for(const sd of[-1,1]){const p=uiPanel({W:TTC.W,H:TTC.L,cw:832,ch:512,draw:(x,bt)=>ttDrawHalf(sd,x,bt),press:ttPress});
+  p.pn.position.set(TTC.x+sd*.45,TTC.y,TTC.z);p.pn.rotation.set(-PI/2,sd*PI/2,0,'YXZ');p.pn.material.depthWrite=false;p.pn.renderOrder=2;scene.add(p.pn);TRD.panels.push(p);TTS.halves[sd]=p;
+  const q=uiPanel({W:.84,H:.56,cw:768,ch:512,draw:(x,bt)=>ttDrawPick(sd,x,bt),press:ttPickPress});q.pn.position.set(TTC.x+sd*1.22,1.22,TTC.z-sd*1.12);q.pn.lookAt(TTC.x+sd*2.1,1.22,TTC.z-sd*.1);scene.add(q.pn);TRD.panels.push(q);TTS.pick[sd]=q;
+  // a little stone post under each pick board
+  const post=new THREE.Group();post.position.copy(q.pn.position);post.position.y=0;post.rotation.copy(q.pn.rotation);post.userData.nocol=1;scene.add(post);
+  P(GB,mat(0x3a58c0),[.12,.9,.12],[0,.45,-.04],post);SOLM.push(solCyl(post.position.x,post.position.z,.08,0,1.5));P(GB,mat(0x4a6fe0),[.9,.62,.05],[0,1.22,-.035],post);}
+ const sg=uiPanel({W:1.7,H:.5,cw:680,ch:200,draw:ttDrawSign,press:()=>{}});TTS.sign=sg;TRD.panels.push(sg);
+ const sgB=new THREE.Group();sgB.position.set(TTC.x,3.05,TTC.z);scene.add(sgB);sg.pn.rotation.y=PI/2;sg.pn.position.x=.03;sgB.add(sg.pn);
+ const sg2=new THREE.Mesh(sg.pn.geometry,sg.pn.material);sg2.rotation.y=-PI/2;sg2.position.x=-.03;sgB.add(sg2);
+ P(GB,mat(0x2c3f8a),[.05,.58,1.8],[0,0,0],sgB);for(const sz of[-1,1])P(GY,mat(0x2c5a5a),[.035,2.2,.035],[0,1.38,sz*.5],sgB);
+ setInterval(()=>{if(TRD.msg&&T>TRD.msgT)TRD.msg='';ttDirty();},1500);}
+function ttDrawSign(x){rr(x,0,0,680,200,24,'#1d2a5e');x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(4,4,672,192,22);x.stroke();x.textBaseline='middle';x.textAlign='center';
+ x.fillStyle='#ffd23a';x.font='900 58px Nunito,sans-serif';x.fillText('TRADING!',340,62);
+ const a=ttSeat(-1),b=ttSeat(1),st=ttStage();x.font='800 30px Nunito,sans-serif';x.fillStyle='#ffffff';
+ let t=!NET.ws?'Play on the website to trade':!a&&!b?'Stand at an end to trade':a&&b?`${a[1]}  ⇄  ${b[1]}`:`${(a||b)[1]} is waiting for a trader`;x.fillText(t.slice(0,34),340,128);
+ x.font='700 22px Nunito,sans-serif';x.fillStyle='#9fd0ff';x.fillText(st==='confirm'?'Both said yes! Thumbs up again to finish':st==='offer'?'Put birds in your slots, then thumbs up 👍':'Walk away to cancel a trade',340,170);}
+// birds standing in the slots (and a little coin pile on the Pecs slot)
+function ttSlotW(sd,k){const [cx,cy,w,h]=TT_SL(k),lx=((cx+w/2)/832-.5)*TTC.W,ly=(.5-(cy+h/2)/512)*TTC.L;return new V3(sd*.45-sd*ly,TTC.y,-sd*lx);}
+function ttBuild(){const hs={'-1':ttHalf(-1),'1':ttHalf(1)},key=JSON.stringify([hs['-1']&&[hs['-1'].birds,hs['-1'].pecs],hs['1']&&[hs['1'].birds,hs['1'].pecs]]);if(key===TTS.key)return;TTS.key=key;
+ while(TTS.g.children.length)TTS.g.remove(TTS.g.children[0]);
+ for(const sd of[-1,1]){const H=hs[sd];if(!H)continue;
+  H.birds.slice(0,5).forEach(([id,v],k)=>{const b=BY[id];if(!b)return;const m=makeBird(b,v);m.scale.setScalar(.17);m.position.copy(ttSlotW(sd,k));m.position.x+=sd*.1;m.rotation.y=-sd*PI/2;m.userData.k=k;m.userData.y0=m.position.y;m.traverse(o=>{o.raycast=()=>{};});TTS.g.add(m);
+   burst(TTS.g.position.clone().add(m.position),parseInt(RAR[b.r].c.slice(1),16),4,1.2);});
+  if(H.pecs>0){const c=ttSlotW(sd,5),n=Math.min(6,1+Math.floor(Math.log10(H.pecs)));for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.014,14),mat(0xffd23a,0x604000));m.position.set(c.x+(i%2)*.03,TTC.y+.01+i*.015,c.z+(i%3)*.02);m.raycast=()=>{};TTS.g.add(m);}}}}
+// which end am I standing at? tell the server when it changes (with a little wait before leaving, so small steps don't cancel)
+function ttSeatCheck(){if(!(NET.ws&&NET.room&&NET.room.raw))return;const dx=feet.x-TTC.x,dz=feet.z-TTC.z,ok=Math.abs(feet.y)<1.2&&!(RIDE.on&&RIDE.fly)&&running;
+ const sd=dx>0?1:-1,inZ=ok&&Math.abs(dx)>.8&&Math.abs(dx)<2.4&&Math.abs(dz)<1.2,stay=ok&&Math.abs(dx)>.5&&Math.abs(dx)<3.2&&Math.abs(dz)<1.8;
+ let want=TTS.want;if(inZ)want=sd;else if(want&&!(stay&&Math.sign(dx)===want)){if(!TTS.outT)TTS.outT=performance.now()+1200;if(performance.now()>TTS.outT)want=0;}else TTS.outT=0;if(inZ)TTS.outT=0;
+ if(want!==TTS.want){TTS.want=want;tSend({t:'tseat',sd:want});}}
+function onTabMsg(m){if(m.t==='tseats'){const f=q=>Array.isArray(q)?[String(q[0]),String(q[1]||'Player').slice(0,16)]:null;TTS.s={'-1':f(m.s&&m.s['-1']),'1':f(m.s&&m.s['1'])};if(!ttMineSd())TTS.sel=0;}
+ else if(m.t==='ttab'){TTS.tab=m.s?{stage:String(m.stage||''),'-1':m.s['-1'],'1':m.s['1']}:null;}ttDirty();}
+function ttUpdate(){const d=Math.hypot(feet.x-TTC.x,feet.z-TTC.z),near=d<14;ttSeatCheck();
+ for(const sd of[-1,1]){TTS.pick[sd].pn.visible=near;TTS.halves[sd].pn.visible=near;}
+ ttBuild();for(const m of TTS.g.children)if(m.userData.k!=null){m.position.y=m.userData.y0+Math.abs(Math.sin(T*3+m.userData.k))*.025;flap(m,T+m.userData.k,.15,6);}
+ const st=ttStage();if(st!==TTS.lastSt){if(st==='confirm'){sfx(660,.15,'triangle',.06);sfx(990,.2,'triangle',.05,1.2);}TTS.lastSt=st;ttDirty();}}
 
 // ---------- pick up and drop eggs (VR: hold grip to hold an egg, let go to drop or throw it; desktop: click to pick up, G to drop) ----------
 function holdEgg(tier,g,hand){CARRY={tier,g,hand};if(g.parent)g.parent.remove(g);g.rotation.set(0,0,0);
@@ -1461,6 +1505,88 @@ function ogPress(a){sfx(800,.04,'square',.03);if(a[0]!=='og'||ogOwned()||!ogOpen
  const mn=makeMann();mn.position.set(1.45,1.62,-.8);mn.scale.setScalar(1.1);g.add(mn);const fit=buildFit(OGB.ids);mn.add(fit);OGB.fit=fit;OGB.mn=mn;
  const ui=uiPanel({W:1.6,H:1.0,cw:1024,ch:640,draw:drawOG,press:ogPress});ui.pn.position.set(0,1.3,.2);ui.pn.rotation.x=-.12;g.add(ui.pn);OGB.ui=ui;}
 setInterval(()=>{OGB.ui.dirty=true;},5000);
+// ---------- v60: Rules board + lobby players (mute / report / add on Meta), and a Bug report board, beside the OG Bundle stand ----------
+const RULES=['No toxicity','No cheating or hacking','Respect the owners and mods','Be respectful to others','Have fun!','Be kind','No bullying or picking on people',
+ 'No swearing or bad words','Keep personal info private','No scamming in trades','No spamming chat or voice','Use a nice name','Found a bug? Report it, don\'t abuse it','Listen to the owners and mods'];
+const REPW=[['toxic','Being toxic / mean'],['cheat','Cheating'],['scam','Scamming in a trade'],['name','Bad name'],['voice','Bad words in voice'],['other','Something else']];
+const RB={rep:null,info:'',infoC:'#c9d3e8',infoT:0,mine:[],bmsg:'',bmsgC:'#c9d3e8',bmsgT:0,ui:[]};
+function rbSend(m){if(NET.ws&&NET.room&&NET.room.raw){NET.room.raw(m);return true;}return false;}
+function rbInfo(t,c='#c9d3e8',s=14){RB.info=t;RB.infoC=c;RB.infoT=T+s;rbDirty();}
+function rbDirty(){for(const p of RB.ui)p.dirty=true;}
+function rbWrap(x,t,w){const out=[];let line='';for(const wd of String(t).split(' ')){const tr=line?line+' '+wd:wd;if(x.measureText(tr).width>w&&line){out.push(line);line=wd;}else line=tr;}if(line)out.push(line);return out;}
+function drawRules(x){rr(x,0,0,920,640,30,'rgba(40,26,14,.96)');x.strokeStyle='#ffd27a';x.lineWidth=8;x.beginPath();x.roundRect(4,4,912,632,26);x.stroke();x.textBaseline='middle';
+ x.textAlign='center';x.fillStyle='#ffd23a';x.font='900 58px Nunito,sans-serif';x.fillText('PEIRO RULES',460,56);
+ x.font='800 27px Nunito,sans-serif';RULES.forEach((r,i)=>{const col=i<7?0:1,row=i%7,xx=40+col*440,yy=128+row*62;x.fillStyle='#ffd27a';x.textAlign='left';x.fillText((i+1)+'.',xx,yy);x.fillStyle='#fff';
+  const L=rbWrap(x,r,370);if(L.length>1){x.font='800 22px Nunito,sans-serif';x.fillText(L[0],xx+44,yy-13);x.fillText(L.slice(1).join(' '),xx+44,yy+13);x.font='800 27px Nunito,sans-serif';}else x.fillText(r,xx+44,yy);});
+ x.textAlign='center';x.fillStyle='#ffb3a3';x.font='700 22px Nunito,sans-serif';x.fillText('Breaking the rules can get you muted, kicked or banned.',460,604);}
+function drawPlayers(x,bt){rr(x,0,0,920,440,26,'rgba(20,28,50,.96)');x.strokeStyle='#7fe0ff';x.lineWidth=6;x.beginPath();x.roundRect(4,4,912,432,24);x.stroke();x.textBaseline='middle';
+ const B=(bx,by,bw,bh,t,a,c='#2a3a5c',fs=22)=>{const h=a?bt(bx,by,bw,bh,a):false;rr(x,bx,by,bw,bh,12,h?'#4a6290':c);x.textAlign='center';x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.fillText(t,bx+bw/2,by+bh/2+1);};
+ x.textAlign='left';x.fillStyle='#7fe0ff';x.font='900 32px Nunito,sans-serif';x.fillText('Players in your lobby',24,38);
+ B(560,14,340,50,S.meta?'Meta: '+S.meta:'Set my Meta name',['meta'],'#3a2a6a',20);
+ if(RB.info&&T<RB.infoT){x.textAlign='center';x.fillStyle=RB.infoC;x.font='800 21px Nunito,sans-serif';const L=rbWrap(x,RB.info,860);L.slice(0,2).forEach((l,i)=>x.fillText(l,460,L.length>1?392+i*26:404));}
+ if(!NET.ws){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 26px Nunito,sans-serif';x.fillText('Play on the Peiro website to see who is in your lobby.',460,200);return;}
+ const P=[];for(const [id,a] of NET.peers)P.push({id,a});
+ if(RB.rep){const r=P.find(p=>p.id===RB.rep);if(!r){RB.rep=null;}else{x.textAlign='left';x.fillStyle='#ffb3a3';x.font='800 26px Nunito,sans-serif';x.fillText(`Report ${(r.a.base||'Player').slice(0,16)} for:`,24,96);
+   REPW.forEach(([k,t],i)=>B(24+(i%3)*292,124+Math.floor(i/3)*76,280,64,t,['why',k],'#6a2a34',22));B(24,282,280,60,'Cancel',['repx'],'#2a3a5c',22);return;}}
+ if(!P.length){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 26px Nunito,sans-serif';x.fillText('Nobody else is in your lobby right now.',460,200);return;}
+ P.slice(0,5).forEach(({id,a},i)=>{const y=76+i*62;rr(x,16,y,888,54,12,i%2?'#1d2742':'#223052');const ro=a.ro?a.ro+' ':'',nm=(a.base||'Player').slice(0,16);
+  x.textAlign='left';x.fillStyle=a.ro?(ROLE_C[a.ro]||'#fff'):'#fff';x.font='800 24px Nunito,sans-serif';x.fillText(ro+nm,32,y+28);
+  const mu=VC.mute.has(id);B(456,y+5,140,44,mu?'🔇 Unmute':'🔈 Mute',['mute',id],mu?'#6a4a20':'#2a3a5c',20);B(606,y+5,140,44,'🚩 Report',['rep',id],'#6a2a34',20);B(756,y+5,140,44,'➕ Add',['add',id],'#2a5a3a',20);});}
+function rbPress(a){const k=a[0];sfx(800,.04,'square',.03);
+ if(k==='meta'){askText('meta');}
+ else if(k==='mute'){vcMuteT(a[1]);}
+ else if(k==='rep'){RB.rep=a[1];}
+ else if(k==='repx'){RB.rep=null;}
+ else if(k==='why'){const id=RB.rep;RB.rep=null;if(!rbSend({t:'report',to:id,why:a[1]}))rbInfo('Reports work on the Peiro website.','#ffb3a3');else rbInfo('Sending report...');}
+ else if(k==='add'){const p=NET.peers.get(a[1]);if(!p)return;const nm=(p.base||'Player').slice(0,16);rbSend({t:'madd',to:a[1],mn:S.meta||''});
+  if(p.mn)rbInfo(`${nm}'s Meta name is ${p.mn}. In the Meta Horizon app, go to People, tap Add friend and search ${p.mn}.`,'#7dff9a',25);
+  else rbInfo(`${nm} hasn't put their Meta name in yet. We told them you want to add them on Meta.`,'#ffe9a8',12);}
+ rbDirty();}
+function drawBugs(x,bt){rr(x,0,0,760,640,30,'rgba(44,18,22,.96)');x.strokeStyle='#ff8a7a';x.lineWidth=8;x.beginPath();x.roundRect(4,4,752,632,26);x.stroke();x.textBaseline='middle';
+ x.textAlign='center';x.fillStyle='#ff8a7a';x.font='900 50px Nunito,sans-serif';x.fillText('🐞 BUG REPORTS',380,54);
+ x.fillStyle='#fff';x.font='700 24px Nunito,sans-serif';x.fillText('Something broken or weird? Tell the owner!',380,108);
+ const h=bt(130,140,500,96,['bug']);rr(x,130,140,500,96,22,h?'#ff9a8a':'#d8434f');x.fillStyle='#fff';x.font='900 34px Nunito,sans-serif';x.fillText('✏️ Write a bug report',380,189);
+ x.fillStyle='#ffc9c0';x.font='700 20px Nunito,sans-serif';x.fillText('Say where you were and what happened. Ideas are welcome too!',380,262);
+ if(RB.bmsg&&T<RB.bmsgT){x.fillStyle=RB.bmsgC;x.font='800 22px Nunito,sans-serif';x.fillText(RB.bmsg.slice(0,60),380,296);}
+ const staff=!!(NET.admin||myRole()),reps=staff&&NET.stats&&NET.stats.reps;
+ x.textAlign='left';x.fillStyle='#ffd27a';x.font='800 24px Nunito,sans-serif';
+ const L=reps?reps.map(r=>(r.k==='bug'?'🐞 '+r.by+': '+r.tx:'🚩 '+r.by+' reported '+r.nm+': '+r.tx)):RB.mine.map(t=>'✓ '+t);
+ x.fillText(reps?'Latest reports (owners & mods see this)':L.length?'Your reports this visit':'',30,334);
+ x.font='700 19px Nunito,sans-serif';let y=366;for(const t of L.slice(0,reps?8:5)){const w=rbWrap(x,t,700);x.fillStyle='#fff';x.fillText(w[0]+(w.length>1?'…':''),30,y);y+=32;if(y>620)break;}}
+function bugPress(a){sfx(800,.04,'square',.03);if(a[0]==='bug')askText('bug');rbDirty();}
+// typing: VR uses the wrist keypad, desktop and phones get a small text box
+function askText(mode){if(mode==='bug'&&!NET.ws){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return;}
+ if(renderer.xr.isPresenting){openKP(mode);return;}
+ const box=$('askBox');$('askT').textContent=mode==='bug'?'🐞 Bug report':'Your Meta name';$('askI').value=mode==='meta'?(S.meta||''):'';$('askI').maxLength=mode==='bug'?240:30;
+ $('askI').placeholder=mode==='bug'?'What happened, and where?':'Your Meta / Horizon username';$('askN').textContent=mode==='meta'?'Players who tap Add next to your name see it, so they can add you on Meta.':'The owner reads every report.';
+ box.dataset.mode=mode;box.hidden=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>$('askI').focus(),50);}
+function askDone(mode,t){t=String(t||'').trim();
+ if(mode==='meta'){const v=t.replace(/[^A-Za-z0-9._-]/g,'').slice(0,30);S.meta=v;save();rbInfo(v?`Saved! Your Meta name is ${v}.`:'Meta name removed.','#7dff9a',6);return true;}
+ if(mode==='bug'){if(t.length<3){RB.bmsg='Write a little more about the bug.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return false;}if(!rbSend({t:'bug',tx:t})){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return false;}
+  RB.mine.unshift(t.slice(0,80));RB.mine.length=Math.min(RB.mine.length,5);RB.bmsg='Sending...';RB.bmsgC='#c9d3e8';RB.bmsgT=T+6;rbDirty();return true;}return false;}
+{const box=document.createElement('div');box.id='askBox';box.hidden=true;box.innerHTML='<div id="askT"></div><textarea id="askI" rows="3"></textarea><div id="askN"></div><div><button type="button" id="askOk" class="go">Send</button> <button type="button" id="askNo">Cancel</button></div>';document.body.appendChild(box);
+ const st=document.createElement('style');st.textContent='#askBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:rgba(20,28,50,.97);border:3px solid #7fe0ff;border-radius:18px;padding:18px;width:min(480px,90vw);color:#fff;font:700 16px Nunito,sans-serif;text-align:center}#askBox[hidden]{display:none}#askT{font-size:24px;font-weight:900;color:#7fe0ff;margin-bottom:10px}#askI{width:100%;box-sizing:border-box;font:700 17px Nunito,sans-serif;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:10px;resize:none}#askN{font-size:14px;color:#c9d3e8;margin:8px 0}#askBox button{min-height:42px;padding:0 20px;font:800 17px Nunito,sans-serif;border-radius:12px}';document.head.appendChild(st);
+ const I=box.querySelector('#askI');I.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();box.querySelector('#askOk').click();}if(e.key==='Escape')box.querySelector('#askNo').click();});I.addEventListener('keyup',e=>e.stopPropagation());
+ const close=()=>{box.hidden=true;if(running&&$('menu').hidden&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}};
+ box.querySelector('#askOk').addEventListener('click',()=>{if(askDone(box.dataset.mode,I.value))close();});box.querySelector('#askNo').addEventListener('click',close);}
+function askOpen(){const b=document.getElementById('askBox');return !!b&&!b.hidden;}
+function onRepMsg(m){if(m.t==='repok'){const msg=String(m.msg||'');if(m.k==='bug'){if(msg){RB.bmsg=msg;RB.bmsgC=m.ok?'#7dff9a':'#ffb3a3';RB.bmsgT=T+8;}if(!m.ok)RB.mine.shift();}else if(msg)rbInfo(msg,m.ok?'#7dff9a':'#ffb3a3',8);rbDirty();}
+ else if(m.t==='mreq'){const nm=String(m.nm||'Someone').slice(0,16),mn=String(m.mn||'').replace(/[^A-Za-z0-9._-]/g,'').slice(0,30);
+  toast(`${nm} wants to add you on Meta!`+(mn?` Their Meta name: ${mn}.`:'')+(S.meta?'':' Put your Meta name on the Rules board so they can find you.'),9,'#7fe0ff');if(KP.open&&KP.mode!=='meta')drawKP();}
+ else if(m.t==='repnote'){toast(String(m.msg||'').slice(0,120),7,'#ffb3a3');}}
+// the two boards, on the far side of the OG Bundle stand
+{const MX=-15,MZ=4,R=12.2,wood=mat(0x6b4428),wood2=mat(0x8a5a34);
+ const mk=(q)=>{const bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=Math.atan2(MX-bx,MZ-bz);scene.add(g);return g;};
+ {const g=mk(PI*.75+.47);RB.g=g;for(const sx of[-1,1]){P(GB,wood,[.2,3.6,.2],[sx*1.3,1.8,-.06],g);P(GS0,mat(0xffd27a,0xffaa33),[.16,.2,.16],[sx*1.3,3.7,-.06],g);}
+  P(GB,wood2,[2.52,1.72,.08],[0,2.5,-.1],g);P(GB,wood2,[2.52,1.14,.08],[0,1.02,-.1],g);P(GB,wood,[2.9,.14,.6],[0,3.52,-.05],g,[.18,0,0]);
+  const r=uiPanel({W:2.4,H:1.67,cw:920,ch:640,draw:drawRules,press:()=>{}});r.pn.position.set(0,2.5,-.05);g.add(r.pn);RB.ui.push(r);
+  const pl=uiPanel({W:2.4,H:1.15,cw:920,ch:440,draw:drawPlayers,press:rbPress});pl.pn.position.set(0,1.02,-.05);g.add(pl.pn);RB.ui.push(pl);RB.pl=pl;
+  const lb=label(420,80);lb.set('Rules','#ffd27a');lb.position.set(0,4.05,0);lb.scale.multiplyScalar(1.6);g.add(lb);}
+ {const g=mk(PI*.75+.8);RB.g2=g;for(const sx of[-1,1])P(GB,wood,[.2,3.0,.2],[sx*1.05,1.5,-.06],g);
+  P(GB,mat(0x5a2a2a),[2.02,1.72,.08],[0,1.5,-.1],g);P(GB,wood,[2.4,.14,.6],[0,2.68,-.05],g,[.18,0,0]);
+  const b=uiPanel({W:1.94,H:1.63,cw:760,ch:640,draw:drawBugs,press:bugPress});b.pn.position.set(0,1.5,-.05);g.add(b.pn);RB.ui.push(b);
+  const lb=label(420,80);lb.set('Bug reports','#ff8a7a');lb.position.set(0,3.2,0);lb.scale.multiplyScalar(1.5);g.add(lb);}}
+function rbUpdate(){if(T>(RB.nt||0)){RB.nt=T+1;if(Math.hypot(feet.x-RB.g.position.x,feet.z-RB.g.position.z)<16)rbDirty();}}
 function ogUpdate(){if(!OGB.rv)return;OGB.rv.rotation.y=T*.6;flap(OGB.rv,T,.3,4);OGB.mn.rotation.y=-T*.6;animFit(OGB.fit,T);}
 
 if(ROOM.pending)buildRoom(ROOM.pending);
@@ -1613,7 +1739,7 @@ const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','Shi
 addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
-document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!pickOpen&&!codesOpen&&!renderer.xr.isPresenting)showMenu();});
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!pickOpen&&!codesOpen&&!askOpen()&&!renderer.xr.isPresenting)showMenu();});
 document.addEventListener('mousemove',e=>{if(paused||bookOpen)return;if(Math.abs(e.movementX)>250||Math.abs(e.movementY)>250)return;if(locked||(e.buttons&1)){PL.yaw-=e.movementX*.0025;PL.pitch=Math.max(-1.4,Math.min(1.4,PL.pitch-e.movementY*.0025));if(!locked)dragD+=Math.abs(e.movementX)+Math.abs(e.movementY);}});
 let dragD=0;
 cvs.addEventListener('mousedown',e=>{if(paused)return;dragD=0;if(locked&&e.button===0)punch();});
@@ -2027,21 +2153,24 @@ const KP={open:false,txt:'',msg:'',col:'#c9d3e8',hover:-1,keys:[],armed:[true,tr
  KP.keys.push({k:'-',x:9,y:2,w:1,l:'—'},{k:'DEL',x:7,y:3,w:3,l:'⌫ Del'},{k:'X',x:0,y:4,w:2,l:'Close',close:1},{k:'-',x:2,y:4,w:2,l:'Dash —'},{k:'LOBBY',x:4,y:4,w:3,l:'Join lobby'},{k:'OK',x:7,y:4,w:3,l:'Redeem'},{k:' ',x:0,y:5,w:3,l:'Space'},{k:'?',x:3,y:5,w:1},{k:'!',x:4,y:5,w:1},{k:'GV',x:5,y:5,w:2,l:'📢 All',own:1},{k:'SEND',x:7,y:5,w:3,l:'💬 Send chat'});
  for(const q of KP.keys)if(q.close)q.k='CLOSE';}
 const kx=q=>[20+q.x*76,150+q.y*80,q.w*76-8,72];
-const kpOwn=()=>!!(NET.admin&&admRank()>=2),kpVis=q=>!q.own||kpOwn();
+const kpOwn=()=>!!(NET.admin&&admRank()>=2),kpVis=q=>(!q.own||kpOwn())&&!(KP.mode&&/^(LOBBY|OK|GV)$/.test(q.k));
 function drawKP(){const x=kpC.getContext('2d');x.clearRect(0,0,800,640);x.fillStyle='rgba(29,42,68,.96)';x.beginPath();x.roundRect(0,0,800,640,34);x.fill();
- x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ff5fd2';x.font='800 34px Nunito,sans-serif';x.fillText(NET.lobby?'Codes & chat · lobby '+NET.lobby:'Codes & chat',24,34);
+ x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ff5fd2';x.font='800 34px Nunito,sans-serif';x.fillText(KP.mode==='bug'?'🐞 Bug report':KP.mode==='meta'?'Your Meta name':NET.lobby?'Codes & chat · lobby '+NET.lobby:'Codes & chat',24,34);
  x.fillStyle='#2a3a5c';x.fillRect(20,62,760,56);x.strokeStyle='#ff5fd2';x.lineWidth=3;x.strokeRect(20,62,760,56);x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText((KP.txt.length>34?'…'+KP.txt.slice(-33):KP.txt)+(T%1<.5?'|':''),34,91);
  x.textAlign='right';x.fillStyle=KP.col;x.font='700 20px Nunito,sans-serif';x.fillText(KP.msg.slice(0,48),776,34);x.textAlign='center';
- KP.keys.forEach((q,i)=>{if(!kpVis(q))return;const [a,b,w,h]=kx(q);x.fillStyle=i===KP.hover?'#4a6290':q.k==='OK'?'#c0389a':q.k==='SEND'?'#2e8a4a':q.k==='GV'&&CHT.gv?'#c0389a':'#2a3a5c';x.beginPath();x.roundRect(a,b,w,h,10);x.fill();x.fillStyle='#fff';x.font=q.l?'800 28px Nunito,sans-serif':'800 32px Nunito,sans-serif';x.fillText(q.l||q.k,a+w/2,b+h/2+2);});
+ KP.keys.forEach((q,i)=>{if(!kpVis(q))return;const [a,b,w,h]=kx(q);x.fillStyle=i===KP.hover?'#4a6290':q.k==='OK'?'#c0389a':q.k==='SEND'?'#2e8a4a':q.k==='GV'&&CHT.gv?'#c0389a':'#2a3a5c';x.beginPath();x.roundRect(a,b,w,h,10);x.fill();x.fillStyle='#fff';x.font=q.l?'800 28px Nunito,sans-serif':'800 32px Nunito,sans-serif';x.fillText(kpLab(q),a+w/2,b+h/2+2);});
  kpT.needsUpdate=true;}
-function openKP(){if(IDX.open)closeIndex();KP.open=true;KP.txt='';KP.msg='Type a code or a chat message';KP.col='#c9d3e8';KP.hover=-1;kp.visible=true;drawKP();sfx(700,.08,'triangle',.05);}
-function closeKP(){KP.open=false;kp.visible=false;}
+// v60: the keypad also writes bug reports (mode 'bug') and your Meta name (mode 'meta': ? and ! type . and _)
+function kpLab(q){const M=KP.mode;if(M&&q.k==='SEND')return M==='bug'?'🐞 Send report':'✓ Save';if(M==='meta'&&q.k==='?')return '.';if(M==='meta'&&q.k==='!')return '_';return q.l||q.k;}
+function openKP(mode){if(IDX.open)closeIndex();KP.mode=mode==='bug'||mode==='meta'?mode:null;KP.open=true;KP.txt=KP.mode==='meta'?(S.meta||'').toUpperCase():'';KP.msg=KP.mode==='bug'?'Say what happened and where':KP.mode==='meta'?'Players who tap Add see it':'Type a code or a chat message';KP.col='#c9d3e8';KP.hover=-1;kp.visible=true;drawKP();sfx(700,.08,'triangle',.05);}
+function closeKP(){KP.open=false;KP.mode=null;kp.visible=false;}
 function kpPress(q){if(q.k==='CLOSE'){closeKP();return;}if(q.k==='DEL'){KP.txt=KP.txt.slice(0,-1);}
  else if(q.k==='LOBBY'){const t=KP.txt;KP.msg='Joining...';KP.col='#c9d3e8';joinLobby(t).then(r=>{KP.msg=r.t;KP.col=r.c;KP.txt='';if(KP.open)drawKP();});}
  else if(q.k==='OK'){const r=tryCode(KP.txt);if(!KP.txt)return;KP.msg=r.t;KP.col=r.c;if(r.ok)KP.txt='';}
+ else if(q.k==='SEND'&&KP.mode){const ok=askDone(KP.mode,KP.mode==='meta'?KP.txt.toLowerCase():KP.txt.charAt(0)+KP.txt.slice(1).toLowerCase());if(ok){KP.txt='';KP.msg=KP.mode==='bug'?'Sent! Thanks for the report.':'Saved!';KP.col='#7dff9a';setTimeout(()=>{if(KP.open&&KP.mode)closeKP();},1200);}else{KP.msg=KP.mode==='bug'?'Write a little more first':'Try again';KP.col='#ff9a9a';}}
  else if(q.k==='SEND'){if(!KP.txt.trim())return;if(chatSendTx(KP.txt.charAt(0)+KP.txt.slice(1).toLowerCase())){KP.txt='';KP.msg='Sent to everyone!';KP.col='#7dff9a';}}
  else if(q.k==='GV'){gvSet(!CHT.gv);}
- else if(KP.txt.length<80&&!(q.k===' '&&(!KP.txt||KP.txt.endsWith(' '))))KP.txt+=q.k;sfx(900,.04,'square',.03);drawKP();}
+ else if(KP.txt.length<(KP.mode==='bug'?200:KP.mode==='meta'?30:80)&&!(q.k===' '&&(KP.mode==='meta'||!KP.txt||KP.txt.endsWith(' '))))KP.txt+=KP.mode==='meta'&&q.k==='?'?'.':KP.mode==='meta'&&q.k==='!'?'_':q.k;sfx(900,.04,'square',.03);drawKP();}
 function kpUpdate(){if(!KP.open)return;kp.updateMatrixWorld(true);let hov=-1;
  hands.forEach((c,hi)=>{const src=c.userData.src;if(!src||src.handedness==='left')return;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);const lp=kp.worldToLocal(tmp.clone());
   let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<KPW/2&&Math.abs(lp.y)<KPH/2){const px=(lp.x+KPW/2)/KPW*800,py=(KPH/2-lp.y)/KPH*640;h=KP.keys.findIndex(q=>{if(!kpVis(q))return false;const [a,b,w,hh]=kx(q);return px>=a&&px<=a+w&&py>=b&&py<=b+hh;});}
@@ -2588,7 +2717,7 @@ function update(dt,vr){
   if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} went to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
   else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${fmt(HATCH[e.tier])}.`,3.5,'#ffd27a');chime();save();}
    else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}
- hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);goldUpdate();roomUpdate();ogUpdate();
+ hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);goldUpdate();roomUpdate();ogUpdate();rbUpdate();
  // --- nest
  if(K.KeyE&&!PL.eHatch){const ne=nest.find(q=>q.readyAt<=Date.now()&&Math.hypot(feet.x-q.p.x,feet.z-q.p.z)<2.5&&Math.abs(feet.y-NEST.y)<2.5);if(ne)hatch(ne);}PL.eHatch=!!K.KeyE;
  const warmKey=K.KeyE&&Math.hypot(feet.x-NEST.x,feet.z-NEST.z)<3.5&&Math.abs(feet.y-NEST.y)<2.5;
@@ -2854,7 +2983,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=59;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=60;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2929,6 +3058,8 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='world'){if(m.w&&typeof m.w==='object')WORLDO.v={tod:m.w.tod||null,wx:m.w.wx||null,until:(m.w.until||0)-TOFF};}
    else if(m.t==='xstop'){if(typeof m.at==='number'){const was=XMASL.cancel!==m.at&&Date.now()-m.at<5000;XMASL.cancel=m.at;if(was&&XM&&running)toast('🎅 The owner stopped the Santa event.',4,'#ffb3a3');}}
    else if(/^t(req|reqgone|state|prep|done|end|msg)$/.test(m.t))onTradeMsg(m);
+   else if(m.t==='tseats'||m.t==='ttab')onTabMsg(m);
+   else if(m.t==='repok'||m.t==='mreq'||m.t==='repnote')onRepMsg(m);
    else if(/^bt(req|reqgone|start|turn|end|msg)$/.test(m.t))onBtMsg(m);
    else if(/^ev(|atk|win|lose)$/.test(m.t))onEvMsg(m);
    else if(/^gr(|atk|gift|gone|stun|shield|win|lose)$/.test(m.t))onGrMsg(m);
@@ -3119,7 +3250,7 @@ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&/^https?:$/.test
 
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
  if(T-NET.last>1/(NET.ws&&vr?20:12)){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
-  const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0,evoOf(p.b.id)]):undefined,ro:myRole()||undefined,og:S.og?1:undefined,ce:myEq(),fc:S.fur|0||undefined,vc:VC.on?1:undefined,nm:NET.ws?(S.name||'Monkey'):undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0,rd:RD.on?RD.d.i+1:undefined,dm:RD.on?v3(RD.d.m.position):undefined,dy:RD.on?r2(RD.yaw):undefined,xb:XMAS&&XMS.badge?XMS.badge:undefined,xt:XMAS&&XMS.tag?XMS.tag:undefined,xr:XMAS&&XMS.trail?XMS.trail:undefined};
+  const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0,evoOf(p.b.id)]):undefined,ro:myRole()||undefined,og:S.og?1:undefined,ce:myEq(),fc:S.fur|0||undefined,vc:VC.on?1:undefined,nm:NET.ws?(S.name||'Monkey'):undefined,mn:NET.ws&&S.meta?S.meta:undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0,rd:RD.on?RD.d.i+1:undefined,dm:RD.on?v3(RD.d.m.position):undefined,dy:RD.on?r2(RD.yaw):undefined,xb:XMAS&&XMS.badge?XMS.badge:undefined,xt:XMAS&&XMS.tag?XMS.tag:undefined,xr:XMAS&&XMS.trail?XMS.trail:undefined};
   if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;c.getWorldPosition(tmp2);c.getWorldQuaternion(AV_WQ);const q=[r2(AV_WQ.x),r2(AV_WQ.y),r2(AV_WQ.z),r2(AV_WQ.w)];if(src.handedness==='left'){P0.L=v3(tmp2);P0.Lq=q;}else{P0.R=v3(tmp2);P0.Rq=q;}}
   if(RIDE.on&&RIDE.m){P0.rb=RIDE.b.id;P0.rv=S.pick[RIDE.b.id]||0;P0.re=evoOf(RIDE.b.id)||undefined;P0.mp=v3(RIDE.m.position);P0.my=r2(RIDE.m.rotation.y);}
   room.presence(P0).catch(()=>{});}
@@ -3130,7 +3261,7 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
   {const ce=Array.isArray(ps.ce)?ps.ce.slice(0,4).map((id,k)=>typeof id==='string'&&COSBY[id]&&COSBY[id].s===SLOTS4[k]?id:''):[],key=ce.join(',');if(a.fitKey!==key){if(a.fit)a.body.remove(a.fit);a.fit=buildFit(ce);a.body.add(a.fit);a.fitKey=key;}animFit(a.fit,T);}
   {const fc=Math.max(0,Math.min(FURS.length-1,ps.fc|0));if(a.fc!==fc){a.fc=fc;furPaint(a.g,fc,a.fit);}}
   if(NET.ws)peerIsland(a,ps,dt);
-  if(NET.ws){const nm=typeof ps.nm==='string'?ps.nm.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16):'';if(nm&&a.nm!==nm){a.nm=nm;a.base=nm;a.tag();}}
+  if(NET.ws){a.mn=typeof ps.mn==='string'?ps.mn.replace(/[^A-Za-z0-9._-]/g,'').slice(0,30):'';}if(NET.ws){const nm=typeof ps.nm==='string'?ps.nm.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16):'';if(nm&&a.nm!==nm){a.nm=nm;a.base=nm;a.tag();}}
   AV_T.fromArray(h);const fa=sanN(ps.fa);if(!a.init){a.h.copy(AV_T);a.fa=fa;}else{a.h.lerp(AV_T,k);let d=fa-a.fa;d=Math.atan2(Math.sin(d),Math.cos(d));a.fa+=d*k;}
   {const vrp=!!(sanV(ps.L)||sanV(ps.R)),rid=!!ps.rb;a.yo+=((vrp||rid?0:-.68)-(a.yo||0))*Math.min(1,dt*6)||0;}a.body.position.copy(a.h);a.body.position.y+=a.yo||0;a.body.rotation.y=a.fa;a.body.updateMatrixWorld(true);a.lb.position.copy(a.body.position).add(AV_Q.set(0,.45,0));
   [ps.L,ps.R].forEach((hv,i)=>{const hh=sanV(hv);if(hh)AV_T.fromArray(hh);else{AV_T.set((i?-1:1)*.25,-.52,.2);a.body.localToWorld(AV_T);}
@@ -4774,7 +4905,7 @@ coinsUI();
 // ---------- v59: make the built things solid (you bump into shops, stands, stones, signs and people instead of walking through them) ----------
 function solHome(){const L=[];for(const o of HOME)if(o.isGroup&&o.visible)L.push(...solMeshes(o,{base:NEST.y}));solSet('home',L);}
 {const L=[...SOLM],add=(g,o)=>{if(g)L.push(...solMeshes(g,o));};
- add(MKT);add(SHOPB.g);add(GOLDB.g);add(OGB.g);add(AR.g,{maxY:6});for(const g of BRS)add(g);
+ add(MKT);add(SHOPB.g);add(GOLDB.g);add(OGB.g);add(RB.g);add(RB.g2);add(AR.g,{maxY:6});for(const g of BRS)add(g);
  for(const o of Object.values(QNPC_M)){const p=o.g.position;L.push(solCyl(p.x,p.z,.45,p.y,p.y+2.2));}
  solSet('main',L);
  if(PMAIN){const g=PMAIN.g,P2=[];g.updateMatrixWorld(true);for(const sx of[-1,1]){const p=new V3(sx*2.62,0,0).applyMatrix4(g.matrixWorld);P2.push(solCyl(p.x,p.z,.33,p.y+.5,p.y+5.3));}P2.push(...solMeshes(g,{hidden:1}));solSet('portal',P2,g);}
@@ -4783,8 +4914,9 @@ function solHome(){const L=[];for(const o of HOME)if(o.isGroup&&o.visible)L.push
  solHome();
  // v59: shop, item, people and sign names no longer show through trees and buildings (big beacons like lairs, Market and Your nest still do)
  {const occl=r=>r&&r.traverse(o=>{if(o.isSprite&&o.material.depthTest===false&&!o.userData.see){o.material.depthTest=true;o.material.depthWrite=false;}});
-  occl(world);occl(SHOPB.g);occl(GOLDB.g);occl(OGB.g);for(const o of HOME)occl(o);}}
+  occl(world);occl(SHOPB.g);occl(GOLDB.g);occl(OGB.g);occl(RB.g);occl(RB.g2);for(const o of HOME)occl(o);}}
 
+if(window.__NP)Object.assign(window.__NP,{EV,EVB,SOL,solHit,MKT,TRD,TTS,ttSlotW,TTC,uiAt,onEvMsg,onTabMsg,ttPress,ttPickPress,RB,rbPress,bugPress,askDone,askText,openKP,kpPress,KP,drawKP});
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}

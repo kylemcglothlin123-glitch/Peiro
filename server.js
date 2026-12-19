@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 59;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 60;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -16,7 +16,7 @@ const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655
 // Bans and removed roles. Saved to data/mod.json; Render's free plan wipes this file on redeploys and restarts.
 const DATA = path.join(__dirname, 'data', 'mod.json');
 // Bans go by device id, not IP, so people sharing wifi with a banned player (or you) aren't hit.
-let MOD = { og: [], race: [], bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [] };
+let MOD = { og: [], race: [], bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [], reports: [] };
 try { MOD = Object.assign(MOD, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch {}
 // Cash App orders (website only): the game can't check payments, so the owner marks each order paid in the owner panel
 const ORDER_ITEMS = { b0: '400 Pecs · $1.99', b1: '1,000 Pecs · $4.99', b2: '2,200 Pecs · $9.99', b3: '5,000 Pecs · $19.99', gold: 'Golden Bundle · $1.99' };
@@ -92,6 +92,7 @@ function join(c, want) {
   if (WORLD.until > Date.now()) send(c, { t: 'world', w: WORLD });
   if (GR.ph !== 'off') { send(c, grState()); if (GR.gifts.size) send(c, { t: 'grgift', list: [...GR.gifts.values()] }); }
   send(c, raceLb());
+  send(c, tabPub(tabFix(name)));
   if (CHAT.length) send(c, { t: 'chatlog', list: CHAT.slice(-20) });
   send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].map(o => ({ id: o.id, d: o.state })) });
   set.add(c);
@@ -150,6 +151,7 @@ wss.on('connection', (c, req) => {
     else if ((m.t === 'btreq' || m.t === 'btans' || m.t === 'btmove' || m.t === 'btquit') && c.lobby) btMsg(c, m);
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
     else if (m.t === 'chat' && c.lobby) chatMsg(c, m);
+    else if ((m.t === 'report' || m.t === 'bug' || m.t === 'madd') && c.lobby) reportMsg(c, m);
     else if (m.t === 'gvc') { const on = !!m.on && rankOf(c) >= 2; if (on !== !!c.gv) { c.gv = on; send(c, { t: 'gvc', on }); if (on) chatSys('📢 ' + nameOf(c) + ' is talking to the whole server. Turn your voice on to hear them.'); } }
     else if (m.t === 'staff') {
       // the game says this player has an owner or mod bird: open the owner/mod panel for them (unless that role was taken away)
@@ -288,7 +290,35 @@ function btMsg(c, m) {
   }
 }
 
-const TRADE_MSGS = new Set(['treq', 'tans', 'toffer', 'tacc', 'tconf', 'tready', 'tcancel']);
+const TRADE_MSGS = new Set(['treq', 'tans', 'toffer', 'tacc', 'tconf', 'tready', 'tcancel', 'tseat']);
+// v60: the trading table in each lobby has two ends. Standing at an end takes it; when both ends are taken, a trade starts by itself.
+const TABLES = new Map();   // lobby -> { '-1': client|null, '1': client|null }
+function tabOf(lobby) { if (!TABLES.has(lobby)) TABLES.set(lobby, { '-1': null, '1': null }); return TABLES.get(lobby); }
+function lobbySend(lobby, m) { const s = JSON.stringify(m); for (const o of lobbies.get(lobby) || []) if (o.readyState === 1) o.send(s); }
+function tabPub(T) { const f = c => c ? [c.id, nameOf(c)] : 0; return { t: 'tseats', s: { '-1': f(T['-1']), '1': f(T['1']) } }; }
+function tabSync(lobby) { if (lobby) lobbySend(lobby, tabPub(tabOf(lobby))); }
+function tabFix(lobby) { const T = tabOf(lobby); for (const k of ['-1', '1']) { const c = T[k]; if (c && (c.readyState !== 1 || c.lobby !== lobby || c.tsd !== +k)) T[k] = null; } return T; }
+function tabTry(lobby) {
+  const T = tabFix(lobby), a = T['-1'], b = T['1'];
+  if (!a || !b || a.trade || b.trade) return;
+  const tr = { a, b, table: lobby, stage: 'offer', off: new Map([[a, emptyOffer()], [b, emptyOffer()]]), acc: new Set(), conf: new Set(), ready: new Map(), timer: null };
+  a.trade = b.trade = tr; tradeSync(tr);
+}
+function tabLeave(c, quiet) {
+  if (!c.tsd || !c.tlobby) { c.tsd = 0; return; }
+  const lobby = c.tlobby, T = tabOf(lobby); if (T[String(c.tsd)] === c) T[String(c.tsd)] = null; c.tsd = 0; c.tlobby = null;
+  if (c.trade && c.trade.table) tradeEnd(c.trade, nameOf(c) + ' walked away from the table.');
+  if (!quiet) tabSync(lobby);
+}
+function tabSeat(c, sd) {
+  sd = sd === 1 || sd === -1 ? sd : 0;
+  if (sd === (c.tsd || 0) && c.tlobby === c.lobby) return;
+  if (c.tsd) tabLeave(c, true);
+  if (sd) { const T = tabFix(c.lobby), cur = T[String(sd)];
+    if (cur && cur !== c) send(c, { t: 'tmsg', msg: nameOf(cur) + ' is already standing there.' });
+    else { T[String(sd)] = c; c.tsd = sd; c.tlobby = c.lobby; } }
+  tabSync(c.lobby); tabTry(c.lobby);
+}
 const emptyOffer = () => ({ birds: [], pecs: 0 });
 function cleanOffer(m) {
   if (!Array.isArray(m.birds) || m.birds.length > 5) return null;
@@ -306,18 +336,25 @@ function tradeSync(tr) {
   for (const [me, th] of [[tr.a, tr.b], [tr.b, tr.a]]) send(me, { t: 'tstate', stage: tr.stage,
     me: { ...tr.off.get(me), acc: tr.acc.has(me), conf: tr.conf.has(me) },
     them: { nm: nameOf(th), ...tr.off.get(th), acc: tr.acc.has(th), conf: tr.conf.has(th) } });
+  // everyone in the lobby sees what is on the table
+  if (tr.table) { const s = {}; for (const c of [tr.a, tr.b]) s[String(c.tsd)] = { ...tr.off.get(c), acc: tr.acc.has(c), conf: tr.conf.has(c) };
+    lobbySend(tr.table, { t: 'ttab', stage: tr.stage, s }); }
 }
+function tabAfter(tr) { if (!tr.table) return; lobbySend(tr.table, { t: 'ttab', s: null }); const l = tr.table; setTimeout(() => tabTry(l), 2500); }
 function tradeEnd(tr, why) {
   if (tr.timer) clearTimeout(tr.timer);
   for (const c of [tr.a, tr.b]) { if (c.trade === tr) c.trade = null; send(c, { t: 'tend', why }); }
+  tabAfter(tr);
 }
 function tradeDrop(c) {
+  tabLeave(c);
   if (c.trade) tradeEnd(c.trade, nameOf(c) + ' left, so the trade was cancelled.');
   for (const o of wss.clients) if (o.treqs && o.treqs.delete(c.id)) send(o, { t: 'treqgone', from: c.id });
   c.treqs = null;
 }
 function tradeMsg(c, m) {
   const tr = c.trade;
+  if (m.t === 'tseat') return tabSeat(c, m.sd);
   if (m.t === 'treq') {
     const o = findClient(String(m.to || ''));
     if (!o || o === c || o.lobby !== c.lobby) return send(c, { t: 'tmsg', msg: 'That player is not in your server.' });
@@ -350,6 +387,7 @@ function tradeMsg(c, m) {
     tr.a.trade = tr.b.trade = null;
     send(tr.a, { t: 'tdone', give: A, get: B });
     send(tr.b, { t: 'tdone', give: B, get: A });
+    tabAfter(tr);
     return;
   }
   if (m.t === 'toffer') {
@@ -371,6 +409,40 @@ function tradeMsg(c, m) {
     send(tr.a, { t: 'tprep', give: tr.off.get(tr.a) });
     send(tr.b, { t: 'tprep', give: tr.off.get(tr.b) });
     tr.timer = setTimeout(() => tradeEnd(tr, 'Trade cancelled: no answer from the other player.'), 8000);
+  }
+}
+
+// ---------- v60: player reports, bug reports (Rules & Bug boards at the market) and "add me on Meta" ----------
+const REP_WHY = { toxic: 'Being toxic / mean', cheat: 'Cheating', scam: 'Scamming in a trade', name: 'Bad name', voice: 'Bad words in voice', other: 'Something else' };
+function repPush(o) { if (!Array.isArray(MOD.reports)) MOD.reports = []; MOD.reports.push(o); if (MOD.reports.length > 150) MOD.reports.splice(0, MOD.reports.length - 150); saveMod();
+  LOG.unshift({ nm: o.by, msg: o.k === 'bug' ? '🐞 ' + o.tx : '🚩 reported ' + o.nm + ': ' + o.tx, t: o.t }); if (LOG.length > 20) LOG.length = 20; }
+function reportMsg(c, m) {
+  const now = Date.now();
+  if (m.t === 'bug') {
+    if (now - (c.bugT || 0) < 20000) return send(c, { t: 'repok', k: 'bug', ok: 0, msg: 'Wait a little before sending another report.' });
+    const tx = String(m.tx || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
+    if (tx.length < 3) return send(c, { t: 'repok', k: 'bug', ok: 0, msg: 'Write a little more about the bug.' });
+    c.bugT = now; repPush({ k: 'bug', by: nameOf(c), did: c.did, lobby: c.lobby, tx: tx.replace(CHAT_BAD, '***'), t: now });
+    return send(c, { t: 'repok', k: 'bug', ok: 1, msg: 'Thanks! Your bug report was sent to the owner.' });
+  }
+  const o = findClient(String(m.to || ''));
+  if (!o || o === c || o.lobby !== c.lobby) return send(c, { t: 'repok', k: m.t, ok: 0, msg: 'That player is not in your lobby anymore.' });
+  if (m.t === 'report') {
+    c.repd = c.repd || {};
+    if (now - (c.repT || 0) < 8000 || now - (c.repd[o.id] || 0) < 300000) return send(c, { t: 'repok', k: 'report', ok: 0, msg: 'You already reported them. Thanks!' });
+    c.repT = now; c.repd[o.id] = now;
+    const why = REP_WHY[m.why] || REP_WHY.other;
+    repPush({ k: 'rep', by: nameOf(c), did: c.did, nm: nameOf(o), tdid: o.did, lobby: c.lobby, tx: why, t: now });
+    // let the owners and mods who are online know right away
+    for (const s of wss.clients) if (rankOf(s) > 0 && s !== o) send(s, { t: 'repnote', msg: '🚩 ' + nameOf(c) + ' reported ' + nameOf(o) + ' (' + why + ') in ' + (c.lobby || '') });
+    return send(c, { t: 'repok', k: 'report', ok: 1, msg: 'Thanks. ' + nameOf(o) + ' was reported to the owner and mods.' });
+  }
+  if (m.t === 'madd') {
+    if (now - (c.maddT || 0) < 4000) return;
+    c.maddT = now;
+    const mine = typeof m.mn === 'string' ? m.mn.replace(/[^A-Za-z0-9._-]/g, '').slice(0, 30) : '';
+    send(o, { t: 'mreq', from: c.id, nm: nameOf(c), mn: mine });
+    return send(c, { t: 'repok', k: 'madd', ok: 1, msg: '' });
   }
 }
 
@@ -726,7 +798,8 @@ function stats() {
   for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
     players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0 })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
-  return { t: 'stats', log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.filter(d => banLeft(d) >= 0).slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player', u: (MOD.banUntil || {})[d] || 0, to: (MOD.banTO || {})[d] ? 1 : 0 })), world: WORLD, ev: EV.on ? 1 : 0, gr: GR.ph, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
+  const reps = (MOD.reports || []).slice(-12).reverse().map(r => ({ k: r.k, by: r.by, nm: r.nm, tx: r.tx, t: r.t, l: r.lobby }));
+  return { t: 'stats', reps, log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.filter(d => banLeft(d) >= 0).slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player', u: (MOD.banUntil || {})[d] || 0, to: (MOD.banTO || {})[d] ? 1 : 0 })), world: WORLD, ev: EV.on ? 1 : 0, gr: GR.ph, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
 }
 function statsFor(c, s) { return c.admin ? s : Object.assign({}, s, { orders: [] }); }
 setInterval(() => { let s = null; for (const c of wss.clients) if (rankOf(c) > 0) send(c, statsFor(c, s || (s = stats()))); }, 2000);
