@@ -109,7 +109,7 @@ function join(c, want) {
   send(c, raceLb());
   send(c, tabPub(tabFix(name)));
   if (CHAT.length) send(c, { t: 'chatlog', list: CHAT.slice(-20) });
-  send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].map(o => ({ id: o.id, d: o.state })) });
+  send(c, { t: 'peers', lobby: name.startsWith('public-') ? 'public' : name, list: [...set].filter(o => !o.away).map(o => ({ id: o.id, d: o.state })) });
   set.add(c);
   if (c.state) for (const o of set) if (o !== c) send(o, { t: 'p', id: c.id, d: c.state });
 }
@@ -190,7 +190,7 @@ wss.on('connection', (c, req) => {
     }
     else if (m.t === 'p' && c.lobby && m.d && typeof m.d === 'object') {
       if (c.cc) m.d.cc = 1; else delete m.d.cc;  // only the server says who is a Content Creator
-      c.state = m.d;
+      c.state = m.d; c.lastP = now; c.away = false;   // a player who was hidden as gone shows up again for everyone
       for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'p', id: c.id, d: m.d });
     }
   });
@@ -857,6 +857,24 @@ function stats() {
 }
 function statsFor(c, s) { return c.admin ? s : Object.assign({}, s, { orders: [] }); }
 setInterval(() => { let s = null; for (const c of wss.clients) if (rankOf(c) > 0) send(c, statsFor(c, s || (s = stats()))); }, 2000);
+
+// v66: players who left the game but whose connection is still open (headset taken off, app closed, Quest asleep)
+// stop sending updates. After 20 s with no update, everyone else removes their monkey and birds (their island stays).
+// If they come back, their next update shows them again. After 3 minutes gone, the connection is closed so their lobby
+// spot and sky island are free again (their game reconnects on its own if they come back).
+const AWAY_MS = 20000, GONE_MS = 180000;
+setInterval(() => {
+  const now = Date.now();
+  for (const c of wss.clients) {
+    if (!c.lobby || !c.state) continue;
+    const idle = now - (c.lastP || now);
+    if (idle > GONE_MS) { leave(c); c.close(); setTimeout(() => { if (c.readyState !== 3) c.terminate(); }, 5000); continue; }
+    if (idle > AWAY_MS && !c.away) {
+      c.away = true; tradeDrop(c); btDrop(c);
+      for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'left', id: c.id });
+    }
+  }
+}, 5000);
 
 // drop dead connections
 setInterval(() => { for (const c of wss.clients) { if (!c.isAlive) { c.terminate(); continue; } c.isAlive = false; c.ping(); } }, 25000);

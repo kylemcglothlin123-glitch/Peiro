@@ -3318,6 +3318,8 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const room={...base,presence:d=>cur==='public'?setP(d):Promise.resolve(),
   join:async name=>{cur=String(name);sendRaw({t:'join',lobby:cur});return {...base,name,presence:d=>cur===name?setP(d):Promise.resolve(),leave:async()=>{if(cur===name){cur='public';sendRaw({t:'join',lobby:'public'});}}};}};
  room.admin=k=>sendRaw({t:'admin',key:k});room.raw=m=>sendRaw(m);room.bin=b=>{if(ws&&ws.readyState===1&&ws.bufferedAmount<64000)ws.send(b);};room.act=(a,id,x)=>sendRaw({t:'act',a,id,x});
+ // v66: closing the app or tab tells the server right away, so your monkey and birds disappear for everyone
+ addEventListener('pagehide',()=>{try{if(ws&&ws.readyState<2)ws.close(1000);}catch(e){}});
  open();return room;}
 NET.ws=false;
 NET.onFull=lob=>{const code=String(lob||'').replace(/^peiro-/,'').toUpperCase();const n=NET.named;if(n){NET.named=null;NET.ch=NET.room;NET.lobby='';S.lobby='';save();n.leave&&n.leave();}for(const id of [...NET.peers.keys()])dropPeer(id);updOnline();toast(`Lobby ${code} is full (6 players max). You are in a public lobby.`,5,'#ffb3a3');if(codesOpen)lobbyUI({t:`Lobby ${code} is full (6 max).`,c:'#ffb3a3'});};
