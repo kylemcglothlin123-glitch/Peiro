@@ -59,6 +59,7 @@ const server = http.createServer((req, res) => {
   if (p === '/version') { res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-cache' }); return res.end('peiro v' + GAME_VER); }
   if (p === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (p === '/' || p === '') p = '/index.html';
+  if (p === '/privacy' || p === '/privacy/') p = '/privacy.html';
   const file = path.normalize(path.join(PUB, p));
   if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
