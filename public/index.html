@@ -255,7 +255,7 @@ if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0}));}catch(e){}}
 // ---------- pets that level up (v49): every bird earns XP while you ride and fight with it, up to Lv 25 ----------
 if(!S.plv||typeof S.plv!=='object')S.plv={};
 const PLMAX=25,PLSC=40;// max level, super meter size
@@ -572,8 +572,9 @@ $('strip').innerHTML=['pigeon','mockingbird','parrot','peacock','pterodactyl','p
 const PL={hp:100,inv:0,lastHurt:-9,vel:new V3(),grounded:true,holding:false,pushVel:new V3(),turned:false,punchCd:0,punchT:0,yaw:0,pitch:0,fullMsg:0};
 const fist=P(GS,mat(0x6b4428),[.05,.045,.065],[.3,-.3,-.6],camera);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],fist);P(GY,mat(0x6b4428),[.55,6,.55],[.15,-.6,3.2],fist,[-1.35,0,.1]);
 // VR hands (also used for other players' hands): a mitt with fingers pointing forward (-z), palm down, thumb on the inside
-function handModel(par,left){const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,0],par);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,-.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.1,-.85],f);
- f.userData.th=P(GS,mat(0x5a3820),[.25,.25,.45],[left?.8:-.8,-.1,-.4],f);return f;}
+function handModel(par,left){const f=P(GS,mat(0x6b4428),[.055,.022,.06],[0,0,0],par);P(GS,mat(0xd9b48a),[.8,.6,.8],[0,-.5,-.05],f);
+ for(let k=0;k<4;k++){const x=-.5+k*.33,sp=(k-1.5)*.09;P(GY,mat(0x5a3820),[.11,1.0,.32],[x,0,-1.55-(k===1||k===2?.12:0)],f,[-PI/2,sp,0]);P(GS,mat(0x5a3820),[.13,.32,.13],[x+sp*-1.2,0,-2.45-(k===1||k===2?.2:0)],f);}
+ f.userData.th=P(GY,mat(0x5a3820),[.12,.55,.32],[left?.85:-.85,-.1,-.65],f,[-PI/2,0,left?-.7:.7]);return f;}
 // VR hands
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);VOFS.add(c);
  const f=handModel(c,true);f.position.set(0,0,.03);const th=f.userData.th;f.visible=false;
@@ -589,7 +590,7 @@ const redShell=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),new THREE.MeshBa
 function haptic(src,v,ms){try{src?.gamepad?.hapticActuators?.[0]?.pulse?.(v,ms);}catch(e){}}
 
 // monkey arms (VR): shoulder to hand
-const armM=[0,1].map(()=>{const g=new THREE.Group();const up=P(GY,mat(0x6b4428),[.045,1,.045],[0,.5,0],g);g.visible=false;scene.add(g);return g;});
+const armM=[0,1].map(()=>{const g=new THREE.Group();const up=P(GY,mat(0x6b4428),[.055,1,.055],[0,.5,0],g);g.visible=false;scene.add(g);return g;});
 const SHO=[new V3(),new V3()];
 function armsUpdate(vr){if(vr)monkey.updateMatrixWorld(true);hands.forEach((c,i)=>{const a=armM[i],src=c.userData.src;if(!vr||!src||!monkey.visible){a.visible=false;return;}
  const sd=src.handedness==='left'?1:-1;SHO[i].set(sd*.25,.18,0);monkey.localToWorld(SHO[i]);c.getWorldPosition(tmp3);tmp3.y-=.02;
@@ -602,7 +603,7 @@ const monkey=new THREE.Group();scene.add(monkey);monkey.visible=false;camera.lay
  for(const sd of[-1,1]){P(GY,mat(br),[.07,.5,.07],[sd*.12,-.5,0],monkey);P(GS,mat(tn),[.08,.05,.13],[sd*.12,-.76,.05],monkey);P(GS,mat(br),[.09,.09,.09],[sd*.25,.18,0],monkey);}
  for(let k=0;k<8;k++){const a=k/7;P(GS,mat(br),[.045,.045,.045],[Math.sin(a*2.5)*.1,-.2+a*.55,-.17-Math.sin(a*3)*.22],monkey);}}
 for(const o of [monkey,fist,...armM])o.traverse(q=>q.layers.set(6));
-function placeMonkey(){camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();monkey.position.set(tmp.x+fwd.x*.04,tmp.y-.62,tmp.z+fwd.z*.04);monkey.rotation.y=Math.atan2(fwd.x,fwd.z);monkey.visible=running;}
+function placeMonkey(){camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();monkey.position.set(tmp.x+fwd.x*.04,tmp.y-.62,tmp.z+fwd.z*.04);monkey.rotation.y=Math.atan2(fwd.x,fwd.z);monkey.visible=running;const sb=!MV.arm;if(monkey.userData.sb!==sb){monkey.userData.sb=sb;for(const ch of monkey.children)ch.visible=sb;}}
 
 // ---------- audio ----------
 let AC=null;
@@ -1637,22 +1638,24 @@ const tab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.2),new THREE.MeshBasicMate
 const IDX={open:false,page:0,hover:-1,mv:0,armed:true,list:[]};
 function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,400,30);x.fill();
  x.fillStyle='#ffb35c';x.font='800 34px Nunito,sans-serif';x.textBaseline='middle';x.textAlign='center';x.fillText('Menu',256,46);
- x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,78,340,100,26);x.fill();x.fillStyle='#fff';x.font='800 42px Nunito,sans-serif';x.fillText('Codes',256,116);x.font='700 22px Nunito,sans-serif';x.fillText('and lobbies',256,152);
-  x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,194,340,70,22);x.fill();x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,230);
- x.fillStyle=IDX.hover===97?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(86,278,340,62,20);x.fill();x.fillStyle='#fff';x.font='800 26px Nunito,sans-serif';x.fillText(MV.arm?'🦍 Arm walking: ON':'Arm walking: OFF',256,302);x.font='700 16px Nunito,sans-serif';x.fillText('tap for movement settings',256,327);
- x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,376);
+ x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,74,340,80,24);x.fill();x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.fillText('Codes',256,104);x.font='700 19px Nunito,sans-serif';x.fillText('and lobbies',256,136);
+  x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,164,340,58,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,194);
+ x.fillStyle=IDX.hover===97?'#7fb8ff':MV.arm?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(86,232,340,58,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(MV.arm?'🦍 Arm walking: ON':'Arm walking: OFF',256,262);
+ x.fillStyle=IDX.hover===96?'#7fb8ff':S.wcard?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(86,300,340,50,18);x.fill();x.fillStyle='#fff';x.font='800 24px Nunito,sans-serif';x.fillText(S.wcard?'Wrist card: ON':'Wrist card: OFF',256,326);
+ x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,378);
  tabT.needsUpdate=true;}
 function openIndex(){IDX.open=true;IDX.list=combos();IDX.hover=-1;drawTab();tab.visible=true;sfx(700,.08,'triangle',.05);}
 function closeIndex(){IDX.open=false;tab.visible=false;}
 function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  let rh=null;for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')rh=c;if(!rh)return;
  rh.getWorldPosition(tmp);rh.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);tab.updateMatrixWorld(true);const lp=tab.worldToLocal(tmp.clone());
- let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=78&&py<=178)h=99;else if(px>=86&&px<=426&&py>=194&&py<=264)h=98;else if(px>=86&&px<=426&&py>=278&&py<=340)h=97;}
+ let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=74&&py<=154)h=99;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=426&&py>=300&&py<=350)h=96;}
  if(h!==IDX.hover){IDX.hover=h;drawTab();if(h>=0)haptic(rh.userData.src,.2,15);}
  if(lp.z>.05)IDX.armed=true;
  const trig=!!(rh.userData.src.gamepad&&rh.userData.src.gamepad.buttons[0]&&rh.userData.src.gamepad.buttons[0].pressed);
  if(h===99&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);IDX.grip=false;openKP();return;}
- if(h===97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);mvOpen();return;}
+ if(h===97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);mvSet('arm',MV.arm?0:1);toast(MV.arm?'🦍 Arm walking ON: push the ground with your hands to move.':'Arm walking OFF: use the left stick to walk.',3,'#7fe0ff');drawTab();return;}
+ if(h===96&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);S.wcard=S.wcard?0:1;save();drawTab();return;}
  if(h===98&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);vcSet(!VC.on);return;}
  if(h>=0&&h<97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
  IDX.trig=trig;}
@@ -2280,8 +2283,9 @@ function roomUpdate(){if(!ROOM.m)return;const M=ROOM.m,staff=!!myRole()||!!S.adm
 // ---------- arm-powered VR movement: your hands collide with the world; pushing a hand into a surface moves your body the other way ----------
 // Each hand has a "physical" position that can't go through ground, walls, trees or island undersides. When it's blocked,
 // the body moves by (physical hand - real hand), so you can walk, jump, climb and launch with your arms. Settings in S.mv.
-const MV_DEF={g:15,max:10,push:1,fr:6,air:.35,jump:1.3,rad:.07,bounce:.5,stick:0,vig:0,arm:1};
+const MV_DEF={g:13,max:8.5,push:1,fr:8,air:.1,jump:1.2,rad:.08,bounce:.3,stick:0,vig:0,arm:1};
 const MV_UI=[['g','Gravity',5,30,1],['max','Max speed',4,20,1],['push','Hand push strength',.5,2,.1],['fr','Ground friction',0,12,1],['air','Air friction',0,2,.05],['jump','Jump / launch power',.8,2.5,.1],['rad','Hand size (collision)',.03,.15,.01],['bounce','Wall bounce',0,1,.1],['arm','Arm walking (push the ground)',0,1,1],['vig','Comfort vignette',0,1,1]];
+if(!S.mv||S.mv.v!==55)S.mv={v:55};
 let MV=Object.assign({},MV_DEF,S.mv||{});
 function mvSet(k,v){MV[k]=v;S.mv=Object.assign({},S.mv||{},{[k]:v});save();}
 function mvReset(){MV=Object.assign({},MV_DEF);S.mv={};save();}
@@ -2362,7 +2366,8 @@ function update(dt,vr){
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
    const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;if(NET.admin)admToggle();else openKP();}else PL.rsT=T;}PL.rs=rs;}}}
   // v54: arm walking like the video Kyle sent: push your hands against the ground (or trees, walls) to move, jump and climb. The joystick still works too.
-  if(MV.arm&&!RIDE.on&&!RD.on&&!MVP.open&&!IDX.open&&!SK.on&&Math.hypot(mx,mz)<.15)PL.holding=gtStep(dt,KP.open);
+  if(MV.arm&&!RIDE.on&&!RD.on&&!SK.on){mx=mz=0;jump=false;}
+  if(MV.arm&&!RIDE.on&&!RD.on&&!MVP.open&&!IDX.open&&!SK.on)PL.holding=gtStep(dt,KP.open);
   else{PL.holding=false;GT.had=false;for(const c of hands){c.userData.gc=false;c.userData.gi=0;if(c.userData.fist)c.userData.fist.position.set(0,0,.03);}}
   if(MVP.open){mvUpdate();mx=mz=0;jump=false;}
   if(RD.on){NPV.mx=mx;NPV.mz=mz;NPV.turn=turn;NPV.ry=ry;mx=mz=0;turn=0;jump=false;}
@@ -2516,7 +2521,7 @@ function update(dt,vr){
   {const bb=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(bb){const left=(abCd[bb.id]||0)-T,L=plvOf(bb.id).l,sr=L>=10&&SUPER[bb.id]&&(SUPC[bb.id]||0)>=PLSC;$('abil').textContent=`${bb.name} Lv ${L}: ${sr?'⚡ '+SUPER[bb.id].n+' READY':ABIL[bb.id].n}  ·  ${left>0?left.toFixed(1)+'s':(document.body.classList.contains('touch')?'tap Power':'press R')}`;}else $('abil').textContent='';}
   $('cnt').textContent=`${BIRDS.filter(b=>S.owned[b.id]).length}/${BIRDS.length}`;
   $('nestH').innerHTML=[0,1,2].map(i=>{const e=nest.find(n=>n.slot===i);return `<span>${e?`Egg ${'★'.repeat(e.tier)} ${fmt((e.readyAt-Date.now())/1000)}`:'Empty nest spot'}</span>`;}).join('');
-  if(vr)drawWrist();}
+  if(vr){wrist.visible=!!S.wcard;if(S.wcard)drawWrist();}}
 }
 const hazards=[];
 const iceBox=new THREE.Mesh(new THREE.BoxGeometry(1.1,2,1.1),new THREE.MeshLambertMaterial({color:0xbfe8ff,transparent:true,opacity:.45}));iceBox.visible=false;scene.add(iceBox);
@@ -2754,7 +2759,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=54;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=55;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -2920,7 +2925,7 @@ const VCI=(()=>{const mk=(c1,mut)=>{const c=document.createElement('canvas');c.w
  x.strokeStyle=c1;x.lineWidth=8;x.lineCap='round';if(mut){x.strokeStyle='#ff5a5a';x.beginPath();x.moveTo(84,46);x.lineTo(108,82);x.moveTo(108,46);x.lineTo(84,82);x.stroke();}
  else{x.beginPath();x.arc(74,64,22,-.8,.8);x.stroke();x.beginPath();x.arc(74,64,38,-.8,.8);x.stroke();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};return {idle:mk('#c9d3e8'),talk:mk('#6dff8e'),mute:mk('#ff9a9a',1)};})();
-const VSR=12000,VFR=480; // 12 kHz, 40 ms frames, 8-bit mu-law (12 KB/s while talking)
+const VSR=16000,VFR=640; // v55: 16 kHz, 40 ms frames, 8-bit mu-law (16 KB/s while talking)
 function muEnc(f){let s=Math.max(-1,Math.min(1,f))*32635;const sg=s<0?0x80:0;if(s<0)s=-s;s+=132;let e=7;for(let m=0x4000;(s&m)===0&&e>0;e--,m>>=1);return ~(sg|(e<<4)|((s>>(e+3))&15))&255;}
 const MUD=new Float32Array(256);for(let i=0;i<256;i++){const u=~i&255,sg=u&0x80,e=(u>>4)&7,m=u&15;let s=((m<<3)+132)<<e;s-=132;MUD[i]=(sg?-s:s)/32768;}
 async function vcSet(on,auto){if(on===VC.on||VC.busy)return;if(!auto)VC.off=!on;
@@ -2935,7 +2940,7 @@ async function vcSet(on,auto){if(on===VC.on||VC.busy)return;if(!auto)VC.off=!on;
  vcUI();drawTab();}
 async function vcMic(){const src0=AC.createMediaStreamSource(VC.st),sink=AC.createGain();
  // v54: clean up the mic before it is squeezed to 12 kHz 8-bit: cut rumble, cut highs that would alias (crackle), and a fast compressor so shouting doesn't clip
- const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4800;lp.Q.value=.7;
+ const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6800;lp.Q.value=.7;
  const cp=AC.createDynamicsCompressor();cp.threshold.value=-26;cp.knee.value=10;cp.ratio.value=12;cp.attack.value=.002;cp.release.value=.18;const mk=AC.createGain();mk.gain.value=1.5;
  src0.connect(hp);hp.connect(lp);lp.connect(cp);cp.connect(mk);const src=mk;VC.pre2=[src0,hp,lp,cp];sink.gain.value=0;sink.connect(AC.destination);VC.acc=[];VC.pos=0;VC.out=new Float32Array(VFR);VC.on2=0;VC.hang=0;
  const feed=d=>vcFeed(d);
@@ -2954,7 +2959,7 @@ function vcFeed(d){if(!VC.on)return;const step=AC.sampleRate/VSR;let p=VC.pos;
 // soft limiter: quiet and normal talking passes straight through, loud peaks are rounded off instead of clipping (that was the crackle)
 function vcSoft(v){const a=Math.abs(v);if(a<.55)return v;const o=.55+.4*Math.tanh((a-.55)/.4);return v<0?-o:o;}
 // all voices go through one gentle limiter + a lowpass that smooths the 12 kHz playback
-function vcBus(){if(VC.bus&&VC.bus.context===AC)return VC.bus;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;lp.Q.value=.6;const cp=AC.createDynamicsCompressor();cp.threshold.value=-10;cp.knee.value=6;cp.ratio.value=8;cp.attack.value=.002;cp.release.value=.15;lp.connect(cp);cp.connect(AC.destination);VC.bus=lp;return lp;}
+function vcBus(){if(VC.bus&&VC.bus.context===AC)return VC.bus;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7200;lp.Q.value=.6;const cp=AC.createDynamicsCompressor();cp.threshold.value=-10;cp.knee.value=6;cp.ratio.value=8;cp.attack.value=.002;cp.release.value=.15;lp.connect(cp);cp.connect(AC.destination);VC.bus=lp;return lp;}
 // audio from another player: [id length][id][mu-law samples]
 function vcRecv(ab){const u=new Uint8Array(ab),n=u[0];if(n===0){vcRecvAll(u);return;}if(!n||u.length<n+2)return;const id=String.fromCharCode(...u.subarray(1,1+n));if(!VC.on||!AC)return;const a=NET.peers.get(id);if(!a)return;
  let e=VC.pcs.get(id);if(!e){const g=AC.createGain(),pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=2.5;pn.rolloffFactor=1.1;pn.maxDistance=80;g.connect(pn);pn.connect(vcBus());e={g,pn,next:0,lvl:0};VC.pcs.set(id,e);}
@@ -4353,7 +4358,7 @@ function drawFur(x,bt){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 19px
   if((S.fur|0)===k){x.strokeStyle='#ffb35c';x.lineWidth=6;x.beginPath();x.roundRect(cx+3,cy+3,170,66,12);x.stroke();}});
  x.textAlign='left';x.fillStyle='#8f9bb8';x.font='700 18px Nunito,sans-serif';x.fillText('Check the mirror to see your new look!',22,492);}
 setTimeout(furMine,0);
-if(window.__NP)Object.assign(window.__NP,{BF,bfStart,bfEnd,bfGate,furSet,furPaint,FURS,QW,vcSoft,hurt,respawn,WARD,COSH,MIR});
+if(window.__NP)Object.assign(window.__NP,{BF,bfStart,bfEnd,bfGate,furSet,furPaint,FURS,QW,vcSoft,hurt,respawn,WARD,COSH,MIR,handModel,drawTab,tabC,IDX});
 // ======================= v51: BIRD BATTLES, NPC QUESTS AND BIRD EVOLUTIONS =======================
 // ---- bird battle rules (same code in public/index.html and server.js) ----
 const BT_SC=4,BT_MAXT=25,BT_RM={common:1,uncommon:1.07,rare:1.14,epic:1.22,legendary:1.3,golden:1.34,og:1.34,owner:1.4,mod:1.4};
