@@ -2554,7 +2554,13 @@ function buildRoom(p){const{cx,cz,h,tr,br}=p;world.remove(p.side);
  const wallM=new THREE.MeshLambertMaterial({color:0x3a2f5a,side:THREE.BackSide,flatShading:true}),gr=Math.atan(.95/ri);
  P(new THREE.CylinderGeometry(ri,ri,RH,28,1,true,gr,PI*2-2*gr),wallM,[1,1,1],[0,RH/2,0],g);
  P(new THREE.CylinderGeometry(ri,ri,RH-DH,4,1,true,-gr,2*gr),wallM,[1,1,1],[0,DH+(RH-DH)/2,0],g);
- P(new THREE.CircleGeometry(ri,28),mat(0x2a2240),[1,1,1],[0,RH-.01,0],g,[PI/2,0,0]);
+ // v62: painted ceiling (night sky with stars, a gold ring and the Mod shield) that always shows, instead of a dark flat lid
+ {const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),gr=x.createRadialGradient(256,256,20,256,256,256);gr.addColorStop(0,'#3a3a8a');gr.addColorStop(.6,'#1f1d52');gr.addColorStop(1,'#120f30');x.fillStyle=gr;x.fillRect(0,0,512,512);
+  let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<160;i++){const a=R()*PI*2,d=40+R()*210,r=.6+R()*1.8;x.fillStyle=R()<.15?'#ffd23a':'#ffffff';x.globalAlpha=.5+R()*.5;x.beginPath();x.arc(256+Math.cos(a)*d,256+Math.sin(a)*d,r,0,PI*2);x.fill();}x.globalAlpha=1;
+  x.strokeStyle='#f2c230';x.lineWidth=8;x.beginPath();x.arc(256,256,150,0,PI*2);x.stroke();x.lineWidth=3;x.beginPath();x.arc(256,256,232,0,PI*2);x.stroke();
+  for(let i=0;i<12;i++){const a=i/12*PI*2;x.fillStyle='#3fd0ff';x.beginPath();x.arc(256+Math.cos(a)*191,256+Math.sin(a)*191,7,0,PI*2);x.fill();}
+  x.textAlign='center';x.textBaseline='middle';x.font='110px sans-serif';x.fillText('🛡️',256,236);x.fillStyle='#ffd23a';x.font='900 40px Nunito,sans-serif';x.fillText('MODS',256,330);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;P(new THREE.CircleGeometry(ri,40),new THREE.MeshBasicMaterial({map:t}),[1,1,1],[0,RH-.01,0],g,[PI/2,0,0]);}
  P(new THREE.CircleGeometry(ri,28),mat(0x4a3a2a),[1,1,1],[0,.02,0],g,[-PI/2,0,0]);
  // tunnel from the room to the door
  const tl=br+.4-ri+.3,tz=ri-.3+tl/2;for(const sx of[-1,1])P(GB,rock,[.5,DH,tl],[sx*1.2,DH/2,tz],g);P(GB,rock,[2.9,.5,tl],[0,DH+.25,tz],g);P(GB,mat(0x4a3a2a),[1.9,.04,tl],[0,.02,tz],g);
@@ -2591,7 +2597,11 @@ function buildRoom(p){const{cx,cz,h,tr,br}=p;world.remove(p.side);
  ui.pn.position.set(0,1.5,.05);ui.pn.rotation.x=-.2;st.add(ui.pn);ROOM.ui=ui;REP.ui=ui;
  roomDecor(g,ri,RH,br,DH,tz2);
  // name tag over the rock, and iron bars all the way around it
- {const lb=label(560,100,64);lb.set('🛡️ MOD ROOM','#3fd0ff');lb.position.set(cx,h+3.2,cz);lb.scale.multiplyScalar(8);lb.userData.see=1;world.add(lb);ROOM.tag=lb;}
+ {const lb=label(560,100,64);lb.set('🛡️ MOD ROOM','#3fd0ff');lb.position.set(cx,h+7.4,cz);lb.scale.multiplyScalar(8);lb.userData.see=1;world.add(lb);ROOM.tag=lb;}
+ // v62: a flag pole on top of the rock with the Mod shield flag
+ {const top=h+.6,au=mat(0xf2c230,0x403000);P(GY,mat(0xd8dce6),[.07,5,.07],[cx,top+2.5,cz],world);P(GS,au,[.16,.16,.16],[cx,top+5.05,cz],world);P(GY,mat(0x6f6a60),[.45,.3,.45],[cx,top+.15,cz],world);
+  const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.fillStyle='#1f6fd0';x.fillRect(0,0,256,160);x.fillStyle='#f2c230';x.fillRect(0,0,256,12);x.fillRect(0,148,256,12);x.textAlign='center';x.textBaseline='middle';x.font='70px sans-serif';x.fillText('🛡️',128,70);x.fillStyle='#fff';x.font='900 26px Nunito,sans-serif';x.fillText('MODS',128,130);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.2,8,1),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));fl.position.set(cx+Math.cos(-.4)*1.0,top+4.3,cz+Math.sin(-.4)*1.0);fl.rotation.y=.4;world.add(fl);ROOM.flag=fl;}
  roomFence(cx,cz,br,ux,uz);
  // collision: carve the room and tunnel (only for owners and mods, see groundY)
  p.mt.room={r:ri-.3,top:RH,ux,uz,w:.72,len:br+.6};ROOM.m=p.mt;ROOM.door0=new V3(cx+ux*(br+.3),0,cz+uz*(br+.3));ROOM.RH=RH;}
