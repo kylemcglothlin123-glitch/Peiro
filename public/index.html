@@ -2134,7 +2134,7 @@ if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('se
 if(INAPP&&navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)setTimeout(grantedVR,200);}).catch(()=>{});
 renderer.xr.addEventListener('sessionstart',()=>{$('menu').hidden=true;$('hud').hidden=true;paused=false;fist.visible=false;camera.rotation.set(0,0,0);rig.rotation.y=PL.yaw;
  if(!running)running=true;toast('Welcome to Peiro! Look at your left wrist.',4);setTimeout(vcAuto,300);for(const c of hands)c.userData.prev.copy(c.position);});
-renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;PL.avgY=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
+renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;PL.avgY=0;PL.standH=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
 function drawWrist(){const x=wx;x.clearRect(0,0,512,256);x.fillStyle='rgba(29,42,68,.92)';x.beginPath();x.roundRect(0,0,512,256,28);x.fill();
  x.font='800 30px Nunito,sans-serif';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('You',20,34);x.fillStyle='#000';x.fillRect(110,22,380,24);x.fillStyle='#7cc95b';x.fillRect(110,22,380*Math.max(0,PL.hp)/100,24);
  x.fillStyle='#fff';x.fillText(focus?(focusD<40?focus.d.name:`${focus.d.name}: ${Math.round(focusD)} m`):'No bosses awake',20,84);if(focus&&focusD<40){x.fillStyle='#000';x.fillRect(260,72,230,24);x.fillStyle='#ff5d3b';x.fillRect(260,72,230*Math.max(0,focus.hp)/focus.max,24);}
@@ -2282,9 +2282,9 @@ function roomUpdate(){if(!ROOM.m)return;const M=ROOM.m,staff=!!myRole()||!!S.adm
 // ---------- arm-powered VR movement: your hands collide with the world; pushing a hand into a surface moves your body the other way ----------
 // Each hand has a "physical" position that can't go through ground, walls, trees or island undersides. When it's blocked,
 // the body moves by (physical hand - real hand), so you can walk, jump, climb and launch with your arms. Settings in S.mv.
-const MV_DEF={g:13,max:8.5,push:1,fr:8,air:.1,jump:1.2,rad:.08,bounce:.3,stick:0,vig:0,arm:1};
+const MV_DEF={g:9.8,max:6.5,push:1,fr:8,air:.05,jump:1.1,rad:.07,bounce:.3,stick:0,vig:0,arm:1};
 const MV_UI=[['g','Gravity',5,30,1],['max','Max speed',4,20,1],['push','Hand push strength',.5,2,.1],['fr','Ground friction',0,12,1],['air','Air friction',0,2,.05],['jump','Jump / launch power',.8,2.5,.1],['rad','Hand size (collision)',.03,.15,.01],['bounce','Wall bounce',0,1,.1],['arm','Arm walking (push the ground)',0,1,1],['vig','Comfort vignette',0,1,1]];
-if(!S.mv||S.mv.v!==55)S.mv={v:55};
+if(!S.mv||S.mv.v!==56)S.mv={v:56,arm:S.mv&&S.mv.arm===0?0:1};
 let MV=Object.assign({},MV_DEF,S.mv||{});
 function mvSet(k,v){MV[k]=v;S.mv=Object.assign({},S.mv||{},{[k]:v});save();}
 function mvReset(){MV=Object.assign({},MV_DEF);S.mv={};save();}
@@ -2321,10 +2321,10 @@ function gtStep(dt,skipRight){let n=0;const sh=GTQ.set(0,0,0);
   if(u.fist){if(u.gc){GTP.copy(u.gp);c.worldToLocal(GTP);u.fist.position.copy(GTP);u.fist.position.z+=.03;}else u.fist.position.set(0,0,.03);}}
  if(n){sh.divideScalar(n).multiplyScalar(MV.push);if(sh.length()>.6)sh.setLength(.6);rig.position.add(sh);rig.updateMatrixWorld(true);
   // the physical hands stay where they are; real hands moved with the body
-  GT.hist.push(sh.clone().divideScalar(Math.max(dt,1/120)));if(GT.hist.length>5)GT.hist.shift();GT.had=true;return true;}
+  GT.hist.push(sh.clone().divideScalar(Math.max(dt,1/120)));if(GT.hist.length>4)GT.hist.shift();GT.had=true;return true;}
  if(GT.had){GT.had=false;// let go: launch with your recent arm speed
   const v=new V3();for(const h of GT.hist)v.add(h);if(GT.hist.length)v.divideScalar(GT.hist.length);v.multiplyScalar(MV.jump);if(v.length()>MV.max)v.setLength(MV.max);
-  if(v.length()>.6)PL.vel.copy(v);GT.hist.length=0;}
+  if(v.length()>.4)PL.vel.copy(v);GT.hist.length=0;}
  return false;}
 // comfort vignette: darkens the edges of your view when you move fast (setting, off by default)
 const VIG=new THREE.Mesh(new THREE.RingGeometry(.11,.6,32,1),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0,depthTest:false,depthWrite:false}));VIG.position.z=-.12;VIG.renderOrder=30;VIG.visible=false;camera.add(VIG);
@@ -2354,7 +2354,8 @@ function mvUpdate(){if(!MVP.open)return;mvP.updateMatrixWorld(true);let hov=-1;
 let T=0,hurtA=0,hudT=0;const clock=new THREE.Clock();
 function groundAt(p){return rlmGround(p)||!!brOf(p)||Math.hypot(p.x,p.z)<ISLAND-.5||Math.hypot(p.x-TI.x,p.z-TI.z)<TIR-.5||Math.hypot(p.x-NPC.x,p.z-NPC.z)<NPR-.5;}
 function update(dt,vr){
- if(vr){const cy=camera.position.y;if(!PL.avgY)PL.avgY=cy;PL.avgY+=(cy-PL.avgY)*Math.min(1,dt*.4);VOFS.position.y=(MV.arm&&!RIDE.on&&!RD.on?.95:1.3)-PL.avgY;}else VOFS.position.y=0;
+ if(vr){const cy=camera.position.y;if(!PL.avgY)PL.avgY=cy;PL.avgY+=(cy-PL.avgY)*Math.min(1,dt*.4);if(MV.arm&&!RIDE.on&&!RD.on)VOFS.position.y=0;// arm walking (Gorilla-style, like Kyle's video): 1:1 with your real room, so the game floor is your real floor. Crouch to get low, your hands touch the ground when they touch your real floor.
+  else VOFS.position.y=1.3-PL.avgY;}else VOFS.position.y=0;
  camera.getWorldPosition(headW);
  // --- movement
  let wasHolding=PL.holding;PL.holding=false;const px=rig.position.x,pz=rig.position.z,py=rig.position.y;
