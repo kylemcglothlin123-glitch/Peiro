@@ -210,7 +210,7 @@ const VARS=[{n:'Classic',t:null,w:62,sw:14},{n:'Snow',t:0xffffff,k:.7,w:6,sw:7},
 const tint=(c,v)=>!v||!VARS[v]?c:VARS[v].f?VARS[v].f(c):!VARS[v].t?c:new THREE.Color(c).lerp(new THREE.Color(VARS[v].t),VARS[v].k).getHex();
 const vname=(b,v)=>(v?VARS[v].n+' ':'')+b.name;
 const EGGC={1:[0xf3ead6,0xc9a46a],2:[0xa8e08a,0x3f8a3a],3:[0x8ac4ff,0xffffff],4:[0xc9a2ff,0xffc23a],5:[0xfff6ff,0xff5fd2]};
-const BHARD={hp:1.8,dmg:1.6,sp:1.5};// v54: boss rework (locked fights, rage phases, anti-spam) on top of this// v40: every boss tougher, hits harder and attacks 1.5x as often (Kyle's ask)
+const BHARD={hp:1.4,dmg:1.3,sp:1.3};// v58: toned down a bit (Kyle: bosses a little too strong; was hp 1.8, dmg 1.6, sp 1.5)// v54: boss rework (locked fights, rage phases, anti-spam) on top of this// v40: every boss tougher, hits harder and attacks 1.5x as often (Kyle's ask)
 const BOSSES=[
  {name:'Mud Hen',tier:1,hp:240,sig:'hop',sigN:'Mud bounce',sp:'mud',spN:'Mud spit',speed:1.6,color:0x8a5a34,accent:0xd8402a,sc:.6,atk:['slam'],at:[0,-42],bird:{body:0x8a5a34,belly:0xc79a6a,wing:0x6a4428,head:0x8a5a34,beak:0xf0b030,crest:0xd8402a,legs:0xf0a020}},
  {name:'Thorn Vulture',tier:2,hp:450,sig:'volley',sigN:'Feather volley',sp:'thorns',spN:'Thorn rain',speed:2,color:0x3a3030,accent:0x8fd14a,sc:.68,atk:['slam','charge'],at:[66,-40],bird:{body:0x3a3030,belly:0x5a4a40,wing:0x2a2424,head:0xd98a8a,beak:0xd4e04a,beakLen:.32,neck:0xe8e0d0,thorns:0x8fd14a,legs:0x6a5a50}},
@@ -1528,7 +1528,8 @@ const TB={name:'Training Chick',tier:1,hp:35,speed:1.4,color:0xffd84a,accent:0xf
 TB.sign=label(560,80);TB.sign.set('Mini boss: Training Chick','#ffcf8a');TB.sign.position.set(TI.x,6,TI.z-12);TB.sign.scale.multiplyScalar(3.5);scene.add(TB.sign);TB.sign.visible=false;
 const tutBoss={d:TB,i:50,home:new V3(TB.at[0],0,TB.at[1]),alive:false,respawnAt:Infinity,bar:makeBar(),tut:true};bosses.push(tutBoss);
 let focus=null,focusD=1e9;
-function spawnBoss(b,rise){const lv=S.lv[b.i]||0,k=1+.5*lv;Object.assign(b,makeBoss(b.d),{alive:true,hp:Math.round(b.d.hp*k*BHARD.hp),max:Math.round(b.d.hp*k*BHARD.hp),dmg:(1.3+.3*lv)*BHARD.dmg,state:rise?'rise':'idle',t:2.2,atkCd:1.5,orbCd:2.5,chargeCd:3,spCd:4,sigCd:3,flash:0,rad:1.75*b.d.sc,dir:new V3(),hitC:false,awake:false});
+function spawnBoss(b,rise){const lv=Math.min(S.lv[b.i]||0,8),k=1+.25*lv;// v58: each kill makes the boss +25% (was +50%, no limit), capped after 8 kills
+ Object.assign(b,makeBoss(b.d),{alive:true,hp:Math.round(b.d.hp*k*BHARD.hp),max:Math.round(b.d.hp*k*BHARD.hp),dmg:(1.3+.15*lv)*BHARD.dmg,state:rise?'rise':'idle',t:2.2,atkCd:1.5,orbCd:2.5,chargeCd:3,spCd:4,sigCd:3,flash:0,rad:1.75*b.d.sc,dir:new V3(),hitC:false,awake:false});
  b.g.position.copy(b.home);if(rise)b.g.position.y=-4;b.g.rotation.y=Math.atan2(-b.home.x,-b.home.z);b.g.scale.setScalar(b.d.sc);scene.add(b.g);
  b.bar.l.set(b.d.name+(lv?`  lv ${lv+1}`:''),'#fff');b.d.sign.visible=true;}
 function bossCenter(b,v){return v.set(b.g.position.x,b.g.position.y+1.5*b.d.sc,b.g.position.z);}
@@ -1577,57 +1578,69 @@ function reflect(o){if(!o.b.alive)return;o.refl=true;bossCenter(o.b,tmp3);o.v.co
 
 // ---------- bird abilities ----------
 const shots=[],fxs=[];
+// v58 attack rework (Kyle's ask): every bird has its own job, and rarer birds hit harder.
+// Rough damage per second before level bonuses: common ~22, uncommon ~27, rare ~33, epic ~38, legendary ~45, golden/OG ~50.
+// All the shots from one attack count as ONE hit for the boss's anti-spam counter, so multi-shot birds don't get punished.
 const ABIL={
- pigeon:{n:'Peck shot',cd:1.2,f:o=>shoot(o,{dmg:9,c:0xb7c0c8,sp:22})},
- sparrow:{n:'Quick darts',cd:1.5,f:o=>{for(const k of[-1,0,1])shoot(o,{dmg:5,c:0xc89a6a,sp:24,spread:k*.12,s:.12});}},
- crow:{n:'Shadow swarm',cd:4,f:o=>{for(let k=0;k<5;k++)shoot(o,{dmg:5,c:0x2a2d35,sp:12,home:1,spread:(k-2)*.35,up:.35,s:.18});}},
- duck:{n:'Bubble blast',cd:3,f:o=>shoot(o,{dmg:15,c:0x9fe6ff,sp:9,s:.5,op:.55})},
- mockingbird:{n:'Copycat fireball',cd:2.5,f:o=>shoot(o,{dmg:13,c:0xffa030,sp:16,s:.3,glow:1})},
- bluejay:{n:'Ice dart (slows)',cd:3,f:o=>shoot(o,{dmg:10,c:0xbfe8ff,sp:22,slow:3,s:.2,glow:1})},
- parrot:{n:'Big squawk',cd:5,f:o=>ring(9,16,0x2fbf4a,0)},
- owl:{n:'Night bolt',cd:4,f:o=>shoot(o,{dmg:22,c:0xfff3c4,sp:20,home:1,s:.24,glow:1})},
- penguin:{n:'Belly slide',cd:5,f:o=>slide()},
- flamingo:{n:'Pink kick',cd:5,f:o=>kick()},
- toucan:{n:'Fruit bomb',cd:5,f:o=>shoot(o,{dmg:26,c:0xff8a1a,sp:14,arc:1,aoe:4.5,s:.34})},
- peacock:{n:'Fan of eyes',cd:4,f:o=>{for(let k=-3;k<=3;k++)shoot(o,{dmg:6,c:0x2a9d6b,sp:18,spread:k*.1,s:.16});}},
- pterodactyl:{n:'Ancient roar (stuns)',cd:7,f:o=>ring(12,20,0xb5552f,2.5)},
- phoenix:{n:'Firestorm',cd:6,f:o=>{for(let k=0;k<8;k++)shoot(o,{dmg:9,c:0xff5a1f,sp:14,home:1,spread:(k-3.5)*.25,up:.5,s:.26,glow:1});}},
- ograven:{n:'OG shadow bolts',cd:3.5,f:o=>{for(let k=0;k<5;k++)shoot(o,{dmg:14,c:0x9a6cff,sp:22,home:1,spread:(k-2)*.15,up:.15,s:.22});}},
- goldking:{n:'Golden storm',cd:4,f:o=>{for(let k=0;k<7;k++)shoot(o,{dmg:12,c:0xffd23a,sp:20,home:1,spread:(k-3)*.18,up:.2,s:.2});}},
+ pigeon:{n:'Peck shot',d:'Fast pecks that chase the boss',cd:1.3,f:o=>shoot(o,{dmg:9,c:0xb7c0c8,sp:24,home:1})},
+ sparrow:{n:'Quick darts',d:'3 quick darts that chase',cd:1.6,f:o=>{for(const k of[-1,0,1])shoot(o,{dmg:4,c:0xc89a6a,sp:26,spread:k*.08,s:.12,home:1});}},
+ crow:{n:'Shadow swarm',d:'5 shadow birds swarm the boss',cd:4.5,f:o=>{for(let k=0;k<5;k++)shoot(o,{dmg:6,c:0x2a2d35,sp:13,home:1,spread:(k-2)*.35,up:.35,s:.18});}},
+ duck:{n:'Bubble blast',d:'Popping bubble that slows',cd:2.4,f:o=>shoot(o,{dmg:16,c:0x9fe6ff,sp:11,s:.5,op:.55,aoe:3,slow:2})},
+ mockingbird:{n:'Copycat fireball',d:'Fireball that bursts',cd:1.7,f:o=>shoot(o,{dmg:14,c:0xffa030,sp:18,s:.3,glow:1,aoe:2})},
+ bluejay:{n:'Ice dart (slows)',d:'Fast dart that slows the boss',cd:1.3,f:o=>shoot(o,{dmg:10,c:0xbfe8ff,sp:26,slow:3,s:.2,glow:1,home:1})},
+ parrot:{n:'Big squawk',d:'Loud ring around you, short stun',cd:2.8,f:o=>ring(10,22,0x2fbf4a,.5)},
+ owl:{n:'Night bolt',d:'Chasing bolt, 1 in 4 is a critical (x2)',cd:2.3,f:o=>shoot(o,{dmg:18,c:0xfff3c4,sp:22,home:1,s:.24,glow:1,crit:.25})},
+ penguin:{n:'Belly slide',d:'Slide forward and smash through',cd:2.6,f:o=>slide()},
+ flamingo:{n:'Pink kick',d:'Leap to the boss and kick it back',cd:3,f:o=>kick()},
+ toucan:{n:'Fruit bomb',d:'Lobbed bomb, big blast',cd:2.6,f:o=>shoot(o,{dmg:30,c:0xff8a1a,sp:14,arc:1,aoe:4.5,s:.34})},
+ peacock:{n:'Fan of eyes',d:'7 chasing eyes',cd:3,f:o=>{for(let k=-3;k<=3;k++)shoot(o,{dmg:5,c:0x2a9d6b,sp:19,spread:k*.1,s:.16,home:1});}},
+ pterodactyl:{n:'Ancient roar (stuns)',d:'Roar that stuns, plus a bone spike',cd:4.5,f:o=>{ring(12,28,0xb5552f,1.2);shoot(o,{dmg:32,c:0xe8dcc0,sp:24,home:1,s:.3});}},
+ phoenix:{n:'Firestorm',d:'8 chasing fireballs',cd:4,f:o=>{for(let k=0;k<8;k++)shoot(o,{dmg:7,c:0xff5a1f,sp:15,home:1,spread:(k-3.5)*.25,up:.5,s:.26,glow:1});}},
+ ograven:{n:'OG shadow bolts',d:'5 fast chasing bolts',cd:3.3,f:o=>{for(let k=0;k<5;k++)shoot(o,{dmg:10,c:0x9a6cff,sp:23,home:1,spread:(k-2)*.15,up:.15,s:.22});}},
+ goldking:{n:'Golden storm',d:'7 chasing golden bolts',cd:3.7,f:o=>{for(let k=0;k<7;k++)shoot(o,{dmg:8,c:0xffd23a,sp:21,home:1,spread:(k-3)*.18,up:.2,s:.2});}},
  skycrown:{n:'Starfall',cd:6,f:o=>starfall()},
  mooncrown:{n:'Moonbeam',cd:5,f:o=>{for(let k=0;k<6;k++)shoot(o,{dmg:12,c:0xbfe8ff,sp:18,home:1,slow:2,spread:(k-2.5)*.3,up:.4,s:.24,glow:1});}},
  modhawk:{n:'Ban hammer (stuns)',cd:7,f:o=>{ring(11,30,0x3fd0ff,3);}},
 };
-const abCd={},ABX={m:1,home:false};const abCdOf=A=>Math.max(.35,A.cd*.3);// attacks recharge ~3x faster so you can spam them (Kyle's ask, v39)
+let ABV=0,HITV=0;// v58: volley ids, so all shots of one attack count as one hit for the anti-spam counter
+const abCd={},ABX={m:1,home:false,v:0};const abCdOf=A=>Math.max(.35,A.cd*.3);// attacks recharge ~3x faster so you can spam them (Kyle's ask, v39)
 function aimTarget(){camera.getWorldDirection(fwd);let best=null,bs=-1;for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);tmp.sub(headW);const d=tmp.length();if(d>55)continue;const dot=tmp.normalize().dot(fwd);const sc=dot-d/120;if(dot>.15&&sc>bs){bs=sc;best=b;}}return best;}
 function shoot(o,op){const tg=aimTarget();const dir=new V3();if(tg)bossCenter(tg,dir).sub(o).normalize();else camera.getWorldDirection(dir);
  if(op.spread)dir.applyAxisAngle(new V3(0,1,0),op.spread);if(op.up)dir.y+=op.up;dir.normalize();
  const m=new THREE.Mesh(GS0,op.op?new THREE.MeshLambertMaterial({color:op.c,transparent:true,opacity:op.op}):mat(op.c,op.glow?op.c:0));m.scale.setScalar(op.s||.2);m.position.copy(o);scene.add(m);
  const v=dir.multiplyScalar(op.sp);if(op.arc&&tg){bossCenter(tg,tmp);const dx=tmp.x-o.x,dz=tmp.z-o.z,dh=Math.hypot(dx,dz),t=Math.max(.5,dh/op.sp);v.set(dx/t,(tmp.y-o.y+6*t*t)/t,dz/t);}
- shots.push({m,v,dmg:op.dmg*ABX.m,life:4,home:(op.home||(ABX.home&&!op.arc))?tg:null,slow:op.slow,arc:op.arc,aoe:op.aoe,r:op.s||.2,c:op.c});}
-function explode(p,r,dmg,c){burst(p,c,18,5);addFx(p,r,c);for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(p)<r+b.rad)hitBoss(b,dmg,p.clone());}sfx(90,.4,'sawtooth',.1,.4);}
+ shots.push({m,v,dmg:op.dmg*ABX.m,life:4,home:(op.home||(ABX.home&&!op.arc))?tg:null,slow:op.slow,arc:op.arc,aoe:op.aoe,r:op.s||.2,c:op.c,vol:ABX.v||++ABV,crit:op.crit});}
+function explode(p,r,dmg,c,slow){burst(p,c,18,5);addFx(p,r,c);for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(p)<r+b.rad){hitBoss(b,dmg,p.clone());if(slow&&b.alive)b.slow=T+slow;}}sfx(90,.4,'sawtooth',.1,.4);}
 function addFx(p,r,c){const m=new THREE.Mesh(new THREE.RingGeometry(.85,1,40),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-PI/2;m.position.set(p.x,Math.max(.1,p.y-1),p.z);scene.add(m);fxs.push({m,t:0,r});}
 function ring(r,dmg,c,stun){dmg*=ABX.m;addFx(feet.clone().add(new V3(0,1,0)),r,c);for(const b of bosses){if(!b.alive||b.state==='rise')continue;if(Math.hypot(b.g.position.x-feet.x,b.g.position.z-feet.z)<r+b.rad){bossCenter(b,tmp);hitBoss(b,dmg,tmp.clone());if(stun)b.stun=T+stun;}}}
-function slide(){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();if(RIDE.on)dismount();PL.vel.set(fwd.x*20,3,fwd.z*20);
- for(const b of bosses){if(!b.alive||b.state==='rise')continue;tmp.copy(b.g.position).sub(feet);tmp.y=0;const along=tmp.dot(fwd);if(along>0&&along<12&&Math.abs(tmp.x*fwd.z-tmp.z*fwd.x)<b.rad+1.2){bossCenter(b,tmp2);hitBoss(b,18*ABX.m,tmp2.clone());}}}
-function kick(){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();let hit=false;for(const b of bosses){if(!b.alive||b.state==='rise')continue;const dx=b.g.position.x-feet.x,dz=b.g.position.z-feet.z,d=Math.hypot(dx,dz)||1;
- if(d<b.rad+4){bossCenter(b,tmp);hitBoss(b,24*ABX.m,tmp.clone());if(b.alive){b.g.position.x+=dx/d*4;b.g.position.z+=dz/d*4;b.stun=T+.8;}hit=true;}}if(!hit)toast('Get closer to kick!',1.5);}
+// v58: penguin slide and flamingo kick no longer knock you off your bird: the bird dashes (DASH runs in plUpdate)
+const DASH={t:0,v:new V3(),hit:new Set(),dmg:0,c:0,tg:null,end:null};
+function dashStart(dir,sp,dur,dmg,c,tg,end){DASH.t=T+dur;DASH.v.copy(dir).setY(0).normalize().multiplyScalar(sp);DASH.hit.clear();DASH.dmg=dmg;DASH.c=c;DASH.tg=tg;DASH.end=end;DASH.vol=ABX.v||++ABV;}
+function dashUpdate(dt){if(!DASH.t)return;if(!RIDE.on||T>DASH.t){const e=DASH.end;DASH.t=0;DASH.end=null;if(e&&RIDE.on){ABX.v=DASH.vol;try{e();}finally{ABX.v=0;}}return;}
+ if(DASH.tg){const b=DASH.tg;if(!b.alive){DASH.t=T;}else{const dx=b.g.position.x-rig.position.x,dz=b.g.position.z-rig.position.z,d=Math.hypot(dx,dz);if(d<b.rad+2.2){DASH.t=T;return;}const sp=DASH.v.length();DASH.v.set(dx/d*sp,0,dz/d*sp);}}
+ const nx=rig.position.x+DASH.v.x*dt,nz=rig.position.z+DASH.v.z*dt,fy=RIDE.on?rig.position.y-(RIDE.back||0):rig.position.y;
+ if(solidAt(nx,nz,fy+.2,1.4)){DASH.t=T;return;}rig.position.x=nx;rig.position.z=nz;if(Math.random()<.5)burst(rig.position.clone().add(new V3(0,.4,0)),DASH.c,2,2);
+ if(DASH.dmg)for(const b of bosses){if(!b.alive||b.state==='rise'||DASH.hit.has(b))continue;const dx=b.g.position.x-rig.position.x,dz=b.g.position.z-rig.position.z;if(Math.hypot(dx,dz)<b.rad+1.4){DASH.hit.add(b);bossCenter(b,tmp2);HITV=DASH.vol;try{hitBoss(b,DASH.dmg,tmp2.clone());}finally{HITV=0;}if(b.alive){const d=Math.hypot(dx,dz)||1;b.g.position.x+=dx/d*1.5;b.g.position.z+=dz/d*1.5;}}}}
+function slide(){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();sfx(240,.3,'triangle',.06,.5);dashStart(fwd,38,.38,26*ABX.m,0xdff6ff,null,null);}
+function kick(){const m=ABX.m,tg=aimTarget();camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+ const go=()=>{plKick(4.2,30*m);sfx(180,.15,'square',.07,.6);};
+ if(tg&&Math.hypot(tg.g.position.x-rig.position.x,tg.g.position.z-rig.position.z)<16+tg.rad){tmp.copy(tg.g.position).sub(rig.position);dashStart(tmp,30,.6,0,0xff8fc8,tg,go);}else go();}
 function starfall(){const tg=aimTarget();const c=new V3();if(tg)c.copy(tg.g.position);else{camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();c.copy(feet).addScaledVector(fwd,14);}
  for(let k=0;k<12;k++){const m=new THREE.Mesh(GS0,mat(0xfff07a,0xffc400));m.scale.setScalar(.35);m.position.set(c.x+rnd(-4,4),22+k*2.2,c.z+rnd(-4,4));scene.add(m);shots.push({m,v:new V3(rnd(-1,1),-26,rnd(-1,1)),dmg:10*ABX.m,life:4,aoe:2.6,r:.35,c:0xffe066});}}
 function useAbility(){const b=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(!b){toast('Hatch a bird first. Each bird has its own attack!',3);return;}
  if(!RIDE.on){if(T-(PL.abMsg||-9)>3){PL.abMsg=T;toast('Hop on your bird to use its attack.',2);}return;}const A=ABIL[b.id];if((abCd[b.id]||0)>T)return;abCd[b.id]=T+abCdOf(A)*plStat(b).cd;TUTF.ab=true;
  const o=new V3();if(RIDE.on)o.copy(RIDE.m.position).add(new V3(0,1.2*RIDE.s,0)).addScaledVector(camera.getWorldDirection(fwd),1.2);else if(buddy&&buddy.b.id===b.id&&buddy.m.visible)o.copy(buddy.m.position).add(new V3(0,.3,0));else o.copy(headW).addScaledVector(camera.getWorldDirection(fwd),.8);
  const L=plvOf(b.id).l;if(L>=10&&(SUPC[b.id]||0)>=PLSC&&SUPER[b.id]){SUPC[b.id]=0;plSuper(b,o);return;}
- sfx(b.r==='legendary'||b.r==='owner'?300:520,.18,'square',.07,1.8);ABX.home=L>=15;A.f(o);ABX.home=false;
- if(L>=5&&b.id!=='penguin')PLQ.push({t:T+.3,b,f:()=>{ABX.m=L>=15?1:.5;ABX.home=L>=15;try{A.f(abOrigin());}finally{ABX.m=1;ABX.home=false;}}});for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')haptic(c.userData.src,.5,60);}
+ sfx(b.r==='legendary'||b.r==='owner'?300:520,.18,'square',.07,1.8);const dashB=b.id==='penguin'||b.id==='flamingo';ABX.home=L>=15;ABX.v=++ABV;if(dashB&&L>=5)ABX.m=L>=15?2:1.5;try{A.f(o);}finally{ABX.home=false;ABX.v=0;ABX.m=1;}
+ if(L>=5&&!dashB)PLQ.push({t:T+.3,b,f:()=>{ABX.m=L>=15?1:.5;ABX.home=L>=15;ABX.v=++ABV;try{A.f(abOrigin());}finally{ABX.m=1;ABX.home=false;ABX.v=0;}}});for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')haptic(c.userData.src,.5,60);}
 function updateShots(dt){
  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;
   if(s.home&&s.home.alive){bossCenter(s.home,tmp);const sp=s.v.length();tmp.sub(s.m.position).normalize().multiplyScalar(sp);s.v.lerp(tmp,Math.min(1,dt*4)).setLength(sp);}
   if(s.arc)s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.y+=dt*8;
   let gone=s.life<=0||s.m.position.y<groundY(s.m.position.x,s.m.position.z,s.m.position.y)+.05;
-  if(!gone)for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(s.m.position)<b.rad+s.r+.2){if(!s.aoe){hitBoss(b,s.dmg,s.m.position.clone());if(s.slow&&b.alive)b.slow=T+s.slow;}gone=true;break;}}
+  if(!gone)for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(s.m.position)<b.rad+s.r+.2){if(!s.aoe){let dm=s.dmg;if(s.crit&&Math.random()<s.crit){dm*=2;floatText(s.m.position.clone().add(new V3(0,.6,0)),'CRITICAL!','#fff3c4',1,1.2);}HITV=s.vol;try{hitBoss(b,dm,s.m.position.clone());}finally{HITV=0;}if(s.slow&&b.alive)b.slow=T+s.slow;}gone=true;break;}}
   if(!gone&&xevShot(s))gone=true;
-  if(gone){if(s.aoe)explode(s.m.position.clone(),s.aoe,s.dmg,s.c);else burst(s.m.position,s.c,6,2.5);scene.remove(s.m);shots.splice(i,1);}}
+  if(gone){HITV=s.vol;try{if(s.aoe)explode(s.m.position.clone(),s.aoe,s.dmg,s.c,s.slow);else burst(s.m.position,s.c,6,2.5);}finally{HITV=0;}scene.remove(s.m);shots.splice(i,1);}}
  for(let i=fxs.length-1;i>=0;i--){const f=fxs[i];f.t+=dt;const k=Math.min(1,f.t/.35);f.m.scale.set(f.r*k+.01,f.r*k+.01,1);f.m.material.opacity=.9*(1-k);if(k>=1){scene.remove(f.m);fxs.splice(i,1);}}}
 
 // ---------- small bird picker (hand tablet in VR, small panel on desktop) ----------
@@ -2032,7 +2045,7 @@ function plLevelUp(b,L){qAdd('lvl',1);const pos=plPos(b);burst(pos,0xffd23a,34,4
  PLDIRTY=true;save();PLSV=T;hedgeDirty=true;}
 // SUPER helpers
 function plFan(o,n,w,op){for(let k=0;k<n;k++)shoot(o,Object.assign({},op,{spread:(k-(n-1)/2)*w}));}
-function plWaves(b,n,gap,fn){fn(abOrigin());for(let k=1;k<n;k++)PLQ.push({t:T+gap*k,b,f:()=>fn(abOrigin())});}
+function plWaves(b,n,gap,fn){fn(abOrigin());const v=ABX.v;for(let k=1;k<n;k++)PLQ.push({t:T+gap*k,b,f:()=>{ABX.v=v;try{fn(abOrigin());}finally{ABX.v=0;}}});}
 function plRain(n,dmg,aoe,c){const tg=aimTarget();const p=new V3();if(tg)p.copy(tg.g.position);else{camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();p.copy(feet).addScaledVector(fwd,14);}
  for(let k=0;k<n;k++){const m=new THREE.Mesh(GS0,mat(c,c));m.scale.setScalar(.38);m.position.set(p.x+rnd(-5,5),feet.y+22+k*2,p.z+rnd(-5,5));scene.add(m);shots.push({m,v:new V3(rnd(-1,1),-28,rnd(-1,1)),dmg,life:4,aoe,r:.38,c});}}
 function plSlow(r,sec){for(const b of bosses){if(!b.alive||b.state==='rise')continue;if(Math.hypot(b.g.position.x-feet.x,b.g.position.z-feet.z)<r+b.rad)b.slow=T+sec;}}
@@ -2059,8 +2072,8 @@ const SUPER={
  modhawk:{n:'Mega Ban',f:o=>ring(16,60,0x3fd0ff,5)},
 };
 function plSuper(b,o){const S2=SUPER[b.id];floatText(plPos(b),`⚡ ${S2.n}!`,'#ff7fe0',1.8,2.4);[220,330,440,660].forEach((f,i)=>setTimeout(()=>sfx(f,.25,'sawtooth',.07,1.6),i*60));
- for(const c of hands)haptic(c.userData.src,1,250);burst(o,0xff5fd2,26,5);ABX.m=1.5;ABX.home=plvOf(b.id).l>=15;try{S2.f(o,b);}finally{ABX.m=1;ABX.home=false;}BHB.last='';}
-function plUpdate(dt){for(let i=PLQ.length-1;i>=0;i--){const q=PLQ[i];if(T<q.t)continue;PLQ.splice(i,1);if(RIDE.on&&RIDE.b===q.b)q.f();}
+ for(const c of hands)haptic(c.userData.src,1,250);burst(o,0xff5fd2,26,5);ABX.m=1.5;ABX.home=plvOf(b.id).l>=15;ABX.v=++ABV;try{S2.f(o,b);}finally{ABX.m=1;ABX.home=false;ABX.v=0;}BHB.last='';}
+function plUpdate(dt){dashUpdate(dt);for(let i=PLQ.length-1;i>=0;i--){const q=PLQ[i];if(T<q.t)continue;PLQ.splice(i,1);if(RIDE.on&&RIDE.b===q.b)q.f();}
  if(PLDIRTY&&T-PLSV>5){PLDIRTY=false;PLSV=T;save();hedgeDirty=true;}
  // max-level birds sparkle gold
  if(T>PLSP){PLSP=T+.18;const b=plBird();if(b&&plvOf(b.id).l>=PLMAX){const p=RIDE.on&&RIDE.m?RIDE.m.position:(buddy&&buddy.b.id===b.id&&buddy.m.visible?buddy.m.position:null);if(p)burst(tmp.copy(p).add(tmp2.set(rnd(-.5,.5),rnd(.3,1.2),rnd(-.5,.5))),0xffe27a,1,.8);}}}
@@ -2770,7 +2783,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=57;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=58;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4310,23 +4323,23 @@ function bfGate(b,n,pt){
   else{if(!(b.farMsg>T)){b.farMsg=T+5;toast(`Too far! Go into ${b.d.name}'s lair to fight it.`,3,'#ffb3a3');}return 0;}}
  if(b.shield>T){if(!(b.shMsg>T)){b.shMsg=T+1.5;floatText(pt.clone().add(new V3(0,.4,0)),'🛡 Blocked!','#9fd8ff',1,1.2);}sfx(1400,.05,'square',.04);return 0;}
  // too many hits too fast: hits get weaker (spamming doesn't work)
- b.rw=(b.rw||0)*Math.exp(-(T-(b.rwT||T))*1.2);b.rwT=T;const cap=Math.max(18,b.max*.035);let m=n;
+ b.rw=(b.rw||0)*Math.exp(-(T-(b.rwT||T))*1.2);b.rwT=T;const cap=Math.max(30,b.max*.07);let m=n;// v58: cap doubled so normal attacking never gets cut, only real spam
  if(b.rw>cap){m=Math.max(1,Math.round(n*Math.max(.2,cap/b.rw)));if(!(b.spMsg>T)){b.spMsg=T+6;floatText(pt.clone().add(new V3(0,.5,0)),'Too fast! Weaker hits','#ffb3a3',1,1.6);}}b.rw+=n;
  // ...and a pile of hits in a row makes it counter attack
- b.hq=(b.hq||0)*Math.exp(-(T-(b.hqT||T))*.9);b.hqT=T;b.hq++;if(b.hq>8&&!(b.ctrT>T)){b.ctrT=T+5;b.hq=0;bfCounter(b);}
+ b.hq=(b.hq||0)*Math.exp(-(T-(b.hqT||T))*.9);b.hqT=T;const vol=HITV||ABX.v||0;if(!vol||b.lastV!==vol)b.hq++;b.lastV=vol;if(b.hq>10&&!(b.ctrT>T)){b.ctrT=T+6;b.hq=0;bfCounter(b);}// v58: one attack = one hit here, even with many shots
  return m;}
 function bfCounter(b){floatText(bossCenter(b,new V3()).add(new V3(0,2.2,0)),'COUNTER!','#ff5a4a',1.3,1.6);sfx(70,.5,'sawtooth',.14,.4);
- spawnWave(b.g.position,11,13*b.dmg);setTimeout(()=>{if(b.alive)spawnWave(b.g.position,11,13*b.dmg);},450);
+ spawnWave(b.g.position,11,11*b.dmg);setTimeout(()=>{if(b.alive)spawnWave(b.g.position,11,11*b.dmg);},450);
  const dx=feet.x-b.g.position.x,dz=feet.z-b.g.position.z,d=Math.hypot(dx,dz)||1;if(d<5&&!RIDE.on){PL.vel.set(dx/d*9,6,dz/d*9);hurt(8*b.dmg);}}
 function bfPhaseCheck(b){const fr=b.hp/b.max;if(b.phase<1&&fr<.66)bfPhase(b,1);else if(b.phase<2&&fr<.33)bfPhase(b,2);}
-function bfPhase(b,n){b.phase=n;b.rage=1+.3*n;b.shield=T+4;b.nx=.6;
+function bfPhase(b,n){b.phase=n;b.rage=1+.2*n;b.shield=T+3.5;b.nx=.6;
  if(!b.sh){b.sh=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.28,depthWrite:false}));b.sh.scale.setScalar(2.6);b.sh.position.y=1.5;b.g.add(b.sh);}b.sh.visible=true;
  toast(n===1?`😡 ${b.d.name} is getting angry! Shield up: dodge!`:`🔥 ${b.d.name} is ENRAGED! Watch out!`,3.5,'#ff8a7a');sfx(55,1.2,'sawtooth',.14,.5);for(const c of hands)haptic(c.userData.src,1,300);
- bfStorm(b,8+n*4);}
+ bfStorm(b,6+n*3);}
 // red circles drop all over the arena; they blow up a moment later and hit you even if you are flying
 function bfStorm(b,k){for(let i=0;i<k;i++){const a=rnd(0,PI*2),r=Math.sqrt(Math.random())*(BF.R-2);addHaz({type:'blast',p:new V3(BF.c.x+Math.cos(a)*r,0,BF.c.z+Math.sin(a)*r),t:rnd(1,2.2),r:1.9,b});}addHaz({type:'blast',p:feet.clone(),t:1.2,r:2,b});}
 // new attacks while you are locked in (they come faster as the boss rages)
-function bfAttacks(b,dt,dist,dx,dz){if(b.stun>T)return;b.nx-=dt*BHARD.sp*(b.rage||1);if(b.nx>0)return;b.nx=rnd(3.2,5)-b.phase*.6;
+function bfAttacks(b,dt,dist,dx,dz){if(b.stun>T)return;b.nx-=dt*BHARD.sp*(b.rage||1);if(b.nx>0)return;b.nx=rnd(3.8,5.6)-b.phase*.5;
  const pick=['meteor','waves','homing','meteor','waves','homing',...(b.phase?['storm','charge2']:[])][(Math.random()*(b.phase?8:6))|0];
  if(pick==='meteor'){floatText(bossCenter(b,new V3()).add(new V3(0,2,0)),'Meteor marks!','#ffb35c',1,1.2);for(let i=0;i<5+b.phase*2;i++){const a=rnd(0,PI*2),r=i?rnd(1.5,5):0;addHaz({type:'blast',p:new V3(feet.x+Math.cos(a)*r,0,feet.z+Math.sin(a)*r),t:1.1+i*.12,r:1.6,b});}}
  else if(pick==='waves'){for(let i=0;i<3+b.phase;i++)setTimeout(()=>{if(b.alive&&BF.b===b){spawnWave(b.g.position,BF.R,12*b.dmg);sfx(80,.3,'sawtooth',.08,.5);}},i*650);}
