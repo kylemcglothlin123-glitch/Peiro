@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 63;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 64;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -18,6 +18,21 @@ const DATA = path.join(__dirname, 'data', 'mod.json');
 // Bans go by device id, not IP, so people sharing wifi with a banned player (or you) aren't hit.
 let MOD = { og: [], race: [], bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [], reports: [] };
 try { MOD = Object.assign(MOD, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch {}
+// v63: Content Creators (CC). Only an owner can give it, from the owner panel (no code to find). The server alone decides who shows
+// the CC tag: the player's game keeps a signed pass (HMAC of their device id) so it lasts through server restarts, and nobody can make one.
+// Set CC_SECRET on Render to keep passes valid forever; without it the key comes from the Render service id (not in this repo).
+const CC_KEY = process.env.CC_SECRET || (process.env.RENDER_SERVICE_ID ? 'peiro-cc|' + process.env.RENDER_SERVICE_ID : (MOD.ccKey || (MOD.ccKey = crypto.randomBytes(24).toString('hex'))));
+const ccTok = did => crypto.createHmac('sha256', CC_KEY).update('cc|' + did).digest('hex').slice(0, 32);
+function ccCheck(c, tok) {
+  if (!c.did) return false; if (!MOD.cc) MOD.cc = {}; if (!MOD.ccOff) MOD.ccOff = {};
+  tok = String(tok || '').replace(/[^0-9a-f]/g, '').slice(0, 32);
+  if (MOD.ccOff[c.did]) { if (tok) send(c, { t: 'ccoff' }); return false; }
+  const good = tok.length === 32 && crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(ccTok(c.did)));
+  if (!good && !MOD.cc[c.did]) return false;
+  if (!MOD.cc[c.did]) { MOD.cc[c.did] = 'Player'; saveMod(); }
+  if (!good) send(c, { t: 'grant', what: 'cc', tok: ccTok(c.did), quiet: 1 });
+  return true;
+}
 // Cash App orders (website only): the game can't check payments, so the owner marks each order paid in the owner panel
 const ORDER_ITEMS = { b0: '400 Pecs · $1.99', b1: '1,000 Pecs · $4.99', b2: '2,200 Pecs · $9.99', b3: '5,000 Pecs · $19.99', gold: 'Golden Bundle · $1.99' };
 function addOrder(c, o) {
@@ -135,6 +150,7 @@ wss.on('connection', (c, req) => {
         if (!have && (m.og || MOD.og.length < OG_MAX)) { MOD.og.push(c.did); saveMod(); if (!m.og) send(c, { t: 'oggive', n: MOD.og.length }); }
         send(c, { t: 'ogcount', left: Math.max(0, OG_MAX - MOD.og.length) }); }
       if (c.did && MOD.deliver[c.did]) { for (const d of MOD.deliver[c.did]) send(c, { t: d.back ? 'ordback' : 'ordok', c: d.c, i: d.i }); delete MOD.deliver[c.did]; saveMod(); }
+      c.cc = ccCheck(c, m.cct);
       const r = c.did && MOD.revoked[c.did];
       if (r) for (const what of r) send(c, { t: 'revoke', what });
     }
@@ -173,6 +189,7 @@ wss.on('connection', (c, req) => {
       sendRole(c);
     }
     else if (m.t === 'p' && c.lobby && m.d && typeof m.d === 'object') {
+      if (c.cc) m.d.cc = 1; else delete m.d.cc;  // only the server says who is a Content Creator
       c.state = m.d;
       for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'p', id: c.id, d: m.d });
     }
@@ -198,7 +215,7 @@ function chatMsg(c, m) {
   if (!tx) return;
   tx = tx.replace(CHAT_BAD, w => '*'.repeat(w.length));
   const lob = c.lobby && c.lobby.startsWith('public-') ? '' : String(c.lobby || '').replace(/^peiro-/, '').toUpperCase();
-  chatPush({ t: 'chat', id: c.id, nm: nameOf(c), ro: rk >= 2 ? 'Owner' : rk === 1 ? 'Mod' : '', lob, tx, big: big ? 1 : undefined });
+  chatPush({ t: 'chat', id: c.id, nm: nameOf(c), ro: rk >= 2 ? 'Owner' : rk === 1 ? 'Mod' : '', cc: c.cc ? 1 : undefined, lob, tx, big: big ? 1 : undefined });
 }
 
 // ---------- bird trading: up to 5 birds + Pecs each side; both accept, both confirm, then both games check and swap ----------
@@ -773,6 +790,18 @@ function act(admin, m) {
     if (o.did && MOD.revoked[o.did]) { MOD.revoked[o.did] = MOD.revoked[o.did].filter(w => w !== what); if (!MOD.revoked[o.did].length) delete MOD.revoked[o.did]; saveMod(); }
     send(o, { t: 'grant', what }); return say(admin, {msg: nm0 + (what === 'mod' ? ' is a Mod now.' : ' is an Owner now.') });
   }
+  if (m.a === 'givecc' || m.a === 'takecc') {
+    // owners only (not in MOD_ACTS). Works on anyone, the owner too.
+    const give = m.a === 'givecc';
+    if (!o.did) return say(admin, { msg: nm0 + ' has an old version of the game. Ask them to reload, then try again.' });
+    if (!MOD.cc) MOD.cc = {}; if (!MOD.ccOff) MOD.ccOff = {};
+    if (give) { delete MOD.ccOff[o.did]; MOD.cc[o.did] = nm0; o.cc = true; send(o, { t: 'grant', what: 'cc', tok: ccTok(o.did) }); }
+    else { delete MOD.cc[o.did]; MOD.ccOff[o.did] = 1; o.cc = false; send(o, { t: 'ccoff' }); }
+    saveMod();
+    if (o.state && o.lobby) { if (o.cc) o.state.cc = 1; else delete o.state.cc; for (const p of lobbies.get(o.lobby) || []) if (p !== o) send(p, { t: 'p', id: o.id, d: o.state }); }
+    if (give) chatSys('🎬 ' + nm0 + ' is now a Peiro Content Creator!');
+    return say(admin, { msg: give ? nm0 + ' is a Content Creator now 🎬' : nm0 + ' is not a Content Creator anymore.' });
+  }
   if (m.a === 'fun') {
     const k = String((m.x && m.x.k) || '');
     if (!FUN_K.includes(k)) return;
@@ -816,7 +845,7 @@ const lobName = name => name.startsWith('public-') ? 'Public ' + name.slice(7) :
 function stats() {
   const list = [];
   for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
-    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0 })) });
+    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0, cc: o.cc ? 1 : 0 })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
   // v61: open reports for the Reports panel, with whether the reported player is online (and in which lobby) right now
   const reps = (MOD.reports || []).filter(r => !r.done).slice(-40).reverse().map(r => {
