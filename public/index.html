@@ -2549,6 +2549,8 @@ function buildRoom(p){const{cx,cz,h,tr,br}=p;world.remove(p.side);
  const DH=2.7,ri=Math.max(3.6,Math.min(tr-1.3,5.2)),RH=Math.min(3.6,h-1.4),rock=mat(0x8f8a7e),gm=Math.atan(1.4/br);ROOM.geo={cx,cz,h,tr,br,DH,ux,uz};
  const rAt=y=>br+(tr-br)*((y+.5)/h);
  P(new THREE.CylinderGeometry(tr,br,h,28,1,true,th0+gm,PI*2-2*gm),rock,[1,1,1],[cx,h/2-.5,cz],world);
+ // v63: a round grass lid that fully covers the rock's top edge (the old 7-sided top left gaps you could see into the room through)
+ P(new THREE.CylinderGeometry(tr+.06,tr+.06,1.25,28),mat(0x79c45a),[1,1,1],[cx,h-.02,cz],world);
  {const hl=h-.5-DH;P(new THREE.CylinderGeometry(tr,rAt(DH),hl,3,1,true,th0-gm,2*gm),rock,[1,1,1],[cx,DH+hl/2,cz],world);}
  const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=Math.atan2(ux,uz);world.add(g);ROOM.g=g;// local +z points out of the door
  const wallM=new THREE.MeshLambertMaterial({color:0x3a2f5a,side:THREE.BackSide,flatShading:true}),gr=Math.atan(.95/ri);
@@ -2601,7 +2603,7 @@ function buildRoom(p){const{cx,cz,h,tr,br}=p;world.remove(p.side);
  // v62: a flag pole on top of the rock with the Mod shield flag
  {const top=h+.6,au=mat(0xf2c230,0x403000);P(GY,mat(0xd8dce6),[.07,5,.07],[cx,top+2.5,cz],world);P(GS,au,[.16,.16,.16],[cx,top+5.05,cz],world);P(GY,mat(0x6f6a60),[.45,.3,.45],[cx,top+.15,cz],world);
   const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.fillStyle='#1f6fd0';x.fillRect(0,0,256,160);x.fillStyle='#f2c230';x.fillRect(0,0,256,12);x.fillRect(0,148,256,12);x.textAlign='center';x.textBaseline='middle';x.font='70px sans-serif';x.fillText('🛡️',128,70);x.fillStyle='#fff';x.font='900 26px Nunito,sans-serif';x.fillText('MODS',128,130);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.2,8,1),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));fl.position.set(cx+Math.cos(-.4)*1.0,top+4.3,cz+Math.sin(-.4)*1.0);fl.rotation.y=.4;world.add(fl);ROOM.flag=fl;}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const fl=new THREE.Group();fl.position.set(cx+Math.cos(-.4)*1.0,top+4.3,cz+Math.sin(-.4)*1.0);fl.rotation.y=.4;world.add(fl);ROOM.flag=fl;/* v63: two one-sided faces so MODS reads the right way from both sides */for(const ry of[0,PI])P(new THREE.PlaneGeometry(1.9,1.2),new THREE.MeshBasicMaterial({map:t}),[1,1,1],[0,0,0],fl,[0,ry,0]);}
  roomFence(cx,cz,br,ux,uz);
  // collision: carve the room and tunnel (only for owners and mods, see groundY)
  p.mt.room={r:ri-.3,top:RH,ux,uz,w:.72,len:br+.6};ROOM.m=p.mt;ROOM.door0=new V3(cx+ux*(br+.3),0,cz+uz*(br+.3));ROOM.RH=RH;}
@@ -2624,7 +2626,7 @@ function roomUpdate(){if(!ROOM.m)return;const M=ROOM.m,G=ROOM.geo,staff=!!myRole
  if(wD&&!ROOM.wD)sfx(150,.45,'square',.035,.4);if(wG&&!ROOM.wG)sfx(240,.3,'triangle',.05,.3);if(!wD&&ROOM.wD&&ROOM.dk>.3)setTimeout(()=>sfx(90,.2,'square',.05),300);ROOM.wD=wD;ROOM.wG=wG;
  ROOM.dk=Math.max(0,Math.min(1,ROOM.dk+(wD?1:-1)*dt*2.6));ROOM.gk=Math.max(0,Math.min(1,(ROOM.gk||0)+(wG?1:-1)*dt*2.2));
  ROOM.dl.forEach((d,i)=>d.position.x=(i?1:-1)*(.475+.82*ROOM.dk));for(const L of ROOM.gl||[])L.g.rotation.y=L.r0+L.s*1.45*ROOM.gk;ROOM.lampM.color.setHex(ROOM.dk>.05?0x33ff66:0xff3344);
- if(!ROOM.ok&&(dd<1.8||gd<2.6)&&!(ROOM.warnT>T)){ROOM.warnT=T+5;toast(staff?'🐦 Get off your bird first. Birds can\'t come into the Mod Room.':'🔒 Mod Room: only owners and mods can go in.',3,'#ffb3a3');}
+ if(!ROOM.ok&&(dd<1.8||gd<2.6)&&feet.y<4&&!(ROOM.warnT>T)){ROOM.warnT=T+5;toast(staff?'🐦 Get off your bird first. Birds can\'t come into the Mod Room.':'🔒 Mod Room: only owners and mods can go in.',3,'#ffb3a3');}
  // real pictures of the game for the walls: taken once (in daylight) the first time you come near
  if(dRock<60&&ROOM.snaps&&(ROOM.snapI||0)<ROOM.snaps.length&&T>(ROOM.snapT||0)){ROOM.snapI=ROOM.snapI||0;roomSnap(ROOM.snaps[ROOM.snapI]);ROOM.snapI++;ROOM.snapT=T+.2;}
  if(dRock>M.room.len+8)return;
