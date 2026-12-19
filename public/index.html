@@ -2289,10 +2289,10 @@ let MV=Object.assign({},MV_DEF,S.mv||{});
 function mvSet(k,v){MV[k]=v;S.mv=Object.assign({},S.mv||{},{[k]:v});save();}
 function mvReset(){MV=Object.assign({},MV_DEF);S.mv={};save();}
 const GT={hist:[],had:false,hn:new V3()};
-// v57: longer monkey arms while arm walking: each hand is pushed out 25% further from your shoulder than your real hand (Kyle: easier to touch the ground)
-const ARMK=1.25,ARMS=new V3();
+// v57: longer monkey arms while arm walking: each hand reaches 30% further out (forward/sideways) than your real hand; up/down stays real so the floor never lifts you
+const ARMK=1.3,ARMS=new V3();
 function armLong(){ARMS.copy(camera.position);ARMS.y-=.22;for(const c of hands){const u=c.userData;if(!u.src)continue;if(u.alp&&c.position.equals(u.alp))continue;// no new pose this frame: already stretched
- c.position.sub(ARMS).multiplyScalar(ARMK).add(ARMS);c.updateMatrix();c.updateMatrixWorld(true);(u.alp||(u.alp=new V3())).copy(c.position);}}
+ c.position.x=ARMS.x+(c.position.x-ARMS.x)*ARMK;c.position.z=ARMS.z+(c.position.z-ARMS.z)*ARMK;/* reach further out, but up/down stays 1:1 so the real floor is still the game floor (no floating) */c.updateMatrix();c.updateMatrixWorld(true);(u.alp||(u.alp=new V3())).copy(c.position);}}
 const GTN=new V3(),GTQ=new V3(),GTP=new V3();
 // does a hand sphere at p touch something? sets GTN to the surface normal and returns how deep it is (0 = no touch)
 function handHit(p,r){
@@ -2362,6 +2362,8 @@ function update(dt,vr){
    // arm walking (Gorilla-style): 1:1 with your real room when you stand normally. We remember your standing height (PL.standH: rises fast, drops very slowly,
    // so crouching never moves the floor). Short players or people sitting down get the floor brought closer, so the ground is easy to touch.
    if(!PL.standH||cy>PL.standH)PL.standH=PL.standH?PL.standH+(cy-PL.standH)*Math.min(1,dt*2):cy;else PL.standH+=(cy-PL.standH)*Math.min(1,dt*.005);
+   // sat down after standing? if your head stays well below your standing height with your hands up off the floor for 6 s, we take that as your new height
+   {let up=true;for(const c of hands)if(c.userData.src&&c.position.y<cy-.65)up=false;if(cy<PL.standH-.3&&up&&!PL.holding){PL.sitT=(PL.sitT||0)+dt;if(PL.sitT>6){PL.standH=cy+.05;PL.sitT=0;}}else PL.sitT=0;}
    const want=-Math.max(0,Math.min(.6,(1.55-PL.standH)*.8));if(!PL.holding){const d=want-VOFS.position.y;VOFS.position.y+=Math.sign(d)*Math.min(Math.abs(d),dt*.5);}
    armLong();}
   else VOFS.position.y=1.3-PL.avgY;}else VOFS.position.y=0;
@@ -4367,7 +4369,7 @@ function drawFur(x,bt){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 19px
   if((S.fur|0)===k){x.strokeStyle='#ffb35c';x.lineWidth=6;x.beginPath();x.roundRect(cx+3,cy+3,170,66,12);x.stroke();}});
  x.textAlign='left';x.fillStyle='#8f9bb8';x.font='700 18px Nunito,sans-serif';x.fillText('Check the mirror to see your new look!',22,492);}
 setTimeout(furMine,0);
-if(window.__NP)Object.assign(window.__NP,{BF,bfStart,bfEnd,bfGate,furSet,furPaint,FURS,QW,vcSoft,hurt,respawn,WARD,COSH,MIR,handModel,drawTab,tabC,IDX,update,hands,VOFS,MV,GT,handHit,GTN});
+if(window.__NP)Object.assign(window.__NP,{BF,bfStart,bfEnd,bfGate,furSet,furPaint,FURS,QW,vcSoft,hurt,respawn,WARD,COSH,MIR,handModel,drawTab,tabC,IDX,update,hands,VOFS,MV,GT,handHit,GTN,armsUpdate,placeMonkey,PLx:PL});
 // ======================= v51: BIRD BATTLES, NPC QUESTS AND BIRD EVOLUTIONS =======================
 // ---- bird battle rules (same code in public/index.html and server.js) ----
 const BT_SC=4,BT_MAXT=25,BT_RM={common:1,uncommon:1.07,rare:1.14,epic:1.22,legendary:1.3,golden:1.34,og:1.34,owner:1.4,mod:1.4};
