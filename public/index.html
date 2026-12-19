@@ -69,6 +69,7 @@ body.touch #hint,body.touch #cross{display:none}
 .bk h2{font-size:42px;color:var(--sun)}
 .bk header #closeBook{margin-left:auto}
 .cb{background:#ff5fd2;color:#fff}
+#nmRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);font:700 17px Nunito,sans-serif;color:#fff}#nmRow b{color:#ffd23a}#nmRow button{min-height:40px;padding:6px 14px;white-space:nowrap}
 #codes{position:fixed;inset:0;background:rgba(20,28,46,.85);display:flex;align-items:center;justify-content:center;padding:16px}#codes[hidden]{display:none}
 .cbx{background:#1d2a44;border-radius:20px;padding:22px;width:min(420px,100%);border-top:6px solid #ff5fd2}.cbx h2{font-size:34px;color:#ff9ae6;margin-bottom:10px}
 #cform,#lform{display:flex;gap:8px}#cform input,#lform input{flex:1;font:700 17px Nunito,sans-serif;min-height:46px;border-radius:12px;border:2px solid #ff5fd2;background:#2a3a5c;color:#fff;padding:0 12px;text-transform:uppercase}#cform button,#lform button{background:#ff5fd2;color:#fff}#lbtns{display:flex;gap:8px;margin-top:8px}#lbtns button{flex:1}#lcur{color:#7dff9a;font-weight:700;margin:4px 0 8px}
@@ -147,14 +148,14 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div id="toast"></div>
   <div id="chatLog"></div><div id="chatBox" hidden><div id="chatHd">💬 Server chat · everyone in Peiro sees this</div><div id="chatRow"><input id="chatIn" placeholder="Type a message, Enter to send" maxlength="120" autocomplete="off" spellcheck="false"><button id="chatSend" type="button">Send</button></div><div id="chatOwn" hidden><button id="gvBtn" type="button">📢 Voice to everyone: OFF</button><span>Start a message with ! for a big banner</span></div></div>
   <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · Enter chat · T skip time · Esc menu</div>
-  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button></div>
+  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button></div>
 </div>
 <section id="menu">
   <div class="card">
     <h1>Peiro</h1>
     <p class="tag">Beat the island's bosses, carry their eggs home to the nest, and hatch every bird there is.</p>
     <div class="birds" id="strip"></div>
-    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
+    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="nameBtn" class="cb" type="button">✏️ Name</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
     <p id="vrNote" class="note">Checking for a VR headset…</p>
     <details class="howd"><summary>How to play</summary><ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
@@ -167,7 +168,7 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   </div>
 </section>
 <div id="picker" hidden><b>Pick a bird to ride</b><div id="pgrid"></div><small>I to close · C for the full bird index</small></div>
-<section id="codes" hidden><div class="cbx"><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><h2>Voice chat</h2><button id="vcBtn" type="button">Turn voice chat on</button><p class="vcnote">Players near you are louder. Tap Mute to stop hearing someone.</p><div id="vclist"></div><div id="apanel" hidden><h2 id="aph">Owner panel</h2><p id="asum"></p><div id="aplist"></div><p id="amsg"></p></div><button id="closeCodes">Close</button></div></section>
+<section id="codes" hidden><div class="cbx"><div id="nmRow"><span>Your name: <b id="nmCur"></b></span><button id="nmChg" type="button">✏️ Change name</button></div><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><h2>Voice chat</h2><button id="vcBtn" type="button">Turn voice chat on</button><p class="vcnote">Players near you are louder. Tap Mute to stop hearing someone.</p><div id="vclist"></div><div id="apanel" hidden><h2 id="aph">Owner panel</h2><p id="asum"></p><div id="aplist"></div><p id="amsg"></p></div><button id="closeCodes">Close</button></div></section>
 <section id="book" hidden><div class="bk">
   <header><h2>Bird index</h2><span id="bookCnt"></span><button id="codesBtn2" class="cb">Redeem a code</button><button id="closeBook">Close</button></header>
   <div id="grid"></div>
@@ -1626,19 +1627,26 @@ function drawBugs(x,bt){rr(x,0,0,760,640,30,'rgba(44,18,22,.96)');x.strokeStyle=
  x.font='700 19px Nunito,sans-serif';let y=366;for(const t of L.slice(0,reps?8:5)){const w=rbWrap(x,t,700);x.fillStyle='#fff';x.fillText(w[0]+(w.length>1?'…':''),30,y);y+=32;if(y>620)break;}}
 function bugPress(a){sfx(800,.04,'square',.03);if(a[0]==='bug')askText('bug');rbDirty();}
 // typing: VR uses the wrist keypad, desktop and phones get a small text box
-function askText(mode){if(mode==='bug'&&!NET.ws){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return;}
+function askText(mode){if(mode==='name'){askName();return;}if(mode==='bug'&&!NET.ws){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return;}
  if(renderer.xr.isPresenting){openKP(mode);return;}
  const box=$('askBox');$('askT').textContent=mode==='bug'?'🐞 Bug report':'Your Meta name';$('askI').value=mode==='meta'?(S.meta||''):'';$('askI').maxLength=mode==='bug'?240:30;
  $('askI').placeholder=mode==='bug'?'What happened, and where?':'Your Meta / Horizon username';$('askN').textContent=mode==='meta'?'Players who tap Add next to your name see it, so they can add you on Meta.':'The owner reads every report.';
- box.dataset.mode=mode;box.hidden=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>$('askI').focus(),50);}
-function askDone(mode,t){t=String(t||'').trim();
+ $('askOk').textContent=mode==='bug'?'Send':'Save';box.dataset.mode=mode;box.hidden=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>$('askI').focus(),50);}
+// v66: change your name any time (saved on this device for good, sent to everyone through your pose)
+const cleanName=t=>String(t||'').replace(/[^A-Za-z0-9 _-]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+function nameUI(){const n=S.name||'';if($('pname')&&document.activeElement!==$('pname'))$('pname').value=n;if($('nmCur'))$('nmCur').textContent=n||'(not set)';}
+function askName(){if(renderer.xr.isPresenting){openKP('name');return;}const box=$('askBox');$('askT').textContent='✏️ Change your name';$('askI').value=S.name||'';$('askI').maxLength=16;
+ $('askI').placeholder='Your name (letters, numbers, - and _)';$('askN').textContent='This saves forever on this device. You can change it again any time.';$('askOk').textContent='Save';
+ box.dataset.mode='name';box.hidden=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{$('askI').focus();$('askI').select();},50);}
+function setName(t){const v=cleanName(t);if(!v)return false;S.name=v;save();nameUI();toast(`Your name is now ${v}!`,2.5,'#7dff9a');sfx(900,.08,'triangle',.05);return true;}
+function askDone(mode,t){if(mode==='name')return setName(t);t=String(t||'').trim();
  if(mode==='meta'){const v=t.replace(/[^A-Za-z0-9._-]/g,'').slice(0,30);S.meta=v;save();rbInfo(v?`Saved! Your Meta name is ${v}.`:'Meta name removed.','#7dff9a',6);return true;}
  if(mode==='bug'){if(t.length<3){RB.bmsg='Write a little more about the bug.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return false;}if(!rbSend({t:'bug',tx:t})){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return false;}
   RB.mine.unshift(t.slice(0,80));RB.mine.length=Math.min(RB.mine.length,5);RB.bmsg='Sending...';RB.bmsgC='#c9d3e8';RB.bmsgT=T+6;rbDirty();return true;}return false;}
 {const box=document.createElement('div');box.id='askBox';box.hidden=true;box.innerHTML='<div id="askT"></div><textarea id="askI" rows="3"></textarea><div id="askN"></div><div><button type="button" id="askOk" class="go">Send</button> <button type="button" id="askNo">Cancel</button></div>';document.body.appendChild(box);
  const st=document.createElement('style');st.textContent='#askBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:rgba(20,28,50,.97);border:3px solid #7fe0ff;border-radius:18px;padding:18px;width:min(480px,90vw);color:#fff;font:700 16px Nunito,sans-serif;text-align:center}#askBox[hidden]{display:none}#askT{font-size:24px;font-weight:900;color:#7fe0ff;margin-bottom:10px}#askI{width:100%;box-sizing:border-box;font:700 17px Nunito,sans-serif;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:10px;resize:none}#askN{font-size:14px;color:#c9d3e8;margin:8px 0}#askBox button{min-height:42px;padding:0 20px;font:800 17px Nunito,sans-serif;border-radius:12px}';document.head.appendChild(st);
  const I=box.querySelector('#askI');I.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();box.querySelector('#askOk').click();}if(e.key==='Escape')box.querySelector('#askNo').click();});I.addEventListener('keyup',e=>e.stopPropagation());
- const close=()=>{box.hidden=true;if(running&&$('menu').hidden&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}};
+ const close=()=>{box.hidden=true;if(running&&$('menu').hidden&&!codesOpen&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}};
  box.querySelector('#askOk').addEventListener('click',()=>{if(askDone(box.dataset.mode,I.value))close();});box.querySelector('#askNo').addEventListener('click',close);}
 function askOpen(){const b=document.getElementById('askBox');return !!b&&!b.hidden;}
 function onRepMsg(m){if(m.t==='repok'){const msg=String(m.msg||'');if(m.k==='bug'){if(msg){RB.bmsg=msg;RB.bmsgC=m.ok?'#7dff9a':'#ffb3a3';RB.bmsgT=T+8;}if(!m.ok)RB.mine.shift();}else if(msg)rbInfo(msg,m.ok?'#7dff9a':'#ffb3a3',8);rbDirty();}
@@ -1825,7 +1833,7 @@ cvs.addEventListener('touchend',tEnd);cvs.addEventListener('touchcancel',tEnd);
 const hold=(id,code)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();K[code]=true;});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>K[code]=false);};
 hold('bJump','Space');hold('bWarm','KeyE');
 $('bPunch').addEventListener('pointerdown',e=>{e.preventDefault();punch();});
-$('bBook').addEventListener('click',()=>toggleBook());$('bCode').addEventListener('click',()=>toggleCodes(true));$('bRide').addEventListener('click',()=>{if(RD.on)rdDismount();else togglePicker();});$('bPow').addEventListener('pointerdown',e=>{e.preventDefault();useAbility();});
+$('bBook').addEventListener('click',()=>toggleBook());$('bCode').addEventListener('click',()=>toggleCodes(true));$('bName').addEventListener('click',()=>askName());$('bRide').addEventListener('click',()=>{if(RD.on)rdDismount();else togglePicker();});$('bPow').addEventListener('pointerdown',e=>{e.preventDefault();useAbility();});
 
 function punch(){if(hedgeClick())return;if(npClick())return;if(PL.punchCd>0)return;PL.punchCd=.32;PL.punchT=.18;sfx(150,.06,'triangle',.05);
  camera.getWorldPosition(headW);camera.getWorldDirection(fwd);xevPunch();
@@ -1909,7 +1917,8 @@ const tab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.23),new THREE.MeshBasicMat
 const IDX={open:false,page:0,hover:-1,mv:0,armed:true,list:[]};
 function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,460);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,460,30);x.fill();
  x.fillStyle='#ffb35c';x.font='800 34px Nunito,sans-serif';x.textBaseline='middle';x.textAlign='center';x.fillText('Menu',256,46);
- x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,74,340,80,24);x.fill();x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.fillText('Codes',256,104);x.font='700 19px Nunito,sans-serif';x.fillText('and lobbies',256,136);
+ x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,74,220,80,24);x.fill();x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText('Codes',196,104);x.font='700 18px Nunito,sans-serif';x.fillText('and lobbies',196,136);
+  x.fillStyle=IDX.hover===90?'#ffd77a':'#e8a23a';x.beginPath();x.roundRect(314,74,112,80,24);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText('✏️',370,102);x.font='800 20px Nunito,sans-serif';x.fillText('Name',370,136);
   x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,164,340,58,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,194);
  x.fillStyle=IDX.hover===97?'#7fb8ff':MV.arm?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(86,232,340,58,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(MV.arm?'🦍 Arm walking: ON':'Arm walking: OFF',256,262);
  x.fillStyle=IDX.hover===96?'#7fb8ff':S.wcard?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(86,300,340,50,18);x.fill();x.fillStyle='#fff';x.font='800 24px Nunito,sans-serif';x.fillText(S.wcard?'Wrist card: ON':'Wrist card: OFF',256,326);
@@ -1924,11 +1933,12 @@ function closeIndex(){IDX.open=false;tab.visible=false;}
 function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  let rh=null;for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')rh=c;if(!rh)return;
  rh.getWorldPosition(tmp);rh.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);tab.updateMatrixWorld(true);const lp=tab.worldToLocal(tmp.clone());
- let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.115){const px=(lp.x+.13)/.26*512,py=(.115-lp.y)/.23*460;if(px>=86&&px<=426&&py>=74&&py<=154)h=99;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=426&&py>=300&&py<=350)h=96;else if(MV.arm&&px>=86&&px<=156&&py>=356&&py<=394)h=95;else if(MV.arm&&px>=356&&px<=426&&py>=356&&py<=394)h=94;else if(py>=404&&py<=448){if(px>=86&&px<=156)h=93;else if(px>=356&&px<=426)h=92;else if(px>=164&&px<=348)h=91;}}
+ let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.115){const px=(lp.x+.13)/.26*512,py=(.115-lp.y)/.23*460;if(px>=86&&px<=306&&py>=74&&py<=154)h=99;else if(px>=314&&px<=426&&py>=74&&py<=154)h=90;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=426&&py>=300&&py<=350)h=96;else if(MV.arm&&px>=86&&px<=156&&py>=356&&py<=394)h=95;else if(MV.arm&&px>=356&&px<=426&&py>=356&&py<=394)h=94;else if(py>=404&&py<=448){if(px>=86&&px<=156)h=93;else if(px>=356&&px<=426)h=92;else if(px>=164&&px<=348)h=91;}}
  if(h!==IDX.hover){IDX.hover=h;drawTab();if(h>=0)haptic(rh.userData.src,.2,15);}
  if(lp.z>.05)IDX.armed=true;
  const trig=!!(rh.userData.src.gamepad&&rh.userData.src.gamepad.buttons[0]&&rh.userData.src.gamepad.buttons[0].pressed);
  if(h===99&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);IDX.grip=false;openKP();return;}
+ if(h===90&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);IDX.grip=false;openKP('name');return;}
  if(h===97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);mvSet('arm',MV.arm?0:1);toast(MV.arm?'🦍 Arm walking ON: push the ground with your hands to move.':'Arm walking OFF: use the left stick to walk.',3,'#7fe0ff');drawTab();return;}
  if(h===96&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);S.wcard=S.wcard?0:1;save();drawTab();return;}
  if((h===95||h===94)&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);reachSet(h===94?REACH.step:-REACH.step);return;}
@@ -2290,24 +2300,24 @@ const KP={open:false,txt:'',msg:'',col:'#c9d3e8',hover:-1,keys:[],armed:[true,tr
  KP.keys.push({k:'-',x:9,y:2,w:1,l:'—'},{k:'DEL',x:7,y:3,w:3,l:'⌫ Del'},{k:'X',x:0,y:4,w:2,l:'Close',close:1},{k:'-',x:2,y:4,w:2,l:'Dash —'},{k:'LOBBY',x:4,y:4,w:3,l:'Join lobby'},{k:'OK',x:7,y:4,w:3,l:'Redeem'},{k:' ',x:0,y:5,w:3,l:'Space'},{k:'?',x:3,y:5,w:1},{k:'!',x:4,y:5,w:1},{k:'GV',x:5,y:5,w:2,l:'📢 All',own:1},{k:'SEND',x:7,y:5,w:3,l:'💬 Send chat'});
  for(const q of KP.keys)if(q.close)q.k='CLOSE';}
 const kx=q=>[20+q.x*76,150+q.y*80,q.w*76-8,72];
-const kpOwn=()=>!!(NET.admin&&admRank()>=2),kpVis=q=>(!q.own||kpOwn())&&!(KP.mode&&/^(LOBBY|OK|GV)$/.test(q.k));
+const kpOwn=()=>!!(NET.admin&&admRank()>=2),kpVis=q=>(!q.own||kpOwn())&&!(KP.mode&&/^(LOBBY|OK|GV)$/.test(q.k))&&!(KP.mode==='name'&&q.k==='!');
 function drawKP(){const x=kpC.getContext('2d');x.clearRect(0,0,800,640);x.fillStyle='rgba(29,42,68,.96)';x.beginPath();x.roundRect(0,0,800,640,34);x.fill();
- x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ff5fd2';x.font='800 34px Nunito,sans-serif';x.fillText(KP.mode==='bug'?'🐞 Bug report':KP.mode==='meta'?'Your Meta name':NET.lobby?'Codes & chat · lobby '+NET.lobby:'Codes & chat',24,34);
+ x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ff5fd2';x.font='800 34px Nunito,sans-serif';x.fillText(KP.mode==='bug'?'🐞 Bug report':KP.mode==='meta'?'Your Meta name':KP.mode==='name'?'✏️ Change your name':NET.lobby?'Codes & chat · lobby '+NET.lobby:'Codes & chat',24,34);
  x.fillStyle='#2a3a5c';x.fillRect(20,62,760,56);x.strokeStyle='#ff5fd2';x.lineWidth=3;x.strokeRect(20,62,760,56);x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText((KP.txt.length>34?'…'+KP.txt.slice(-33):KP.txt)+(T%1<.5?'|':''),34,91);
  x.textAlign='right';x.fillStyle=KP.col;x.font='700 20px Nunito,sans-serif';x.fillText(KP.msg.slice(0,48),776,34);x.textAlign='center';
  KP.keys.forEach((q,i)=>{if(!kpVis(q))return;const [a,b,w,h]=kx(q);x.fillStyle=i===KP.hover?'#4a6290':q.k==='OK'?'#c0389a':q.k==='SEND'?'#2e8a4a':q.k==='GV'&&CHT.gv?'#c0389a':'#2a3a5c';x.beginPath();x.roundRect(a,b,w,h,10);x.fill();x.fillStyle='#fff';x.font=q.l?'800 28px Nunito,sans-serif':'800 32px Nunito,sans-serif';x.fillText(kpLab(q),a+w/2,b+h/2+2);});
  kpT.needsUpdate=true;}
 // v60: the keypad also writes bug reports (mode 'bug') and your Meta name (mode 'meta': ? and ! type . and _)
-function kpLab(q){const M=KP.mode;if(M&&q.k==='SEND')return M==='bug'?'🐞 Send report':'✓ Save';if(M==='meta'&&q.k==='?')return '.';if(M==='meta'&&q.k==='!')return '_';return q.l||q.k;}
-function openKP(mode){if(IDX.open)closeIndex();KP.mode=mode==='bug'||mode==='meta'?mode:null;KP.open=true;KP.txt=KP.mode==='meta'?(S.meta||'').toUpperCase():'';KP.msg=KP.mode==='bug'?'Say what happened and where':KP.mode==='meta'?'Players who tap Add see it':'Type a code or a chat message';KP.col='#c9d3e8';KP.hover=-1;kp.visible=true;drawKP();sfx(700,.08,'triangle',.05);}
+function kpLab(q){const M=KP.mode;if(M&&q.k==='SEND')return M==='bug'?'🐞 Send report':'✓ Save';if(M==='name'&&q.k==='?')return '_';if(M==='meta'&&q.k==='?')return '.';if(M==='meta'&&q.k==='!')return '_';return q.l||q.k;}
+function openKP(mode){if(IDX.open)closeIndex();KP.mode=mode==='bug'||mode==='meta'||mode==='name'?mode:null;KP.open=true;KP.txt=KP.mode==='meta'?(S.meta||'').toUpperCase():KP.mode==='name'?(S.name||'').toUpperCase():'';KP.msg=KP.mode==='bug'?'Say what happened and where':KP.mode==='meta'?'Players who tap Add see it':KP.mode==='name'?'Saves forever, change it any time':'Type a code or a chat message';KP.col='#c9d3e8';KP.hover=-1;kp.visible=true;drawKP();sfx(700,.08,'triangle',.05);}
 function closeKP(){KP.open=false;KP.mode=null;kp.visible=false;}
 function kpPress(q){if(q.k==='CLOSE'){closeKP();return;}if(q.k==='DEL'){KP.txt=KP.txt.slice(0,-1);}
  else if(q.k==='LOBBY'){const t=KP.txt;KP.msg='Joining...';KP.col='#c9d3e8';joinLobby(t).then(r=>{KP.msg=r.t;KP.col=r.c;KP.txt='';if(KP.open)drawKP();});}
  else if(q.k==='OK'){const r=tryCode(KP.txt);if(!KP.txt)return;KP.msg=r.t;KP.col=r.c;if(r.ok)KP.txt='';}
- else if(q.k==='SEND'&&KP.mode){const ok=askDone(KP.mode,KP.mode==='meta'?KP.txt.toLowerCase():KP.txt.charAt(0)+KP.txt.slice(1).toLowerCase());if(ok){KP.txt='';KP.msg=KP.mode==='bug'?'Sent! Thanks for the report.':'Saved!';KP.col='#7dff9a';setTimeout(()=>{if(KP.open&&KP.mode)closeKP();},1200);}else{KP.msg=KP.mode==='bug'?'Write a little more first':'Try again';KP.col='#ff9a9a';}}
+ else if(q.k==='SEND'&&KP.mode){const ok=askDone(KP.mode,KP.mode==='meta'?KP.txt.toLowerCase():KP.mode==='name'?KP.txt.toLowerCase().replace(/(^|[ _-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()):KP.txt.charAt(0)+KP.txt.slice(1).toLowerCase());if(ok){KP.txt='';KP.msg=KP.mode==='bug'?'Sent! Thanks for the report.':'Saved!';KP.col='#7dff9a';setTimeout(()=>{if(KP.open&&KP.mode)closeKP();},1200);}else{KP.msg=KP.mode==='bug'?'Write a little more first':KP.mode==='name'?'Type a name first':'Try again';KP.col='#ff9a9a';}}
  else if(q.k==='SEND'){if(!KP.txt.trim())return;if(chatSendTx(KP.txt.charAt(0)+KP.txt.slice(1).toLowerCase())){KP.txt='';KP.msg='Sent to everyone!';KP.col='#7dff9a';}}
  else if(q.k==='GV'){gvSet(!CHT.gv);}
- else if(KP.txt.length<(KP.mode==='bug'?200:KP.mode==='meta'?30:80)&&!(q.k===' '&&(KP.mode==='meta'||!KP.txt||KP.txt.endsWith(' '))))KP.txt+=KP.mode==='meta'&&q.k==='?'?'.':KP.mode==='meta'&&q.k==='!'?'_':q.k;sfx(900,.04,'square',.03);drawKP();}
+ else if(KP.txt.length<(KP.mode==='bug'?200:KP.mode==='meta'?30:KP.mode==='name'?16:80)&&!(q.k===' '&&(KP.mode==='meta'||!KP.txt||KP.txt.endsWith(' '))))KP.txt+=KP.mode==='meta'&&q.k==='?'?'.':KP.mode==='meta'&&q.k==='!'?'_':KP.mode==='name'&&q.k==='?'?'_':q.k;sfx(900,.04,'square',.03);drawKP();}
 function kpUpdate(){if(!KP.open)return;kp.updateMatrixWorld(true);let hov=-1;
  hands.forEach((c,hi)=>{const src=c.userData.src;if(!src||src.handedness==='left')return;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);const lp=kp.worldToLocal(tmp.clone());
   let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<KPW/2&&Math.abs(lp.y)<KPH/2){const px=(lp.x+KPW/2)/KPW*800,py=(KPH/2-lp.y)/KPH*640;h=KP.keys.findIndex(q=>{if(!kpVis(q))return false;const [a,b,w,hh]=kx(q);return px>=a&&px<=a+w&&py>=b&&py<=b+hh;});}
@@ -2433,8 +2443,8 @@ function sha256(str){const K=[],H=[];let n=2;const isP=x=>{for(let i=2;i*i<=x;i+
 const CODES={'32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655b5dcee9af0d88b0':{bird:'skycrown'},'1d23c1f7760493520f509e4ed611dade93e10d55e72194b95b7998003119f121':{bird:'mooncrown'},'f595559c7f48bcc44c63b62c7faee3ea78c22206925ac390ea0d39ad61300b67':{bird:'modhawk'},
  '89113c59e56c084e40d9752e416f0ca49bd649a751574b753373d9a2ad25e440':{egg:5,once:1},'bfe6d3c4468461b0c5f7792291049afdf862fef2d651d6b5c0a154ace6e92383':{egg:4,once:1},'d7f25265a333a0d374c8ff28f41b4c61be0590daf85925385fe738f0bb3ab389':{pipe:1}};
 let codesOpen=false;
-function toggleCodes(on=!codesOpen){codesOpen=on;$('codes').hidden=!on;if(on){vcUI();$('cmsg').textContent='';$('lmsg').textContent='';lobbyUI();$('ccode').value='';setTimeout(()=>$('ccode').focus(),50);if(document.pointerLockElement)document.exitPointerLock();}}
-$('codesBtn').addEventListener('click',()=>toggleCodes(true));$('codesBtn2').addEventListener('click',()=>toggleCodes(true));$('closeCodes').addEventListener('click',()=>{toggleCodes(false);if(running&&$('menu').hidden&&!bookOpen&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
+function toggleCodes(on=!codesOpen){codesOpen=on;$('codes').hidden=!on;if(on){vcUI();nameUI();$('cmsg').textContent='';$('lmsg').textContent='';lobbyUI();$('ccode').value='';setTimeout(()=>$('ccode').focus(),50);if(document.pointerLockElement)document.exitPointerLock();}}
+$('codesBtn').addEventListener('click',()=>toggleCodes(true));$('nameBtn').addEventListener('click',()=>askName());$('nmChg').addEventListener('click',()=>askName());$('codesBtn2').addEventListener('click',()=>toggleCodes(true));$('closeCodes').addEventListener('click',()=>{toggleCodes(false);if(running&&$('menu').hidden&&!bookOpen&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
 function giveEgg(t){if(S.tut>=TUT.length&&addShelf(t))return;const sl=freeSlot();if(sl>=0)putInNest(t,0,sl);else dropEgg(t,NEST.clone().add(new V3(rnd(-2,2),0,4)));}
 $('ccode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();redeemCode();}});$('credeem').addEventListener('click',()=>redeemCode());
 function redeemCode(){const r=tryCode($('ccode').value);$('cmsg').textContent=r.t;$('cmsg').style.color=r.c;if(r.ok)$('ccode').value='';}
@@ -3230,7 +3240,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=65;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=66;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -3256,7 +3266,7 @@ async function joinLobby(code,raw){code=String(code||'').toUpperCase().replace(/
   n.onPeers(ch=>{for(const p of ch.left)dropPeer(p.peer);if(ch.joined.some(p=>!p.isMe&&p.kind==='viewer'))toast('A player joined your lobby!',3,'#7dff9a');updOnline();},()=>{if(NET.named===n){NET.named=null;NET.ch=room;NET.lobby='';updOnline();}});
   S.lobby=raw?'':code;save();updOnline();return raw?{t:'You joined their public lobby.',c:'#7dff9a'}:{t:`You joined lobby ${code}. Friends type the same code.`,c:'#7dff9a'};}
  catch(e){updOnline();return {t:'Could not join that lobby. Try again.',c:'#ffb3a3'};}}
-$('pname').value=S.name||'';$('pname').addEventListener('keydown',e=>e.stopPropagation());$('pname').addEventListener('input',()=>{S.name=$('pname').value.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16);save();});
+$('pname').value=S.name||'';$('pname').addEventListener('keydown',e=>e.stopPropagation());$('pname').addEventListener('input',()=>{S.name=$('pname').value.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16);save();nameUI();});
 function lobbyUI(r){if(r){$('lmsg').textContent=r.t;$('lmsg').style.color=r.c;}$('lcur').textContent=NET.lobby?`You are in lobby ${NET.lobby}`:NET.room?'You are in the public lobby':'For multiplayer, play at peiro-qi6x.onrender.com';if(NET.ws&&!NET.room.connected())$('lcur').textContent='Connecting to the game server...';}
 $('ljoin').addEventListener('click',async()=>{const v=$('lcode').value;if(!v.trim())return;$('lmsg').textContent='Joining...';lobbyUI(await joinLobby(v));$('lcode').value='';});
 $('lcode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('ljoin').click();}});
