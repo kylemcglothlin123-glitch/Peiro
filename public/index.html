@@ -572,9 +572,8 @@ $('strip').innerHTML=['pigeon','mockingbird','parrot','peacock','pterodactyl','p
 const PL={hp:100,inv:0,lastHurt:-9,vel:new V3(),grounded:true,holding:false,pushVel:new V3(),turned:false,punchCd:0,punchT:0,yaw:0,pitch:0,fullMsg:0};
 const fist=P(GS,mat(0x6b4428),[.05,.045,.065],[.3,-.3,-.6],camera);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],fist);P(GY,mat(0x6b4428),[.55,6,.55],[.15,-.6,3.2],fist,[-1.35,0,.1]);
 // VR hands (also used for other players' hands): a mitt with fingers pointing forward (-z), palm down, thumb on the inside
-function handModel(par,left){const f=P(GS,mat(0x6b4428),[.055,.022,.06],[0,0,0],par);P(GS,mat(0xd9b48a),[.8,.6,.8],[0,-.5,-.05],f);
- for(let k=0;k<4;k++){const x=-.5+k*.33,sp=(k-1.5)*.09;P(GY,mat(0x5a3820),[.11,1.0,.32],[x,0,-1.55-(k===1||k===2?.12:0)],f,[-PI/2,sp,0]);P(GS,mat(0x5a3820),[.13,.32,.13],[x+sp*-1.2,0,-2.45-(k===1||k===2?.2:0)],f);}
- f.userData.th=P(GY,mat(0x5a3820),[.12,.55,.32],[left?.85:-.85,-.1,-.65],f,[-PI/2,0,left?-.7:.7]);return f;}
+function handModel(par,left){const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,0],par);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,-.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.1,-.85],f);
+ f.userData.th=P(GS,mat(0x5a3820),[.25,.25,.45],[left?.8:-.8,-.1,-.4],f);return f;}
 // VR hands
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);VOFS.add(c);
  const f=handModel(c,true);f.position.set(0,0,.03);const th=f.userData.th;f.visible=false;
@@ -2310,7 +2309,7 @@ function gtStep(dt,skipRight){let n=0;const sh=GTQ.set(0,0,0);
   if(!u.gi){u.gi=1;u.gp.copy(HW);}
   // sweep the physical hand toward the real hand in small steps so fast hands don't tunnel
   const dist=u.gp.distanceTo(HW),steps=Math.min(12,Math.max(1,Math.ceil(dist/.04)));let hit=false;
-  const rr=u.gc?r+.03:r; // a held hand stays stuck until you clearly pull it away
+  const rr=u.gc?r+.008:r; // a held hand stays stuck until you clearly pull it away
   for(let k=1;k<=steps;k++){GTP.lerpVectors(u.gp,HW,k/steps);const pen=handHit(GTP,rr);
    if(pen>0){hit=true;GTP.addScaledVector(GTN,Math.max(0,pen-(rr-r)));u.gn.copy(GTN);
     if(u.gc){ // already holding: stick (friction), but let the hand slide a little on steep or slippery spots
@@ -2355,7 +2354,7 @@ function mvUpdate(){if(!MVP.open)return;mvP.updateMatrixWorld(true);let hov=-1;
 let T=0,hurtA=0,hudT=0;const clock=new THREE.Clock();
 function groundAt(p){return rlmGround(p)||!!brOf(p)||Math.hypot(p.x,p.z)<ISLAND-.5||Math.hypot(p.x-TI.x,p.z-TI.z)<TIR-.5||Math.hypot(p.x-NPC.x,p.z-NPC.z)<NPR-.5;}
 function update(dt,vr){
- if(vr){const cy=camera.position.y;if(!PL.avgY)PL.avgY=cy;PL.avgY+=(cy-PL.avgY)*Math.min(1,dt*.4);VOFS.position.y=1.3-PL.avgY;}else VOFS.position.y=0;
+ if(vr){const cy=camera.position.y;if(!PL.avgY)PL.avgY=cy;PL.avgY+=(cy-PL.avgY)*Math.min(1,dt*.4);VOFS.position.y=(MV.arm&&!RIDE.on&&!RD.on?.95:1.3)-PL.avgY;}else VOFS.position.y=0;
  camera.getWorldPosition(headW);
  // --- movement
  let wasHolding=PL.holding;PL.holding=false;const px=rig.position.x,pz=rig.position.z,py=rig.position.y;
@@ -2759,7 +2758,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=55;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=56;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4358,7 +4357,7 @@ function drawFur(x,bt){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 19px
   if((S.fur|0)===k){x.strokeStyle='#ffb35c';x.lineWidth=6;x.beginPath();x.roundRect(cx+3,cy+3,170,66,12);x.stroke();}});
  x.textAlign='left';x.fillStyle='#8f9bb8';x.font='700 18px Nunito,sans-serif';x.fillText('Check the mirror to see your new look!',22,492);}
 setTimeout(furMine,0);
-if(window.__NP)Object.assign(window.__NP,{BF,bfStart,bfEnd,bfGate,furSet,furPaint,FURS,QW,vcSoft,hurt,respawn,WARD,COSH,MIR,handModel,drawTab,tabC,IDX});
+if(window.__NP)Object.assign(window.__NP,{BF,bfStart,bfEnd,bfGate,furSet,furPaint,FURS,QW,vcSoft,hurt,respawn,WARD,COSH,MIR,handModel,drawTab,tabC,IDX,update,hands,VOFS,MV,GT,handHit,GTN});
 // ======================= v51: BIRD BATTLES, NPC QUESTS AND BIRD EVOLUTIONS =======================
 // ---- bird battle rules (same code in public/index.html and server.js) ----
 const BT_SC=4,BT_MAXT=25,BT_RM={common:1,uncommon:1.07,rare:1.14,epic:1.22,legendary:1.3,golden:1.34,og:1.34,owner:1.4,mod:1.4};
