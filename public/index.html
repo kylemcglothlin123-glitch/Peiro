@@ -305,6 +305,8 @@ const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,500);
 const rig=new THREE.Group();const VOFS=new THREE.Group();rig.add(VOFS);VOFS.add(camera);scene.add(rig);// VOFS lowers your view in VR to monkey height
 camera.position.y=1.6;rig.position.copy(START);
 
+// v59: every floating name, sign, bar and icon (sprites) stays upright when you tilt your head in VR: each one is turned back by the head's roll
+{const up=new V3();THREE.Sprite.prototype.onBeforeRender=function(r,sc,cam){for(let q=this.parent;q;q=q.parent)if(q===camera){this.material.rotation=this.userData.spin||0;return;}/* head-locked HUD sprites stay as they are */up.set(0,1,0).transformDirection(cam.matrixWorldInverse);this.material.rotation=Math.atan2(-up.x,up.y)+(this.userData.spin||0);};}
 const MC=new Map();
 function mat(c,e=0){const k=c+'_'+e;if(!MC.has(k))MC.set(k,new THREE.MeshLambertMaterial({color:c,emissive:e,flatShading:true}));return MC.get(k);}
 const GS=new THREE.IcosahedronGeometry(1,1),GS0=new THREE.IcosahedronGeometry(1,0),GB=new THREE.BoxGeometry(1,1,1),GC=new THREE.ConeGeometry(1,1,6),GY=new THREE.CylinderGeometry(1,1,1,7),GD=new THREE.DodecahedronGeometry(1,0);
@@ -643,7 +645,7 @@ const wristC=document.createElement('canvas');wristC.width=512;wristC.height=256
 const wristT=new THREE.CanvasTexture(wristC);wristT.colorSpace=THREE.SRGBColorSpace;
 const wrist=new THREE.Mesh(new THREE.PlaneGeometry(.18,.09),new THREE.MeshBasicMaterial({map:wristT,transparent:true}));
 wrist.position.set(0,.06,.12);wrist.rotation.set(-1.0,0,0);
-const vrToast=label(1024,96,56);vrToast.scale.set(1.2,.112,1);vrToast.position.set(0,-.12,-1.4);camera.add(vrToast);vrToast.visible=false;
+const vrToast=label(1024,96,56);vrToast.scale.set(1.2,.112,1);vrToast.position.set(0,-.12,-1.4);vrToast.userData.hud=1;camera.add(vrToast);vrToast.visible=false;
 const redShell=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:0,side:THREE.BackSide,depthTest:false}));redShell.renderOrder=30;camera.add(redShell);
 function haptic(src,v,ms){try{src?.gamepad?.hapticActuators?.[0]?.pulse?.(v,ms);}catch(e){}}
 
@@ -1794,7 +1796,7 @@ function fxUpdate(dt){
  if(!FX.coins.length)return;camera.getWorldPosition(tmp);let left=0;
  for(const c of FX.coins){const m=c.m;
   if(!c.on){if(FX.rain>T){const a=rnd(0,PI*2),d=rnd(2,13);m.position.set(tmp.x+Math.cos(a)*d,tmp.y+rnd(6,16),tmp.z+Math.sin(a)*d);c.v=rnd(2,3.5);c.ph=rnd(0,6);c.on=true;m.visible=true;}else{m.visible=false;continue;}}
-  left++;m.position.y-=c.v*dt;m.position.x+=Math.sin(T*1.5+c.ph)*dt*.6;m.material.rotation=Math.sin(T*2+c.ph)*.5;
+  left++;m.position.y-=c.v*dt;m.position.x+=Math.sin(T*1.5+c.ph)*dt*.6;m.userData.spin=Math.sin(T*2+c.ph)*.5;
   const hx=m.position.x-tmp.x,hz=m.position.z-tmp.z,dy=m.position.y;let got=Math.hypot(hx,hz)<1.3&&dy<tmp.y+.6&&dy>Math.min(feet.y,tmp.y-1.8)-.3;
   if(!got)for(const h of hands){if(!h.userData.src)continue;h.getWorldPosition(tmp2);if(tmp2.distanceTo(m.position)<.55){got=true;break;}}
   if(got){c.on=false;addCoins(5,m.position.clone());burst(m.position,0xbfe8ff,8,2);continue;}
@@ -3957,7 +3959,7 @@ function drawRcBoard(x,bt){rr(x,0,0,768,620,26,'rgba(40,24,12,.95)');x.strokeSty
 function rcBoardPress(a){sfx(800,.04,'square',.03);if(a[0]==='grp'&&NET.room&&NET.room.raw){NET.room.raw({t:'rcreq'});RCB.msg='Asking the server to start a race...';}else if(a[0]==='lb')RCB.res=null;}
 RCB.ui=uiPanel({W:1.6,H:1.29,cw:768,ch:620,draw:drawRcBoard,press:rcBoardPress});{const g=new THREE.Group();g.position.copy(NPL(-38,24));g.rotation.y=-PI/2+.5;scene.add(g);P(GB,mat(0x6a4428),[.16,2.4,.16],[-.85,1.2,-.06],g);P(GB,mat(0x6a4428),[.16,2.4,.16],[.85,1.2,-.06],g);g.add(RCB.ui.pn);RCB.ui.pn.position.set(0,1.75,0);NPX.col({t:'c',x:-38,z:24,r:1,y0:-1,y1:2.6});}NPUI.panels.push(RCB.ui);
 // race progress: through the start arch, then each ring in order (plane-crossing check)
-const RCH={el:null,vr:null};{const d=document.createElement('div');d.id='rcHud';d.hidden=true;$('hud').appendChild(d);RCH.el=d;const l=label(760,80,48);l.scale.set(.6,.063,1);l.position.set(0,-.3,-1.1);camera.add(l);l.visible=false;RCH.vr=l;}
+const RCH={el:null,vr:null};{const d=document.createElement('div');d.id='rcHud';d.hidden=true;$('hud').appendChild(d);RCH.el=d;const l=label(760,80,48);l.scale.set(.6,.063,1);l.position.set(0,-.3,-1.1);l.userData.hud=1;camera.add(l);l.visible=false;RCH.vr=l;}
 const RCP=new V3();let rcPrevOK=false;
 function gateCross(g,a,b,rad){const da=tmp.copy(a).sub(g.p).dot(g.n),db=tmp2.copy(b).sub(g.p).dot(g.n);if(!(da<0&&db>=0))return false;const t=da/(da-db),hit=tmp3.copy(a).lerp(b,t);return hit.distanceTo(g.p)<rad;}
 function rceUpd(dt){const cur=new V3(feet.x,rig.position.y-.6,feet.z);if(!rcPrevOK){RCP.copy(cur);rcPrevOK=true;return;}
@@ -4434,6 +4436,8 @@ function bfUpdate(dt){const b=BF.b;if(!b)return;if(!b.alive){bfEnd(true);return;
  const top=BF.y+BF.H+(RIDE.on?RIDE.back:0);if(rig.position.y>top){rig.position.y=top;if(PL.vel.y>0)PL.vel.y=0;}
  // keep the boss inside too
  {const bx=b.g.position.x-c.x,bz=b.g.position.z-c.z,bd=Math.hypot(bx,bz),bm=BF.R-2;if(bd>bm){b.g.position.x=c.x+bx/bd*bm;b.g.position.z=c.z+bz/bd*bm;}}
+ // v59: and out of the standing stones around the lair (it used to walk right through them)
+ {const p=b.g.position;for(const [ox,oz] of [[0,0],[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]]){const L=solCell(p.x+ox,p.z+oz);if(L)for(const o of L){if(o.t!=='c'||o.st)continue;const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1e-3,R=o.r-o.p+1.3;if(d<R){p.x=o.x+dx/d*R;p.z=o.z+dz/d*R;}}}}
  // hovering up high to dodge everything doesn't work: after a few seconds in the air the boss blasts you back down
  const lift=RIDE.on?RIDE.back:0,hgt=rig.position.y-lift-(PL.gy||0);if(hgt>2.2&&b.state!=='rise'&&b.state!=='idle')BF.air+=dt;else BF.air=Math.max(0,BF.air-dt*2);
  if(BF.air>2.5&&T>BF.ddT){BF.ddT=T+1;BF.air=0;floatText(bossCenter(b,new V3()).add(new V3(0,2,0)),'DOWNDRAFT!','#9fd8ff',1.2,1.4);sfx(120,.5,'sawtooth',.1,.3);addHaz({type:'blast',p:feet.clone(),t:.9,r:2.4,b});BF.pull=T+.9;}
