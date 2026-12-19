@@ -369,8 +369,12 @@ function solidAt(x,z,fy,tall){const hy=fy+tall;
  {const F=ROOM.fence;if(F&&fy<F.H){const dx=x-F.cx,dz=z-F.cz,d=Math.hypot(dx,dz);if(Math.abs(d-F.R)<.4){const da=Math.abs((((Math.atan2(dz,dx)-F.th)%(PI*2))+PI*3)%(PI*2)-PI);if(da>F.ga-.03||!ROOM.ok)return true;}}}// v61 Mod Room iron bars: you can fly over, but only owners and mods get through the gate
  for(const m of MT){if(!m.float)continue;const d=Math.hypot(x-m.x,z-m.z);if(d>=m.r+.3)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);if(fy<m.h-1.6&&hy>bot)return true;}
  for(const t of TREES){const dx=x-t.x,dz=z-t.z;if(Math.abs(dx)>3.2*t.s||Math.abs(dz)>3.2*t.s)continue;const d=Math.hypot(dx,dz),b=t.y0||0,s=t.s;
-  if(d<.28*s+.3&&fy<b+1.6*s&&hy>b)return true;if(d<1.25*s&&fy<b+4.4*s&&hy>b+1.9*s)return true;}return false;}
-function groundY(x,z,cy){let y=0;for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if(d>=m.r){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;y=Math.max(y,-.5+m.sh*(m.br-d)/(m.br-m.r));continue;}// v59: a rock plateau's sloped side is rock too (you used to walk inside it)
+  if(d<.28*s+.3&&fy<b+1.6*s&&hy>b)return true;if(d<1.25*s&&d>.8*s&&!PL.holding&&fy<b+4.4*s-.3&&hy>b+1.9*s)return true;}return false;}// v63: inside the leaves (near the trunk) is open, and while you're climbing (holding on) the leaves never block you
+const TREE_TOP=4.4,TRG={k:'',g:new Map(),off:false};// TRG.off: hands check tree tops themselves (handHit), only from above
+function treeCell(x,z){const k=TREES.length+':'+(TREES.length?TREES[TREES.length-1].x:0);if(TRG.k!==k){TRG.k=k;TRG.g.clear();for(const t of TREES){const i=Math.floor(t.x/4),j=Math.floor(t.z/4);
+ for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const kk=solK(i+a,j+c);let L=TRG.g.get(kk);if(!L)TRG.g.set(kk,L=[]);L.push(t);}}}return TRG.g.get(solK(Math.floor(x/4),Math.floor(z/4)));}
+function groundY(x,z,cy){let y=0;if(!TRG.off){const L=treeCell(x,z);if(L)for(const t of L){const top=(t.y0||0)+TREE_TOP*t.s;if(cy>=top-.15&&top>y&&Math.hypot(x-t.x,z-t.z)<.8*t.s)y=top;}}// v63: you can stand on top of a tree you climbed
+for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if(d>=m.r){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;y=Math.max(y,-.5+m.sh*(m.br-d)/(m.br-m.r));continue;}// v59: a rock plateau's sloped side is rock too (you used to walk inside it)
  if(m.cave&&cy<m.cave.ceil&&npCaveIn(m,x,z))continue;if(m.flat){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}
  // v59: low steps (rocks, platforms) are ground; the top of any solid prop is ground once you're up there (land on a bench, a stall, a stone)
  {const L=solCell(x,z);if(L)for(const o of L){if(o.y1<=y||(o.v&&!o.v.visible)||!(o.st?cy>=o.y0-.8:cy>=o.y1-.5))continue;/* v60: a low step only counts when you're at its height (the Sky Boss Island's floor used to count as ground under it and walled off the trading table) */const dx=x-o.x,dz=z-o.z,m=o.p;if(o.t==='c'?dx*dx+dz*dz<(o.r-m)*(o.r-m):Math.abs(dx*o.c-dz*o.s)<o.hw-m&&Math.abs(dx*o.s+dz*o.c)<o.hd-m)y=o.y1;}}return y;}
@@ -665,7 +669,7 @@ const monkey=new THREE.Group();scene.add(monkey);monkey.visible=false;camera.lay
  for(const sd of[-1,1]){P(GY,mat(br),[.07,.5,.07],[sd*.12,-.5,0],monkey);P(GS,mat(tn),[.08,.05,.13],[sd*.12,-.76,.05],monkey);P(GS,mat(br),[.09,.09,.09],[sd*.25,.18,0],monkey);}
  for(let k=0;k<8;k++){const a=k/7;P(GS,mat(br),[.045,.045,.045],[Math.sin(a*2.5)*.1,-.2+a*.55,-.17-Math.sin(a*3)*.22],monkey);}}
 for(const o of [monkey,fist,...armM])o.traverse(q=>q.layers.set(6));
-function placeMonkey(){camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();monkey.position.set(tmp.x+fwd.x*.04,tmp.y-.62,tmp.z+fwd.z*.04);monkey.rotation.y=Math.atan2(fwd.x,fwd.z);monkey.visible=running;const sb=!MV.arm;if(monkey.userData.sb!==sb){monkey.userData.sb=sb;for(const ch of monkey.children)ch.visible=sb;}}
+function placeMonkey(){camera.getWorldPosition(tmp);{const w=headYaw();fwd.set(Math.sin(w),0,Math.cos(w));}monkey.position.set(tmp.x+fwd.x*.04,tmp.y-.62,tmp.z+fwd.z*.04);monkey.rotation.y=Math.atan2(fwd.x,fwd.z);monkey.visible=running;const sb=!MV.arm;if(monkey.userData.sb!==sb){monkey.userData.sb=sb;for(const ch of monkey.children)ch.visible=sb;}}
 
 // ---------- audio ----------
 let AC=null;
@@ -1115,18 +1119,21 @@ const MIR={h:new V3(),q:new THREE.Quaternion(),fitKey:null};
 // small mirror right beside the wardrobe panel. To stay fast it only draws YOU (and your outfit) on a plain background.
 {const c=COSH.c,u=COSH.u,y=NEST.y,g=new THREE.Group();scene.add(g);HOME.push(g);const sd=new V3(u.z,0,-u.x),sp=c.clone().addScaledVector(u,-.6).addScaledVector(sd,.98);
  g.position.set(sp.x,y,sp.z);g.lookAt(g.position.x+u.x,y,g.position.z+u.z);
- const fr=mat(0x6a4428),au=mat(0xffc81a,0x604000);P(GY,fr,[.05,.55,.05],[0,.28,-.05],g);P(GB,fr,[.74,1.08,.06],[0,1.05,-.05],g);
- P(GB,au,[.76,.045,.08],[0,1.58,-.03],g);P(GB,au,[.76,.045,.08],[0,.52,-.03],g);for(const sx of[-1,1])P(GB,au,[.045,1.1,.08],[sx*.36,1.05,-.03],g);
- const m=new Reflector(new THREE.PlaneGeometry(.66,1.0),{textureWidth:384,textureHeight:576,multisample:0,color:0xb8b8b8});m.position.set(0,1.05,0);g.add(m);MIR.m=m;
+ // v63: a full-length mirror (it used to stop at 1.55 m, so in VR you only saw your body and not your head)
+ const fr=mat(0x6a4428),au=mat(0xffc81a,0x604000);P(GY,fr,[.05,.3,.05],[0,.15,-.05],g);P(GB,fr,[.82,1.9,.06],[0,1.25,-.05],g);
+ P(GB,au,[.84,.045,.08],[0,2.19,-.03],g);P(GB,au,[.84,.045,.08],[0,.31,-.03],g);for(const sx of[-1,1])P(GB,au,[.045,1.92,.08],[sx*.4,1.25,-.03],g);
+ const m=new Reflector(new THREE.PlaneGeometry(.74,1.82),{textureWidth:420,textureHeight:1024,multisample:0,color:0xb8b8b8});m.position.set(0,1.25,0);g.add(m);MIR.m=m;
  m.camera.layers.set(5);{const ob=m.onBeforeRender,bg=new THREE.Color(0x9fb4d0);m.onBeforeRender=function(r,sc,cam,...rest){const o=sc.background,f=sc.fog;sc.background=bg;sc.fog=null;ob.call(this,r,sc,cam,...rest);sc.background=o;sc.fog=f;};}
- const lb=label(300,70);lb.set('Mirror','#cfe3ff');lb.scale.multiplyScalar(.5);lb.position.set(0,1.72,0);g.add(lb);
+ const lb=label(300,70);lb.set('Mirror','#cfe3ff');lb.scale.multiplyScalar(.5);lb.position.set(0,2.36,0);g.add(lb);
  const a=makeAvatar();a.lb.visible=false;MIR.me=a;a.g.userData.nocol=1;a.g.traverse(o=>o.layers.set(5));}
+// v63: which way your head faces, steady even when you look straight down at the ground (arm walking). The old way flipped around when you looked down.
+const HYQ=new THREE.Quaternion(),HYE=new THREE.Euler();function headYaw(){camera.getWorldQuaternion(HYQ);HYE.setFromQuaternion(HYQ,'YXZ');return HYE.y+PI;}
 function mirUpdate(vr){const a=MIR.me;camera.getWorldPosition(MIR.h);const on=running&&!NPON&&MIR.h.distanceTo(MIR.m.getWorldPosition(tmp3))<5;MIR.m.visible=on;a.g.visible=on;if(!on)return;if(!MIR.lit){MIR.lit=1;scene.traverse(o=>{if(o.isLight)o.layers.enable(5);});}
  const eq=myEq(),key=eq.join(',');if(MIR.fitKey!==key){if(a.fit)a.body.remove(a.fit);a.fit=buildFit(eq);a.body.add(a.fit);a.fit.traverse(o=>o.layers.set(5));MIR.fitKey=key;}animFit(a.fit,T);
- camera.getWorldDirection(tmp3);a.body.position.copy(MIR.h);if(!vr)a.body.position.y-=.68;a.body.rotation.y=Math.atan2(tmp3.x,tmp3.z);a.body.updateMatrixWorld(true);
+ a.body.position.copy(MIR.h);if(!vr)a.body.position.y-=.68;{const w=headYaw();let d=w-(MIR.fa??w);d=Math.atan2(Math.sin(d),Math.cos(d));MIR.fa=(MIR.fa??w)+d*.35;a.body.rotation.y=MIR.fa;}a.body.updateMatrixWorld(true);
  for(let i=0;i<2;i++){let c=null;if(vr)for(const h of hands){const src=h.userData.src;if(src&&(src.handedness==='left')===(i===0))c=h;}
-  const hp=a.hands[i].position;if(c){c.getWorldPosition(hp);c.getWorldQuaternion(a.hands[i].quaternion);}else{hp.set((i?-1:1)*.25,-.52,.2);a.body.localToWorld(hp);}
-  AV_Q.set((i?-1:1)*.2,-.33,0);a.body.localToWorld(AV_Q);tmp2.copy(hp).sub(AV_Q);let L=tmp2.length();if(L>.95){tmp2.multiplyScalar(.95/L);L=.95;hp.copy(AV_Q).add(tmp2);}
+  const hp=a.hands[i].position;if(c){(c.userData.fist||c).getWorldPosition(hp);c.getWorldQuaternion(a.hands[i].quaternion);}/* v63: the mirror shows your hand where you see it (on the ground / on a tree while holding) */else{hp.set((i?-1:1)*.25,-.52,.2);a.body.localToWorld(hp);}
+  AV_Q.set((i?-1:1)*.2,-.33,0);a.body.localToWorld(AV_Q);tmp2.copy(hp).sub(AV_Q);let L=tmp2.length();const AL=vr&&MV.arm?1.5:.95;/* v63: long monkey arms while arm walking, so the mirror hands stay on your hands */if(L>AL){tmp2.multiplyScalar(AL/L);L=AL;hp.copy(AV_Q).add(tmp2);}
   const arm=a.arms[i];if(L<.05)arm.visible=false;else{arm.visible=true;arm.position.copy(AV_Q);arm.quaternion.setFromUnitVectors(UPV,tmp2.normalize());arm.scale.set(1,L-.03,1);if(!c)a.hands[i].quaternion.setFromUnitVectors(AV_FZ,tmp2);}}}
 function wardList(sl){return [''].concat(COS.filter(c=>c.s===sl&&cosHas(c.id)).map(c=>c.id));}
 function drawWard(x,bt){rr(x,0,0,768,512,30,'rgba(29,42,68,.94)');x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ffb3f0';x.font='800 32px Nunito,sans-serif';x.fillText('Wardrobe',22,34);
@@ -2655,18 +2662,25 @@ const REACH={k:.25,min:-.5,max:.5,step:.05};
 function reachFloor(){const h=Math.max(.9,Math.min(2.1,PL.standH||1.6));return Math.max(0,Math.min(1.1,h*REACH.k+(+S.reach||0)));}
 function reachSet(d){S.reach=Math.round(Math.max(REACH.min,Math.min(REACH.max,(+S.reach||0)+d))*100)/100;save();drawTab();toast(`Reach: ${reachTxt()} (${d>0?'easier':'harder'} to touch the ground)`,2,'#7fe0ff');}
 function reachTxt(){const r=Math.round((+S.reach||0)/REACH.step);return r===0?'Normal':(r>0?'+':'')+r;}
+// v63: each hand stretches from its own shoulder point. While that hand holds on to something the point stays put, so moving your head
+// (leaning, looking around, bobbing) no longer slides a planted hand and jiggles your body. In the air it follows your head smoothly.
 function armLong(){if(IDX.open||KP.open||MVP.open)return;ARMS.copy(camera.position);ARMS.y-=.22;for(const c of hands){const u=c.userData;if(!u.src)continue;if(u.alp&&c.position.equals(u.alp))continue;// no new pose this frame: already stretched
- c.position.x=ARMS.x+(c.position.x-ARMS.x)*ARMK;c.position.z=ARMS.z+(c.position.z-ARMS.z)*ARMK;/* reach further out, but up/down stays 1:1 so the real floor is still the game floor (no floating) */c.updateMatrix();c.updateMatrixWorld(true);(u.alp||(u.alp=new V3())).copy(c.position);}}
+ const A=u.anc||(u.anc=ARMS.clone());if(!u.gc){const d=A.distanceTo(ARMS);if(d>.5)A.copy(ARMS);else A.lerp(ARMS,.2);}
+ c.position.x=A.x+(c.position.x-A.x)*ARMK;c.position.z=A.z+(c.position.z-A.z)*ARMK;/* reach further out, but up/down stays 1:1 so the real floor is still the game floor (no floating) */c.updateMatrix();c.updateMatrixWorld(true);(u.alp||(u.alp=new V3())).copy(c.position);}}
 const GTN=new V3(),GTQ=new V3(),GTP=new V3();
 // does a hand sphere at p touch something? sets GTN to the surface normal and returns how deep it is (0 = no touch)
-function handHit(p,r){
+function handHit(p,r,from){// from: where the hand was before this move (lets a tree top only catch hands coming from above)
  {const RM=ROOM.m;if(RM&&ROOM.ok&&p.y<RM.h-.6&&roomIn(RM,p.x,p.z)){if(p.y+r>RM.room.top){GTN.set(0,-1,0);return Math.min(.3,p.y+r-RM.room.top);}if(p.y-r<0){GTN.set(0,1,0);return Math.min(.5,r-p.y);}}}
- if(groundAt(p)){const gy=groundY(p.x,p.z,p.y+.3);if(p.y-r<gy){const e=.12,ax=groundY(p.x-e,p.z,p.y+.3)-groundY(p.x+e,p.z,p.y+.3),az=groundY(p.x,p.z-e,p.y+.3)-groundY(p.x,p.z+e,p.y+.3);GTN.set(ax,2*e,az).normalize();return Math.min(.5,gy-(p.y-r));}}
+ if(groundAt(p)){TRG.off=true;const gy=groundY(p.x,p.z,p.y+.3);if(p.y-r<gy){const e=.12,ax=groundY(p.x-e,p.z,p.y+.3)-groundY(p.x+e,p.z,p.y+.3),az=groundY(p.x,p.z-e,p.y+.3)-groundY(p.x,p.z+e,p.y+.3);TRG.off=false;GTN.set(ax,2*e,az).normalize();return Math.min(.5,gy-(p.y-r));}TRG.off=false;}
  for(const m of MT){if(!m.float)continue;const dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz);if(d>=m.r+r)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);
   if(p.y<m.h-1.4&&p.y+r>bot){if(d>m.r-.5){GTN.set(dx/d,0,dz/d);return m.r+r-d;}GTN.set(dx/(d||1)*.4,-1,dz/(d||1)*.4).normalize();return Math.min(.3,p.y+r-bot);}}
  for(const t of TREES){const dx=p.x-t.x,dz=p.z-t.z,s=t.s,b=t.y0||0;if(Math.abs(dx)>1.4*s+r||Math.abs(dz)>1.4*s+r)continue;const d=Math.hypot(dx,dz)||1e-3;
-  if(p.y>b&&p.y<b+1.9*s&&d<.24*s+r){GTN.set(dx/d,0,dz/d);return .24*s+r-d;}
-  const cy=b+3*s,dy=(p.y-cy)/1.6;if(p.y>b+1.7*s&&p.y<b+4.6*s){const dd=Math.hypot(dx,dz,dy*s);const R=1.2*s*(1-Math.max(0,(p.y-cy))/(1.8*s)*.6);if(d<R+r){GTN.set(dx,dy*s*.5,dz).normalize();return R+r-d;}}}
+  // v63 climbing: the trunk goes all the way up through the leaves, the top of the tree is flat so you can climb onto it and stand,
+  // and the leaves are only an outer shell (grab its side, or reach inside it to the trunk)
+  const top=b+TREE_TOP*s;
+  if(p.y>b&&p.y<top-.15&&d<.24*s+r){GTN.set(dx/d,0,dz/d);return .24*s+r-d;}
+  if(d<.8*s&&p.y-r<top&&p.y>top-.3&&(!from||from.y-r>top-.06)){GTN.set(0,1,0);return Math.min(.3,top-(p.y-r));}
+  const cy=b+3*s,dy=(p.y-cy)/1.6;if(p.y>b+1.7*s&&p.y<top){const R=1.2*s*(1-Math.max(0,(p.y-cy))/(1.8*s)*.6);if(d<R+r&&d>R-.3&&(!from||Math.hypot(from.x-t.x,from.z-t.z)>R-.05)){GTN.set(dx,dy*s*.5,dz).normalize();return R+r-d;}/* only from outside: a hand inside the leaves never gets stuck on them */}}
  // v59: solid props (shops, stones, signs...): push off their sides, or stand on their tops
  {const o=solHit(p.x,p.z,p.y-r,p.y+r,r);if(o){if(p.y>o.y1-.3){GTN.set(0,1,0);return Math.min(.5,o.y1-(p.y-r));}const dx=p.x-o.x,dz=p.z-o.z;
   if(o.t==='c'){const d=Math.hypot(dx,dz)||1e-3;GTN.set(dx/d,0,dz/d);return Math.min(.5,o.r-o.p+r-d);}
@@ -2674,6 +2688,8 @@ function handHit(p,r){
   if(ex<ez){const sx=Math.sign(lx)||1;GTN.set(sx*o.c,0,-sx*o.s);return Math.min(.5,ex);}const sz=Math.sign(lz)||1;GTN.set(sz*o.s,0,sz*o.c);return Math.min(.5,ez);}}
  if(!(NPON||S.tut<TUT.length)&&walkIn(p.x,p.z,1.2))return 0;{const I0=npIsle(),c=I0.c,m=I0.r-1.2,dx=p.x-c.x,dz=p.z-c.z,tr=Math.hypot(dx,dz);if(tr>m){GTN.set(-dx/tr,0,-dz/tr);return tr-m;}}
  return 0;}
+// show each hand where it really is (stuck to the surface while holding). Runs after the body moved this frame, so a planted hand stays perfectly still.
+function gtFists(){for(const c of hands){const u=c.userData;if(!u.fist)continue;if(u.gc&&u.gp){c.updateMatrixWorld(true);GTP.copy(u.gp);c.worldToLocal(GTP);u.fist.position.copy(GTP);u.fist.position.z+=.03;}else u.fist.position.set(0,0,.03);}}
 // called every VR frame while not riding: returns true while any hand is holding on to something
 function gtStep(dt,skipRight){let n=0;const sh=GTQ.set(0,0,0);
  for(const c of hands){const u=c.userData;if(!u.gp)u.gp=new V3(),u.gn=new V3();
@@ -2682,23 +2698,25 @@ function gtStep(dt,skipRight){let n=0;const sh=GTQ.set(0,0,0);
   if(!u.gi){u.gi=1;u.gp.copy(HW);}
   // sweep the physical hand toward the real hand in small steps so fast hands don't tunnel
   const dist=u.gp.distanceTo(HW),steps=Math.min(12,Math.max(1,Math.ceil(dist/.04)));let hit=false;
-  const rr=u.gc?r+.008:r; // a held hand stays stuck until you clearly pull it away
-  for(let k=1;k<=steps;k++){GTP.lerpVectors(u.gp,HW,k/steps);const pen=handHit(GTP,rr);
+  // v63: a held hand stays stuck while it slides along the surface (no on/off flicker = no jitter), but lets go as soon as you lift it off
+  const away=u.gc&&u.vel&&u.vel.dot(u.gn)>1.2,rr=u.gc?r+(away?0:.03):r;
+  for(let k=1;k<=steps;k++){GTP.lerpVectors(u.gp,HW,k/steps);const pen=handHit(GTP,rr,u.gp);
    if(pen>0){hit=true;GTP.addScaledVector(GTN,Math.max(0,pen-(rr-r)));u.gn.copy(GTN);
     if(u.gc){ // already holding: stick (friction), but let the hand slide a little on steep or slippery spots
-     const slip=Math.max(0,.15-GTN.y*.15);GTP.lerp(u.gp,1-slip);}
+     const slip=GTN.y<-.2?.08:.015*(1-Math.max(0,GTN.y));GTP.lerp(u.gp,1-slip);}// v63: walls and trunks hold you (climbing); only ceilings are slippery
     u.gp.copy(GTP);break;}}
   if(!hit){u.gp.copy(HW);if(u.gc&&dist<.001){}u.gc=false;}
   else{if(!u.gc){const sp=u.vel.length();haptic(u.src,Math.min(1,.15+sp*.12),20);if(sp>2.5)sfx(140+Math.random()*60,.05,'triangle',.03);}u.gc=true;sh.add(GTP.copy(u.gp).sub(HW));n++;}
-  // show the hand where it really is (stuck to the surface while holding)
-  if(u.fist){if(u.gc){GTP.copy(u.gp);c.worldToLocal(GTP);u.fist.position.copy(GTP);u.fist.position.z+=.03;}else u.fist.position.set(0,0,.03);}}
+}
  if(n){sh.divideScalar(n).multiplyScalar(MV.push);if(sh.length()>.6)sh.setLength(.6);
   // v62: pushing your hands into the floor (e.g. past the game floor toward your real floor) can only lift your body 12 cm, so you never float.
   // The push still counts for the jump when you let go, and walls / trees / ledges still let you climb.
   const shV=sh.clone();// what your arms did (used for the jump when you let go)
-  if(sh.y>0){let flat=false;for(const c of hands){const u=c.userData;if(u.gc&&u.gn.y>.7)flat=true;}if(flat){sh.y=Math.min(sh.y,Math.max(0,(PL.gy||0)+.12-rig.position.y));if(shV.y>dt*4)shV.y=dt*4;}}rig.position.add(sh);rig.updateMatrixWorld(true);
+  // v63: measured from the surface your hand is on (a rock top, a tree top, a ledge), so you can pull yourself up onto things
+  if(sh.y>0){let flat=false,sy=PL.gy||0;for(const c of hands){const u=c.userData;if(u.gc&&u.gn.y>.7){flat=true;sy=Math.max(sy,u.gp.y-MV.rad);}}if(flat){sh.y=Math.min(sh.y,Math.max(0,sy+.12-rig.position.y));if(shV.y>dt*4)shV.y=dt*4;}}rig.position.add(sh);rig.updateMatrixWorld(true);gtFists();
   // the physical hands stay where they are; real hands moved with the body
   GT.hist.push(shV.divideScalar(Math.max(dt,1/120)));if(GT.hist.length>4)GT.hist.shift();GT.had=true;return true;}
+ gtFists();
  if(GT.had){GT.had=false;// let go: launch with your recent arm speed
   const v=new V3();for(const h of GT.hist)v.add(h);if(GT.hist.length)v.divideScalar(GT.hist.length);v.multiplyScalar(MV.jump);if(v.length()>MV.max)v.setLength(MV.max);
   if(v.length()>.4)PL.vel.copy(v);GT.hist.length=0;}
@@ -3147,7 +3165,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=62;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=63;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -3414,8 +3432,8 @@ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&/^https?:$/.test
 
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
  if(T-NET.last>1/(NET.ws&&vr?20:12)){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
-  const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0,evoOf(p.b.id)]):undefined,ro:myRole()||undefined,og:S.og?1:undefined,ce:myEq(),fc:S.fur|0||undefined,vc:VC.on?1:undefined,nm:NET.ws?(S.name||'Monkey'):undefined,mn:NET.ws&&S.meta?S.meta:undefined,h:v3(tmp),fa:r2(Math.atan2(fwd.x,fwd.z)),L:null,R:null,rb:null,rv:0,mp:null,my:0,rd:RD.on?RD.d.i+1:undefined,dm:RD.on?v3(RD.d.m.position):undefined,dy:RD.on?r2(RD.yaw):undefined,xb:XMAS&&XMS.badge?XMS.badge:undefined,xt:XMAS&&XMS.tag?XMS.tag:undefined,xr:XMAS&&XMS.trail?XMS.trail:undefined};
-  if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;c.getWorldPosition(tmp2);c.getWorldQuaternion(AV_WQ);const q=[r2(AV_WQ.x),r2(AV_WQ.y),r2(AV_WQ.z),r2(AV_WQ.w)];if(src.handedness==='left'){P0.L=v3(tmp2);P0.Lq=q;}else{P0.R=v3(tmp2);P0.Rq=q;}}
+  const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0,evoOf(p.b.id)]):undefined,ro:myRole()||undefined,og:S.og?1:undefined,ce:myEq(),fc:S.fur|0||undefined,vc:VC.on?1:undefined,nm:NET.ws?(S.name||'Monkey'):undefined,mn:NET.ws&&S.meta?S.meta:undefined,h:v3(tmp),fa:r2(Math.atan2(Math.sin(headYaw()),Math.cos(headYaw()))),L:null,R:null,rb:null,rv:0,mp:null,my:0,rd:RD.on?RD.d.i+1:undefined,dm:RD.on?v3(RD.d.m.position):undefined,dy:RD.on?r2(RD.yaw):undefined,xb:XMAS&&XMS.badge?XMS.badge:undefined,xt:XMAS&&XMS.tag?XMS.tag:undefined,xr:XMAS&&XMS.trail?XMS.trail:undefined};
+  if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;(c.userData.fist||c).getWorldPosition(tmp2);c.getWorldQuaternion(AV_WQ);const q=[r2(AV_WQ.x),r2(AV_WQ.y),r2(AV_WQ.z),r2(AV_WQ.w)];if(src.handedness==='left'){P0.L=v3(tmp2);P0.Lq=q;}else{P0.R=v3(tmp2);P0.Rq=q;}}
   if(RIDE.on&&RIDE.m){P0.rb=RIDE.b.id;P0.rv=S.pick[RIDE.b.id]||0;P0.re=evoOf(RIDE.b.id)||undefined;P0.mp=v3(RIDE.m.position);P0.my=r2(RIDE.m.rotation.y);}
   room.presence(P0).catch(()=>{});}
  const seen=new Set(),k=1-Math.exp(-16*dt);
@@ -4758,7 +4776,7 @@ function drawFur(x,bt){x.textAlign='left';x.fillStyle='#c9d3e8';x.font='700 19px
   if((S.fur|0)===k){x.strokeStyle='#ffb35c';x.lineWidth=6;x.beginPath();x.roundRect(cx+3,cy+3,170,66,12);x.stroke();}});
  x.textAlign='left';x.fillStyle='#8f9bb8';x.font='700 18px Nunito,sans-serif';x.fillText('Check the mirror to see your new look!',22,492);}
 setTimeout(furMine,0);
-if(window.__NP)Object.assign(window.__NP,{BF,bfStart,bfEnd,bfGate,furSet,furPaint,FURS,QW,vcSoft,hurt,respawn,WARD,COSH,MIR,handModel,drawTab,tabC,IDX,update,hands,VOFS,MV,GT,handHit,GTN,armsUpdate,placeMonkey,PLx:PL,reachFloor,reachSet,REACH});
+if(window.__NP)Object.assign(window.__NP,{BF,bfStart,bfEnd,bfGate,furSet,furPaint,FURS,QW,vcSoft,hurt,respawn,WARD,COSH,MIR,handModel,drawTab,tabC,IDX,update,hands,VOFS,MV,GT,handHit,GTN,armsUpdate,placeMonkey,PLx:PL,reachFloor,reachSet,REACH,TREES,headYaw,mirUpdate,gtFists});
 // ======================= v51: BIRD BATTLES, NPC QUESTS AND BIRD EVOLUTIONS =======================
 // ---- bird battle rules (same code in public/index.html and server.js) ----
 const BT_SC=4,BT_MAXT=25,BT_RM={common:1,uncommon:1.07,rare:1.14,epic:1.22,legendary:1.3,golden:1.34,og:1.34,owner:1.4,mod:1.4};
