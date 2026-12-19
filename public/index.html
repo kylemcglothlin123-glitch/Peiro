@@ -22,7 +22,7 @@ h1,h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;lin
 .tag{font-size:19px;margin:10px 0 18px}
 .birds{display:flex;gap:4px;margin:0 0 14px;flex-wrap:wrap}
 .birds img{width:84px;height:84px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
-.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns{display:flex;gap:10px;flex-wrap:wrap}#musRow{display:flex;align-items:center;gap:10px;margin-top:10px}#musVol{flex:1;max-width:220px;accent-color:#7fe0ff}
 .note{font-size:14px;opacity:.85;margin:10px 0 0}
 .how{margin:16px 0 0;padding-left:20px;font-size:15px;opacity:.92}
 .how li{margin:3px 0}
@@ -117,6 +117,8 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
 #xban{position:fixed;left:50%;top:128px;opacity:0;transform:translate(-50%,-40px);transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s;background:rgba(18,30,58,.93);border:3px solid var(--ac,#ffd23a);border-radius:18px;padding:10px 24px;text-align:center;z-index:30;pointer-events:none;max-width:min(660px,92vw)}#xban.on{opacity:1;transform:translate(-50%,0)}#xban b{display:block;font-family:'Lilita One',sans-serif;font-size:28px;font-weight:400;color:var(--ac,#ffd23a)}#xban span{display:block;font-weight:800;font-size:15px;color:#fff}
 #xcoin{font-weight:800;color:#bfe8ff;text-shadow:0 2px 4px rgba(0,0,0,.6);font-size:15px;margin-top:4px}#rcHud{position:fixed;left:50%;top:118px;transform:translateX(-50%);font-weight:800;font-size:20px;color:#ffd23a;background:rgba(18,30,58,.82);padding:6px 16px;border-radius:12px;pointer-events:none;white-space:nowrap}
 
+/* v65: phones held sideways: touch buttons in two columns so they all fit on screen */
+@media (max-height:500px) and (min-width:701px){body.touch #tbtns{display:grid;grid-template-columns:repeat(2,auto);bottom:10px;gap:6px}#tbtns button{min-height:36px;padding:5px 12px;font-size:14px}}
 /* v59: phones and narrow windows: the HUD boxes and touch buttons no longer sit on top of each other */
 @media (max-width:700px){
  #topL{left:8px;top:8px;width:40vw;padding:6px 9px;border-radius:12px}#topL .lbl{font-size:12px}#pecs{font-size:13px;margin-top:3px}
@@ -144,15 +146,15 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div id="cross"></div>
   <div id="toast"></div>
   <div id="chatLog"></div><div id="chatBox" hidden><div id="chatHd">💬 Server chat · everyone in Peiro sees this</div><div id="chatRow"><input id="chatIn" placeholder="Type a message, Enter to send" maxlength="120" autocomplete="off" spellcheck="false"><button id="chatSend" type="button">Send</button></div><div id="chatOwn" hidden><button id="gvBtn" type="button">📢 Voice to everyone: OFF</button><span>Start a message with ! for a big banner</span></div></div>
-  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · Enter chat · T skip time · Esc menu</div>
-  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bVoice">Voice</button><button id="bChat">Chat</button></div>
+  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · Enter chat · T skip time · Esc menu</div>
+  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button></div>
 </div>
 <section id="menu">
   <div class="card">
     <h1>Peiro</h1>
     <p class="tag">Beat the island's bosses, carry their eggs home to the nest, and hatch every bird there is.</p>
     <div class="birds" id="strip"></div>
-    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
+    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
     <p id="vrNote" class="note">Checking for a VR headset…</p>
     <details class="howd"><summary>How to play</summary><ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
@@ -270,7 +272,7 @@ if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||''}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',mus:+S.mus,musLast:S.musLast}));}catch(e){}}
 // ---------- pets that level up (v49): every bird earns XP while you ride and fight with it, up to Lv 25 ----------
 if(!S.plv||typeof S.plv!=='object')S.plv={};
 const PLMAX=25,PLSC=40;// max level, super meter size
@@ -677,7 +679,66 @@ function sfx(f,d=.12,type='square',v=.07,slide=0){if(!AC)return;const t=AC.curre
 function chime(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.25,'triangle',.08),i*110));}
 // voice chat state (code is further down, near multiplayer)
 const VC={on:false,st:null,pcs:new Map(),mute:new Set(),lvl:0};
-function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}}
+function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();bgmInit();}catch(e){}}
+// ---------- v65 background music: original, made live with Web Audio (no audio files, nothing copied) ----------
+// Four moods that fade into each other: day (bright and bouncy), night (slow and calm), boss fight (fast drums), North Pole (bells).
+// Volume is S.mus (0 = off, default 0.4): menu slider, M key, touch "Music" button, VR hand menu − / +. Music dips to 30% while someone talks in voice chat.
+const BGM={g:null,bus:null,mood:'',want:'day',next:0,step:0,bar:0,tid:0,e:1,duck:1,noise:null,phr:{}};
+if(S.mus===undefined)S.mus=.4;
+const BNOTE=n=>440*Math.pow(2,(n-69)/12);
+// each mood: tempo, root note, scale, chord roots (scale steps) per bar, and which parts play
+const BGMOODS={
+ day:{bpm:100,root:60,sc:[0,2,4,7,9,12,14,16],chq:[[0,4,7],[0,3,7],[0,4,7],[0,4,7]],deg:[0,9,5,7],lead:'triangle',lv:.05,dens:.62,drum:1,bass:1,seed:11},
+ night:{bpm:70,root:57,sc:[0,3,5,7,10,12,15,17],chq:[[0,3,7],[0,4,7],[0,4,7],[0,4,7]],deg:[0,8,3,10],lead:'sine',lv:.045,dens:.32,drum:0,bass:1,seed:23,bell:1},
+ boss:{bpm:138,root:50,sc:[0,3,5,7,10,12,15,17],chq:[[0,3,7],[0,4,7],[0,4,7],[0,4,7]],deg:[0,8,10,7],lead:'square',lv:.03,dens:.7,drum:2,bass:2,seed:37},
+ np:{bpm:112,root:65,sc:[0,2,4,7,9,12,14,16],chq:[[0,4,7],[0,3,7],[0,4,7],[0,4,7]],deg:[0,2,5,7],lead:'sine',lv:.05,dens:.55,drum:3,bass:1,seed:51,bell:1}};
+// a short melody for each mood (8 bars of 8 eighth notes), made once from a fixed seed so it repeats like a real tune
+function bgmPhrase(k){if(BGM.phr[k])return BGM.phr[k];const m=BGMOODS[k];let a=m.seed*9301+49297;const r=()=>{a=(a*9301+49297)%233280;return a/233280;};
+ const motif=[];let p=2;for(let i=0;i<8;i++){if(r()<m.dens||i===0){p=Math.max(0,Math.min(m.sc.length-1,p+Math.round((r()-.5)*4)));motif.push(p);}else motif.push(-1);}
+ const out=[];for(let b=0;b<8;b++){const v=b%4===3?motif.map((x,i)=>i>5?-1:x):b%2?motif.map(x=>x<0?x:Math.min(m.sc.length-1,x+1)):motif.slice();
+  if(b>=4)for(let i=0;i<8;i++)if(v[i]>=0&&r()<.25)v[i]=Math.max(0,v[i]-1);out.push(v);}
+ return BGM.phr[k]=out;}
+function bgmNoise(){if(BGM.noise)return BGM.noise;const L=AC.sampleRate*.5|0,b=AC.createBuffer(1,L,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=Math.random()*2-1;return BGM.noise=b;}
+function bgmInit(){if(BGM.g||!AC)return;BGM.g=AC.createGain();BGM.g.gain.value=0;
+ // a soft echo gives it some space
+ const dl=AC.createDelay(1),fb=AC.createGain(),wet=AC.createGain(),lp=AC.createBiquadFilter();dl.delayTime.value=.33;fb.gain.value=.28;wet.gain.value=.22;lp.type='lowpass';lp.frequency.value=2600;
+ BGM.bus=AC.createGain();BGM.bus.connect(BGM.g);BGM.bus.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(BGM.g);const lim=AC.createDynamicsCompressor();lim.threshold.value=-16;lim.knee.value=8;lim.ratio.value=10;lim.attack.value=.003;lim.release.value=.2;BGM.g.connect(lim);lim.connect(AC.destination);
+ BGM.tid=setInterval(bgmTick,90);}
+function bEnv(t,a,v,d){const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d);g.connect(BGM.bus);return g;}
+function bOsc(type,f,t,end,dst,det=0){const o=AC.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=det;o.connect(dst);o.start(t);o.stop(end+.05);return o;}
+function bPad(notes,t,d,v){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+d*.3);g.gain.linearRampToValueAtTime(v*.7,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d+.3);lp.connect(g);g.connect(BGM.bus);
+ for(const n of notes){bOsc('sawtooth',BNOTE(n),t,t+d+.3,lp,-7);bOsc('sawtooth',BNOTE(n),t,t+d+.3,lp,7);}}
+function bHit(t,kind,v){const s=AC.createBufferSource();s.buffer=bgmNoise();const o0=Math.random()*.25,f=AC.createBiquadFilter();
+ if(kind==='hat'){f.type='highpass';f.frequency.value=7000;s.connect(f);f.connect(bEnv(t,.002,v,.05));s.start(t,o0);s.stop(t+.08);}
+ else if(kind==='bells'){f.type='bandpass';f.frequency.value=9000;f.Q.value=2;s.connect(f);f.connect(bEnv(t,.004,v,.14));s.start(t,o0);s.stop(t+.2);}
+ else if(kind==='snare'){f.type='bandpass';f.frequency.value=1800;f.Q.value=.8;s.connect(f);f.connect(bEnv(t,.002,v,.16));s.start(t,o0);s.stop(t+.22);}
+ else{const o=AC.createOscillator(),g=bEnv(t,.003,v,.22);o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);o.connect(g);o.start(t);o.stop(t+.3);}}
+// plays one eighth note of the current mood
+function bgmStep(t,k,st){const m=BGMOODS[k],q=60/m.bpm/2,bar=BGM.bar%8,i=st%8,ci=bar%m.deg.length,root=m.root+m.deg[ci%m.deg.length],ch=m.chq[ci%m.chq.length];
+ if(i===0)bPad(ch.map(x=>root+x),t,q*8,k==='boss'?.012:.016);
+ if(m.bass===1&&(i===0||i===4))bOsc('triangle',BNOTE(root-12),t,t+q*3.5,bEnv(t,.01,.11,q*3.5));
+ if(m.bass===2)bOsc('sawtooth',BNOTE(root-12+(i%4===3?7:0)),t,t+q*.9,(()=>{const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=500;f.connect(bEnv(t,.005,.08,q*.9));return f;})());
+ const n=bgmPhrase(k)[bar][i];if(n>=0){const f=BNOTE(m.root+12+m.sc[n]);const d=m.bell?q*3:q*1.6;bOsc(m.lead,f,t,t+d,bEnv(t,.008,m.lv,d));if(m.bell)bOsc('sine',f*2.76,t,t+d*.5,bEnv(t,.003,m.lv*.25,d*.4));}
+ if(m.drum===1){if(i===0||i===5)bHit(t,'kick',.12);if(i===2||i===6)bHit(t,'snare',.022);bHit(t,'hat',i%2?.012:.02);}
+ if(m.drum===2){if(i%2===0)bHit(t,'kick',.16);if(i===2||i===6)bHit(t,'snare',.07);bHit(t,'hat',.02);}
+ if(m.drum===3){bHit(t,'bells',i%2?.02:.035);if(i===0||i===4)bHit(t,'kick',.08);}}
+function bgmMood(){if(BF.b||(EV.on&&EV.inArena)||(NPON&&GR.ph==='fight'))return 'boss';if(NPON)return XMS.mus?'':'np';return BGM.e<-.05?'night':'day';}
+function bgmTick(){if(!AC||!BGM.g)return;const now=AC.currentTime;
+ // dip under voice chat: anyone talking near you, or the owner talking to everyone
+ let talk=(VC.lvl||0)>.03;if(VC.on){for(const e of VC.pcs.values())if(e.lt>T-.3&&e.lvl>.02&&e.g.gain.value>0)talk=true;if(VC.all)for(const e of VC.all.values())if(e.next>now)talk=true;}
+ BGM.duck+=((talk?.3:1)-BGM.duck)*.25;
+ BGM.want=bgmMood();// '' = quiet (the North Pole music box is playing carols)
+ const vol=running&&!document.hidden&&BGM.want?(+S.mus||0):0;BGM.g.gain.setTargetAtTime(Math.pow(vol,1.5)*1.5*BGM.duck,now,.25);
+ if(vol<=0){BGM.next=0;BGM.mood='';return;}
+ if(!BGM.mood){BGM.mood=BGM.want;BGM.step=0;BGM.bar=0;}
+ if(!BGM.next||BGM.next<now)BGM.next=now+.1;
+ while(BGM.next<now+.35){const m=BGMOODS[BGM.mood],q=60/m.bpm/2;
+  // moods change on a new bar, but boss music cuts in within a beat
+  if(BGM.want!==BGM.mood&&(BGM.step%8===0||(BGM.want==='boss'&&BGM.step%2===0))){{BGM.mood=BGM.want;BGM.bar=0;BGM.step=0;continue;}}
+  bgmStep(BGM.next,BGM.mood,BGM.step);BGM.next+=q;BGM.step++;if(BGM.step%8===0)BGM.bar++;}}
+function bgmSet(v){S.mus=Math.round(Math.max(0,Math.min(1,v))*10)/10;save();bgmUI();if(typeof drawTab==='function'&&IDX.open)drawTab();}
+function bgmToggle(){if(+S.mus>0){S.musLast=S.mus;bgmSet(0);}else bgmSet(S.musLast||.4);toast(+S.mus>0?`🎵 Music ON (${Math.round(S.mus*100)}%)`:'🎵 Music OFF',2,'#7fe0ff');}
+function bgmUI(){const p=Math.round((+S.mus||0)*100),b=$('musBtn'),r=$('musVol'),t=$('bMusic');if(b)b.textContent=p?`🎵 Music: ${p}%`:'🎵 Music: OFF';if(r&&+r.value!==p)r.value=p;if(t)t.textContent=p?'Music':'Music off';}
 
 // ---------- particles ----------
 const parts=[];
@@ -687,7 +748,7 @@ function burst(p,color,n,spd=4){for(let i=0;i<n&&parts.length<260;i++){const m=n
 let toastT=0;
 const QUIET=/woke up!|appeared!|joined (the game|your lobby)|Covered in mud|Frozen solid|^Welcome|Bosses wait in lairs|^⚠|Squeeze a grip|is with you now|Sky Boss Island is arriving|Get closer to kick|^[A-Z][a-z]+ [A-Z][a-z]+: /;
 // pop-ups: only warnings and important messages (kicks, bans, updates, trades, mic, purchases, owner gifts) still show; game events don't
-const TKEEP=/on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
+const TKEEP=/on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
 function toast(msg,sec=3.5,col='#fff'){if(!msg||QUIET.test(msg)||THIDE.test(msg))return;if(!TKEEP.test(msg)&&col!=='#ffb3a3'&&col!=='#ff9a9a')return;$('toast').textContent=msg;$('toast').style.color=col;$('toast').classList.add('on');vrToast.set(msg,col);vrToast.visible=renderer.xr.isPresenting;toastT=sec;}
 
 // ---------- eggs ----------
@@ -1746,7 +1807,7 @@ function respawn(msg){if(BF.b){const bb=BF.b;bfEnd(false);if(bb.alive)msg=`${bb.
 // ---------- input ----------
 const K={};let locked=false,paused=true,running=false,bookOpen=false;
 const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
-addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
+addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!pickOpen&&!codesOpen&&!askOpen()&&!renderer.xr.isPresenting)showMenu();});
@@ -1843,10 +1904,10 @@ function updateShots(dt){
 
 // ---------- small bird picker (hand tablet in VR, small panel on desktop) ----------
 function combos(){const l=[];for(const b of BIRDS)if(S.owned[b.id])for(const v of (S.vars[b.id]||[0]).slice().sort())l.push({b,v});return l;}
-const tabC=document.createElement('canvas');tabC.width=512;tabC.height=400;const tabT=new THREE.CanvasTexture(tabC);tabT.colorSpace=THREE.SRGBColorSpace;
-const tab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.2),new THREE.MeshBasicMaterial({map:tabT,transparent:true}));tab.position.set(0,.13,-.03);tab.rotation.x=-.55;tab.visible=false;
+const tabC=document.createElement('canvas');tabC.width=512;tabC.height=460;const tabT=new THREE.CanvasTexture(tabC);tabT.colorSpace=THREE.SRGBColorSpace;
+const tab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.23),new THREE.MeshBasicMaterial({map:tabT,transparent:true}));tab.position.set(0,.13,-.03);tab.rotation.x=-.55;tab.visible=false;
 const IDX={open:false,page:0,hover:-1,mv:0,armed:true,list:[]};
-function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,400,30);x.fill();
+function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,460);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,460,30);x.fill();
  x.fillStyle='#ffb35c';x.font='800 34px Nunito,sans-serif';x.textBaseline='middle';x.textAlign='center';x.fillText('Menu',256,46);
  x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,74,340,80,24);x.fill();x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.fillText('Codes',256,104);x.font='700 19px Nunito,sans-serif';x.fillText('and lobbies',256,136);
   x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,164,340,58,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,194);
@@ -1855,13 +1916,15 @@ function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,400);x.fill
  if(MV.arm){x.fillStyle=IDX.hover===95?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(86,356,70,38,12);x.fill();x.fillStyle=IDX.hover===94?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(356,356,70,38,12);x.fill();
   x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText('−',121,376);x.fillText('+',391,376);x.font='800 22px Nunito,sans-serif';x.fillText(`Reach: ${reachTxt()}`,256,376);}
  else{x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,378);}
+ {const mp=Math.round((+S.mus||0)*100);x.fillStyle=IDX.hover===93?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(86,404,70,44,12);x.fill();x.fillStyle=IDX.hover===92?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(356,404,70,44,12);x.fill();
+  x.fillStyle=IDX.hover===91?'#7fb8ff':mp?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(164,404,184,44,12);x.fill();x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText('−',121,427);x.fillText('+',391,427);x.font='800 22px Nunito,sans-serif';x.fillText(mp?`🎵 Music ${mp}%`:'🎵 Music OFF',256,427);}
  tabT.needsUpdate=true;}
 function openIndex(){IDX.open=true;IDX.list=combos();IDX.hover=-1;drawTab();tab.visible=true;sfx(700,.08,'triangle',.05);}
 function closeIndex(){IDX.open=false;tab.visible=false;}
 function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  let rh=null;for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')rh=c;if(!rh)return;
  rh.getWorldPosition(tmp);rh.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);tab.updateMatrixWorld(true);const lp=tab.worldToLocal(tmp.clone());
- let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.1){const px=(lp.x+.13)/.26*512,py=(.1-lp.y)/.2*400;if(px>=86&&px<=426&&py>=74&&py<=154)h=99;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=426&&py>=300&&py<=350)h=96;else if(MV.arm&&px>=86&&px<=156&&py>=356&&py<=394)h=95;else if(MV.arm&&px>=356&&px<=426&&py>=356&&py<=394)h=94;}
+ let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.115){const px=(lp.x+.13)/.26*512,py=(.115-lp.y)/.23*460;if(px>=86&&px<=426&&py>=74&&py<=154)h=99;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=426&&py>=300&&py<=350)h=96;else if(MV.arm&&px>=86&&px<=156&&py>=356&&py<=394)h=95;else if(MV.arm&&px>=356&&px<=426&&py>=356&&py<=394)h=94;else if(py>=404&&py<=448){if(px>=86&&px<=156)h=93;else if(px>=356&&px<=426)h=92;else if(px>=164&&px<=348)h=91;}}
  if(h!==IDX.hover){IDX.hover=h;drawTab();if(h>=0)haptic(rh.userData.src,.2,15);}
  if(lp.z>.05)IDX.armed=true;
  const trig=!!(rh.userData.src.gamepad&&rh.userData.src.gamepad.buttons[0]&&rh.userData.src.gamepad.buttons[0].pressed);
@@ -1869,6 +1932,7 @@ function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  if(h===97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);mvSet('arm',MV.arm?0:1);toast(MV.arm?'🦍 Arm walking ON: push the ground with your hands to move.':'Arm walking OFF: use the left stick to walk.',3,'#7fe0ff');drawTab();return;}
  if(h===96&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);S.wcard=S.wcard?0:1;save();drawTab();return;}
  if((h===95||h===94)&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);reachSet(h===94?REACH.step:-REACH.step);return;}
+ if(h>=91&&h<=93&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);if(h===91)bgmToggle();else bgmSet((+S.mus||0)+(h===92?.1:-.1));drawTab();return;}
  if(h===98&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);vcSet(!VC.on);return;}
  if(h>=0&&h<97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
  IDX.trig=trig;}
@@ -2352,7 +2416,7 @@ function showMenu(){paused=true;$('menu').hidden=false;$('play').textContent=run
 function startPlay(){initAudio();vcAuto();$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
  if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 $('play').addEventListener('click',startPlay);
-$('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('vcMenu').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
+$('musBtn').addEventListener('click',()=>{initAudio();bgmToggle();});$('musVol').addEventListener('input',e=>{initAudio();bgmSet(e.target.value/100);});$('bMusic').addEventListener('click',()=>{initAudio();bgmToggle();});bgmUI();$('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('vcMenu').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
 $('tutSkip').addEventListener('click',()=>{skipTut();if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
 $('bookBtn').addEventListener('click',()=>toggleBook(true));
 $('closeBook').addEventListener('click',()=>toggleBook(false));
@@ -2438,7 +2502,7 @@ const grassM=mat(0x79c45a),grassBase=new THREE.Color(0x79c45a),white=new THREE.C
 const C3=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k);
 function weatherAt(t){const n=Math.floor(t/WXLEN);return ['clear','rain','clear','snow'][((n%4)+4)%4];}
 let envT=0;
-function envUpdate(dt){const t=Date.now()/1000+timeSkip,W=WORLDO.v&&WORLDO.v.until>Date.now()?WORLDO.v:null,p=W&&W.tod?(W.tod==='day'?.5:0):(t%DAYLEN)/DAYLEN,ang=p*PI*2,e=Math.sin(ang-PI/2);
+function envUpdate(dt){const t=Date.now()/1000+timeSkip,W=WORLDO.v&&WORLDO.v.until>Date.now()?WORLDO.v:null,p=W&&W.tod?(W.tod==='day'?.5:0):(t%DAYLEN)/DAYLEN,ang=p*PI*2,e=Math.sin(ang-PI/2);BGM.e=e;
  let A,B,k;if(e>.25){A=PAL.day;B=PAL.day;k=0;}else if(e>0){A=PAL.dusk;B=PAL.day;k=e/.25;}else if(e>-.15){A=PAL.night;B=PAL.dusk;k=(e+.15)/.15;}else{A=PAL.night;B=PAL.night;k=0;}
  curWx=W&&W.wx?W.wx:weatherAt(t);const want=curWx==='clear'?0:1;wxAmt+=(want-wxAmt)*Math.min(1,dt*.15);
  const storm=curWx==='storm',grey=wxAmt*(storm?.7:.45);const U=sky.material.uniforms;
@@ -3166,7 +3230,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=64;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=65;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4376,11 +4440,12 @@ const SONGS=[
  {n:'Silent Night',bpm:84,m:'G5:1.5 A5:.5 G5 E5:3 G5:1.5 A5:.5 G5 E5:3 D6:2 D6 B5:3 C6:2 C6 G5:3 A5:2 A5 C6:1.5 B5:.5 A5 G5:1.5 A5:.5 G5 E5:3'}];
 for(const s of SONGS)s.notes=s.m.split(' ').map(t=>{const [a,b]=t.split(':');return [a==='-'?0:noteF(a),b?+b:1];});
 const MUS={on:false,i:0,t:0,song:-1};
-function musUpd(){const want=NPON&&XMS.mus&&AC&&running&&AC.state==='running';if(!want){MUS.on=false;return;}
+// v65: the carols follow the music volume setting, and step aside for the boss-fight music while Grumpus attacks
+function musUpd(){const want=NPON&&XMS.mus&&AC&&running&&AC.state==='running'&&+S.mus>0&&BGM.want!=='boss';if(!want){MUS.on=false;return;}
  const now=AC.currentTime,si=XMS.song%SONGS.length;if(!MUS.on||MUS.song!==si){MUS.on=true;MUS.song=si;MUS.i=0;MUS.t=now+.4;}
  const S0=SONGS[si],beat=60/S0.bpm;let guard=0;
  while(MUS.t<now+.35&&guard++<20){if(MUS.i>=S0.notes.length){MUS.i=0;MUS.t+=beat*4;continue;}const [f,b]=S0.notes[MUS.i++],d=b*beat;
-  if(f){const w=Math.max(0,MUS.t-now);bell(f,Math.max(.5,d*1.8),.022,w);bell(f/2,Math.max(.4,d*1.2),.008,w);}MUS.t+=d;}}
+  if(f){const w=Math.max(0,MUS.t-now);const cv=Math.min(1.6,(+S.mus||0)/.4)*BGM.duck;bell(f,Math.max(.5,d*1.8),.022*cv,w);bell(f/2,Math.max(.4,d*1.2),.008*cv,w);}MUS.t+=d;}}
 function musLabel(){PLZ.mlb.set(XMS.mus?`♪ ${SONGS[XMS.song%SONGS.length].n} (touch: next song)`:'Music box: off (touch to play)',XMS.mus?'#ffd23a':'#c9d3e8');}
 // ---------- skating on the frozen lake ----------
 const SK={on:false,v:new V3(),m:0,snd:0},LAKEW=NPL(NPLAKE.x,NPLAKE.z);
