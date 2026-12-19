@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 60;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 61;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -414,7 +414,7 @@ function tradeMsg(c, m) {
 
 // ---------- v60: player reports, bug reports (Rules & Bug boards at the market) and "add me on Meta" ----------
 const REP_WHY = { toxic: 'Being toxic / mean', cheat: 'Cheating', scam: 'Scamming in a trade', name: 'Bad name', voice: 'Bad words in voice', other: 'Something else' };
-function repPush(o) { if (!Array.isArray(MOD.reports)) MOD.reports = []; MOD.reports.push(o); if (MOD.reports.length > 150) MOD.reports.splice(0, MOD.reports.length - 150); saveMod();
+function repPush(o) { if (!Array.isArray(MOD.reports)) MOD.reports = []; o.id = MOD.repN = (MOD.repN || 0) + 1; MOD.reports.push(o); if (MOD.reports.length > 150) MOD.reports.splice(0, MOD.reports.length - 150); saveMod();
   LOG.unshift({ nm: o.by, msg: o.k === 'bug' ? '🐞 ' + o.tx : '🚩 reported ' + o.nm + ': ' + o.tx, t: o.t }); if (LOG.length > 20) LOG.length = 20; }
 function reportMsg(c, m) {
   const now = Date.now();
@@ -423,6 +423,8 @@ function reportMsg(c, m) {
     const tx = String(m.tx || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
     if (tx.length < 3) return send(c, { t: 'repok', k: 'bug', ok: 0, msg: 'Write a little more about the bug.' });
     c.bugT = now; repPush({ k: 'bug', by: nameOf(c), did: c.did, lobby: c.lobby, tx: tx.replace(CHAT_BAD, '***'), t: now });
+    // v61: owners and mods who are online see it pop up right away (and it lands on their Reports panel)
+    for (const s of wss.clients) if (rankOf(s) > 0 && s !== c) send(s, { t: 'repnote', msg: '🐞 New bug report from ' + nameOf(c) + ': ' + tx.slice(0, 60) });
     return send(c, { t: 'repok', k: 'bug', ok: 1, msg: 'Thanks! Your bug report was sent to the owner.' });
   }
   const o = findClient(String(m.to || ''));
@@ -432,7 +434,7 @@ function reportMsg(c, m) {
     if (now - (c.repT || 0) < 8000 || now - (c.repd[o.id] || 0) < 300000) return send(c, { t: 'repok', k: 'report', ok: 0, msg: 'You already reported them. Thanks!' });
     c.repT = now; c.repd[o.id] = now;
     const why = REP_WHY[m.why] || REP_WHY.other;
-    repPush({ k: 'rep', by: nameOf(c), did: c.did, nm: nameOf(o), tdid: o.did, lobby: c.lobby, tx: why, t: now });
+    repPush({ k: 'rep', by: nameOf(c), did: c.did, nm: nameOf(o), tdid: o.did, trk: tgtRank(o), lobby: c.lobby, tx: why, t: now });
     // let the owners and mods who are online know right away
     for (const s of wss.clients) if (rankOf(s) > 0 && s !== o) send(s, { t: 'repnote', msg: '🚩 ' + nameOf(c) + ' reported ' + nameOf(o) + ' (' + why + ') in ' + (c.lobby || '') });
     return send(c, { t: 'repok', k: 'report', ok: 1, msg: 'Thanks. ' + nameOf(o) + ' was reported to the owner and mods.' });
@@ -618,7 +620,7 @@ const rankOf = c => c.admin ? 3 : c.staff === 'owner' ? 2 : c.staff === 'mod' ? 
 const roleName = c => ['', 'mod', 'owner', 'kyle'][rankOf(c)];
 const tgtRank = o => Math.max(rankOf(o), roleOf(o) === 'Owner' ? 2 : roleOf(o) === 'Mod' ? 1 : 0);
 function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }
-const MOD_ACTS = new Set(['kick', 'ban', 'unban', 'timeout']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
+const MOD_ACTS = new Set(['kick', 'ban', 'unban', 'timeout', 'repban', 'repdel']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
 // what the owner panel can give: egg, bird, Pecs, Christmas coins/items, a cosmetic, a mystery box
 function giftOf(x) {
@@ -746,6 +748,23 @@ function act(admin, m) {
     saveMod(); return say(admin, {msg: o.nm + (to ? ' got ' : ' gets it next time they play: ') + ORDER_ITEMS[o.i] });
   }
   if (m.a === 'unbanall') { MOD.bans = []; MOD.banNames = {}; MOD.banUntil = {}; MOD.banTO = {}; MOD.revoked = {}; saveMod(); return say(admin, {msg: 'Everyone is unbanned and roles are restored.' }); }
+  if (m.a === 'repban' || m.a === 'repdel') {
+    // v61 Reports panel: clear a report, or ban the reported player (online or offline) for a chosen time
+    const r = (MOD.reports || []).find(q => String(q.id) === String(m.id || ''));
+    if (!r) return say(admin, { msg: 'That report is gone.' });
+    if (m.a === 'repdel') { r.done = 1; saveMod(); return say(admin, { msg: r.k === 'bug' ? 'Bug report cleared.' : 'Report on ' + r.nm + ' cleared.' }); }
+    if (r.k !== 'rep' || !r.tdid) return say(admin, { msg: 'That report has no player to ban.' });
+    const t = deliverTo(r.tdid), trk = t ? tgtRank(t) : (r.trk || 0);
+    if (trk >= rk) return say(admin, { msg: 'You can\'t ban ' + r.nm + ': they are ' + (trk >= 2 ? 'an owner.' : 'a mod.') });
+    if (t && t.admin) return say(admin, { msg: r.nm + ' has your Sky Crown code, so the panel can\'t change them.' });
+    const x = m.x && typeof m.x === 'object' ? m.x : {};
+    const min = Number.isFinite(x.min) ? Math.max(0, Math.min(525600, Math.round(x.min))) : 0;
+    const nm = t ? nameOf(t) : r.nm;
+    if (!MOD.bans.includes(r.tdid)) MOD.bans.push(r.tdid); (MOD.banNames || (MOD.banNames = {}))[r.tdid] = nm; (MOD.banUntil || (MOD.banUntil = {}))[r.tdid] = min ? Date.now() + min * 60e3 : 0; (MOD.banTO || (MOD.banTO = {}))[r.tdid] = 0;
+    for (const q of MOD.reports) if (q.tdid === r.tdid) q.done = 1;
+    saveMod(); if (t) { send(t, banMsg(t)); t.close(); }
+    return say(admin, { msg: nm + (min ? ' was banned for ' + durTxt(min) : ' was banned forever') + (t ? '.' : ' (they were offline).') });
+  }
   const o = findClient(String(m.id || ''));
   if (!o) return say(admin, {msg: 'That player already left.' });
   const nm0 = nameOf(o);
@@ -793,12 +812,18 @@ function act(admin, m) {
 function durTxt(min) { const u = [[525600, 'year'], [43200, 'month'], [1440, 'day'], [60, 'hour'], [1, 'minute']]; for (const [n, w] of u) if (min >= n && min % n === 0 || n === 1) { const k = Math.round(min / n); return k + ' ' + w + (k === 1 ? '' : 's'); } }
 function nameOf(c) { const n = c.state && typeof c.state.nm === 'string' ? c.state.nm.replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 16) : ''; return n || 'Player ' + c.id.slice(1); }
 function roleOf(c) { return c.state && (c.state.ro === 'Owner' || c.state.ro === 'Mod') ? c.state.ro : ''; }
+const lobName = name => name.startsWith('public-') ? 'Public ' + name.slice(7) : 'Code ' + name.replace(/^peiro-/, '').toUpperCase();
 function stats() {
   const list = [];
   for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
     players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0 })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
-  const reps = (MOD.reports || []).slice(-12).reverse().map(r => ({ k: r.k, by: r.by, nm: r.nm, tx: r.tx, t: r.t, l: r.lobby }));
+  // v61: open reports for the Reports panel, with whether the reported player is online (and in which lobby) right now
+  const reps = (MOD.reports || []).filter(r => !r.done).slice(-40).reverse().map(r => {
+    if (!r.id) r.id = MOD.repN = (MOD.repN || 0) + 1;
+    const o = r.k === 'rep' && r.tdid ? deliverTo(r.tdid) : null, on = !!(o && o.lobby);
+    return { id: r.id, k: r.k, by: r.by, nm: r.nm, tx: r.tx, t: r.t, l: r.lobby, trk: r.trk || 0, on: on ? 1 : 0, pid: on ? o.id : undefined, lk: on ? o.lobby : undefined, ol: on ? lobName(o.lobby) : undefined, bn: r.tdid && banLeft(r.tdid) >= 0 ? 1 : 0 };
+  });
   return { t: 'stats', reps, log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.filter(d => banLeft(d) >= 0).slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player', u: (MOD.banUntil || {})[d] || 0, to: (MOD.banTO || {})[d] ? 1 : 0 })), world: WORLD, ev: EV.on ? 1 : 0, gr: GR.ph, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
 }
 function statsFor(c, s) { return c.admin ? s : Object.assign({}, s, { orders: [] }); }
