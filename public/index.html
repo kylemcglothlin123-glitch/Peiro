@@ -36,15 +36,15 @@ h1,h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;lin
 #topR{position:absolute;right:16px;top:14px;font-size:17px;text-shadow:0 2px 3px rgba(0,0,0,.6)}
 #evHud{margin-top:10px;text-align:center}#evN{font-weight:800;font-size:17px;color:#ffd23a;text-shadow:0 2px 4px rgba(0,0,0,.6)}#evT{font-size:13px;color:#fff;opacity:.9}.bar.evb{height:18px;border:2px solid #ffd23a}.bar.evb i{background:linear-gradient(90deg,#ff3b5c,#ff8a3a)}#evHud.low .bar.evb{animation:evp .5s infinite alternate}@keyframes evp{from{box-shadow:0 0 4px #f00}to{box-shadow:0 0 16px #f00}}
 #topR{text-align:right}#wx{font-size:14px;opacity:.9}#online{font-size:14px;color:#7dff9a}#gold{font-size:15px;font-weight:800;color:#ffcf3a;text-shadow:0 2px 4px rgba(0,0,0,.5)}#pecs{margin-top:6px;font-size:16px;font-weight:800;color:#ffd23a;text-shadow:0 2px 4px rgba(0,0,0,.5)}#apanel{margin-top:14px;max-height:45vh;overflow:auto}#apanel h2{color:#ffd23a!important}#asum,#amsg{color:#c9d3e8;font-size:14px;margin:4px 0}.alob{color:#ff9ef0;font-weight:800;margin:8px 0 2px}#codes .cbx:has(#aplist.two){width:min(940px,96vw);max-width:none}#aplist.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.acol{min-width:0}.ahd{font-weight:900;font-size:17px;color:#3fd0ff;margin:4px 0}.acol+.acol .ahd{color:#ffd23a}.alog{font-size:12px;color:#ffe9a8;opacity:.9}.apl select{font-size:12px;border-radius:8px;padding:3px;max-width:140px}.apl{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid #2a3a5c}.apl b{flex:1 1 100%;color:#fff;font-size:15px}.apl button{font-size:12px;padding:4px 7px;border-radius:8px;border:0;background:#2a3a5c;color:#fff;cursor:pointer}.apl button.dz{background:#c0392b}.apl button.on{background:#c0389a;color:#fff}#aunban{margin-top:8px;font-size:12px;padding:5px 9px;border-radius:8px;border:0;background:#2a3a5c;color:#fff}#adm{margin-top:6px;font-size:13px;color:#ffe9a8;background:rgba(29,42,68,.85);border:2px solid #ffd23a;border-radius:10px;padding:6px 9px;text-align:left;white-space:pre;line-height:1.35}
-#topR b{font-family:'Lilita One';font-weight:400;font-size:26px;color:var(--sun)}
+#topR b{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;font-size:26px;color:var(--sun)}
 #abil{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(29,42,68,.8);border-radius:12px;padding:6px 14px;font-size:15px;white-space:nowrap}
 #abil:empty{display:none}
-#tut{position:absolute;left:16px;top:56px;width:min(340px,60vw);background:rgba(29,42,68,.9);border-radius:14px;padding:10px 14px;pointer-events:auto;border-left:5px solid var(--sun)}
+#tut{position:absolute;left:16px;top:132px;width:min(340px,60vw);background:rgba(29,42,68,.9);border-radius:14px;padding:10px 14px;pointer-events:auto;border-left:5px solid var(--sun)}
 #tut b{color:var(--sun);font-size:14px}#tut p{margin:4px 0 8px;font-size:16px;line-height:1.35}#tut button{min-height:36px;padding:6px 14px;font-size:14px}
 #nestH{position:absolute;left:16px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap}
 #nestH span{background:rgba(29,42,68,.75);border-radius:10px;padding:4px 10px;font-size:14px}
 #cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
-#toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-family:'Lilita One';font-size:clamp(22px,4vw,36px);text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:opacity .3s;width:90%}
+#toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-family:'Lilita One',system-ui,sans-serif;font-size:clamp(22px,4vw,36px);text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:opacity .3s;width:90%}
 #toast.on{opacity:1}
 #hint{position:absolute;right:16px;bottom:14px;font-size:13px;opacity:.85;text-align:right;max-width:46vw;text-shadow:0 2px 3px rgba(0,0,0,.7)}
 #hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 40px rgba(255,30,20,.8);opacity:0}
@@ -116,6 +116,20 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
 #grHud{margin-top:10px;text-align:center}#grN{font-weight:800;font-size:17px;color:#7dff9a;text-shadow:0 2px 4px rgba(0,0,0,.6)}#grT{font-size:13px;color:#fff;opacity:.9}.bar.grb{height:18px;border:2px solid #7dff9a}.bar.grb i{background:linear-gradient(90deg,#3a9a2a,#9dff6a)}#grHud.low .bar.grb i{background:linear-gradient(90deg,#c02020,#ff8a3a)}
 #xban{position:fixed;left:50%;top:128px;opacity:0;transform:translate(-50%,-40px);transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s;background:rgba(18,30,58,.93);border:3px solid var(--ac,#ffd23a);border-radius:18px;padding:10px 24px;text-align:center;z-index:30;pointer-events:none;max-width:min(660px,92vw)}#xban.on{opacity:1;transform:translate(-50%,0)}#xban b{display:block;font-family:'Lilita One',sans-serif;font-size:28px;font-weight:400;color:var(--ac,#ffd23a)}#xban span{display:block;font-weight:800;font-size:15px;color:#fff}
 #xcoin{font-weight:800;color:#bfe8ff;text-shadow:0 2px 4px rgba(0,0,0,.6);font-size:15px;margin-top:4px}#rcHud{position:fixed;left:50%;top:118px;transform:translateX(-50%);font-weight:800;font-size:20px;color:#ffd23a;background:rgba(18,30,58,.82);padding:6px 16px;border-radius:12px;pointer-events:none;white-space:nowrap}
+
+/* v59: phones and narrow windows: the HUD boxes and touch buttons no longer sit on top of each other */
+@media (max-width:700px){
+ #topL{left:8px;top:8px;width:40vw;padding:6px 9px;border-radius:12px}#topL .lbl{font-size:12px}#pecs{font-size:13px;margin-top:3px}
+ #topR{right:8px;top:8px;max-width:46vw;padding:6px 9px;font-size:12px;border-radius:12px}#topR b{font-size:18px}#wx,#online{font-size:11px}
+ #topC{top:132px;width:80vw;padding:5px 9px}#topC .lbl{font-size:12px}
+ #tut{left:8px;top:190px;width:calc(100vw - 16px);box-sizing:border-box;padding:8px 10px}#tut p{font-size:14px}
+ body.touch #tbtns{display:grid;grid-template-columns:repeat(3,auto);right:8px;bottom:10px;gap:6px}
+ #tbtns button{min-height:38px;padding:6px 10px;font-size:14px;border-radius:12px}
+ #nestH{left:8px;bottom:10px;max-width:calc(100vw - 270px);gap:5px}#nestH span{font-size:12px;padding:3px 7px}
+ #abil{left:8px;bottom:auto;top:auto;transform:none;bottom:150px;white-space:normal;max-width:60vw;font-size:13px}
+ #chatLog{bottom:200px;width:60vw;font-size:13px}
+ #toast{top:58%;font-size:22px}
+}
 </style></head><body>
 <div id="stage"></div>
 <div id="hurt"></div>
