@@ -55,6 +55,13 @@ h1,h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;lin
 #tbtns{display:none;position:absolute;right:12px;bottom:60px;gap:8px;flex-direction:column;pointer-events:auto}
 #tbtns button{background:rgba(255,255,255,.85)}
 body.touch #tbtns{display:flex}
+#recB{position:absolute;left:16px;top:122px;background:rgba(200,30,40,.85);color:#fff;border-radius:10px;padding:4px 10px;font-size:15px}
+#camDock{position:fixed;right:12px;top:96px;width:min(360px,92vw);max-height:calc(100vh - 110px);overflow:auto;background:rgba(20,22,30,.94);border:2px solid #6a4cff;border-radius:16px;padding:8px;z-index:6;font:700 14px Nunito,sans-serif;color:#fff}
+#camHd{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px;margin-bottom:6px}#camHd button{min-height:30px;padding:2px 10px}
+#camView canvas,#camView video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;display:block}#camView [hidden]{display:none}
+.camRow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}.camRow button{min-height:32px;padding:3px 9px;font-size:13px;background:#353a48;color:#fff;border:0;border-radius:9px}.camRow button.on{background:#6a4cff}.camRow b{min-width:44px;text-align:center}.camRow span{opacity:.75;font-size:12px}
+#camGo{flex:1;background:#d8343a!important;font-size:16px!important;min-height:40px!important}#camGo.rec{background:#8a1820!important}
+#camClips{margin-top:6px;display:grid;gap:4px;font-size:12px}#camClips div{display:flex;gap:4px;align-items:center}#camClips span{flex:1}#camClips button{min-height:28px;padding:2px 8px;background:#353a48;color:#fff;border:0;border-radius:8px}
 body.touch #hint,body.touch #cross{display:none}
 #stick{position:fixed;width:110px;height:110px;margin:-55px;border-radius:50%;border:3px solid rgba(255,255,255,.6);pointer-events:none}
 #picker{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(440px,92vw);background:rgba(29,42,68,.95);border-radius:16px;padding:10px 12px;display:grid;gap:8px}
@@ -69,6 +76,7 @@ body.touch #hint,body.touch #cross{display:none}
 .bk h2{font-size:42px;color:var(--sun)}
 .bk header #closeBook{margin-left:auto}
 .cb{background:#ff5fd2;color:#fff}
+#nmRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);font:700 17px Nunito,sans-serif;color:#fff}#nmRow b{color:#ffd23a}#nmRow button{min-height:40px;padding:6px 14px;white-space:nowrap}
 #codes{position:fixed;inset:0;background:rgba(20,28,46,.85);display:flex;align-items:center;justify-content:center;padding:16px}#codes[hidden]{display:none}
 .cbx{background:#1d2a44;border-radius:20px;padding:22px;width:min(420px,100%);border-top:6px solid #ff5fd2}.cbx h2{font-size:34px;color:#ff9ae6;margin-bottom:10px}
 #cform,#lform{display:flex;gap:8px}#cform input,#lform input{flex:1;font:700 17px Nunito,sans-serif;min-height:46px;border-radius:12px;border:2px solid #ff5fd2;background:#2a3a5c;color:#fff;padding:0 12px;text-transform:uppercase}#cform button,#lform button{background:#ff5fd2;color:#fff}#lbtns{display:flex;gap:8px;margin-top:8px}#lbtns button{flex:1}#lcur{color:#7dff9a;font-weight:700;margin:4px 0 8px}
@@ -146,15 +154,24 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div id="cross"></div>
   <div id="toast"></div>
   <div id="chatLog"></div><div id="chatBox" hidden><div id="chatHd">💬 Server chat · everyone in Peiro sees this</div><div id="chatRow"><input id="chatIn" placeholder="Type a message, Enter to send" maxlength="120" autocomplete="off" spellcheck="false"><button id="chatSend" type="button">Send</button></div><div id="chatOwn" hidden><button id="gvBtn" type="button">📢 Voice to everyone: OFF</button><span>Start a message with ! for a big banner</span></div></div>
-  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · Enter chat · T skip time · Esc menu</div>
-  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button></div>
+  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · O camera (U record) · Enter chat · T skip time · Esc menu</div>
+  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bCam">Camera</button></div>
+  <div id="recB" hidden></div>
+</div>
+<div id="camDock" hidden><div id="camHd">📷 Camera <button id="camX" type="button">✕</button></div>
+  <div id="camView"><canvas id="camCv" width="854" height="480"></canvas><video id="camVid" playsinline controls hidden></video></div>
+  <div class="camRow"><button data-cm="0" type="button">Selfie</button><button data-cm="1" type="button">First person</button><button data-cm="2" type="button">Third person</button><button data-cm="3" type="button">Tripod</button></div>
+  <div class="camRow"><span>FOV</span><button data-ca="fov-" type="button">−</button><b id="camFov"></b><button data-ca="fov+" type="button">+</button><span>Distance</span><button data-ca="dst-" type="button">−</button><b id="camDst"></b><button data-ca="dst+" type="button">+</button></div>
+  <div class="camRow"><span>Smooth</span><button data-ca="sm-" type="button">−</button><b id="camSm"></b><button data-ca="sm+" type="button">+</button><button data-ca="hd" id="camHD" type="button">HD</button><button data-ca="mic" id="camMic" type="button">🎤 Mic ON</button></div>
+  <div class="camRow"><button id="camGo" data-ca="rec" type="button">● Record</button><button id="camLive" type="button">Live view</button></div>
+  <div id="camClips"></div>
 </div>
 <section id="menu">
   <div class="card">
     <h1>Peiro</h1>
     <p class="tag">Beat the island's bosses, carry their eggs home to the nest, and hatch every bird there is.</p>
     <div class="birds" id="strip"></div>
-    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
+    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="nameBtn" class="cb" type="button">✏️ Name</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
     <p id="vrNote" class="note">Checking for a VR headset…</p>
     <details class="howd"><summary>How to play</summary><ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
@@ -163,11 +180,12 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
       <li>Bosses wait in their lairs around the island and only fight when you come close. Jump over their shockwave rings and punch fireballs back at them.</li>
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
       <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height , squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
+      <li>📷 Camera: in VR open the hand menu and tap 📷 Camera. A camera floats next to you with a screen like a streamer's camera: pick Selfie, First person, Third person or Tripod, change FOV, distance and smoothness, then press RECORD. When you press STOP the video is saved straight to your headset (Files app, Downloads) and plays back on the camera's screen. On a computer press O for the camera (U starts or stops recording); on a phone tap Camera.</li>
     </ul></details>
   </div>
 </section>
 <div id="picker" hidden><b>Pick a bird to ride</b><div id="pgrid"></div><small>I to close · C for the full bird index</small></div>
-<section id="codes" hidden><div class="cbx"><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><h2>Voice chat</h2><button id="vcBtn" type="button">Turn voice chat on</button><p class="vcnote">Players near you are louder. Tap Mute to stop hearing someone.</p><div id="vclist"></div><div id="apanel" hidden><h2 id="aph">Owner panel</h2><p id="asum"></p><div id="aplist"></div><p id="amsg"></p></div><button id="closeCodes">Close</button></div></section>
+<section id="codes" hidden><div class="cbx"><div id="nmRow"><span>Your name: <b id="nmCur"></b></span><button id="nmChg" type="button">✏️ Change name</button></div><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><h2>Voice chat</h2><button id="vcBtn" type="button">Turn voice chat on</button><p class="vcnote">Players near you are louder. Tap Mute to stop hearing someone.</p><div id="vclist"></div><div id="apanel" hidden><h2 id="aph">Owner panel</h2><p id="asum"></p><div id="aplist"></div><p id="amsg"></p></div><button id="closeCodes">Close</button></div></section>
 <section id="book" hidden><div class="bk">
   <header><h2>Bird index</h2><span id="bookCnt"></span><button id="codesBtn2" class="cb">Redeem a code</button><button id="closeBook">Close</button></header>
   <div id="grid"></div>
@@ -178,6 +196,11 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 {
 const $=id=>document.getElementById(id);
+// v67: everything the game plays to the speakers is also sent to a quiet "tap" so the camera mod can record the game's sound (music, birds, bosses, voice chat)
+const RECA=new WeakMap();function recTap(ctx){let t=RECA.get(ctx);if(!t){t=ctx.createGain();RECA.set(ctx,t);}return t;}
+{const oc=AudioNode.prototype.connect,od=AudioNode.prototype.disconnect;
+ AudioNode.prototype.connect=function(d,...a){const r=oc.call(this,d,...a);try{if(d&&d===this.context.destination)oc.call(this,recTap(this.context),a[0]||0);}catch(e){}return r;};
+ AudioNode.prototype.disconnect=function(...a){const r=od.apply(this,a);try{if(a[0]&&a[0]===this.context.destination)od.call(this,recTap(this.context));}catch(e){}return r;};}
 const V3=THREE.Vector3, PI=Math.PI;
 const HW=new V3(),tmp=new V3(),tmp2=new V3(),tmp3=new V3(),headW=new V3(),feet=new V3(),fwd=new V3();
 const ISLAND=165, NEST=new V3(0,0,5), START=new V3(0,0,11);
@@ -272,7 +295,7 @@ if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',mus:+S.mus,musLast:S.musLast}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',mus:+S.mus,musLast:S.musLast,cam:S.cam}));}catch(e){}}
 // ---------- pets that level up (v49): every bird earns XP while you ride and fight with it, up to Lv 25 ----------
 if(!S.plv||typeof S.plv!=='object')S.plv={};
 const PLMAX=25,PLSC=40;// max level, super meter size
@@ -748,7 +771,7 @@ function burst(p,color,n,spd=4){for(let i=0;i<n&&parts.length<260;i++){const m=n
 let toastT=0;
 const QUIET=/woke up!|appeared!|joined (the game|your lobby)|Covered in mud|Frozen solid|^Welcome|Bosses wait in lairs|^⚠|Squeeze a grip|is with you now|Sky Boss Island is arriving|Get closer to kick|^[A-Z][a-z]+ [A-Z][a-z]+: /;
 // pop-ups: only warnings and important messages (kicks, bans, updates, trades, mic, purchases, owner gifts) still show; game events don't
-const TKEEP=/on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
+const TKEEP=/on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music|clip|camera|Recording/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
 function toast(msg,sec=3.5,col='#fff'){if(!msg||QUIET.test(msg)||THIDE.test(msg))return;if(!TKEEP.test(msg)&&col!=='#ffb3a3'&&col!=='#ff9a9a')return;$('toast').textContent=msg;$('toast').style.color=col;$('toast').classList.add('on');vrToast.set(msg,col);vrToast.visible=renderer.xr.isPresenting;toastT=sec;}
 
 // ---------- eggs ----------
@@ -1196,6 +1219,165 @@ function mirUpdate(vr){const a=MIR.me;camera.getWorldPosition(MIR.h);const on=ru
   const hp=a.hands[i].position;if(c){(c.userData.fist||c).getWorldPosition(hp);c.getWorldQuaternion(a.hands[i].quaternion);}/* v63: the mirror shows your hand where you see it (on the ground / on a tree while holding) */else{hp.set((i?-1:1)*.25,-.52,.2);a.body.localToWorld(hp);}
   AV_Q.set((i?-1:1)*.2,-.33,0);a.body.localToWorld(AV_Q);tmp2.copy(hp).sub(AV_Q);let L=tmp2.length();const AL=vr&&MV.arm?1.5:.95;/* v63: long monkey arms while arm walking, so the mirror hands stay on your hands */if(L>AL){tmp2.multiplyScalar(AL/L);L=AL;hp.copy(AV_Q).add(tmp2);}
   const arm=a.arms[i];if(L<.05)arm.visible=false;else{arm.visible=true;arm.position.copy(AV_Q);arm.quaternion.setFromUnitVectors(UPV,tmp2.normalize());arm.scale.set(1,L-.03,1);if(!c)a.hands[i].quaternion.setFromUnitVectors(AV_FZ,tmp2);}}}
+// ---------- v67: camera mod. A little floating camera (like a streamer's VR camera): Selfie / First person / Third person / Tripod, FOV, distance, smoothing, HD, mic.
+// Record, and when you stop the clip is saved straight to your headset (Downloads in the Files app) and plays back on the camera's screen. Clips are also kept in the game (last 8) so you can watch or save them again.
+const CAMM={on:false,panel:false,dock:false,rec:null,t0:0,acc:0,pend:false,view:-1,clips:[],loaded:false,hov:-1,arm:[true,true],trg:[false,false],h:new V3(),f:new V3(),yaw:null,pos:new V3(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),pp:new V3(),pq:new THREE.Quaternion(),placed:false,away:0,lastDraw:0,micSrc:null,W:0,H:0};
+const CAMMODES=['Selfie','First person','Third person','Tripod'],CAMSM=['Off','Low','Med','High'],CAMSMR=[1e9,12,5,2.2];
+function camS(){const d={mode:0,fov:70,dist:1.6,sm:2,hd:0,mic:1};if(!S.cam||typeof S.cam!=='object')S.cam={};for(const k in d)if(typeof S.cam[k]!=='number')S.cam[k]=d[k];return S.cam;}
+// the recording camera sees the world (layer 0) and a copy of YOU (layer 7, posed like the mirror), but not your first-person arms (layer 6), the camera itself or the panel
+const recCam=new THREE.PerspectiveCamera(70,16/9,.05,500);recCam.layers.set(0);recCam.layers.enable(7);
+const CAMME=makeAvatar();CAMME.lb.visible=false;CAMME.g.userData.nocol=1;CAMME.g.traverse(o=>o.layers.set(7));CAMME.g.visible=false;
+// the camera you see floating in the world
+const camG=new THREE.Group();scene.add(camG);camG.visible=false;
+{const dk=mat(0x24272e),gr=mat(0x3a3f4a);P(GB,dk,[.13,.085,.06],[0,0,0],camG);P(GB,gr,[.05,.025,.04],[-.03,.054,0],camG);
+ const ln=P(GY,mat(0x111317),[.032,.045,.032],[0,0,-.05],camG,[PI/2,0,0]);P(GY,mat(0x5fb8ff,0x1a4a80),[.022,.004,.022],[0,0,-.073],camG,[PI/2,0,0]);
+ CAMM.led=P(GS,new THREE.MeshBasicMaterial({color:0x552222}),[.009,.009,.009],[.045,.03,-.031],camG);}
+// render targets: RT1 = the camera's picture, RT2 = the same picture turned the right way up and in normal colors, read back for the video file
+let RT1=null,RT2=null;const camFlipM=new THREE.ShaderMaterial({uniforms:{t:{value:null}},depthTest:false,depthWrite:false,
+ vertexShader:'varying vec2 vU;void main(){vU=vec2(uv.x,1.0-uv.y);gl_Position=vec4(position.xy,0.0,1.0);}',
+ fragmentShader:'uniform sampler2D t;varying vec2 vU;vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));}void main(){vec4 c=texture2D(t,vU);gl_FragColor=vec4(enc(clamp(c.rgb,0.0,1.0)),1.0);}'});
+const camFlipS=new THREE.Scene(),camFlipC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);{const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),camFlipM);q.frustumCulled=false;camFlipS.add(q);}
+const camCv=$('camCv'),camCtx=camCv.getContext('2d',{willReadFrequently:false});let camImg=null,camU8=null;
+function camSize(){const hd=camS().hd,W=hd?1280:854,H=hd?720:480;if(RT1&&CAMM.W===W)return;if(RT1){RT1.dispose();RT2.dispose();}CAMM.W=W;CAMM.H=H;
+ const hf=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');RT1=new THREE.WebGLRenderTarget(W,H,{type:hf?THREE.HalfFloatType:THREE.UnsignedByteType,samples:hd?4:2});RT2=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false});camFlipM.uniforms.t.value=RT1.texture;
+ camCv.width=W;camCv.height=H;camImg=camCtx.createImageData(W,H);camU8=new Uint8Array(camImg.data.buffer);if(CAMM.prev&&CAMM.view<0){CAMM.prev.material.map=RT1.texture;CAMM.prev.material.needsUpdate=true;}}
+// the floating panel (VR)
+const camPC=document.createElement('canvas');camPC.width=1024;camPC.height=564;const camPT=new THREE.CanvasTexture(camPC);camPT.colorSpace=THREE.SRGBColorSpace;
+const camP=new THREE.Mesh(new THREE.PlaneGeometry(.5,.275),new THREE.MeshBasicMaterial({map:camPT,transparent:true}));camP.visible=false;scene.add(camP);
+CAMM.prev=new THREE.Mesh(new THREE.PlaneGeometry(.5*624/1024,.275*351/564),new THREE.MeshBasicMaterial({color:0xffffff}));CAMM.prev.position.set((332/1024-.5)*.5,(.5-279.5/564)*.275,.002);camP.add(CAMM.prev);
+const CAMBTN=[[0,20,14,260,86],[1,268,14,508,86],[2,516,14,756,86],[3,764,14,1004,86],['fov-',664,104,734,164],['fov+',934,104,1004,164],['dst-',664,172,734,232],['dst+',934,172,1004,232],['sm-',664,240,734,300],['sm+',934,240,1004,300],
+ ['hd',664,308,829,368],['mic',839,308,1004,368],['cp',664,376,734,455],['cn',934,376,1004,455],['cl',742,376,926,455],['rec',20,470,644,548],['play',20,470,326,548],['save',338,470,644,548],['hide',664,470,829,548],['off',839,470,1004,548]];
+function camBtns(){return CAMBTN.filter(b=>CAMM.view<0?b[0]!=='play'&&b[0]!=='save':b[0]!=='rec');}
+function camTime(s){s=Math.max(0,s|0);return `${(s/60)|0}:${String(s%60).padStart(2,'0')}`;}
+function camRecSec(){return CAMM.rec?(performance.now()-CAMM.t0)/1000:0;}
+function drawCamP(){const x=camPC.getContext('2d'),c=camS(),hv=CAMM.hov;CAMM.lastDraw=T;x.clearRect(0,0,1024,564);x.fillStyle='rgba(20,22,30,.96)';x.beginPath();x.roundRect(0,0,1024,564,28);x.fill();
+ x.textAlign='center';x.textBaseline='middle';const btn=(id,x0,y0,x1,y1,txt,on,col,fs=26)=>{x.fillStyle=hv===id?'#8f7dff':on?(col||'#6a4cff'):'#353a48';x.beginPath();x.roundRect(x0,y0,x1-x0,y1-y0,12);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.fillText(txt,(x0+x1)/2,(y0+y1)/2+1);};
+ for(let i=0;i<4;i++){const b=CAMBTN[i];btn(i,b[1],b[2],b[3],b[4],CAMMODES[i],c.mode===i,null,28);}
+ x.fillStyle='#0b0c10';x.fillRect(16,100,632,359);
+ const row=(y,lab,val,a,b)=>{btn(a,664,y,734,y+60,'−',false,null,36);btn(b,934,y,1004,y+60,'+',false,null,36);x.fillStyle='#9aa3b8';x.font='800 18px Nunito,sans-serif';x.fillText(lab,834,y+16);x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(val,834,y+42);};
+ row(104,'FOV',String(c.fov),'fov-','fov+');row(172,'DISTANCE',c.dist.toFixed(1)+' m','dst-','dst+');row(240,'SMOOTHNESS',CAMSM[c.sm].toUpperCase(),'sm-','sm+');
+ btn('hd',664,308,829,368,'HD',!!c.hd);btn('mic',839,308,1004,368,c.mic?'🎤 Mic ON':'🎤 Mic OFF',!!c.mic);
+ const n=CAMM.clips.length;btn('cp',664,376,734,455,'◀',false,null,30);btn('cn',934,376,1004,455,'▶',false,null,30);
+ btn('cl',742,376,926,455,CAMM.view<0?(n?`🎞 Clips (${n})`:'No clips yet'):`Clip ${CAMM.view+1}/${n} · go LIVE`,CAMM.view>=0,'#2f7a52',CAMM.view<0?22:20);
+ if(CAMM.view<0){const r=!!CAMM.rec;btn('rec',20,470,644,548,r?`■ STOP   ${camTime(camRecSec())}`:'● RECORD',r,'#d8343a',34);}
+ else{const cl=CAMM.clips[CAMM.view],v=CAMM.vv;btn('play',20,470,326,548,v&&!v.paused?'⏸ Pause':'▶ Play',false,null,30);btn('save',338,470,644,548,cl&&cl.saved?'💾 Saved again':'💾 Save to headset',false,'#2f7a52',26);}
+ btn('hide',664,470,829,548,'Hide',false,null,26);btn('off',839,470,1004,548,'Camera off',false,'#d8343a',22);
+ x.fillStyle='#6b7388';x.font='700 15px Nunito,sans-serif';x.fillText(CAMM.view<0?(CAMM.rec?'Recording... press STOP to send it to your headset':'Live view · press RECORD, then STOP to send the clip to your headset'):'Playing a clip you made · LIVE goes back to the camera',332,557);
+ camPT.needsUpdate=true;}
+function camPlace(snap){camera.getWorldPosition(CAMM.h);const w=headYaw();CAMM.f.set(Math.sin(w),0,Math.cos(w));
+ tmp3.copy(CAMM.h).addScaledVector(CAMM.f,.55);tmp3.y-=.14;if(snap||!CAMM.placed){camP.position.copy(tmp3);CAMM.placed=true;}else camP.position.lerp(tmp3,.12);camP.lookAt(CAMM.h);}
+function camOn(){if(CAMM.on)return;CAMM.on=true;camS();camSize();CAMM.yaw=null;CAMM.placed=false;CAMM.pp.set(0,0,0);camG.visible=true;CAMME.g.visible=true;clipsLoad();}
+function camOff(){if(CAMM.rec)camRecStop();CAMM.on=false;CAMM.panel=false;camP.visible=false;camG.visible=false;CAMME.g.visible=false;camView(-1);camDock(false);camHud();}
+function camPanel(on){if(on&&!CAMM.on)camOn();CAMM.panel=on;camP.visible=on&&renderer.xr.isPresenting;if(on){camPlace(true);CAMM.hov=-1;drawCamP();}}
+// a hand menu tap: opens the camera, or hides / shows its panel
+function camHandBtn(){if(!CAMM.on){camPanel(true);return;}camPanel(!CAMM.panel);}
+function camSet(k,d){const c=camS();if(k==='fov')c.fov=Math.max(30,Math.min(120,c.fov+d*10));else if(k==='dist')c.dist=Math.max(.6,Math.min(6,Math.round((c.dist+d*.4)*10)/10));else if(k==='sm')c.sm=Math.max(0,Math.min(3,c.sm+d));save();}
+function camAct(id){const c=camS();
+ if(typeof id==='number'){c.mode=id;CAMM.yaw=null;if(id===3){CAMM.pp.copy(CAMM.pos.lengthSq()?CAMM.pos:camera.getWorldPosition(tmp3));CAMM.pq.copy(CAMM.q);}save();}
+ else if(id==='fov-'||id==='fov+')camSet('fov',id==='fov+'?1:-1);else if(id==='dst-'||id==='dst+')camSet('dist',id==='dst+'?1:-1);else if(id==='sm-'||id==='sm+')camSet('sm',id==='sm+'?1:-1);
+ else if(id==='hd'){if(CAMM.rec){toast('Stop recording first to change HD.',2.5,'#ffb3a3');return;}c.hd=c.hd?0:1;save();camSize();}
+ else if(id==='mic'){c.mic=c.mic?0:1;save();}
+ else if(id==='rec'){if(CAMM.rec)camRecStop();else camRecStart();}
+ else if(id==='cl'){if(CAMM.view>=0)camView(-1);else if(CAMM.clips.length)camView(0);}
+ else if(id==='cp'||id==='cn'){const n=CAMM.clips.length;if(!n)return;camView(((CAMM.view<0?0:CAMM.view)+(id==='cn'?1:-1)+n)%n);}
+ else if(id==='play'){const v=CAMM.vv;if(v){if(v.paused){v.currentTime=v.ended?0:v.currentTime;v.play().catch(()=>{});}else v.pause();}}
+ else if(id==='save'){const cl=CAMM.clips[CAMM.view];if(cl){clipSave(cl);cl.saved=1;}}
+ else if(id==='hide'){camPanel(false);toast('Camera panel hidden. Open it again from the hand menu (📷 Camera).',3.5,'#cfe3ff');}
+ else if(id==='off'){camOff();}
+ if(CAMM.panel)drawCamP();camDockUI();}
+// pick what to show on the screen: -1 = live camera, otherwise one of your clips
+function camView(i){const v=CAMM.vv;if(v){v.pause();v.removeAttribute('src');v.load();}if(CAMM.vt){CAMM.vt.dispose();CAMM.vt=null;}CAMM.view=i;
+ if(i<0||!CAMM.clips[i]){CAMM.view=-1;if(RT1)CAMM.prev.material.map=RT1.texture;CAMM.prev.material.needsUpdate=true;return;}
+ const cl=CAMM.clips[i];if(!CAMM.vv){CAMM.vv=document.createElement('video');CAMM.vv.playsInline=true;CAMM.vv.crossOrigin='anonymous';CAMM.vv.onended=()=>{if(CAMM.panel)drawCamP();};CAMM.vv.onplay=CAMM.vv.onpause=()=>{if(CAMM.panel)drawCamP();};}
+ CAMM.vv.src=clipURL(cl);CAMM.vt=new THREE.VideoTexture(CAMM.vv);CAMM.vt.colorSpace=THREE.SRGBColorSpace;CAMM.prev.material.map=CAMM.vt;CAMM.prev.material.needsUpdate=true;if(renderer.xr.isPresenting&&CAMM.panel)CAMM.vv.play().catch(()=>{});}
+// where the camera is this frame
+function camAim(dt){const c=camS(),k=1-Math.exp(-CAMSMR[c.sm]*dt);camera.getWorldPosition(CAMM.h);const w=headYaw();
+ if(CAMM.yaw===null)CAMM.yaw=w;let d=w-CAMM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAMM.yaw+=d*k;const yw=CAMM.yaw;CAMM.f.set(Math.sin(yw),0,Math.cos(yw));
+ recCam.fov=c.fov;recCam.updateProjectionMatrix();
+ if(c.mode===3){if(!CAMM.pp.lengthSq()){CAMM.pp.copy(CAMM.pos.lengthSq()?CAMM.pos:CAMM.h);CAMM.pq.copy(CAMM.q);}recCam.position.copy(CAMM.pp);recCam.quaternion.copy(CAMM.pq);}
+ else if(c.mode===1){recCam.position.copy(CAMM.h);camera.getWorldQuaternion(CAMM.q2);if(CAMM.q.lengthSq()<.5)CAMM.q.copy(CAMM.q2);CAMM.q.slerp(CAMM.q2,k);recCam.quaternion.copy(CAMM.q);}
+ else{const dd=c.dist;if(c.mode===0){recCam.position.copy(CAMM.h).addScaledVector(CAMM.f,dd);recCam.position.y+=.08+dd*.06;tmp3.copy(CAMM.h);tmp3.y-=.12;}
+  else{recCam.position.copy(CAMM.h).addScaledVector(CAMM.f,-dd);recCam.position.y+=.25+dd*.15;tmp3.copy(CAMM.h).addScaledVector(CAMM.f,1.2);tmp3.y-=.15;}
+  recCam.lookAt(tmp3);CAMM.q.copy(recCam.quaternion);}
+ CAMM.pos.copy(recCam.position);if(c.mode!==3)CAMM.pp.set(0,0,0);recCam.updateMatrixWorld(true);
+ camG.position.copy(recCam.position);camG.quaternion.copy(recCam.quaternion);camG.visible=c.mode!==1;}
+// your body as the camera sees it (same idea as the mirror)
+function camPose(vr){const a=CAMME,c=camS();a.g.visible=c.mode!==1;if(!a.g.visible)return;
+ const eq=myEq(),key=eq.join(',');if(CAMM.fitKey!==key){if(a.fit)a.body.remove(a.fit);a.fit=buildFit(eq);a.body.add(a.fit);a.fit.traverse(o=>o.layers.set(7));CAMM.fitKey=key;}animFit(a.fit,T);
+ a.body.position.copy(CAMM.h);if(!vr)a.body.position.y-=.68;{const w=headYaw();let d=w-(CAMM.fa??w);d=Math.atan2(Math.sin(d),Math.cos(d));CAMM.fa=(CAMM.fa??w)+d*.35;a.body.rotation.y=CAMM.fa;}a.body.updateMatrixWorld(true);
+ for(let i=0;i<2;i++){let h=null;if(vr)for(const q of hands){const src=q.userData.src;if(src&&(src.handedness==='left')===(i===0))h=q;}
+  const hp=a.hands[i].position;if(h){(h.userData.fist||h).getWorldPosition(hp);h.getWorldQuaternion(a.hands[i].quaternion);}else{hp.set((i?-1:1)*.25,-.52,.2);a.body.localToWorld(hp);}
+  AV_Q.set((i?-1:1)*.2,-.33,0);a.body.localToWorld(AV_Q);tmp2.copy(hp).sub(AV_Q);let L=tmp2.length();const AL=vr&&MV.arm?1.5:.95;if(L>AL){tmp2.multiplyScalar(AL/L);L=AL;hp.copy(AV_Q).add(tmp2);}
+  const arm=a.arms[i];if(L<.05)arm.visible=false;else{arm.visible=true;arm.position.copy(AV_Q);arm.quaternion.setFromUnitVectors(UPV,tmp2.normalize());arm.scale.set(1,L-.03,1);if(!h)a.hands[i].quaternion.setFromUnitVectors(AV_FZ,tmp2);}}}
+// VR: poke the panel's buttons with a finger, or point and pull the trigger
+function camPanelInput(){if(!camP.visible)return;camP.updateMatrixWorld(true);let best=-1,bh=null,bz=1;
+ for(const c of hands){const src=c.userData.src;if(!src)continue;const hi=src.handedness==='left'?0:1;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);const lp=camP.worldToLocal(tmp.clone());
+  if(lp.z>.05)CAMM.arm[hi]=true;const trig=!!(src.gamepad&&src.gamepad.buttons[0]&&src.gamepad.buttons[0].pressed);let id=-1;
+  if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.25&&Math.abs(lp.y)<.1375){const px=(lp.x+.25)/.5*1024,py=(.1375-lp.y)/.275*564;for(const b of camBtns())if(px>=b[1]&&px<=b[3]&&py>=b[2]&&py<=b[4]){id=b[0];break;}}
+  if(id!==-1&&Math.abs(lp.z)<bz){best=id;bh=c;bz=Math.abs(lp.z);}
+  if(id!==-1&&((CAMM.arm[hi]&&Math.abs(lp.z)<.015)||(trig&&!CAMM.trg[hi]))){CAMM.arm[hi]=false;CAMM.trg[hi]=trig;haptic(src,.7,50);sfx(900,.05,'triangle',.05);camAct(id);return;}
+  CAMM.trg[hi]=trig;}
+ if(best!==CAMM.hov){CAMM.hov=best;drawCamP();if(best!==-1&&bh)haptic(bh.userData.src,.2,15);}}
+function camUpdate(dt,vr){if(!CAMM.on)return;camAim(dt);camPose(vr);
+ if(CAMM.panel){camP.visible=vr;if(vr){camPanelInput();camera.getWorldPosition(CAMM.h);const w=headYaw();tmp.copy(camP.position).sub(CAMM.h);const dl=tmp.length(),far=dl>1.4;tmp.y=0;tmp.normalize();const off=tmp.dot(tmp2.set(Math.sin(w),0,Math.cos(w)))<.2;
+  CAMM.away=(far||off)?CAMM.away+dt:0;if(CAMM.away>1.2||dl>4){CAMM.away=0;camPlace(true);}/* comes back in front of you when you walk or fly away from it */}}
+ if(CAMM.rec){const s=camRecSec();if(s>600){toast('Clips stop at 10 minutes. Saving it now.',3,'#cfe3ff');camRecStop();}if(CAMM.panel&&T-CAMM.lastDraw>.5)drawCamP();CAMM.led.material.color.setHex((T*2|0)%2?0xff2a2a:0x551515);}else CAMM.led.material.color.setHex(0x552222);
+ // your own voice goes into the clip too (when your mic is on and Mic is ON on the camera)
+ const want=CAMM.rec&&camS().mic&&VC.on&&VC.pre2&&VC.pre2[3]||null;if(want!==CAMM.micSrc){if(CAMM.micSrc)try{CAMM.micSrc.disconnect(CAMM.micG);}catch(e){}if(want&&CAMM.micG)try{want.connect(CAMM.micG);}catch(e){}CAMM.micSrc=want&&CAMM.micG?want:null;}
+ if(CAMM.dock&&T-(CAMM.dockT||0)>.5){CAMM.dockT=T;camHud();}}
+// draws the camera's picture (30 a second while recording, 20 for the live view) right before the main picture
+function camRender(dt){if(!CAMM.on||!RT1)return;const vr=renderer.xr.isPresenting,need=CAMM.rec||(vr&&CAMM.panel&&CAMM.view<0)||(!vr&&CAMM.dock);if(!need)return;
+ CAMM.acc+=dt;const iv=CAMM.rec?1/30:1/20;if(CAMM.acc<iv)return;CAMM.acc=Math.min(CAMM.acc-iv,iv);
+ const hid=[];for(const o of [camG,camP,...camera.children])if(o.visible){hid.push(o);o.visible=false;}
+ const xr=renderer.xr.enabled,rt=renderer.getRenderTarget(),sa=renderer.shadowMap.autoUpdate;renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;
+ try{renderer.setRenderTarget(RT1);renderer.render(scene,recCam);if(CAMM.rec||!vr){renderer.setRenderTarget(RT2);renderer.render(camFlipS,camFlipC);}}
+ finally{renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=sa;renderer.setRenderTarget(rt);for(const o of hid)o.visible=true;}
+ if((CAMM.rec||!vr)&&!CAMM.pend){CAMM.pend=true;const img=camImg,u=camU8,W=CAMM.W,H=CAMM.H;
+  const done=()=>{if(img===camImg)camCtx.putImageData(img,0,0);CAMM.pend=false;};
+  if(renderer.readRenderTargetPixelsAsync)renderer.readRenderTargetPixelsAsync(RT2,0,0,W,H,u).then(done,()=>{CAMM.pend=false;});else{try{renderer.readRenderTargetPixels(RT2,0,0,W,H,u);}catch(e){}done();}}}
+function camRecStart(){if(CAMM.rec)return;if(!window.MediaRecorder||!camCv.captureStream){toast('This browser can\'t record clips (no camera recording support).',4,'#ffb3a3');return;}
+ camOn();initAudio();const tr=[...camCv.captureStream(30).getVideoTracks()];
+ if(AC){try{if(!CAMM.dest){CAMM.dest=AC.createMediaStreamDestination();recTap(AC).connect(CAMM.dest);CAMM.micG=AC.createGain();CAMM.micG.gain.value=.9;CAMM.micG.connect(CAMM.dest);}tr.push(...CAMM.dest.stream.getAudioTracks());}catch(e){}}
+ const type=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch(e){return false;}})||'';
+ let mr;try{mr=new MediaRecorder(new MediaStream(tr),{...(type?{mimeType:type}:{}),videoBitsPerSecond:camS().hd?6e6:3e6,audioBitsPerSecond:128000});}catch(e){toast('Recording could not start on this device.',4,'#ffb3a3');return;}
+ const parts=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data);};
+ mr.onstop=()=>{for(const t of tr)if(t.kind==='video')t.stop();const dur=CAMM.dur||(performance.now()-CAMM.t0)/1000;camRecDone(new Blob(parts,{type:(mr.mimeType||type||'video/webm').split(';')[0]}),dur);};
+ camView(-1);try{mr.start(1000);}catch(e){toast('Recording could not start on this device.',4,'#ffb3a3');return;}CAMM.rec=mr;CAMM.t0=performance.now();CAMM.acc=1;sfx(660,.12,'sine',.06);
+ toast('● Recording started',1.5,'#ff8a8a');if(CAMM.panel)drawCamP();camDockUI();camHud();}
+function camRecStop(){const mr=CAMM.rec;if(!mr)return;CAMM.dur=camRecSec();CAMM.rec=null;try{mr.requestData();}catch(e){}try{mr.stop();}catch(e){}sfx(440,.15,'sine',.06);if(CAMM.panel)drawCamP();camDockUI();camHud();}
+function camRecDone(blob,dur){if(!blob.size){toast('That clip came out empty. Try recording again.',3,'#ffb3a3');return;}
+ const d=new Date(),st=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}-${String(d.getMinutes()).padStart(2,'0')}-${String(d.getSeconds()).padStart(2,'0')}`;
+ const cl={id:Date.now(),name:`Peiro-${st}.${/mp4/.test(blob.type)?'mp4':'webm'}`,dur,type:blob.type,blob,t:Date.now()};CAMM.clips.unshift(cl);while(CAMM.clips.length>8){const o=CAMM.clips.pop();clipDel(o.id);if(o.url)URL.revokeObjectURL(o.url);}
+ clipPut(cl);clipSave(cl,true);camView(0);if(CAMM.vv&&renderer.xr.isPresenting)CAMM.vv.play().catch(()=>{});
+ toast(`🎬 Clip saved to your headset (${camTime(dur)}). Find it in the Files app, Downloads.`,5,'#7dff9a');if(CAMM.panel)drawCamP();camDockUI();}
+function clipURL(cl){return cl.url||(cl.url=URL.createObjectURL(cl.blob));}
+// "sends it to your VR": downloads the video file into the headset's (or phone's / computer's) Downloads folder
+function clipSave(cl,auto){try{const a=document.createElement('a');a.href=clipURL(cl);a.download=cl.name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);if(!auto)toast('💾 Clip saved again to your Downloads.',3,'#7dff9a');}catch(e){toast('Could not save the clip on this device.',3,'#ffb3a3');}}
+function clipShare(cl){const f=new File([cl.blob],cl.name,{type:cl.type});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Peiro clip'}).catch(()=>{});else clipSave(cl);}
+// clips are kept on this device (last 8) so you can play them in the game later
+const CLIPDB={};function clipDB(){return CLIPDB.p||(CLIPDB.p=new Promise((res,rej)=>{try{const r=indexedDB.open('peiro-clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('c',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}}));}
+function clipTx(mode,f){return clipDB().then(db=>new Promise((res,rej)=>{const t=db.transaction('c',mode),r=f(t.objectStore('c'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);})).catch(()=>null);}
+function clipPut(cl){const {url,...c}=cl;return clipTx('readwrite',s=>s.put(c));}
+function clipDel(id){return clipTx('readwrite',s=>s.delete(id));}
+function clipsLoad(){if(CAMM.loaded)return;CAMM.loaded=true;clipTx('readonly',s=>s.getAll()).then(l=>{if(!l)return;const have=new Set(CAMM.clips.map(c=>c.id));for(const c of l)if(c&&c.blob&&!have.has(c.id))CAMM.clips.push(c);CAMM.clips.sort((a,b)=>b.id-a.id);CAMM.clips.length=Math.min(CAMM.clips.length,8);if(CAMM.panel)drawCamP();camDockUI();});}
+// desktop / phone: a small camera window on the right side of the screen (O opens it, U starts / stops recording)
+function camDock(on=!CAMM.dock){CAMM.dock=on;$('camDock').hidden=!on;if(on){camOn();camDockUI();if(document.pointerLockElement)document.exitPointerLock();}else{const v=$('camVid');v.pause();if(CAMM.on&&!CAMM.rec&&!CAMM.panel){CAMM.on=false;camG.visible=false;CAMME.g.visible=false;}if(running&&$('menu').hidden&&!renderer.xr.isPresenting&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}camHud();}
+function camDockUI(){if(!CAMM.dock)return;const c=camS();for(const b of document.querySelectorAll('[data-cm]'))b.classList.toggle('on',+b.dataset.cm===c.mode);
+ $('camFov').textContent=c.fov;$('camDst').textContent=c.dist.toFixed(1)+' m';$('camSm').textContent=CAMSM[c.sm];$('camHD').classList.toggle('on',!!c.hd);$('camMic').classList.toggle('on',!!c.mic);$('camMic').textContent=c.mic?'🎤 Mic ON':'🎤 Mic OFF';
+ const g=$('camGo');g.textContent=CAMM.rec?`■ Stop ${camTime(camRecSec())}`:'● Record';g.classList.toggle('rec',!!CAMM.rec);
+ $('camClips').innerHTML=CAMM.clips.length?CAMM.clips.map((cl,i)=>`<div><span>🎞 ${camTime(cl.dur)} · ${new Date(cl.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><button data-cv="${i}">▶</button><button data-cs="${i}">💾</button><button data-cd="${i}">🗑</button></div>`).join(''):'<i>No clips yet. Press Record, then Stop.</i>';}
+function camHud(){const b=$('recB');if(!b)return;b.hidden=!CAMM.rec;if(CAMM.rec)b.textContent='● REC '+camTime(camRecSec());if(CAMM.dock){const g=$('camGo');if(g&&CAMM.rec)g.textContent=`■ Stop ${camTime(camRecSec())}`;}}
+$('camDock').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;initAudio();const d=t.dataset;
+ if(d.cm!==undefined)camAct(+d.cm);else if(d.ca)camAct(d.ca);else if(t.id==='camX')camDock(false);
+ else if(d.cv!==undefined){const cl=CAMM.clips[+d.cv];if(cl){const v=$('camVid');v.src=clipURL(cl);v.hidden=false;camCv.hidden=true;v.play().catch(()=>{});}}
+ else if(d.cs!==undefined){const cl=CAMM.clips[+d.cs];if(cl){if(document.body.classList.contains('touch'))clipShare(cl);else clipSave(cl);}}
+ else if(d.cd!==undefined){const i=+d.cd,cl=CAMM.clips[i];if(cl){if(CAMM.view===i)camView(-1);else if(CAMM.view>i)CAMM.view--;CAMM.clips.splice(i,1);clipDel(cl.id);if(cl.url)URL.revokeObjectURL(cl.url);camDockUI();}}
+ else if(t.id==='camLive'){const v=$('camVid');v.pause();v.hidden=true;camCv.hidden=false;}});
+$('bCam').addEventListener('click',()=>camDock());
+addEventListener('keydown',e=>{if(!running||renderer.xr.isPresenting||e.repeat||CHT.open||codesOpen)return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
+ if(e.code==='KeyO'){camDock();}else if(e.code==='KeyU'){if(CAMM.rec)camRecStop();else{if(!CAMM.on)camOn();camRecStart();}}});
+renderer.xr.addEventListener('sessionstart',()=>{if(CAMM.panel){camP.visible=true;camPlace(true);drawCamP();}});
+renderer.xr.addEventListener('sessionend',()=>{camP.visible=false;if(CAMM.vv)CAMM.vv.pause();});
 function wardList(sl){return [''].concat(COS.filter(c=>c.s===sl&&cosHas(c.id)).map(c=>c.id));}
 function drawWard(x,bt){rr(x,0,0,768,512,30,'rgba(29,42,68,.94)');x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ffb3f0';x.font='800 32px Nunito,sans-serif';x.fillText('Wardrobe',22,34);
  x.textAlign='right';x.fillStyle='#ffd23a';x.font='800 24px Nunito,sans-serif';x.fillText(`🪙 ${S.pecs|0} Pecs`,748,34);
@@ -1626,19 +1808,26 @@ function drawBugs(x,bt){rr(x,0,0,760,640,30,'rgba(44,18,22,.96)');x.strokeStyle=
  x.font='700 19px Nunito,sans-serif';let y=366;for(const t of L.slice(0,reps?8:5)){const w=rbWrap(x,t,700);x.fillStyle='#fff';x.fillText(w[0]+(w.length>1?'…':''),30,y);y+=32;if(y>620)break;}}
 function bugPress(a){sfx(800,.04,'square',.03);if(a[0]==='bug')askText('bug');rbDirty();}
 // typing: VR uses the wrist keypad, desktop and phones get a small text box
-function askText(mode){if(mode==='bug'&&!NET.ws){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return;}
+function askText(mode){if(mode==='name'){askName();return;}if(mode==='bug'&&!NET.ws){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return;}
  if(renderer.xr.isPresenting){openKP(mode);return;}
  const box=$('askBox');$('askT').textContent=mode==='bug'?'🐞 Bug report':'Your Meta name';$('askI').value=mode==='meta'?(S.meta||''):'';$('askI').maxLength=mode==='bug'?240:30;
  $('askI').placeholder=mode==='bug'?'What happened, and where?':'Your Meta / Horizon username';$('askN').textContent=mode==='meta'?'Players who tap Add next to your name see it, so they can add you on Meta.':'The owner reads every report.';
- box.dataset.mode=mode;box.hidden=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>$('askI').focus(),50);}
-function askDone(mode,t){t=String(t||'').trim();
+ $('askOk').textContent=mode==='bug'?'Send':'Save';box.dataset.mode=mode;box.hidden=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>$('askI').focus(),50);}
+// v66: change your name any time (saved on this device for good, sent to everyone through your pose)
+const cleanName=t=>String(t||'').replace(/[^A-Za-z0-9 _-]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+function nameUI(){const n=S.name||'';if($('pname')&&document.activeElement!==$('pname'))$('pname').value=n;if($('nmCur'))$('nmCur').textContent=n||'(not set)';}
+function askName(){if(renderer.xr.isPresenting){openKP('name');return;}const box=$('askBox');$('askT').textContent='✏️ Change your name';$('askI').value=S.name||'';$('askI').maxLength=16;
+ $('askI').placeholder='Your name (letters, numbers, - and _)';$('askN').textContent='This saves forever on this device. You can change it again any time.';$('askOk').textContent='Save';
+ box.dataset.mode='name';box.hidden=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{$('askI').focus();$('askI').select();},50);}
+function setName(t){const v=cleanName(t);if(!v)return false;S.name=v;save();nameUI();toast(`Your name is now ${v}!`,2.5,'#7dff9a');sfx(900,.08,'triangle',.05);return true;}
+function askDone(mode,t){if(mode==='name')return setName(t);t=String(t||'').trim();
  if(mode==='meta'){const v=t.replace(/[^A-Za-z0-9._-]/g,'').slice(0,30);S.meta=v;save();rbInfo(v?`Saved! Your Meta name is ${v}.`:'Meta name removed.','#7dff9a',6);return true;}
  if(mode==='bug'){if(t.length<3){RB.bmsg='Write a little more about the bug.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return false;}if(!rbSend({t:'bug',tx:t})){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return false;}
   RB.mine.unshift(t.slice(0,80));RB.mine.length=Math.min(RB.mine.length,5);RB.bmsg='Sending...';RB.bmsgC='#c9d3e8';RB.bmsgT=T+6;rbDirty();return true;}return false;}
 {const box=document.createElement('div');box.id='askBox';box.hidden=true;box.innerHTML='<div id="askT"></div><textarea id="askI" rows="3"></textarea><div id="askN"></div><div><button type="button" id="askOk" class="go">Send</button> <button type="button" id="askNo">Cancel</button></div>';document.body.appendChild(box);
  const st=document.createElement('style');st.textContent='#askBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:rgba(20,28,50,.97);border:3px solid #7fe0ff;border-radius:18px;padding:18px;width:min(480px,90vw);color:#fff;font:700 16px Nunito,sans-serif;text-align:center}#askBox[hidden]{display:none}#askT{font-size:24px;font-weight:900;color:#7fe0ff;margin-bottom:10px}#askI{width:100%;box-sizing:border-box;font:700 17px Nunito,sans-serif;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:10px;resize:none}#askN{font-size:14px;color:#c9d3e8;margin:8px 0}#askBox button{min-height:42px;padding:0 20px;font:800 17px Nunito,sans-serif;border-radius:12px}';document.head.appendChild(st);
  const I=box.querySelector('#askI');I.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();box.querySelector('#askOk').click();}if(e.key==='Escape')box.querySelector('#askNo').click();});I.addEventListener('keyup',e=>e.stopPropagation());
- const close=()=>{box.hidden=true;if(running&&$('menu').hidden&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}};
+ const close=()=>{box.hidden=true;if(running&&$('menu').hidden&&!codesOpen&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}};
  box.querySelector('#askOk').addEventListener('click',()=>{if(askDone(box.dataset.mode,I.value))close();});box.querySelector('#askNo').addEventListener('click',close);}
 function askOpen(){const b=document.getElementById('askBox');return !!b&&!b.hidden;}
 function onRepMsg(m){if(m.t==='repok'){const msg=String(m.msg||'');if(m.k==='bug'){if(msg){RB.bmsg=msg;RB.bmsgC=m.ok?'#7dff9a':'#ffb3a3';RB.bmsgT=T+8;}if(!m.ok)RB.mine.shift();}else if(msg)rbInfo(msg,m.ok?'#7dff9a':'#ffb3a3',8);rbDirty();}
@@ -1810,7 +1999,7 @@ const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','Shi
 addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
-document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!pickOpen&&!codesOpen&&!askOpen()&&!renderer.xr.isPresenting)showMenu();});
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!CAMM.dock&&!pickOpen&&!codesOpen&&!askOpen()&&!renderer.xr.isPresenting)showMenu();});
 document.addEventListener('mousemove',e=>{if(paused||bookOpen)return;if(Math.abs(e.movementX)>250||Math.abs(e.movementY)>250)return;if(locked||(e.buttons&1)){PL.yaw-=e.movementX*.0025;PL.pitch=Math.max(-1.4,Math.min(1.4,PL.pitch-e.movementY*.0025));if(!locked)dragD+=Math.abs(e.movementX)+Math.abs(e.movementY);}});
 let dragD=0;
 cvs.addEventListener('mousedown',e=>{if(paused)return;dragD=0;if(locked&&e.button===0)punch();});
@@ -1825,7 +2014,7 @@ cvs.addEventListener('touchend',tEnd);cvs.addEventListener('touchcancel',tEnd);
 const hold=(id,code)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();K[code]=true;});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>K[code]=false);};
 hold('bJump','Space');hold('bWarm','KeyE');
 $('bPunch').addEventListener('pointerdown',e=>{e.preventDefault();punch();});
-$('bBook').addEventListener('click',()=>toggleBook());$('bCode').addEventListener('click',()=>toggleCodes(true));$('bRide').addEventListener('click',()=>{if(RD.on)rdDismount();else togglePicker();});$('bPow').addEventListener('pointerdown',e=>{e.preventDefault();useAbility();});
+$('bBook').addEventListener('click',()=>toggleBook());$('bCode').addEventListener('click',()=>toggleCodes(true));$('bName').addEventListener('click',()=>askName());$('bRide').addEventListener('click',()=>{if(RD.on)rdDismount();else togglePicker();});$('bPow').addEventListener('pointerdown',e=>{e.preventDefault();useAbility();});
 
 function punch(){if(hedgeClick())return;if(npClick())return;if(PL.punchCd>0)return;PL.punchCd=.32;PL.punchT=.18;sfx(150,.06,'triangle',.05);
  camera.getWorldPosition(headW);camera.getWorldDirection(fwd);xevPunch();
@@ -1909,10 +2098,12 @@ const tab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.23),new THREE.MeshBasicMat
 const IDX={open:false,page:0,hover:-1,mv:0,armed:true,list:[]};
 function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,460);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,460,30);x.fill();
  x.fillStyle='#ffb35c';x.font='800 34px Nunito,sans-serif';x.textBaseline='middle';x.textAlign='center';x.fillText('Menu',256,46);
- x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,74,340,80,24);x.fill();x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.fillText('Codes',256,104);x.font='700 19px Nunito,sans-serif';x.fillText('and lobbies',256,136);
+ x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,74,220,80,24);x.fill();x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText('Codes',196,104);x.font='700 18px Nunito,sans-serif';x.fillText('and lobbies',196,136);
+  x.fillStyle=IDX.hover===90?'#ffd77a':'#e8a23a';x.beginPath();x.roundRect(314,74,112,80,24);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText('✏️',370,102);x.font='800 20px Nunito,sans-serif';x.fillText('Name',370,136);
   x.fillStyle=IDX.hover===98?'#7fe0a0':VC.on?'#3a8f55':'#4a5878';x.beginPath();x.roundRect(86,164,340,58,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(VC.on?'🎤 Voice: ON':'Voice: OFF',256,194);
  x.fillStyle=IDX.hover===97?'#7fb8ff':MV.arm?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(86,232,340,58,20);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(MV.arm?'🦍 Arm walking: ON':'Arm walking: OFF',256,262);
- x.fillStyle=IDX.hover===96?'#7fb8ff':S.wcard?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(86,300,340,50,18);x.fill();x.fillStyle='#fff';x.font='800 24px Nunito,sans-serif';x.fillText(S.wcard?'Wrist card: ON':'Wrist card: OFF',256,326);
+ x.fillStyle=IDX.hover===96?'#7fb8ff':S.wcard?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(86,300,164,50,18);x.fill();x.fillStyle='#fff';x.font='800 21px Nunito,sans-serif';x.fillText(S.wcard?'Wrist card: ON':'Wrist card: OFF',168,326);
+  /* v67: camera mod */x.fillStyle=IDX.hover===89?'#a99bff':CAMM.rec?'#d8343a':CAMM.on?'#6a4cff':'#4a5878';x.beginPath();x.roundRect(258,300,168,50,18);x.fill();x.fillStyle='#fff';x.font='800 21px Nunito,sans-serif';x.fillText(CAMM.rec?'● REC '+camTime(camRecSec()):CAMM.on?(CAMM.panel?'📷 Hide camera':'📷 Show camera'):'📷 Camera',342,326);
  if(MV.arm){x.fillStyle=IDX.hover===95?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(86,356,70,38,12);x.fill();x.fillStyle=IDX.hover===94?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(356,356,70,38,12);x.fill();
   x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText('−',121,376);x.fillText('+',391,376);x.font='800 22px Nunito,sans-serif';x.fillText(`Reach: ${reachTxt()}`,256,376);}
  else{x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,378);}
@@ -1924,11 +2115,13 @@ function closeIndex(){IDX.open=false;tab.visible=false;}
 function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  let rh=null;for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')rh=c;if(!rh)return;
  rh.getWorldPosition(tmp);rh.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);tab.updateMatrixWorld(true);const lp=tab.worldToLocal(tmp.clone());
- let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.115){const px=(lp.x+.13)/.26*512,py=(.115-lp.y)/.23*460;if(px>=86&&px<=426&&py>=74&&py<=154)h=99;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=426&&py>=300&&py<=350)h=96;else if(MV.arm&&px>=86&&px<=156&&py>=356&&py<=394)h=95;else if(MV.arm&&px>=356&&px<=426&&py>=356&&py<=394)h=94;else if(py>=404&&py<=448){if(px>=86&&px<=156)h=93;else if(px>=356&&px<=426)h=92;else if(px>=164&&px<=348)h=91;}}
+ let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.115){const px=(lp.x+.13)/.26*512,py=(.115-lp.y)/.23*460;if(px>=86&&px<=306&&py>=74&&py<=154)h=99;else if(px>=314&&px<=426&&py>=74&&py<=154)h=90;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=250&&py>=300&&py<=350)h=96;else if(px>=258&&px<=426&&py>=300&&py<=350)h=89;else if(MV.arm&&px>=86&&px<=156&&py>=356&&py<=394)h=95;else if(MV.arm&&px>=356&&px<=426&&py>=356&&py<=394)h=94;else if(py>=404&&py<=448){if(px>=86&&px<=156)h=93;else if(px>=356&&px<=426)h=92;else if(px>=164&&px<=348)h=91;}}
  if(h!==IDX.hover){IDX.hover=h;drawTab();if(h>=0)haptic(rh.userData.src,.2,15);}
  if(lp.z>.05)IDX.armed=true;
  const trig=!!(rh.userData.src.gamepad&&rh.userData.src.gamepad.buttons[0]&&rh.userData.src.gamepad.buttons[0].pressed);
  if(h===99&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);IDX.grip=false;openKP();return;}
+ if(h===90&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);IDX.grip=false;openKP('name');return;}
+ if(h===89&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);camHandBtn();drawTab();return;}
  if(h===97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);mvSet('arm',MV.arm?0:1);toast(MV.arm?'🦍 Arm walking ON: push the ground with your hands to move.':'Arm walking OFF: use the left stick to walk.',3,'#7fe0ff');drawTab();return;}
  if(h===96&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);S.wcard=S.wcard?0:1;save();drawTab();return;}
  if((h===95||h===94)&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);reachSet(h===94?REACH.step:-REACH.step);return;}
@@ -2290,24 +2483,24 @@ const KP={open:false,txt:'',msg:'',col:'#c9d3e8',hover:-1,keys:[],armed:[true,tr
  KP.keys.push({k:'-',x:9,y:2,w:1,l:'—'},{k:'DEL',x:7,y:3,w:3,l:'⌫ Del'},{k:'X',x:0,y:4,w:2,l:'Close',close:1},{k:'-',x:2,y:4,w:2,l:'Dash —'},{k:'LOBBY',x:4,y:4,w:3,l:'Join lobby'},{k:'OK',x:7,y:4,w:3,l:'Redeem'},{k:' ',x:0,y:5,w:3,l:'Space'},{k:'?',x:3,y:5,w:1},{k:'!',x:4,y:5,w:1},{k:'GV',x:5,y:5,w:2,l:'📢 All',own:1},{k:'SEND',x:7,y:5,w:3,l:'💬 Send chat'});
  for(const q of KP.keys)if(q.close)q.k='CLOSE';}
 const kx=q=>[20+q.x*76,150+q.y*80,q.w*76-8,72];
-const kpOwn=()=>!!(NET.admin&&admRank()>=2),kpVis=q=>(!q.own||kpOwn())&&!(KP.mode&&/^(LOBBY|OK|GV)$/.test(q.k));
+const kpOwn=()=>!!(NET.admin&&admRank()>=2),kpVis=q=>(!q.own||kpOwn())&&!(KP.mode&&/^(LOBBY|OK|GV)$/.test(q.k))&&!(KP.mode==='name'&&q.k==='!');
 function drawKP(){const x=kpC.getContext('2d');x.clearRect(0,0,800,640);x.fillStyle='rgba(29,42,68,.96)';x.beginPath();x.roundRect(0,0,800,640,34);x.fill();
- x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ff5fd2';x.font='800 34px Nunito,sans-serif';x.fillText(KP.mode==='bug'?'🐞 Bug report':KP.mode==='meta'?'Your Meta name':NET.lobby?'Codes & chat · lobby '+NET.lobby:'Codes & chat',24,34);
+ x.textBaseline='middle';x.textAlign='left';x.fillStyle='#ff5fd2';x.font='800 34px Nunito,sans-serif';x.fillText(KP.mode==='bug'?'🐞 Bug report':KP.mode==='meta'?'Your Meta name':KP.mode==='name'?'✏️ Change your name':NET.lobby?'Codes & chat · lobby '+NET.lobby:'Codes & chat',24,34);
  x.fillStyle='#2a3a5c';x.fillRect(20,62,760,56);x.strokeStyle='#ff5fd2';x.lineWidth=3;x.strokeRect(20,62,760,56);x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText((KP.txt.length>34?'…'+KP.txt.slice(-33):KP.txt)+(T%1<.5?'|':''),34,91);
  x.textAlign='right';x.fillStyle=KP.col;x.font='700 20px Nunito,sans-serif';x.fillText(KP.msg.slice(0,48),776,34);x.textAlign='center';
  KP.keys.forEach((q,i)=>{if(!kpVis(q))return;const [a,b,w,h]=kx(q);x.fillStyle=i===KP.hover?'#4a6290':q.k==='OK'?'#c0389a':q.k==='SEND'?'#2e8a4a':q.k==='GV'&&CHT.gv?'#c0389a':'#2a3a5c';x.beginPath();x.roundRect(a,b,w,h,10);x.fill();x.fillStyle='#fff';x.font=q.l?'800 28px Nunito,sans-serif':'800 32px Nunito,sans-serif';x.fillText(kpLab(q),a+w/2,b+h/2+2);});
  kpT.needsUpdate=true;}
 // v60: the keypad also writes bug reports (mode 'bug') and your Meta name (mode 'meta': ? and ! type . and _)
-function kpLab(q){const M=KP.mode;if(M&&q.k==='SEND')return M==='bug'?'🐞 Send report':'✓ Save';if(M==='meta'&&q.k==='?')return '.';if(M==='meta'&&q.k==='!')return '_';return q.l||q.k;}
-function openKP(mode){if(IDX.open)closeIndex();KP.mode=mode==='bug'||mode==='meta'?mode:null;KP.open=true;KP.txt=KP.mode==='meta'?(S.meta||'').toUpperCase():'';KP.msg=KP.mode==='bug'?'Say what happened and where':KP.mode==='meta'?'Players who tap Add see it':'Type a code or a chat message';KP.col='#c9d3e8';KP.hover=-1;kp.visible=true;drawKP();sfx(700,.08,'triangle',.05);}
+function kpLab(q){const M=KP.mode;if(M&&q.k==='SEND')return M==='bug'?'🐞 Send report':'✓ Save';if(M==='name'&&q.k==='?')return '_';if(M==='meta'&&q.k==='?')return '.';if(M==='meta'&&q.k==='!')return '_';return q.l||q.k;}
+function openKP(mode){if(IDX.open)closeIndex();KP.mode=mode==='bug'||mode==='meta'||mode==='name'?mode:null;KP.open=true;KP.txt=KP.mode==='meta'?(S.meta||'').toUpperCase():KP.mode==='name'?(S.name||'').toUpperCase():'';KP.msg=KP.mode==='bug'?'Say what happened and where':KP.mode==='meta'?'Players who tap Add see it':KP.mode==='name'?'Saves forever, change it any time':'Type a code or a chat message';KP.col='#c9d3e8';KP.hover=-1;kp.visible=true;drawKP();sfx(700,.08,'triangle',.05);}
 function closeKP(){KP.open=false;KP.mode=null;kp.visible=false;}
 function kpPress(q){if(q.k==='CLOSE'){closeKP();return;}if(q.k==='DEL'){KP.txt=KP.txt.slice(0,-1);}
  else if(q.k==='LOBBY'){const t=KP.txt;KP.msg='Joining...';KP.col='#c9d3e8';joinLobby(t).then(r=>{KP.msg=r.t;KP.col=r.c;KP.txt='';if(KP.open)drawKP();});}
  else if(q.k==='OK'){const r=tryCode(KP.txt);if(!KP.txt)return;KP.msg=r.t;KP.col=r.c;if(r.ok)KP.txt='';}
- else if(q.k==='SEND'&&KP.mode){const ok=askDone(KP.mode,KP.mode==='meta'?KP.txt.toLowerCase():KP.txt.charAt(0)+KP.txt.slice(1).toLowerCase());if(ok){KP.txt='';KP.msg=KP.mode==='bug'?'Sent! Thanks for the report.':'Saved!';KP.col='#7dff9a';setTimeout(()=>{if(KP.open&&KP.mode)closeKP();},1200);}else{KP.msg=KP.mode==='bug'?'Write a little more first':'Try again';KP.col='#ff9a9a';}}
+ else if(q.k==='SEND'&&KP.mode){const ok=askDone(KP.mode,KP.mode==='meta'?KP.txt.toLowerCase():KP.mode==='name'?KP.txt.toLowerCase().replace(/(^|[ _-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()):KP.txt.charAt(0)+KP.txt.slice(1).toLowerCase());if(ok){KP.txt='';KP.msg=KP.mode==='bug'?'Sent! Thanks for the report.':'Saved!';KP.col='#7dff9a';setTimeout(()=>{if(KP.open&&KP.mode)closeKP();},1200);}else{KP.msg=KP.mode==='bug'?'Write a little more first':KP.mode==='name'?'Type a name first':'Try again';KP.col='#ff9a9a';}}
  else if(q.k==='SEND'){if(!KP.txt.trim())return;if(chatSendTx(KP.txt.charAt(0)+KP.txt.slice(1).toLowerCase())){KP.txt='';KP.msg='Sent to everyone!';KP.col='#7dff9a';}}
  else if(q.k==='GV'){gvSet(!CHT.gv);}
- else if(KP.txt.length<(KP.mode==='bug'?200:KP.mode==='meta'?30:80)&&!(q.k===' '&&(KP.mode==='meta'||!KP.txt||KP.txt.endsWith(' '))))KP.txt+=KP.mode==='meta'&&q.k==='?'?'.':KP.mode==='meta'&&q.k==='!'?'_':q.k;sfx(900,.04,'square',.03);drawKP();}
+ else if(KP.txt.length<(KP.mode==='bug'?200:KP.mode==='meta'?30:KP.mode==='name'?16:80)&&!(q.k===' '&&(KP.mode==='meta'||!KP.txt||KP.txt.endsWith(' '))))KP.txt+=KP.mode==='meta'&&q.k==='?'?'.':KP.mode==='meta'&&q.k==='!'?'_':KP.mode==='name'&&q.k==='?'?'_':q.k;sfx(900,.04,'square',.03);drawKP();}
 function kpUpdate(){if(!KP.open)return;kp.updateMatrixWorld(true);let hov=-1;
  hands.forEach((c,hi)=>{const src=c.userData.src;if(!src||src.handedness==='left')return;c.getWorldPosition(tmp);c.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);const lp=kp.worldToLocal(tmp.clone());
   let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<KPW/2&&Math.abs(lp.y)<KPH/2){const px=(lp.x+KPW/2)/KPW*800,py=(KPH/2-lp.y)/KPH*640;h=KP.keys.findIndex(q=>{if(!kpVis(q))return false;const [a,b,w,hh]=kx(q);return px>=a&&px<=a+w&&py>=b&&py<=b+hh;});}
@@ -2433,8 +2626,8 @@ function sha256(str){const K=[],H=[];let n=2;const isP=x=>{for(let i=2;i*i<=x;i+
 const CODES={'32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655b5dcee9af0d88b0':{bird:'skycrown'},'1d23c1f7760493520f509e4ed611dade93e10d55e72194b95b7998003119f121':{bird:'mooncrown'},'f595559c7f48bcc44c63b62c7faee3ea78c22206925ac390ea0d39ad61300b67':{bird:'modhawk'},
  '89113c59e56c084e40d9752e416f0ca49bd649a751574b753373d9a2ad25e440':{egg:5,once:1},'bfe6d3c4468461b0c5f7792291049afdf862fef2d651d6b5c0a154ace6e92383':{egg:4,once:1},'d7f25265a333a0d374c8ff28f41b4c61be0590daf85925385fe738f0bb3ab389':{pipe:1}};
 let codesOpen=false;
-function toggleCodes(on=!codesOpen){codesOpen=on;$('codes').hidden=!on;if(on){vcUI();$('cmsg').textContent='';$('lmsg').textContent='';lobbyUI();$('ccode').value='';setTimeout(()=>$('ccode').focus(),50);if(document.pointerLockElement)document.exitPointerLock();}}
-$('codesBtn').addEventListener('click',()=>toggleCodes(true));$('codesBtn2').addEventListener('click',()=>toggleCodes(true));$('closeCodes').addEventListener('click',()=>{toggleCodes(false);if(running&&$('menu').hidden&&!bookOpen&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
+function toggleCodes(on=!codesOpen){codesOpen=on;$('codes').hidden=!on;if(on){vcUI();nameUI();$('cmsg').textContent='';$('lmsg').textContent='';lobbyUI();$('ccode').value='';setTimeout(()=>$('ccode').focus(),50);if(document.pointerLockElement)document.exitPointerLock();}}
+$('codesBtn').addEventListener('click',()=>toggleCodes(true));$('nameBtn').addEventListener('click',()=>askName());$('nmChg').addEventListener('click',()=>askName());$('codesBtn2').addEventListener('click',()=>toggleCodes(true));$('closeCodes').addEventListener('click',()=>{toggleCodes(false);if(running&&$('menu').hidden&&!bookOpen&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
 function giveEgg(t){if(S.tut>=TUT.length&&addShelf(t))return;const sl=freeSlot();if(sl>=0)putInNest(t,0,sl);else dropEgg(t,NEST.clone().add(new V3(rnd(-2,2),0,4)));}
 $('ccode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();redeemCode();}});$('credeem').addEventListener('click',()=>redeemCode());
 function redeemCode(){const r=tryCode($('ccode').value);$('cmsg').textContent=r.t;$('cmsg').style.color=r.c;if(r.ok)$('ccode').value='';}
@@ -3230,7 +3423,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=65;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=67;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -3256,7 +3449,7 @@ async function joinLobby(code,raw){code=String(code||'').toUpperCase().replace(/
   n.onPeers(ch=>{for(const p of ch.left)dropPeer(p.peer);if(ch.joined.some(p=>!p.isMe&&p.kind==='viewer'))toast('A player joined your lobby!',3,'#7dff9a');updOnline();},()=>{if(NET.named===n){NET.named=null;NET.ch=room;NET.lobby='';updOnline();}});
   S.lobby=raw?'':code;save();updOnline();return raw?{t:'You joined their public lobby.',c:'#7dff9a'}:{t:`You joined lobby ${code}. Friends type the same code.`,c:'#7dff9a'};}
  catch(e){updOnline();return {t:'Could not join that lobby. Try again.',c:'#ffb3a3'};}}
-$('pname').value=S.name||'';$('pname').addEventListener('keydown',e=>e.stopPropagation());$('pname').addEventListener('input',()=>{S.name=$('pname').value.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16);save();});
+$('pname').value=S.name||'';$('pname').addEventListener('keydown',e=>e.stopPropagation());$('pname').addEventListener('input',()=>{S.name=$('pname').value.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,16);save();nameUI();});
 function lobbyUI(r){if(r){$('lmsg').textContent=r.t;$('lmsg').style.color=r.c;}$('lcur').textContent=NET.lobby?`You are in lobby ${NET.lobby}`:NET.room?'You are in the public lobby':'For multiplayer, play at peiro-qi6x.onrender.com';if(NET.ws&&!NET.room.connected())$('lcur').textContent='Connecting to the game server...';}
 $('ljoin').addEventListener('click',async()=>{const v=$('lcode').value;if(!v.trim())return;$('lmsg').textContent='Joining...';lobbyUI(await joinLobby(v));$('lcode').value='';});
 $('lcode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();$('ljoin').click();}});
@@ -5197,13 +5390,14 @@ function solHome(){const L=[];for(const o of HOME)if(o.isGroup&&o.visible)L.push
  {const occl=r=>r&&r.traverse(o=>{if(o.isSprite&&o.material.depthTest===false&&!o.userData.see){o.material.depthTest=true;o.material.depthWrite=false;}});
   occl(world);occl(SHOPB.g);occl(GOLDB.g);occl(OGB.g);occl(RB.g);occl(RB.g2);for(const o of HOME)occl(o);}}
 
-if(window.__NP)Object.assign(window.__NP,{EV,EVB,SOL,solHit,MKT,TRD,TTS,ttSlotW,TTC,uiAt,onEvMsg,onTabMsg,ttPress,ttPickPress,RB,rbPress,bugPress,askDone,askText,openKP,kpPress,KP,drawKP});
+if(window.__NP)Object.assign(window.__NP,{CAMM,drawCamP,camPC,camPanel,camAct,drawTab,tabC,EV,EVB,SOL,solHit,MKT,TRD,TTS,ttSlotW,TTC,uiAt,onEvMsg,onTabMsg,ttPress,ttPickPress,RB,rbPress,bugPress,askDone,askText,openKP,kpPress,KP,drawKP});
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
  envUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
  ambient(dt);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
+ camUpdate(dt,vr);camRender(dt);
  if(!fbanRender())renderer.render(scene,camera);});
 }
 </script>
