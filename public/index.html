@@ -160,9 +160,9 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
 </div>
 <div id="camDock" hidden><div id="camHd">📷 Camera <button id="camX" type="button">✕</button></div>
   <div id="camView"><canvas id="camCv" width="854" height="480"></canvas><video id="camVid" playsinline controls hidden></video></div>
-  <div class="camRow"><button data-cm="0" type="button">Selfie</button><button data-cm="1" type="button">First person</button><button data-cm="2" type="button">Third person</button><button data-cm="3" type="button">Tripod</button></div>
+  <div class="camRow"><button data-cm="0" type="button">Selfie</button><button data-cm="1" type="button">First person</button><button data-cm="2" type="button">Third person</button><button data-cm="3" type="button">Handheld</button></div>
   <div class="camRow"><span>FOV</span><button data-ca="fov-" type="button">−</button><b id="camFov"></b><button data-ca="fov+" type="button">+</button><span>Distance</span><button data-ca="dst-" type="button">−</button><b id="camDst"></b><button data-ca="dst+" type="button">+</button></div>
-  <div class="camRow"><span>Smooth</span><button data-ca="sm-" type="button">−</button><b id="camSm"></b><button data-ca="sm+" type="button">+</button><button data-ca="hd" id="camHD" type="button">HD</button><button data-ca="mic" id="camMic" type="button">🎤 Mic ON</button></div>
+  <div class="camRow"><span>Smooth</span><button data-ca="sm-" type="button">−</button><b id="camSm"></b><button data-ca="sm+" type="button">+</button><button data-ca="hd" id="camHD" type="button">HD</button><button data-ca="mic" id="camMic" type="button">🎤 Mic ON</button><button data-ca="fol" id="camFol" type="button">Follow ON</button></div>
   <div class="camRow"><button id="camGo" data-ca="rec" type="button">● Record</button><button id="camLive" type="button">Live view</button></div>
   <div id="camClips"></div>
 </div>
@@ -1221,9 +1221,9 @@ function mirUpdate(vr){const a=MIR.me;camera.getWorldPosition(MIR.h);const on=ru
   const arm=a.arms[i];if(L<.05)arm.visible=false;else{arm.visible=true;arm.position.copy(AV_Q);arm.quaternion.setFromUnitVectors(UPV,tmp2.normalize());arm.scale.set(1,L-.03,1);if(!c)a.hands[i].quaternion.setFromUnitVectors(AV_FZ,tmp2);}}}
 // ---------- v67: camera mod. A little floating camera (like a streamer's VR camera): Selfie / First person / Third person / Tripod, FOV, distance, smoothing, HD, mic.
 // Record, and when you stop the clip is saved straight to your headset (Downloads in the Files app) and plays back on the camera's screen. Clips are also kept in the game (last 8) so you can watch or save them again.
-const CAMM={on:false,panel:false,dock:false,rec:null,t0:0,acc:0,pend:false,view:-1,clips:[],loaded:false,hov:-1,arm:[true,true],trg:[false,false],h:new V3(),f:new V3(),yaw:null,pos:new V3(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),pp:new V3(),pq:new THREE.Quaternion(),placed:false,away:0,lastDraw:0,micSrc:null,W:0,H:0};
-const CAMMODES=['Selfie','First person','Third person','Tripod'],CAMSM=['Off','Low','Med','High'],CAMSMR=[1e9,12,5,2.2];
-function camS(){const d={mode:0,fov:70,dist:1.6,sm:2,hd:0,mic:1};if(!S.cam||typeof S.cam!=='object')S.cam={};for(const k in d)if(typeof S.cam[k]!=='number')S.cam[k]=d[k];return S.cam;}
+const CAMM={on:false,panel:false,dock:false,rec:null,t0:0,acc:0,pend:false,view:-1,clips:[],loaded:false,hov:-1,arm:[true,true],trg:[false,false],h:new V3(),f:new V3(),yaw:null,pos:new V3(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),pp:new V3(),pq:new THREE.Quaternion(),placed:false,away:0,lastDraw:0,micSrc:null,W:0,H:0,tp:new V3(),tq:new THREE.Quaternion(),cp:new V3(),cq:new THREE.Quaternion(),wp:new V3(),wq:new THREE.Quaternion(),lr:new V3(),plr:new V3(),init:false,snap:0,off:null,held:null,pheld:null,rel:new THREE.Matrix4(),prel:new THREE.Matrix4(),m4:new THREE.Matrix4(),dm:new THREE.PerspectiveCamera(),dm2:new THREE.Object3D(),pgo:false,fp:false};
+const CAMMODES=['Selfie','First person','Third person','Handheld'],CAMSM=['Off','Low','Med','High'],CAMSMR=[1e9,12,5,2.2];
+function camS(){const d={mode:0,fov:70,dist:1.6,sm:2,hd:0,mic:1,follow:1};if(!S.cam||typeof S.cam!=='object')S.cam={};for(const k in d)if(typeof S.cam[k]!=='number')S.cam[k]=d[k];return S.cam;}
 // the recording camera sees the world (layer 0) and a copy of YOU (layer 7, posed like the mirror), but not your first-person arms (layer 6), the camera itself or the panel
 const recCam=new THREE.PerspectiveCamera(70,16/9,.05,500);recCam.layers.set(0);recCam.layers.enable(7);
 const CAMME=makeAvatar();CAMME.lb.visible=false;CAMME.g.userData.nocol=1;CAMME.g.traverse(o=>o.layers.set(7));CAMME.g.visible=false;
@@ -1246,34 +1246,35 @@ const camPC=document.createElement('canvas');camPC.width=1024;camPC.height=564;c
 const camP=new THREE.Mesh(new THREE.PlaneGeometry(.5,.275),new THREE.MeshBasicMaterial({map:camPT,transparent:true}));camP.visible=false;scene.add(camP);
 CAMM.prev=new THREE.Mesh(new THREE.PlaneGeometry(.5*624/1024,.275*351/564),new THREE.MeshBasicMaterial({color:0xffffff}));CAMM.prev.position.set((332/1024-.5)*.5,(.5-279.5/564)*.275,.002);camP.add(CAMM.prev);
 const CAMBTN=[[0,20,14,260,86],[1,268,14,508,86],[2,516,14,756,86],[3,764,14,1004,86],['fov-',664,104,734,164],['fov+',934,104,1004,164],['dst-',664,172,734,232],['dst+',934,172,1004,232],['sm-',664,240,734,300],['sm+',934,240,1004,300],
- ['hd',664,308,829,368],['mic',839,308,1004,368],['cp',664,376,734,455],['cn',934,376,1004,455],['cl',742,376,926,455],['rec',20,470,644,548],['play',20,470,326,548],['save',338,470,644,548],['hide',664,470,829,548],['off',839,470,1004,548]];
+ ['hd',664,308,764,368],['mic',772,308,890,368],['fol',898,308,1004,368],['cp',664,376,734,455],['cn',934,376,1004,455],['cl',742,376,926,455],['rec',20,470,644,548],['play',20,470,326,548],['save',338,470,644,548],['hide',664,470,829,548],['off',839,470,1004,548]];
 function camBtns(){return CAMBTN.filter(b=>CAMM.view<0?b[0]!=='play'&&b[0]!=='save':b[0]!=='rec');}
 function camTime(s){s=Math.max(0,s|0);return `${(s/60)|0}:${String(s%60).padStart(2,'0')}`;}
 function camRecSec(){return CAMM.rec?(performance.now()-CAMM.t0)/1000:0;}
 function drawCamP(){const x=camPC.getContext('2d'),c=camS(),hv=CAMM.hov;CAMM.lastDraw=T;x.clearRect(0,0,1024,564);x.fillStyle='rgba(20,22,30,.96)';x.beginPath();x.roundRect(0,0,1024,564,28);x.fill();
  x.textAlign='center';x.textBaseline='middle';const btn=(id,x0,y0,x1,y1,txt,on,col,fs=26)=>{x.fillStyle=hv===id?'#8f7dff':on?(col||'#6a4cff'):'#353a48';x.beginPath();x.roundRect(x0,y0,x1-x0,y1-y0,12);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.fillText(txt,(x0+x1)/2,(y0+y1)/2+1);};
- for(let i=0;i<4;i++){const b=CAMBTN[i];btn(i,b[1],b[2],b[3],b[4],CAMMODES[i],c.mode===i,null,28);}
+ for(let i=0;i<4;i++){const b=CAMBTN[i];btn(i,b[1],b[2],b[3],b[4],CAMMODES[i],c.mode===i&&!CAMM.off,null,28);}
  x.fillStyle='#0b0c10';x.fillRect(16,100,632,359);
  const row=(y,lab,val,a,b)=>{btn(a,664,y,734,y+60,'−',false,null,36);btn(b,934,y,1004,y+60,'+',false,null,36);x.fillStyle='#9aa3b8';x.font='800 18px Nunito,sans-serif';x.fillText(lab,834,y+16);x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText(val,834,y+42);};
  row(104,'FOV',String(c.fov),'fov-','fov+');row(172,'DISTANCE',c.dist.toFixed(1)+' m','dst-','dst+');row(240,'SMOOTHNESS',CAMSM[c.sm].toUpperCase(),'sm-','sm+');
- btn('hd',664,308,829,368,'HD',!!c.hd);btn('mic',839,308,1004,368,c.mic?'🎤 Mic ON':'🎤 Mic OFF',!!c.mic);
+ btn('hd',664,308,764,368,'HD',!!c.hd);btn('mic',772,308,890,368,c.mic?'🎤 ON':'🎤 OFF',!!c.mic,null,24);btn('fol',898,308,1004,368,c.follow?'Follow ON':'Follow OFF',!!c.follow,'#2f7a52',19);
  const n=CAMM.clips.length;btn('cp',664,376,734,455,'◀',false,null,30);btn('cn',934,376,1004,455,'▶',false,null,30);
  btn('cl',742,376,926,455,CAMM.view<0?(n?`🎞 Clips (${n})`:'No clips yet'):`Clip ${CAMM.view+1}/${n} · go LIVE`,CAMM.view>=0,'#2f7a52',CAMM.view<0?22:20);
  if(CAMM.view<0){const r=!!CAMM.rec;btn('rec',20,470,644,548,r?`■ STOP   ${camTime(camRecSec())}`:'● RECORD',r,'#d8343a',34);}
  else{const cl=CAMM.clips[CAMM.view],v=CAMM.vv;btn('play',20,470,326,548,v&&!v.paused?'⏸ Pause':'▶ Play',false,null,30);btn('save',338,470,644,548,cl&&cl.saved?'💾 Saved again':'💾 Save to headset',false,'#2f7a52',26);}
  btn('hide',664,470,829,548,'Hide',false,null,26);btn('off',839,470,1004,548,'Camera off',false,'#d8343a',22);
- x.fillStyle='#6b7388';x.font='700 15px Nunito,sans-serif';x.fillText(CAMM.view<0?(CAMM.rec?'Recording... press STOP to send it to your headset':'Live view · press RECORD, then STOP to send the clip to your headset'):'Playing a clip you made · LIVE goes back to the camera',332,557);
+ x.fillStyle='#6b7388';x.font='700 15px Nunito,sans-serif';x.fillText(CAMM.view<0?(CAMM.rec?'Recording... press STOP to send it to your headset':'Squeeze grip on the camera or this panel to grab it · STOP sends the clip to your headset'):'Playing a clip you made · LIVE goes back to the camera',512,557);
  camPT.needsUpdate=true;}
 function camPlace(snap){camera.getWorldPosition(CAMM.h);const w=headYaw();CAMM.f.set(Math.sin(w),0,Math.cos(w));
- tmp3.copy(CAMM.h).addScaledVector(CAMM.f,.55);tmp3.y-=.14;if(snap||!CAMM.placed){camP.position.copy(tmp3);CAMM.placed=true;}else camP.position.lerp(tmp3,.12);camP.lookAt(CAMM.h);}
-function camOn(){if(CAMM.on)return;CAMM.on=true;camS();camSize();CAMM.yaw=null;CAMM.placed=false;CAMM.pp.set(0,0,0);camG.visible=true;CAMME.g.visible=true;clipsLoad();}
+ tmp3.copy(CAMM.h).addScaledVector(CAMM.f,.55);tmp3.y-=.14;if(snap||!CAMM.placed){camP.position.copy(tmp3);CAMM.placed=true;}else camP.position.lerp(tmp3,.12);camP.lookAt(CAMM.h);CAMM.plr.copy(rig.position);CAMM.pgo=false;}
+function camOn(){if(CAMM.on)return;CAMM.on=true;camS();camSize();CAMM.yaw=null;CAMM.placed=false;CAMM.init=false;CAMM.off=null;CAMM.held=CAMM.pheld=null;camG.visible=true;CAMME.g.visible=true;clipsLoad();}
 function camOff(){if(CAMM.rec)camRecStop();CAMM.on=false;CAMM.panel=false;camP.visible=false;camG.visible=false;CAMME.g.visible=false;camView(-1);camDock(false);camHud();}
 function camPanel(on){if(on&&!CAMM.on)camOn();CAMM.panel=on;camP.visible=on&&renderer.xr.isPresenting;if(on){camPlace(true);CAMM.hov=-1;drawCamP();}}
 // a hand menu tap: opens the camera, or hides / shows its panel
 function camHandBtn(){if(!CAMM.on){camPanel(true);return;}camPanel(!CAMM.panel);}
 function camSet(k,d){const c=camS();if(k==='fov')c.fov=Math.max(30,Math.min(120,c.fov+d*10));else if(k==='dist')c.dist=Math.max(.6,Math.min(6,Math.round((c.dist+d*.4)*10)/10));else if(k==='sm')c.sm=Math.max(0,Math.min(3,c.sm+d));save();}
 function camAct(id){const c=camS();
- if(typeof id==='number'){c.mode=id;CAMM.yaw=null;if(id===3){CAMM.pp.copy(CAMM.pos.lengthSq()?CAMM.pos:camera.getWorldPosition(tmp3));CAMM.pq.copy(CAMM.q);}save();}
+ if(typeof id==='number'){c.mode=id;CAMM.off=null;if(!c.follow)CAMM.snap=1;save();}
+ else if(id==='fol'){c.follow=c.follow?0:1;if(!c.follow){CAMM.wp.copy(CAMM.cp);CAMM.wq.copy(CAMM.cq);}save();toast(c.follow?'Camera follow ON: it moves with you.':'Camera follow OFF: it stays where it is.',2.5,'#cfe3ff');}
  else if(id==='fov-'||id==='fov+')camSet('fov',id==='fov+'?1:-1);else if(id==='dst-'||id==='dst+')camSet('dist',id==='dst+'?1:-1);else if(id==='sm-'||id==='sm+')camSet('sm',id==='sm+'?1:-1);
  else if(id==='hd'){if(CAMM.rec){toast('Stop recording first to change HD.',2.5,'#ffb3a3');return;}c.hd=c.hd?0:1;save();camSize();}
  else if(id==='mic'){c.mic=c.mic?0:1;save();}
@@ -1291,18 +1292,44 @@ function camView(i){const v=CAMM.vv;if(v){v.pause();v.removeAttribute('src');v.l
  const cl=CAMM.clips[i];if(!CAMM.vv){CAMM.vv=document.createElement('video');CAMM.vv.playsInline=true;CAMM.vv.crossOrigin='anonymous';CAMM.vv.onended=()=>{if(CAMM.panel)drawCamP();};CAMM.vv.onplay=CAMM.vv.onpause=()=>{if(CAMM.panel)drawCamP();};}
  CAMM.vv.src=clipURL(cl);CAMM.vt=new THREE.VideoTexture(CAMM.vv);CAMM.vt.colorSpace=THREE.SRGBColorSpace;CAMM.prev.material.map=CAMM.vt;CAMM.prev.material.needsUpdate=true;if(renderer.xr.isPresenting&&CAMM.panel)CAMM.vv.play().catch(()=>{});}
 // where the camera is this frame
-function camAim(dt){const c=camS(),k=1-Math.exp(-CAMSMR[c.sm]*dt);camera.getWorldPosition(CAMM.h);const w=headYaw();
- if(CAMM.yaw===null)CAMM.yaw=w;let d=w-CAMM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAMM.yaw+=d*k;const yw=CAMM.yaw;CAMM.f.set(Math.sin(yw),0,Math.cos(yw));
+function camHand(side){for(const h of hands){const s=h.userData.src;if(s&&s.handedness===side)return h;}return null;}
+// v68: smooth follow. The camera is carried along with you (walking, flying, riding) and only YOUR head turns and bobbing are smoothed, so it doesn't lag behind or shake.
+function camAim(dt,vr){const c=camS(),rate=CAMSMR[c.sm];camera.getWorldPosition(CAMM.h);const w=headYaw();
+ if(CAMM.yaw===null)CAMM.yaw=w;let d=w-CAMM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAMM.yaw+=d*(1-Math.exp(-Math.min(rate,40)*dt));const yw=CAMM.yaw;CAMM.f.set(Math.sin(yw),0,Math.cos(yw));
  recCam.fov=c.fov;recCam.updateProjectionMatrix();
- if(c.mode===3){if(!CAMM.pp.lengthSq()){CAMM.pp.copy(CAMM.pos.lengthSq()?CAMM.pos:CAMM.h);CAMM.pq.copy(CAMM.q);}recCam.position.copy(CAMM.pp);recCam.quaternion.copy(CAMM.pq);}
- else if(c.mode===1){recCam.position.copy(CAMM.h);camera.getWorldQuaternion(CAMM.q2);if(CAMM.q.lengthSq()<.5)CAMM.q.copy(CAMM.q2);CAMM.q.slerp(CAMM.q2,k);recCam.quaternion.copy(CAMM.q);}
- else{const dd=c.dist;if(c.mode===0){recCam.position.copy(CAMM.h).addScaledVector(CAMM.f,dd);recCam.position.y+=.08+dd*.06;tmp3.copy(CAMM.h);tmp3.y-=.12;}
-  else{recCam.position.copy(CAMM.h).addScaledVector(CAMM.f,-dd);recCam.position.y+=.25+dd*.15;tmp3.copy(CAMM.h).addScaledVector(CAMM.f,1.2);tmp3.y-=.15;}
-  recCam.lookAt(tmp3);CAMM.q.copy(recCam.quaternion);}
- CAMM.pos.copy(recCam.position);if(c.mode!==3)CAMM.pp.set(0,0,0);recCam.updateMatrixWorld(true);
- camG.position.copy(recCam.position);camG.quaternion.copy(recCam.quaternion);camG.visible=c.mode!==1;}
+ const TP=CAMM.tp,TQ=CAMM.tq;let r=rate,carry=!!c.follow;const hand=CAMM.held||(vr&&c.mode===3?camHand('right'):null);
+ if(hand){hand.updateMatrixWorld(true);if(CAMM.held){CAMM.m4.multiplyMatrices(hand.matrixWorld,CAMM.rel);CAMM.m4.decompose(TP,TQ,tmp3);}else{hand.getWorldPosition(TP);hand.getWorldQuaternion(TQ);TP.add(tmp3.set(0,.03,-.08).applyQuaternion(TQ));}r=Math.max(r,12);carry=true;}
+ else if(!c.follow&&!CAMM.snap){TP.copy(CAMM.wp);TQ.copy(CAMM.wq);carry=false;}
+ else if(CAMM.off){TP.copy(CAMM.off.p).applyAxisAngle(UPV,yw).add(CAMM.h);TQ.setFromAxisAngle(UPV,yw).multiply(CAMM.off.q);}
+ else if(c.mode===1){TP.copy(CAMM.h);camera.getWorldQuaternion(TQ);}
+ else{const dd=c.mode===3?.7:c.dist,dm=CAMM.dm;if(c.mode===2){TP.copy(CAMM.h).addScaledVector(CAMM.f,-dd);TP.y+=.25+dd*.15;tmp3.copy(CAMM.h).addScaledVector(CAMM.f,1.2);tmp3.y-=.15;}
+  else{TP.copy(CAMM.h).addScaledVector(CAMM.f,dd);TP.y+=.08+dd*.06;tmp3.copy(CAMM.h);tmp3.y-=.12;}dm.position.copy(TP);dm.lookAt(tmp3);TQ.copy(dm.quaternion);}
+ if(CAMM.snap){CAMM.snap=0;CAMM.wp.copy(TP);CAMM.wq.copy(TQ);}
+ if(!CAMM.init){CAMM.init=true;CAMM.cp.copy(TP);CAMM.cq.copy(TQ);CAMM.lr.copy(rig.position);}
+ tmp3.copy(rig.position).sub(CAMM.lr);CAMM.lr.copy(rig.position);if(carry)CAMM.cp.add(tmp3);
+ const k=1-Math.exp(-r*dt);CAMM.cp.lerp(TP,k);CAMM.cq.slerp(TQ,k);if(CAMM.cp.distanceTo(TP)>30){CAMM.cp.copy(TP);CAMM.cq.copy(TQ);}
+ recCam.position.copy(CAMM.cp);recCam.quaternion.copy(CAMM.cq);recCam.updateMatrixWorld(true);CAMM.pos.copy(CAMM.cp);CAMM.q.copy(CAMM.cq);
+ CAMM.fp=c.mode===1&&c.follow&&!CAMM.off&&!CAMM.held;camG.position.copy(CAMM.cp);camG.quaternion.copy(CAMM.cq);camG.visible=!CAMM.fp;}
+// VR: squeeze a grip on the camera to hold it, or on the panel to move it. Let go and it stays there (with Follow ON it keeps that spot next to you as you move).
+function camNear(c){if(!CAMM.on||!c)return '';c.getWorldPosition(tmp);if(camG.visible&&tmp.distanceTo(camG.position)<.17)return 'cam';
+ if(camP.visible){camP.updateMatrixWorld(true);const lp=camP.worldToLocal(tmp.clone());if(Math.abs(lp.z)<.09&&Math.abs(lp.x)<.27&&Math.abs(lp.y)<.16)return 'pan';}return '';}
+function camGrab(){for(const c of hands){const src=c.userData.src;if(!src)continue;const u=c.userData,gp=src.gamepad,gr=!!(gp&&gp.buttons[1]&&gp.buttons[1].pressed),was=!!u.cgr;u.cgr=gr;
+  if(gr&&!was&&!CARRY&&!CAMM.held&&!CAMM.pheld){const n=camNear(c);c.updateMatrixWorld(true);
+   if(n==='cam'){CAMM.held=c;CAMM.rel.copy(c.matrixWorld).invert().multiply(CAMM.m4.compose(CAMM.cp,CAMM.cq,tmp3.set(1,1,1)));haptic(src,.6,40);sfx(700,.05,'triangle',.04);}
+   else if(n==='pan'){CAMM.pheld=c;camP.updateMatrixWorld(true);CAMM.prel.copy(c.matrixWorld).invert().multiply(camP.matrixWorld);haptic(src,.5,30);}}
+  if(!gr&&was){if(CAMM.held===c)camRelease();if(CAMM.pheld===c){CAMM.pheld=null;CAMM.plr.copy(rig.position);CAMM.pgo=false;CAMM.away=0;}}}}
+function camRelease(){const c=camS();CAMM.held=null;if(c.mode===3)c.mode=0;
+ if(c.follow){const yw=CAMM.yaw||0,iq=tmp2;CAMM.off={p:CAMM.cp.clone().sub(CAMM.h).applyAxisAngle(UPV,-yw),q:new THREE.Quaternion().setFromAxisAngle(UPV,-yw).multiply(CAMM.cq)};}
+ else{CAMM.wp.copy(CAMM.cp);CAMM.wq.copy(CAMM.cq);}save();if(CAMM.panel)drawCamP();camDockUI();}
+// the panel: carried along with you when Follow is ON, and it glides back in front of you only if you leave it far behind or turn your back on it for a while
+function camPanelMove(dt){const c=camS();
+ if(CAMM.pheld){CAMM.pheld.updateMatrixWorld(true);CAMM.m4.multiplyMatrices(CAMM.pheld.matrixWorld,CAMM.prel);CAMM.m4.decompose(camP.position,camP.quaternion,tmp3);CAMM.plr.copy(rig.position);return;}
+ tmp.copy(rig.position).sub(CAMM.plr);CAMM.plr.copy(rig.position);if(c.follow)camP.position.add(tmp);if(!c.follow)return;
+ camera.getWorldPosition(CAMM.h);tmp.copy(camP.position).sub(CAMM.h);const dl=tmp.length();tmp.y=0;tmp.normalize();const w=headYaw(),dot=tmp.dot(tmp2.set(Math.sin(w),0,Math.cos(w)));
+ CAMM.away=(dl>2.2||dot<-.2)?CAMM.away+dt:0;if(CAMM.away>1.5){CAMM.away=0;CAMM.pgo=true;}
+ if(CAMM.pgo){const f=tmp2;tmp3.copy(CAMM.h).addScaledVector(f,.55);tmp3.y-=.14;const k=1-Math.exp(-5*dt);camP.position.lerp(tmp3,k);CAMM.dm2.position.copy(camP.position);CAMM.dm2.lookAt(CAMM.h);camP.quaternion.slerp(CAMM.dm2.quaternion,k);if(camP.position.distanceTo(tmp3)<.03)CAMM.pgo=false;}}
 // your body as the camera sees it (same idea as the mirror)
-function camPose(vr){const a=CAMME,c=camS();a.g.visible=c.mode!==1;if(!a.g.visible)return;
+function camPose(vr){const a=CAMME;a.g.visible=!CAMM.fp;if(!a.g.visible)return;
  const eq=myEq(),key=eq.join(',');if(CAMM.fitKey!==key){if(a.fit)a.body.remove(a.fit);a.fit=buildFit(eq);a.body.add(a.fit);a.fit.traverse(o=>o.layers.set(7));CAMM.fitKey=key;}animFit(a.fit,T);
  a.body.position.copy(CAMM.h);if(!vr)a.body.position.y-=.68;{const w=headYaw();let d=w-(CAMM.fa??w);d=Math.atan2(Math.sin(d),Math.cos(d));CAMM.fa=(CAMM.fa??w)+d*.35;a.body.rotation.y=CAMM.fa;}a.body.updateMatrixWorld(true);
  for(let i=0;i<2;i++){let h=null;if(vr)for(const q of hands){const src=q.userData.src;if(src&&(src.handedness==='left')===(i===0))h=q;}
@@ -1318,9 +1345,8 @@ function camPanelInput(){if(!camP.visible)return;camP.updateMatrixWorld(true);le
   if(id!==-1&&((CAMM.arm[hi]&&Math.abs(lp.z)<.015)||(trig&&!CAMM.trg[hi]))){CAMM.arm[hi]=false;CAMM.trg[hi]=trig;haptic(src,.7,50);sfx(900,.05,'triangle',.05);camAct(id);return;}
   CAMM.trg[hi]=trig;}
  if(best!==CAMM.hov){CAMM.hov=best;drawCamP();if(best!==-1&&bh)haptic(bh.userData.src,.2,15);}}
-function camUpdate(dt,vr){if(!CAMM.on)return;camAim(dt);camPose(vr);
- if(CAMM.panel){camP.visible=vr;if(vr){camPanelInput();camera.getWorldPosition(CAMM.h);const w=headYaw();tmp.copy(camP.position).sub(CAMM.h);const dl=tmp.length(),far=dl>1.4;tmp.y=0;tmp.normalize();const off=tmp.dot(tmp2.set(Math.sin(w),0,Math.cos(w)))<.2;
-  CAMM.away=(far||off)?CAMM.away+dt:0;if(CAMM.away>1.2||dl>4){CAMM.away=0;camPlace(true);}/* comes back in front of you when you walk or fly away from it */}}
+function camUpdate(dt,vr){if(!CAMM.on)return;if(vr)camGrab();else CAMM.held=CAMM.pheld=null;camAim(dt,vr);camPose(vr);
+ if(CAMM.panel){camP.visible=vr;if(vr){camPanelMove(dt);if(!CAMM.pheld)camPanelInput();}}
  if(CAMM.rec){const s=camRecSec();if(s>600){toast('Clips stop at 10 minutes. Saving it now.',3,'#cfe3ff');camRecStop();}if(CAMM.panel&&T-CAMM.lastDraw>.5)drawCamP();CAMM.led.material.color.setHex((T*2|0)%2?0xff2a2a:0x551515);}else CAMM.led.material.color.setHex(0x552222);
  // your own voice goes into the clip too (when your mic is on and Mic is ON on the camera)
  const want=CAMM.rec&&camS().mic&&VC.on&&VC.pre2&&VC.pre2[3]||null;if(want!==CAMM.micSrc){if(CAMM.micSrc)try{CAMM.micSrc.disconnect(CAMM.micG);}catch(e){}if(want&&CAMM.micG)try{want.connect(CAMM.micG);}catch(e){}CAMM.micSrc=want&&CAMM.micG?want:null;}
@@ -1362,12 +1388,12 @@ function clipDel(id){return clipTx('readwrite',s=>s.delete(id));}
 function clipsLoad(){if(CAMM.loaded)return;CAMM.loaded=true;clipTx('readonly',s=>s.getAll()).then(l=>{if(!l)return;const have=new Set(CAMM.clips.map(c=>c.id));for(const c of l)if(c&&c.blob&&!have.has(c.id))CAMM.clips.push(c);CAMM.clips.sort((a,b)=>b.id-a.id);CAMM.clips.length=Math.min(CAMM.clips.length,8);if(CAMM.panel)drawCamP();camDockUI();});}
 // desktop / phone: a small camera window on the right side of the screen (O opens it, U starts / stops recording)
 function camDock(on=!CAMM.dock){CAMM.dock=on;$('camDock').hidden=!on;if(on){camOn();camDockUI();if(document.pointerLockElement)document.exitPointerLock();}else{const v=$('camVid');v.pause();if(CAMM.on&&!CAMM.rec&&!CAMM.panel){CAMM.on=false;camG.visible=false;CAMME.g.visible=false;}if(running&&$('menu').hidden&&!renderer.xr.isPresenting&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}camHud();}
-function camDockUI(){if(!CAMM.dock)return;const c=camS();for(const b of document.querySelectorAll('[data-cm]'))b.classList.toggle('on',+b.dataset.cm===c.mode);
- $('camFov').textContent=c.fov;$('camDst').textContent=c.dist.toFixed(1)+' m';$('camSm').textContent=CAMSM[c.sm];$('camHD').classList.toggle('on',!!c.hd);$('camMic').classList.toggle('on',!!c.mic);$('camMic').textContent=c.mic?'🎤 Mic ON':'🎤 Mic OFF';
+function camDockUI(){if(!CAMM.dock)return;const c=camS();for(const b of document.querySelectorAll('[data-cm]'))b.classList.toggle('on',+b.dataset.cm===c.mode&&!CAMM.off);
+ $('camFov').textContent=c.fov;$('camDst').textContent=c.dist.toFixed(1)+' m';$('camSm').textContent=CAMSM[c.sm];$('camHD').classList.toggle('on',!!c.hd);$('camMic').classList.toggle('on',!!c.mic);$('camMic').textContent=c.mic?'🎤 Mic ON':'🎤 Mic OFF';$('camFol').classList.toggle('on',!!c.follow);$('camFol').textContent=c.follow?'Follow ON':'Follow OFF';
  const g=$('camGo');g.textContent=CAMM.rec?`■ Stop ${camTime(camRecSec())}`:'● Record';g.classList.toggle('rec',!!CAMM.rec);
  $('camClips').innerHTML=CAMM.clips.length?CAMM.clips.map((cl,i)=>`<div><span>🎞 ${camTime(cl.dur)} · ${new Date(cl.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><button data-cv="${i}">▶</button><button data-cs="${i}">💾</button><button data-cd="${i}">🗑</button></div>`).join(''):'<i>No clips yet. Press Record, then Stop.</i>';}
 function camHud(){const b=$('recB');if(!b)return;b.hidden=!CAMM.rec;if(CAMM.rec)b.textContent='● REC '+camTime(camRecSec());if(CAMM.dock){const g=$('camGo');if(g&&CAMM.rec)g.textContent=`■ Stop ${camTime(camRecSec())}`;}}
-$('camDock').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;initAudio();const d=t.dataset;
+$('camDock').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;initAudio();t.blur();/* so Space / WASD keep moving you instead of pressing the button again */const d=t.dataset;
  if(d.cm!==undefined)camAct(+d.cm);else if(d.ca)camAct(d.ca);else if(t.id==='camX')camDock(false);
  else if(d.cv!==undefined){const cl=CAMM.clips[+d.cv];if(cl){const v=$('camVid');v.src=clipURL(cl);v.hidden=false;camCv.hidden=true;v.play().catch(()=>{});}}
  else if(d.cs!==undefined){const cl=CAMM.clips[+d.cs];if(cl){if(document.body.classList.contains('touch'))clipShare(cl);else clipSave(cl);}}
@@ -3024,7 +3050,7 @@ function update(dt,vr){
   for(const c of hands){const u=c.userData,lp=c.position;
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
-   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;if(NET.admin)admToggle();else openKP();}else PL.rsT=T;}PL.rs=rs;}}}
+   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!camNear(c)&&!CAMM.held&&!CAMM.pheld&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;if(NET.admin)admToggle();else openKP();}else PL.rsT=T;}PL.rs=rs;}}}
   // v54: arm walking like the video Kyle sent: push your hands against the ground (or trees, walls) to move, jump and climb. The joystick still works too.
   if(MV.arm&&!RIDE.on&&!RD.on&&!SK.on){mx=mz=0;jump=false;}
   if(MV.arm&&!RIDE.on&&!RD.on&&!MVP.open&&!IDX.open&&!SK.on)PL.holding=gtStep(dt,KP.open);
@@ -3423,7 +3449,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=67;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=68;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5390,7 +5416,7 @@ function solHome(){const L=[];for(const o of HOME)if(o.isGroup&&o.visible)L.push
  {const occl=r=>r&&r.traverse(o=>{if(o.isSprite&&o.material.depthTest===false&&!o.userData.see){o.material.depthTest=true;o.material.depthWrite=false;}});
   occl(world);occl(SHOPB.g);occl(GOLDB.g);occl(OGB.g);occl(RB.g);occl(RB.g2);for(const o of HOME)occl(o);}}
 
-if(window.__NP)Object.assign(window.__NP,{CAMM,drawCamP,camPC,camPanel,camAct,drawTab,tabC,EV,EVB,SOL,solHit,MKT,TRD,TTS,ttSlotW,TTC,uiAt,onEvMsg,onTabMsg,ttPress,ttPickPress,RB,rbPress,bugPress,askDone,askText,openKP,kpPress,KP,drawKP});
+if(window.__NP)Object.assign(window.__NP,{camGrab,camAim,camG,hands,rig,camS,CAMM,drawCamP,camPC,camPanel,camAct,drawTab,tabC,EV,EVB,SOL,solHit,MKT,TRD,TTS,ttSlotW,TTC,uiAt,onEvMsg,onTabMsg,ttPress,ttPickPress,RB,rbPress,bugPress,askDone,askText,openKP,kpPress,KP,drawKP});
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
