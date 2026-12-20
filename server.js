@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 76;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 77;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -106,7 +106,7 @@ function leave(c) {
   c.cvz = 0;
   if (!c.lobby) return;
   const set = lobbies.get(c.lobby);
-  if (set) { set.delete(c); for (const o of set) send(o, { t: 'left', id: c.id }); if (!set.size) lobbies.delete(c.lobby); }
+  if (set) { set.delete(c); for (const o of set) send(o, { t: 'left', id: c.id }); if (!set.size) { lobbies.delete(c.lobby); if (typeof CVOPEN !== "undefined") CVOPEN.delete(c.lobby); } }
   c.lobby = null;
 }
 function join(c, want) {
@@ -122,6 +122,7 @@ function join(c, want) {
   c.slot = pref >= 0 && !used.has(pref) ? pref : [0, 1, 2, 3, 4, 5].find(i => !used.has(i));
   if (c.slot === undefined) c.slot = 0;
   send(c, { t: 'slot', n: c.slot });
+  send(c, { t: 'cvopen', on: CVOPEN.has(name) ? 1 : 0 });
   if (EV.on) send(c, evState());
   if (XDROP && Date.now() - XDROP < 3600000) send(c, { t: 'xdrop', at: XDROP });
   if (XSTOP && Date.now() - XSTOP < 3600000) send(c, { t: 'xstop', at: XSTOP });
@@ -635,6 +636,7 @@ const CV_TYPES = 'ddddddffffffffbfbfbbbbbffbbbbbbbdddbbbbbbbgbgbgddddddddddddggb
 const CV_T = { d: { hp: 30, rs: 40e3, c: 3 }, f: { hp: 50, rs: 45e3, c: 5 }, b: { hp: 120, rs: 60e3, c: 10 }, g: { hp: 450, rs: 120e3, c: 30 } };
 const CV_FIGHT = 6 * 60e3, CV_REST = 90e3, CV_LEN = [2.4, 4.4, 3.2, 7.5, 5, 7];
 const CVL = new Map();
+const CVOPEN = new Set();   // v77: lobbies where an owner opened the caverns early (owner panel)
 function cvGet(lobby) {
   let L = CVL.get(lobby);
   if (!L) {
@@ -822,6 +824,14 @@ function act(admin, m) {
     if (!['coinrain', 'fireworks', 'party'].includes(k)) return;
     sendAll({ t: 'fx', k, at: Date.now() });
     return say(admin, { msg: ({ coinrain: 'Snow coins are raining on everyone!', fireworks: 'Fireworks for everyone!', party: 'Snow party for everyone!' })[k] });
+  }
+  if (m.a === 'cvopen') {
+    // v77: open or close the Forgotten Caverns early, only for the owner's own lobby
+    if (!admin.lobby) return say(admin, { msg: 'Join a lobby first.' });
+    const on = !!(m.x && m.x.on);
+    if (on) CVOPEN.add(admin.lobby); else CVOPEN.delete(admin.lobby);
+    for (const o of members(admin.lobby)) send(o, { t: 'cvopen', on: on ? 1 : 0, by: 1 });
+    return say(admin, { msg: on ? 'Forgotten Caverns open in your lobby (' + admin.lobby + ').' : 'Forgotten Caverns closed again in your lobby.' });
   }
   if (m.a === 'xev') {
     // owner panel: start a Christmas event (Snowman Siege / Gloomlin Heist) for everyone
