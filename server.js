@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 73;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 75;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -103,6 +103,7 @@ function publicLobby() {
 function leave(c) {
   tradeDrop(c);
   btDrop(c);
+  c.cvz = 0;
   if (!c.lobby) return;
   const set = lobbies.get(c.lobby);
   if (set) { set.delete(c); for (const o of set) send(o, { t: 'left', id: c.id }); if (!set.size) lobbies.delete(c.lobby); }
@@ -185,6 +186,7 @@ wss.on('connection', (c, req) => {
     else if (m.t === 'grhit' || m.t === 'grin' || m.t === 'grpick' || m.t === 'grret') grMsg(c, m);
     else if (m.t === 'rcreq' || m.t === 'rcfin') raceMsg(c, m);
     else if ((m.t === 'btreq' || m.t === 'btans' || m.t === 'btmove' || m.t === 'btquit') && c.lobby) btMsg(c, m);
+    else if (m.t && m.t.startsWith('cv') && c.lobby) cvMsg(c, m);
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
     else if (m.t === 'chat' && c.lobby) chatMsg(c, m);
     else if ((m.t === 'report' || m.t === 'bug' || m.t === 'madd') && c.lobby) reportMsg(c, m);
@@ -539,7 +541,7 @@ setInterval(() => {
 }, 250);
 
 // ---------- Christmas (Dec 1 - Jan 6): Grumpus invades the North Pole every 30 minutes (2 min warning, then up to 8 min fight) ----------
-const XMAS_ON = () => { const d = new Date(), m = d.getUTCMonth(), day = d.getUTCDate(); return m === 11 || (m === 0 && day <= 7) || (m === 10 && day === 30); };   // a day of slack for time zones
+const XMAS_ON = () => { const d = new Date(), m = d.getUTCMonth(), day = d.getUTCDate(); return (m === 11 && Date.now() < Date.UTC(d.getUTCFullYear(), 11, 26, 6)) || (m === 10 && day === 30); };   // v75: the North Pole event ends Dec 26 (Forgotten Caverns open)
 const GR_EVERY = 30 * 60e3, GR_WARN = 2 * 60e3, GR_FIGHT = 8 * 60e3, GR_GOAL = 12, GR_STUN = 8000;
 const GR = { ph: 'off', id: 0, win: -1, hp: 1, max: 1, tot: [0, 0, 0, 0], tmax: 1, ret: 0, stun: 0, start: 0, end: 0, dmg: new Map(), nextAtk: 0, lastK: -1, gifts: new Map(), gn: 0, nextGift: 0, half: false };
 const grState = () => ({ t: 'gr', ph: GR.ph, id: GR.id, hp: Math.max(0, Math.round(GR.hp)), max: GR.max, tot: GR.tot.map(h => Math.max(0, Math.round(h))), tmax: GR.tmax, ret: GR.ret, goal: GR_GOAL, end: GR.end, start: GR.start, stun: GR.stun, low: GR.hp < GR.max * 0.25 });
@@ -625,6 +627,120 @@ setInterval(() => {
     sendAll({ t: 'gratk', k, tg: tg[Math.floor(Math.random() * tg.length)].id, s: Math.floor(Math.random() * 1e9) });
   }
 }, 250);
+
+// ---------- v75: The Forgotten Caverns. Each lobby has its own bats and its own Hollow Queen ----------
+// The game sends cvin (0 = not in the cave, 1 = in the cave, 2 = in the Hollow Queen's room), cvhit (bat damage), cvagg (a bat wants to fight me),
+// cvwall (I broke the lab wall) and cvbh (damage on the Queen). The server decides health, deaths, who a bat chases, attacks and rewards.
+const CV_TYPES = 'ddddddffffffffbfbfbbbbbffbbbbbbbdddbbbbbbbgbgbgddddddddddddggbbffg';   // must match FCBATS in public/index.html
+const CV_T = { d: { hp: 30, rs: 40e3, c: 3 }, f: { hp: 50, rs: 45e3, c: 5 }, b: { hp: 120, rs: 60e3, c: 10 }, g: { hp: 450, rs: 120e3, c: 30 } };
+const CV_FIGHT = 6 * 60e3, CV_REST = 90e3, CV_LEN = [2.4, 4.4, 3.2, 7.5, 5, 7];
+const CVL = new Map();
+function cvGet(lobby) {
+  let L = CVL.get(lobby);
+  if (!L) {
+    L = { hp: [...CV_TYPES].map(t => CV_T[t].hp), dead: new Array(CV_TYPES.length).fill(0), hit: [...CV_TYPES].map(() => new Map()), tg: new Array(CV_TYPES.length).fill(null), wall: 0,
+      b: { ph: 'sleep', id: 0, hp: 1, max: 1, end: 0, dmg: new Map(), nextAtk: 0, n: 0, last: -1, away: 0, sync: 0 } };
+    CVL.set(lobby, L);
+  }
+  return L;
+}
+const cvMembers = (lobby, z = 1) => [...(lobbies.get(lobby) || [])].filter(c => (c.cvz | 0) >= z && c.readyState === 1);
+function cvSend(lobby, m, z = 1) { const s = JSON.stringify(m); for (const c of cvMembers(lobby, z)) c.send(s); }
+const cvBossState = b => ({ t: 'cvb', ph: b.ph, id: b.id, hp: Math.max(0, Math.round(b.hp)), max: b.max, end: b.end });
+function cvState(L) {
+  const now = Date.now();
+  return { t: 'cv', hp: L.hp.map(Math.round), dead: L.dead.map((d, i) => d > now ? i : -1).filter(i => i >= 0),
+    tg: L.tg.map((t, i) => t && t.u > now ? [i, t.id, t.u] : null).filter(Boolean), wall: L.wall > now ? L.wall : 0, b: cvBossState(L.b) };
+}
+function cvDrop(t) {
+  const r = Math.random(), d = { c: CV_T[t].c };
+  if (t === 'g') { if (r < 0.03) d.cos = 'c_batwings'; else if (r < 0.11) d.egg = Math.random() < 0.7 ? 2 : 3; }
+  else if (t === 'b' && r < 0.025) d.egg = Math.random() < 0.6 ? 1 : 2;
+  return d;
+}
+const cvHpFor = n => Math.min(200000, 30000 + 22000 * Math.max(0, n - 1));
+function cvBossEnd(lobby, L, won) {
+  const b = L.b, top = [...b.dmg.values()].sort((x, y) => y.d - x.d).slice(0, 5).map(p => ({ nm: p.nm, d: Math.round(p.d) }));
+  b.ph = won ? 'dead' : 'sleep'; b.end = won ? Date.now() + CV_REST : 0; b.hp = b.max;
+  if (!won) { cvSend(lobby, { t: 'cvbl', top }); cvSend(lobby, cvBossState(b)); return; }
+  const ranked = [...b.dmg.entries()].sort((x, y) => y[1].d - x[1].d).map(e => e[0]);
+  for (const c of lobbies.get(lobby) || []) {
+    const i = c.did ? ranked.indexOf(c.did) : -1; let me = null;
+    if (i >= 0) {
+      const p = b.dmg.get(c.did);
+      const cos = ['c_fangs']; if (i === 0 || Math.random() < 0.2) cos.push('c_queenwings');
+      const r = Math.random();
+      me = { rank: i + 1, d: Math.round(p.d), c: 150 + Math.min(350, Math.round(p.d / 150)) + (i === 0 ? 100 : 0), cos, egg: r < 0.03 ? 5 : r < 0.25 ? 4 : r < 0.6 ? 3 : 0 };
+    }
+    send(c, { t: 'cvbw', top, me });
+  }
+  cvSend(lobby, cvBossState(b));
+}
+function cvMsg(c, m) {
+  if (!c.lobby) return;
+  const L = cvGet(c.lobby), now = Date.now();
+  if (m.t === 'cvin') { const was = c.cvz | 0; c.cvz = Math.max(0, Math.min(2, m.z | 0)); if (c.cvz && !was) send(c, cvState(L)); return; }
+  if (!c.cvz) return;
+  // at most 3000 bat damage a second per player
+  if (!c.cvW || now - c.cvW > 1000) { c.cvW = now; c.cvD = 0; c.cvB = 0; }
+  if (m.t === 'cvhit') {
+    const i = m.i | 0; if (i < 0 || i >= L.hp.length || L.dead[i] > now) return;
+    let n = Number(m.n); if (!Number.isFinite(n) || n <= 0) return; n = Math.min(n, 800, 3000 - c.cvD); if (n <= 0) return; c.cvD += n;
+    L.hp[i] -= n; L.hit[i].set(c.id, now);
+    if (L.hp[i] > 0) { cvSend(c.lobby, { t: 'cvh', i, hp: Math.round(L.hp[i]) }); return; }
+    const t = CV_TYPES[i]; L.dead[i] = now + CV_T[t].rs; L.hp[i] = CV_T[t].hp; L.tg[i] = null;
+    cvSend(c.lobby, { t: 'cvd', i, by: c.id });
+    // everyone who helped in the last 20 seconds gets the reward (each rolls their own drop)
+    for (const o of cvMembers(c.lobby)) { const ht = L.hit[i].get(o.id); if (ht && now - ht < 20000) send(o, { t: 'cvrw', i, d: cvDrop(t) }); }
+    L.hit[i].clear(); return;
+  }
+  if (m.t === 'cvagg') {
+    const i = m.i | 0; if (i < 0 || i >= L.hp.length || L.dead[i] > now) return;
+    const t = L.tg[i]; if (t && t.u > now && t.id !== c.id) return;   // already chasing someone else
+    const fresh = !t || t.id !== c.id || t.u - now < 7000;
+    L.tg[i] = { id: c.id, u: now + 10000 }; if (fresh) cvSend(c.lobby, { t: 'cvag', i, tg: c.id, u: L.tg[i].u });
+    return;
+  }
+  if (m.t === 'cvwall') { if (L.wall < now) { L.wall = now + 240000; cvSend(c.lobby, { t: 'cvw', u: L.wall }); } return; }
+  if (m.t === 'cvbh') {
+    const b = L.b; if (b.ph !== 'fight' || m.id !== b.id || !c.did || c.cvz < 2) return;
+    let n = Number(m.n); if (!Number.isFinite(n) || n <= 0) return; n = Math.min(n, 6000 - c.cvB); if (n <= 0) return; c.cvB += n;
+    const p = b.dmg.get(c.did) || { nm: nameOf(c), d: 0 }; p.nm = nameOf(c); p.d += n; b.dmg.set(c.did, p);
+    b.hp -= n; if (b.hp <= 0) cvBossEnd(c.lobby, L, true);
+  }
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [lobby, L] of CVL) {
+    if (!lobbies.has(lobby)) { CVL.delete(lobby); continue; }
+    const inCave = cvMembers(lobby);
+    // bats come back
+    for (let i = 0; i < L.dead.length; i++) if (L.dead[i] && L.dead[i] <= now) { L.dead[i] = 0; L.hp[i] = CV_T[CV_TYPES[i]].hp; cvSend(lobby, { t: 'cvr', i }); }
+    const b = L.b;
+    if (b.ph === 'dead' && now >= b.end) { b.ph = 'sleep'; cvSend(lobby, cvBossState(b)); }
+    const ft = cvMembers(lobby, 2);
+    if (b.ph === 'sleep' && ft.length) {
+      b.ph = 'fight'; b.id = now; b.max = b.hp = cvHpFor(ft.length); b.end = now + CV_FIGHT; b.dmg = new Map(); b.nextAtk = now + 4000; b.n = 0; b.away = 0;
+      cvSend(lobby, cvBossState(b)); continue;
+    }
+    if (b.ph !== 'fight') continue;
+    if (!ft.length) { if (!b.away) b.away = now; if (now - b.away > 20000) { b.ph = 'sleep'; b.hp = b.max; cvSend(lobby, cvBossState(b)); } continue; }
+    b.away = 0;
+    if (now >= b.end) { cvBossEnd(lobby, L, false); continue; }
+    // more fighters: she gets tougher (only goes up)
+    const want = cvHpFor(ft.length); if (want > b.max) { b.hp += want - b.max; b.max = want; }
+    if (now - b.sync >= 500) { b.sync = now; cvSend(lobby, cvBossState(b)); }
+    if (now >= b.nextAtk) {
+      const rage = b.hp < b.max * 0.35; b.n++;
+      let k = b.n % 5 === 0 ? 5 : Math.floor(Math.random() * 4); if (k === b.last && k !== 5) k = (k + 1) % 4;
+      if (b.hp < b.max * 0.5 && k !== 5 && Math.random() < 0.2) k = 4;
+      b.last = k; b.nextAtk = now + (rage ? 2600 : 3600) + CV_LEN[k] * 600;
+      cvSend(lobby, { t: 'cvba', k, tg: ft[Math.floor(Math.random() * ft.length)].id, s: Math.floor(Math.random() * 1e9) });
+    }
+    void inCave;
+  }
+}, 250);
+
 
 // ---------- reindeer races: best times (top 10, saved in data/mod.json) and group races inside a lobby ----------
 const RACES = new Map();   // lobby -> { id, at, list: [{ did, cid, nm, ms }], timer }
@@ -765,7 +881,7 @@ function act(admin, m) {
     saveMod(); return say(admin, {msg: nm + ' is unbanned.' });
   }
   if (m.a === 'grstart') {
-    if (!XMAS_ON()) return say(admin, { msg: 'Grumpus only comes at Christmas (Dec 1 to Jan 6).' });
+    if (!XMAS_ON()) return say(admin, { msg: 'Grumpus only comes at Christmas (Dec 1 to Dec 25).' });
     if (GR.ph === 'fight') return say(admin, { msg: 'Grumpus is already here.' });
     GR.win = Math.floor(Date.now() / GR_EVERY) * GR_EVERY; grWarn(Date.now(), Date.now() + 15000);
     return say(admin, { msg: 'Grumpus arrives at the North Pole in 15 seconds!' });
