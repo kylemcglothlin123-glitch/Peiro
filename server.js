@@ -656,9 +656,10 @@ const LOG = [];
 const ERR = /already left|is gone|can't|not here|not banned|already here|Removing|old version|Only owners|Mods can/;
 function say(admin, o) { const msg = o.msg; send(admin, { t: 'actok', msg }); if (!ERR.test(msg)) { LOG.unshift({ nm: nameOf(admin), msg, t: Date.now() }); if (LOG.length > 20) LOG.length = 20; } }
 // v69: Co-Owners have the owner panel (rank 2), but only the main owner (Sky Crown code) can take Co-Owner away
-const rankOf = c => c.admin ? 3 : (c.staff === 'owner' || c.co) ? 2 : c.staff === 'mod' ? 1 : 0;
-const roleName = c => { const r = rankOf(c); return r === 2 && c.co && c.staff !== 'owner' ? 'coowner' : ['', 'mod', 'owner', 'kyle'][r]; };
-const tgtRank = o => Math.max(rankOf(o), roleOf(o) === 'Owner' ? 2 : roleOf(o) === 'Mod' ? 1 : 0);
+// v70b: Kyle took the owner panel away from Co-Owners: they get the mod panel (rank 1), but mods still can't kick or ban them (target rank 2)
+const rankOf = c => c.admin ? 3 : c.staff === 'owner' ? 2 : (c.staff === 'mod' || c.co) ? 1 : 0;
+const roleName = c => { const r = rankOf(c); return r === 1 && c.co ? 'coowner' : ['', 'mod', 'owner', 'kyle'][r]; };
+const tgtRank = o => Math.max(rankOf(o), o.co ? 2 : 0, roleOf(o) === 'Owner' ? 2 : roleOf(o) === 'Mod' ? 1 : 0);
 function rePresence(o) { if (!o.state || !o.lobby) return; if (o.cc) o.state.cc = 1; else delete o.state.cc; if (o.co) o.state.co = 1; else delete o.state.co; if (o.nc) o.state.nc = o.nc; else delete o.state.nc;
   for (const p of lobbies.get(o.lobby) || []) if (p !== o) send(p, { t: 'p', id: o.id, d: o.state }); }
 function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }

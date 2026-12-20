@@ -2225,7 +2225,7 @@ function revokeRole(what){const ids=what==='mod'?['modhawk']:what==='owner'?['sk
  for(const id of ids){if(!S.owned[id])continue;delete S.owned[id];delete S.vars[id];if(RIDE.on&&RIDE.b&&RIDE.b.id===id)dismount();const k=pets.findIndex(p=>p.b.id===id);if(k>=0){scene.remove(pets[k].m);if(buddy===pets[k])buddy=null;pets.splice(k,1);}if(S.buddy===id)S.buddy=null;}
  hedgeDirty=true;save();toast(what==='mod'?'The owner took away your Mod status.':'The owner took away your Owner status.',5,'#ff9a9a');}
 function giveBird(id,v=0){if(!BY[id])return false;birdAdd(id,v);save();return true;}
-function grantRole(what,m){if(what==='coowner'){const tok=String(m&&m.tok||'').replace(/[^0-9a-f]/g,'').slice(0,32);if(!tok)return;const had=S.co;S.co=tok;save();if(m.quiet||had)return;announce('🔱 You are a Peiro Co-Owner!','You get the owner panel, and everyone sees the CO-OWNER tag above your name and the badge on your chest.','#ff8c2a');fxStart('fireworks');}
+function grantRole(what,m){if(what==='coowner'){const tok=String(m&&m.tok||'').replace(/[^0-9a-f]/g,'').slice(0,32);if(!tok)return;const had=S.co;S.co=tok;save();if(m.quiet||had)return;announce('🔱 You are a Peiro Co-Owner!','You get the mod panel, and everyone sees the CO-OWNER tag above your name and the badge on your chest.','#ff8c2a');fxStart('fireworks');}
  else if(what==='nc'){const c=String(m&&m.c||''),tok=String(m&&m.tok||'').replace(/[^0-9a-f]/g,'').slice(0,32);if(!NCOL[c]||!tok)return;S.nc={c,t:tok};save();toast(`🎨 The owner gave you a special ${c} name!`,5,c==='rainbow'?'#ff9aff':NCOL[c]);}
  else if(what==='cc'){const tok=String(m&&m.tok||'').replace(/[^0-9a-f]/g,'').slice(0,32);if(!tok)return;const had=S.cc;S.cc=tok;save();if(m.quiet||had)return;announce('🎬 You are a Peiro Content Creator!','Thanks for making videos about the game. Everyone sees the CC tag on your name now.');fxStart('fireworks');}
  else if(what==='mod'){S.noMod=0;giveBird('modhawk');toast('The owner made you a Mod! Mod Hawk is in your stone hedge.',5,'#3fd0ff');}
@@ -2346,8 +2346,8 @@ const TROLLS=[['🌀 Spin','spin'],['🔄 Backwards controls','invert'],['🏀 B
 const GIFTB=BIRDS.filter(b=>b.r!=='owner'&&b.r!=='mod');
 const ADM={hid:true,view:null,sub:null,bpage:0,page:0,msg:'',confirm:null,btns:[],hover:-1,armed:true,trig:false};
 function admPlayers(){const out=[];for(const l of (NET.stats&&NET.stats.lobbies)||[])for(const p of l.players||[])out.push({...p,me:p.id===NET.myId,lob:l.pub?l.n:'Code '+l.n});return out;}
-const admTR=p=>p.k?3:p.ro==='Owner'?2:p.ro==='Mod'?1:0;
-const admRank=()=>({mod:1,owner:2,coowner:2,kyle:3})[NET.role]||0;
+const admTR=p=>p.k?3:p.ro==='Owner'||p.co?2:p.ro==='Mod'?1:0;
+const admRank=()=>({mod:1,owner:2,coowner:1,kyle:3})[NET.role]||0;
 // tell the server if you're an owner or mod (from your birds), so you get the panel
 setInterval(()=>{if(!NET.ws||!NET.room||!NET.room.raw||!NET.hello)return;const r=myRole();if(r!==NET.sentRole){NET.sentRole=r;NET.room.raw({t:'staff',ro:r});}},1500);
 const BANS=[['1 day',1440],['5 days',7200],['10 days',14400],['1 month',43200],['5 months',216000],['10 months',432000],['1 year',525600],['Forever',0]];
