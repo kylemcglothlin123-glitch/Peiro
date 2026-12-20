@@ -159,8 +159,8 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div id="cross"></div>
   <div id="toast"></div>
   <div id="chatLog"></div><div id="chatBox" hidden><div id="chatHd">💬 Server chat · everyone in Peiro sees this</div><div id="chatRow"><input id="chatIn" placeholder="Type a message, Enter to send" maxlength="120" autocomplete="off" spellcheck="false"><button id="chatSend" type="button">Send</button></div><div id="chatOwn" hidden><button id="gvBtn" type="button">📢 Voice to everyone: OFF</button><span>Start a message with ! for a big banner</span></div></div>
-  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · O camera (U record) · Enter chat · T skip time · Esc menu</div>
-  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bDaily">Daily</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bCam">Camera</button></div>
+  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · O camera (U record) · Enter chat · H whistle for your bird · J throw seeds · T skip time · Esc menu</div>
+  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bDaily">Daily</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bCam">Camera</button><button id="bWhis">Whistle</button><button id="bSeed">Seeds</button></div>
   <div id="recB" hidden></div>
 </div>
 <div id="camDock" hidden><div id="camHd">📷 Camera <button id="camX" type="button">✕</button></div>
@@ -186,6 +186,7 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
       <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height , squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
       <li>🎁 Daily Rewards: play every day to claim a reward (Pecs, eggs, and on Day 7 a piece of the Sunrise Set you can only get here). It pops up after you start playing, or tap 🎁 Daily in the menu, or use the Daily Rewards board beside Daily Challenges at your nest. Miss a day and the calendar starts again at Day 1, but you keep your Sunrise Set pieces. New rewards unlock at midnight US Central time.</li>
+      <li>👋 Call and feed your bird: in VR, raise a hand by your head and wave and your bird lands on your hand (flick your hand to send it flying, lower your arm and it moves to your shoulder, pet it with your other hand). Whistle into your mic (voice chat on) and it hops on your shoulder. Squeeze a grip on the seed pouch on your right hip to grab seeds, let go to throw them and your bird flies over to eat. Hold the seeds still and it eats from your hand. Feeding heals your bird, wakes a worn-out bird and gives a little XP. On a computer press H to whistle and J to throw seeds.</li>
       <li>📷 Camera: in VR open the hand menu and tap 📷 Camera. A camera floats next to you with a screen like a streamer's camera: pick Selfie, First person, Third person or Tripod, change FOV, distance and smoothness, then press RECORD. When you press STOP the video is saved straight to your headset (Files app, Downloads) and plays back on the camera's screen. On a computer press O for the camera (U starts or stops recording); on a phone tap Camera.</li>
     </ul></details>
   </div>
@@ -939,7 +940,7 @@ function burst(p,color,n,spd=4){for(let i=0;i<n&&parts.length<260;i++){const m=n
 let toastT=0;
 const QUIET=/woke up!|appeared!|joined (the game|your lobby)|Covered in mud|Frozen solid|^Welcome|Bosses wait in lairs|^⚠|Squeeze a grip|is with you now|Sky Boss Island is arriving|Get closer to kick|^[A-Z][a-z]+ [A-Z][a-z]+: /;
 // pop-ups: only warnings and important messages (kicks, bans, updates, trades, mic, purchases, owner gifts) still show; game events don't
-const TKEEP=/Daily reward|on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music|clip|camera|Recording/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
+const TKEEP=/Daily reward|on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music|clip|camera|Recording|seed|whistle|your hand|shoulder/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
 function toast(msg,sec=3.5,col='#fff'){if(!msg||QUIET.test(msg)||THIDE.test(msg))return;if(!TKEEP.test(msg)&&col!=='#ffb3a3'&&col!=='#ff9a9a')return;$('toast').textContent=msg;$('toast').style.color=col;$('toast').classList.add('on');vrToast.set(msg,col);vrToast.visible=renderer.xr.isPresenting;toastT=sec;}
 
 // ---------- eggs ----------
@@ -974,6 +975,132 @@ const BUDDY_SPOTS=[[2.4,1.7],[2.4,-1.7],[1.2,1.4],[1.2,-1.4],[-1.4,1.6],[-1.4,-1
 function setPetVar(p,v){const pos=p.m.position.clone(),vis=p.m.visible;scene.remove(p.m);p.m=makeBird(p.b,v,evoOf(p.b.id));p.m.scale.setScalar(petScale(p.b));p.m.position.copy(pos);p.m.visible=vis;scene.add(p.m);p.v=v;}
 function addPet(b,from){const v=S.pick[b.id]||0;const m=makeBird(b,v,evoOf(b.id));m.scale.setScalar(petScale(b));m.position.copy(from);scene.add(m);
  const p={b,m,v,ang:rnd(0,PI*2),rad:rnd(4,11),h:rnd(5,8),sp:rnd(.25,.5)*(Math.random()<.5?1:-1),tgt:null,t:0};pets.push(p);return p;}
+
+// ---------- v72: hand gestures: wave or whistle to call your bird, throw seeds to feed it ----------
+// GES.mode: '' = normal follow, 'hand' = perched on your hand, 'shoulder' = on your shoulder, 'launch' = flicked off your hand,
+// 'pile' = flying to seeds on the ground, 'hfeed' = eating seeds from your hand
+const GES={mode:'',hand:null,p:null,t:0,cd:0,low:0,pile:null,eat:0,vel:new V3(),petT:0,wv:[{},{}],hs:1,wh:{n:0,cd:0,f:new Float32Array(1024),k:0}};
+const SEED={n:8,max:8,rt:0,hold:null,still:0,fly:[],piles:[],xpT:-99};
+const GSG=new THREE.SphereGeometry(.024,6,4),GSM=mat(0xf2c94c,0x3a2a08);
+const GSP=new V3(),GSQ=new V3(),GSR=new V3(),GSF=new V3();
+// seed pouch on the monkey's right hip (you see it when you look down in VR)
+const POUCH=new THREE.Group();{const br=0x8a5a2b;P(GS,mat(br),[.09,.1,.07],[0,0,0],POUCH);P(GC,mat(0x5a3a1a),[.045,.03,.045],[0,.06,0],POUCH);
+ for(let k=0;k<5;k++)P(GS,GSM,[.022,.022,.022],[Math.cos(k*1.3)*.022,.085,Math.sin(k*1.3)*.022],POUCH);POUCH.position.set(-.19,-.22,.06);monkey.add(POUCH);POUCH.traverse(q=>q.layers.set(6));}
+function pouchW(v){POUCH.updateWorldMatrix(true,false);return POUCH.getWorldPosition(v);}
+function seedNear(c){if(!c||!renderer.xr.isPresenting)return false;c.getWorldPosition(GSP);return GSP.distanceTo(pouchW(GSQ))<.22;}
+function gesBird(){const b=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(!b)return null;let p=pets.find(q=>q.b.id===b.id);if(!p){p=addPet(b,headW.clone().add(new V3(0,2,0)));}buddy=p;return p;}
+function chirp(n=3){for(let i=0;i<n;i++)setTimeout(()=>sfx(rnd(2200,3000),.07,'sine',.05,1.35),i*90);}
+function whistleSfx(){if(!AC)return;sfx(1500,.18,'sine',.06,1.5);setTimeout(()=>sfx(2250,.22,'sine',.06,.7),200);}
+// small floating hearts
+const HEART=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='54px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('❤️',32,36);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const hearts=[];
+function heartFx(p,n=4){for(let i=0;i<n&&hearts.length<24;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:HEART,transparent:true,depthWrite:false}));s.scale.setScalar(.14);s.position.copy(p).add(GSQ.set(rnd(-.12,.12),rnd(0,.1),rnd(-.12,.12)));scene.add(s);hearts.push({s,life:1.2+i*.15,vy:rnd(.35,.6)});}}
+function heartsUpd(dt){for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.life-=dt;h.s.position.y+=h.vy*dt;h.s.material.opacity=Math.min(1,h.life*2);if(h.life<=0){scene.remove(h.s);h.s.material.dispose();hearts.splice(i,1);}}}
+function fold(m,a=.25){const w=m.userData.wings;w[0].rotation.set(0,-1.2,a);w[1].rotation.set(0,1.2,-a);}// wings swept back along the body
+function unfold(m){const w=m.userData.wings;w[0].rotation.y=0;w[1].rotation.y=0;}
+function gesBuzz(c,v=.5,ms=50){if(c&&c.userData.src)haptic(c.userData.src,v,ms);}
+function gesClear(){if(GES.p&&GES.p.m){GES.p.m.scale.setScalar(petScale(GES.p.b));unfold(GES.p.m);}GES.mode='';GES.hand=null;GES.pile=null;GES.eat=0;}
+// call your bird: to the hand that waved (VR), or to your shoulder (whistle, H key, Whistle button)
+function gesCall(how,hand){if(!running||RIDE.on||RD.on)return;const p=gesBird();
+ if(!p){toast('Hatch a bird first, then whistle or wave to call it.',3,'#ffb3a3');return;}
+ if(how==='shoulder'&&GES.mode==='shoulder'&&GES.p===p){gesClear();chirp(2);toast(`${p.b.name} hopped off your shoulder.`,2,'#ffd27a');return;}
+ if(GES.mode==='hfeed')return;
+ gesClear();GES.p=p;GES.mode=how;GES.hand=hand||null;GES.t=T;GES.low=0;GES.arr=false;p.m.visible=true;chirp(2);
+ toast(how==='hand'?`👋 ${p.b.name} is coming to your hand!`:`🎵 ${p.b.name} heard your whistle!`,2.2,'#ffd27a');if(hand)gesBuzz(hand,.4,40);}
+// where the bird should sit right now (perch spot) and which way it faces
+function gesSpot(out){const w=headYaw();GSF.set(Math.sin(w),0,Math.cos(w));
+ if(GES.mode==='hand'||GES.mode==='hfeed'){GES.hand.getWorldPosition(out);out.y+=GES.mode==="hfeed"?.03:.065;if(GES.mode==='hfeed')out.addScaledVector(GSF,.1);return true;}
+ if(GES.mode==='shoulder'){if(renderer.xr.isPresenting){out.copy(headW).addScaledVector(GSR.set(GSF.z,0,-GSF.x),.21).addScaledVector(GSF,-.02);out.y-=.3;}
+  else{out.copy(headW).addScaledVector(GSR.set(GSF.z,0,-GSF.x),.5).addScaledVector(GSF,.95);out.y-=.38;}return true;}
+ return false;}
+function seedReward(p){const b=p.b;heartFx(p.m.position.clone().add(GSQ.set(0,.25,0)),5);chirp(4);sfx(880,.15,'triangle',.05,1.3);
+ if(BHP[b.id]!=null)BHP[b.id]=bhpMax(b);delete BREST[b.id];let xp='';if(T-SEED.xpT>20){SEED.xpT=T;plAddXP(b,6);xp=' +6 XP';}
+ for(const c of hands)gesBuzz(c,.3,40);toast(`❤️ ${b.name} loved the seeds!${xp}`,2.5,'#ffd27a');}
+// the bird is the follower and a gesture has it: move and animate it here. Returns true when it did.
+function gesPet(p,dt){if(GES.p!==p||!GES.mode)return false;if(RIDE.on||RD.on||!running){gesClear();return false;}
+ const m=p.m,b=p.b,base=petScale(b);m.visible=true;
+ if(GES.mode==='launch'){unfold(m);GES.vel.y-=4*dt;m.position.addScaledVector(GES.vel,dt);GES.vel.multiplyScalar(Math.exp(-1.2*dt));flap(m,T,.9,16);m.userData.body.rotation.x=b.upright?-1.1:-.2;
+  m.rotation.y=Math.atan2(GES.vel.x,GES.vel.z);m.scale.setScalar(Math.min(base,m.scale.x+dt*base));if(T-GES.t>1.3)gesClear();return true;}
+ if(GES.mode==='pile'){const pl=GES.pile;if(!pl||!SEED.piles.includes(pl)||pl.p.distanceTo(headW)>45){gesClear();return false;}
+  GSP.copy(pl.p);GSQ.copy(GSP).sub(m.position);const d=GSQ.length();
+  if(d>.12){unfold(m);m.position.addScaledVector(GSQ,Math.min(1,dt*Math.max(2.2,9/Math.max(d,.5))));if(!b.walk&&d>.6)m.position.y+=Math.min(1.2,d*.15)*dt*3;m.rotation.y+=Math.atan2(Math.sin(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y),Math.cos(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y))*Math.min(1,dt*6);
+   if(b.walk)stride(m,T,.5,12);else flap(m,T,.9,14);m.userData.body.rotation.x=b.upright?-1.1:-.1;return true;}
+  // on the seeds: peck peck peck
+  m.position.copy(GSP);fold(m,.25+Math.sin(T*3)*.05);GES.eat+=dt;m.userData.body.rotation.x=(b.upright?-1.1:0)+Math.max(0,Math.sin(GES.eat*11))*.5;
+  if(GES.eat>.5&&pl.s.length&&Math.random()<dt*5){const s=pl.s.pop();scene.remove(s);}
+  if(GES.eat>2.6){for(const s of pl.s)scene.remove(s);SEED.piles.splice(SEED.piles.indexOf(pl),1);seedReward(p);gesClear();}return true;}
+ // perched (hand, shoulder) or eating from your hand
+ if(GES.mode==='hfeed'&&!(SEED.hold&&SEED.hold.hand===GES.hand)){gesClear();return false;}
+ if(!gesSpot(GSP)){gesClear();return false;}
+ const ps=base*(GES.mode==='shoulder'?(renderer.xr.isPresenting?.3:.42):.32);GSQ.copy(GSP).sub(m.position);const d=GSQ.length();
+ if(!GES.arr){// fly in, then land
+  unfold(m);  const k=Math.min(1,dt*Math.max(3,8/Math.max(d,.4)));m.position.lerp(GSP,k);if(d>.6&&!b.walk)m.position.y+=dt*1.5;m.scale.setScalar(m.scale.x+(ps-m.scale.x)*Math.min(1,dt*3));
+  m.rotation.y+=Math.atan2(Math.sin(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y),Math.cos(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y))*Math.min(1,dt*6);
+  if(b.walk)stride(m,T,.5,12);else flap(m,T,.9,14);m.userData.body.rotation.x=b.upright?-1.1:-.15;
+  if(d<.06||T-GES.t>6){GES.arr=true;sfx(1200,.05,'triangle',.04);if(GES.hand)gesBuzz(GES.hand,.6,60);chirp(1);}return true;}
+ m.position.copy(GSP);m.scale.setScalar(ps);fold(m,.25+Math.sin(T*2)*.03);tuck(m,0);
+ const w=headYaw();let want=GES.mode==='hfeed'?w+PI:w;if(GES.mode==='hand'){want=w+Math.sin(T*.7)*.6;}else if(GES.mode==='shoulder'&&!renderer.xr.isPresenting)want=w+2.3+Math.sin(T*.5)*.3;
+ let dy=want-m.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));m.rotation.y+=dy*Math.min(1,dt*4);
+ if(GES.mode==='hfeed'){GES.eat+=dt;m.userData.body.rotation.x=(b.upright?-1.1:0)+Math.max(0,Math.sin(GES.eat*11))*.45;if(Math.sin(GES.eat*11)>.95)gesBuzz(GES.hand,.15,15);
+  if(GES.eat>2.4){scene.remove(SEED.hold.g);SEED.hold=null;seedReward(p);GES.mode='hand';GES.eat=0;}}
+ else m.userData.body.rotation.x=(b.upright?-1.1:0)+Math.sin(T*2.3)*.04;
+ return true;}
+// throw (or drop) a handful of seeds from p with velocity v
+function seedThrow(p0,v){const p=p0.clone(),g=[];for(let i=0;i<9;i++){const s=new THREE.Mesh(GSG,GSM);s.userData.sbNo=true;s.position.copy(p).add(GSQ.set(rnd(-.03,.03),rnd(-.02,.02),rnd(-.03,.03)));scene.add(s);
+  g.push({s,v:v.clone().add(GSQ.set(rnd(-.5,.5),rnd(-.2,.4),rnd(-.5,.5)).multiplyScalar(.3+v.length()*.12)),rest:false});}
+ SEED.fly.push({g,t:T});sfx(500,.12,'triangle',.04,1.6);}
+function seedTake(c){if(SEED.hold)return false;if(SEED.n<1){toast(`Your seed pouch is empty. It refills in ${Math.ceil(SEED.rt)} s.`,2,'#ffb3a3');gesBuzz(c,.2,30);return true;}
+ SEED.n--;if(SEED.n<SEED.max&&SEED.rt<=0)SEED.rt=12;const g=new THREE.Group();for(let k=0;k<7;k++){const s=new THREE.Mesh(GSG,GSM);s.position.set(rnd(-.025,.025),rnd(.0,.03),rnd(-.035,.01));g.add(s);}
+ if(c){c.add(g);g.position.set(0,.03,-.02);}SEED.hold={hand:c,g};SEED.still=0;sfx(700,.06,'triangle',.04,1.3);gesBuzz(c,.5,40);return true;}
+function seedsUpd(dt,vr){if(SEED.n<SEED.max){SEED.rt-=dt;if(SEED.rt<=0){SEED.n++;SEED.rt=SEED.n<SEED.max?12:0;}}
+ for(let i=SEED.fly.length-1;i>=0;i--){const f=SEED.fly[i];let all=true;
+  for(const q of f.g){if(q.rest)continue;q.v.y-=9.8*dt;q.s.position.addScaledVector(q.v,dt);const P0=q.s.position;
+   const gy=groundAt(P0)?groundY(P0.x,P0.z,P0.y+.3):-999;if(gy>-999&&P0.y<=gy+.02&&q.v.y<0){P0.y=gy+.02;q.rest=true;}else if(P0.y<rig.position.y-40||T-f.t>8){q.rest=true;q.lost=true;}else all=false;}
+  if(all){SEED.fly.splice(i,1);const ok=f.g.filter(q=>!q.lost);for(const q of f.g)if(q.lost)scene.remove(q.s);if(!ok.length)continue;
+   const c=new V3();for(const q of ok)c.add(q.s.position);c.divideScalar(ok.length);SEED.piles.push({p:c,s:ok.map(q=>q.s),t:T+25});}}
+ for(let i=SEED.piles.length-1;i>=0;i--){const pl=SEED.piles[i];if(T>pl.t&&GES.pile!==pl){for(const s of pl.s)scene.remove(s);SEED.piles.splice(i,1);}}
+ // your bird goes for seeds on the ground near you
+ if(!GES.mode&&SEED.piles.length&&!RIDE.on&&!RD.on){const p=S.buddy&&S.owned[S.buddy]?pets.find(q=>q.b.id===S.buddy):null;if(p){let best=null,bd=30;for(const pl of SEED.piles){const d=pl.p.distanceTo(headW);if(d<bd){bd=d;best=pl;}}
+   if(best){GES.p=p;GES.mode='pile';GES.pile=best;GES.eat=0;GES.t=T;chirp(2);}}}
+ // desktop: the handful sits in front of you until thrown
+ if(SEED.hold&&!SEED.hold.hand&&SEED.hold.g.parent!==camera){camera.add(SEED.hold.g);SEED.hold.g.position.set(.22,-.2,-.45);}}
+// desktop / phone: J or the Seeds button throws a handful in front of you
+function seedKey(){if(!running||paused)return;if(RIDE.on){toast('Hop off your bird to throw seeds.',2,'#ffb3a3');return;}if(SEED.hold)return;if(SEED.n<1){seedTake(null);return;}
+ SEED.n--;if(SEED.rt<=0)SEED.rt=12;camera.getWorldDirection(GSF);camera.getWorldPosition(GSP);GSP.addScaledVector(GSF,.5);GSP.y-=.2;seedThrow(GSP,GSF.clone().multiplyScalar(5).add(GSQ.set(0,2.2,0)));
+ toast(`🌻 Seeds thrown! ${SEED.n} handfuls left.`,1.6,'#ffd27a');}
+// VR: waves, pouch grabs, throws, flicks and petting
+function gesVR(dt){const busy=IDX.open||KP.open||MVP.open||RIDE.on||RD.on;const w=headYaw();GSR.set(-Math.cos(w),0,Math.sin(w));
+ hands.forEach((c,hi)=>{const u=c.userData,src=u.src;if(!src)return;const gp=src.gamepad,gr=!!(gp&&gp.buttons[1]&&gp.buttons[1].pressed),was=!!u.sgr;u.sgr=gr;c.getWorldPosition(GSP);const sp=u.vel?u.vel.length():0;
+  // grab a handful from the pouch on your hip, let go to throw (or hold your hand still and your bird eats from it)
+  if(gr&&!was&&!busy&&!CARRY&&!SEED.hold&&seedNear(c))seedTake(c);
+  if(!gr&&was&&SEED.hold&&SEED.hold.hand===c){const g=SEED.hold.g;g.getWorldPosition(GSQ);c.remove(g);SEED.hold=null;if(GES.mode==='hfeed')gesClear();
+   const v=u.vel?u.vel.clone().multiplyScalar(1.15):new V3();seedThrow(GSQ,v);}
+  if(SEED.hold&&SEED.hold.hand===c&&GES.mode!=='hfeed'){SEED.still=sp<.35&&GSP.distanceTo(pouchW(GSQ))>.35&&GSP.y>headW.y-.7?SEED.still+dt:0;if(SEED.still>.9){const p=gesBird();if(p&&p.m.position.distanceTo(GSP)<15&&!RIDE.on){gesClear();GES.p=p;GES.mode='hfeed';GES.hand=c;GES.t=T;GES.arr=false;GES.eat=0;chirp(2);}}}
+  // flick the hand your bird sits on and it takes off
+  if(GES.mode==='hand'&&GES.hand===c&&GES.arr){if(sp>2.6&&u.vel){GES.vel.copy(u.vel).multiplyScalar(1.3);GES.vel.y+=1.5;GES.mode='launch';GES.t=T;sfx(900,.15,'triangle',.05,1.6);gesBuzz(c,.6,50);}
+   else if(gr&&!was){gesClear();chirp(1);}
+   else{if(GSP.y<headW.y-.8)GES.low+=dt;else GES.low=0;if(GES.low>1.2){GES.mode='shoulder';GES.hand=null;GES.arr=false;GES.t=T;}}}
+  // pet the perched bird with your other hand
+  if((GES.mode==='hand'||GES.mode==='shoulder')&&GES.arr&&GES.hand!==c&&GES.p&&T-GES.petT>.8&&GSP.distanceTo(GES.p.m.position)<.17){GES.petT=T;heartFx(GES.p.m.position.clone().add(GSQ.set(0,.15,0)),2);chirp(1);gesBuzz(c,.35,40);}
+  // wave: hand up near your head, swinging side to side (3 turns within 1.6 s)
+  const W=GES.wv[hi];const dy=GSP.y-headW.y,r=(GSP.x-headW.x)*GSR.x+(GSP.z-headW.z)*GSR.z;
+  if(busy||gr||PL.holding||u.gc||(SEED.hold&&SEED.hold.hand===c)||(GES.mode==='hand'&&GES.hand===c)||dy<-.18||dy>.6){W.rev=[];W.dir=0;W.ext=r;return;}
+  if(W.ext===undefined)W.ext=r;
+  if(!W.dir){if(Math.abs(r-W.ext)>.07){W.dir=Math.sign(r-W.ext);W.ext=r;}}
+  else if(W.dir>0){if(r>W.ext)W.ext=r;else if(W.ext-r>.08){W.dir=-1;W.ext=r;W.rev=(W.rev||[]).filter(t=>T-t<1.6);W.rev.push(T);}}
+  else{if(r<W.ext)W.ext=r;else if(r-W.ext>.08){W.dir=1;W.ext=r;W.rev=(W.rev||[]).filter(t=>T-t<1.6);W.rev.push(T);}}
+  if((W.rev||[]).length>=3&&T>GES.cd){W.rev=[];GES.cd=T+1.5;gesCall('hand',c);}});}
+// whistle: listen to your mic (voice chat on) for a clear, steady high note
+function whistleUpd(dt){const H=GES.wh;H.cd-=dt;const an=VC.an;if(!VC.on||!an||!AC){H.n=0;return;}if((H.k^=1))return;
+ an.getFloatFrequencyData(H.f);const bw=AC.sampleRate/an.fftSize,lo=Math.round(700/bw),hi=Math.round(4200/bw),a0=Math.round(250/bw),a1=Math.round(7000/bw);
+ let pk=-1,pv=-1e9;for(let i=lo;i<=hi;i++)if(H.f[i]>pv){pv=H.f[i];pk=i;}
+ let tot=0,near=0;for(let i=a0;i<=a1;i++){const e=Math.pow(10,H.f[i]/10);tot+=e;if(Math.abs(i-pk)<=2)near+=e;}
+ const ok=pv>-62&&tot>0&&near/tot>.55&&(!H.pk||Math.abs(pk-H.pk)<=Math.max(3,pk*.12));
+ H.pk=pk;H.n=ok?H.n+dt*2:Math.max(0,H.n-dt*3);
+ if(H.n>.32&&H.cd<=0){H.n=0;H.cd=2.5;gesCall('shoulder');}}
+function gesUpdate(dt,vr){heartsUpd(dt);seedsUpd(dt,vr);if(!running)return;if(vr)gesVR(dt);else if(SEED.hold&&SEED.hold.hand){SEED.hold.hand.remove(SEED.hold.g);SEED.hold=null;}whistleUpd(dt);
+ if(GES.mode&&(!GES.p||!pets.includes(GES.p)||GES.p.b.id!==S.buddy))gesClear();
+ if(GES.mode==='hand'&&(!vr||!GES.hand||!GES.hand.userData.src))gesClear();}
 
 // ---------- stone hedge next to your nest: your birds + eggs waiting to be carried ----------
 const HEDGE={sel:null};let hedgeDirty=true;
@@ -1581,7 +1708,7 @@ $('camDock').addEventListener('click',e=>{const t=e.target.closest('button');if(
  else if(d.cs!==undefined){const cl=CAMM.clips[+d.cs];if(cl){if(document.body.classList.contains('touch'))clipShare(cl);else clipSave(cl);}}
  else if(d.cd!==undefined){const i=+d.cd,cl=CAMM.clips[i];if(cl){if(CAMM.view===i)camView(-1);else if(CAMM.view>i)CAMM.view--;CAMM.clips.splice(i,1);clipDel(cl.id);if(cl.url)URL.revokeObjectURL(cl.url);camDockUI();}}
  else if(t.id==='camLive'){const v=$('camVid');v.pause();v.hidden=true;camCv.hidden=false;}});
-$('bCam').addEventListener('click',()=>camDock());
+$('bCam').addEventListener('click',()=>camDock());$('bWhis').addEventListener('click',()=>{initAudio();whistleSfx();gesCall('shoulder');});$('bSeed').addEventListener('click',()=>seedKey());
 addEventListener('keydown',e=>{if(!running||renderer.xr.isPresenting||e.repeat||CHT.open||codesOpen)return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
  if(e.code==='KeyO'){camDock();}else if(e.code==='KeyU'){if(CAMM.rec)camRecStop();else{if(!CAMM.on)camOn();camRecStart();}}});
 renderer.xr.addEventListener('sessionstart',()=>{if(CAMM.panel){camP.visible=true;camPlace(true);drawCamP();}});
@@ -2310,7 +2437,7 @@ function respawn(msg){if(BF.b){const bb=BF.b;bfEnd(false);if(bb.alive)msg=`${bb.
 // ---------- input ----------
 const K={};let locked=false,paused=true,running=false,bookOpen=false;
 const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
-addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
+addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}if(e.code==='KeyH'&&running&&!paused&&!e.repeat){initAudio();whistleSfx();gesCall('shoulder');return;}if(e.code==='KeyJ'&&running&&!paused&&!e.repeat){seedKey();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!CAMM.dock&&!pickOpen&&!codesOpen&&!askOpen()&&!lrOpen()&&!renderer.xr.isPresenting)showMenu();});
@@ -3420,7 +3547,7 @@ function update(dt,vr){
   for(const c of hands){const u=c.userData,lp=c.position;
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
-   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!camNear(c)&&!CAMM.held&&!CAMM.pheld&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;if(NET.admin)admToggle();else openKP();}else PL.rsT=T;}PL.rs=rs;}}}
+   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const sc=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(sc&&!PL.sc)(IDX.open?closeIndex():openIndex());PL.sc=sc;const gr=!!(gp.buttons[1]&&gp.buttons[1].pressed);if(gr&&!PL.gr&&!IDX.open&&!KP.open&&!CARRY&&!eggNear(c)&&!seedNear(c)&&!SEED.hold&&!camNear(c)&&!CAMM.held&&!CAMM.pheld&&!(RIDE.on&&RIDE.fly)&&!RD.on){openIndex();IDX.grip=true;}if(!gr&&PL.gr&&IDX.grip){closeIndex();IDX.grip=false;}PL.gr=gr;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(KP.open)closeKP();else if(T-(PL.rsT||-9)<.45){PL.rsT=-9;if(NET.admin)admToggle();else openKP();}else PL.rsT=T;}PL.rs=rs;}}}
   // v54: arm walking like the video Kyle sent: push your hands against the ground (or trees, walls) to move, jump and climb. The joystick still works too.
   if(MV.arm&&!RIDE.on&&!RD.on&&!SK.on){mx=mz=0;jump=false;}
   if(MV.arm&&!RIDE.on&&!RD.on&&!MVP.open&&!IDX.open&&!SK.on)PL.holding=gtStep(dt,KP.open);
@@ -3602,7 +3729,7 @@ function ambient(dt){
  for(const o of world.children){if(o.userData.mist)o.scale.x=6+Math.sin(T*2)*.4;if(o.userData.bob!==undefined)o.position.y+=Math.sin(T*.5+o.userData.bob)*dt*.3;if(o.userData.cloud)o.position.x+=dt*.6*(o.position.x>340?-680:1);}
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.v.y-=9*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*6;if(p.life<=0){scene.remove(p.m);parts.splice(i,1);}else if(p.life<.3)p.m.scale.multiplyScalar(.9);}
  bhpUpdate(dt);plUpdate(dt);
- for(const p of pets){const m=p.m,b=p.b;let tgt;if(RIDE.on&&p===RIDE.pet)continue;m.visible=true;
+ for(const p of pets){const m=p.m,b=p.b;let tgt;if(RIDE.on&&p===RIDE.pet)continue;if(gesPet(p,dt))continue;m.visible=true;
   if(p===buddy&&running){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
    // v59: beside you, but never inside a tree, shop, stone or wall: try the other side, then behind you
    const ty=b.walk?rig.position.y:headW.y+.5;let ok=false;for(const [fo,so] of BUDDY_SPOTS){const x=headW.x+fwd.x*fo-fwd.z*so,z=headW.z+fwd.z*fo+fwd.x*so;if(!solidAt(x,z,ty-.4,.9)&&groundY(x,z,ty)<ty+.4){tgt=tmp.set(x,0,z);ok=true;break;}}
@@ -3836,7 +3963,7 @@ function makeAvatar(){const g=new THREE.Group();scene.add(g);const br=mat(0x6b44
  const arms=[0,1].map(()=>{const a=new THREE.Group();P(GY,br,[.05,1,.05],[0,.5,0],a);g.add(a);return a;});
  const lb=label(360,80,40);lb.scale.multiplyScalar(1.3);g.add(lb);
  return {g,body,hands,arms,lb,yo:0,bird:null,bk:'',h:new V3(),fa:0,L:new V3(),R:new V3(),mp:new V3(),my:0,init:false};}
-function dropPeer(id){vcDrop(id);const a=NET.peers.get(id);if(!a)return;clearIsland(a);scene.remove(a.g);if(a.bird)scene.remove(a.bird);if(a.deer)scene.remove(a.deer);if(a.tr)scene.remove(a.tr.p);NET.peers.delete(id);}
+function dropPeer(id){vcDrop(id);const a=NET.peers.get(id);if(!a)return;clearIsland(a);scene.remove(a.g);if(a.bird)scene.remove(a.bird);if(a.gbird)scene.remove(a.gbird);if(a.deer)scene.remove(a.deer);if(a.tr)scene.remove(a.tr.p);NET.peers.delete(id);}
 async function joinLobby(code,raw){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);raw=raw?String(raw).toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40):'';const room=NET.room;
  if(!room)return {t:'For multiplayer, play at peiro-qi6x.onrender.com',c:'#ffb3a3'};
  try{if(NET.named){const n=NET.named;NET.named=null;NET.ch=room;try{await n.leave();}catch(e){}}
@@ -4066,13 +4193,13 @@ async function vcMic(){const src0=AC.createMediaStreamSource(VC.st),sink=AC.crea
  // v54: clean up the mic before it is squeezed to 12 kHz 8-bit: cut rumble, cut highs that would alias (crackle), and a fast compressor so shouting doesn't clip
  const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6800;lp.Q.value=.7;
  const cp=AC.createDynamicsCompressor();cp.threshold.value=-26;cp.knee.value=10;cp.ratio.value=12;cp.attack.value=.002;cp.release.value=.18;const mk=AC.createGain();mk.gain.value=1.5;
- src0.connect(hp);hp.connect(lp);lp.connect(cp);cp.connect(mk);const src=mk;VC.pre2=[src0,hp,lp,cp];sink.gain.value=0;sink.connect(AC.destination);VC.acc=[];VC.pos=0;VC.out=new Float32Array(VFR);VC.on2=0;VC.hang=0;
+ src0.connect(hp);hp.connect(lp);{const an=AC.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.2;hp.connect(an);VC.an=an;}lp.connect(cp);cp.connect(mk);const src=mk;VC.pre2=[src0,hp,lp,cp];sink.gain.value=0;sink.connect(AC.destination);VC.acc=[];VC.pos=0;VC.out=new Float32Array(VFR);VC.on2=0;VC.hang=0;
  const feed=d=>vcFeed(d);
  if(AC.audioWorklet&&window.AudioWorkletNode){if(!VC.wk){const code="class M extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true;}}registerProcessor('pmic',M);";
    await AC.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'application/javascript'})));VC.wk=1;}
   const n=new AudioWorkletNode(AC,'pmic');n.port.onmessage=e=>feed(e.data);src.connect(n);n.connect(sink);VC.node=[...VC.pre2,src,n,sink];}
  else{const n=AC.createScriptProcessor(2048,1,1);n.onaudioprocess=e=>feed(e.inputBuffer.getChannelData(0));src.connect(n);n.connect(sink);VC.node=[...VC.pre2,src,n,sink];}}
-function vcStopMic(){if(VC.node)for(const n of VC.node)try{n.disconnect();}catch(e){}VC.node=null;if(VC.st){for(const t of VC.st.getTracks())t.stop();VC.st=null;}VC.lvl=0;}
+function vcStopMic(){VC.an=null;if(VC.node)for(const n of VC.node)try{n.disconnect();}catch(e){}VC.node=null;if(VC.st){for(const t of VC.st.getTracks())t.stop();VC.st=null;}VC.lvl=0;}
 // downsample mic to 12 kHz, cut into 40 ms frames, only send while you are talking
 function vcFeed(d){if(!VC.on)return;const step=AC.sampleRate/VSR;let p=VC.pos;
  while(p<d.length){const i=p|0,f=p-i,a=d[i],b=i+1<d.length?d[i+1]:a;VC.out[VC.on2++]=vcSoft(a+(b-a)*f);p+=step;
@@ -4149,6 +4276,7 @@ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&/^https?:$/.test
 function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
  if(T-NET.last>1/(NET.ws&&vr?20:12)){NET.last=T;camera.getWorldPosition(tmp);camera.getWorldDirection(fwd);
   const P0={v:1,sl:NET.ws?CUR_HOME:undefined,pb:NET.ws?pets.slice(0,8).map(p=>[p.b.id,p.v|0,evoOf(p.b.id)]):undefined,ro:myRole()||undefined,og:S.og?1:undefined,ce:myEq(),fc:S.fur|0||undefined,vc:VC.on?1:undefined,nm:NET.ws?(S.name||'Monkey'):undefined,mn:NET.ws&&S.meta?S.meta:undefined,h:v3(tmp),fa:r2(Math.atan2(Math.sin(headYaw()),Math.cos(headYaw()))),L:null,R:null,rb:null,rv:0,mp:null,my:0,rd:RD.on?RD.d.i+1:undefined,dm:RD.on?v3(RD.d.m.position):undefined,dy:RD.on?r2(RD.yaw):undefined,xb:XMAS&&XMS.badge?XMS.badge:undefined,xt:XMAS&&XMS.tag?XMS.tag:undefined,xr:XMAS&&XMS.trail?XMS.trail:undefined};
+  if(NET.ws&&GES.mode&&GES.p&&GES.p.m){const m=GES.p.m;P0.gb=[GES.p.b.id,GES.p.v|0,evoOf(GES.p.b.id),v3(m.position),r2(m.rotation.y),r2(m.scale.x)];}// v72: your bird on your hand / shoulder / eating seeds
   if(vr)for(const c of hands){const src=c.userData.src;if(!src)continue;(c.userData.fist||c).getWorldPosition(tmp2);c.getWorldQuaternion(AV_WQ);const q=[r2(AV_WQ.x),r2(AV_WQ.y),r2(AV_WQ.z),r2(AV_WQ.w)];if(src.handedness==='left'){P0.L=v3(tmp2);P0.Lq=q;}else{P0.R=v3(tmp2);P0.Rq=q;}}
   if(RIDE.on&&RIDE.m){P0.rb=RIDE.b.id;P0.rv=S.pick[RIDE.b.id]||0;P0.re=evoOf(RIDE.b.id)||undefined;P0.mp=v3(RIDE.m.position);P0.my=r2(RIDE.m.rotation.y);}
   room.presence(P0).catch(()=>{});}
@@ -4170,6 +4298,10 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
    if(L<.05)arm.visible=false;else{arm.visible=true;arm.position.copy(AV_Q);arm.quaternion.setFromUnitVectors(UPV,tmp2.normalize());arm.scale.set(1,L-.03,1);}
    // hand rotation: the real controller rotation for VR players, otherwise fingers point along the arm
    {const hq=sanQ(i?ps.Rq:ps.Lq);if(hh&&hq){AV_HQ.set(hq[0],hq[1],hq[2],hq[3]).normalize();}else{AV_HQ.setFromUnitVectors(AV_FZ,L>.05?tmp2:AV_T.set(0,0,-1));}a.hands[i].quaternion.slerp(AV_HQ,a.init?k:1);}});
+  // v72: another player's bird sitting on their hand or shoulder, or eating their seeds
+  {const g=Array.isArray(ps.gb)&&typeof ps.gb[0]==='string'&&BY[ps.gb[0]]?ps.gb:null,gp=g&&sanV(g[3]);const key=g&&gp?g[0]+':'+Math.max(0,Math.min(VARS.length-1,g[1]|0))+':'+Math.max(0,Math.min(2,g[2]|0)):'';
+   if(key!==a.gk){if(a.gbird){scene.remove(a.gbird);a.gbird=null;}a.gk=key;if(key){const b=BY[g[0]];a.gbird=makeBird(b,Math.max(0,Math.min(VARS.length-1,g[1]|0)),Math.max(0,Math.min(2,g[2]|0)));a.gbird.position.fromArray(gp);scene.add(a.gbird);}}
+   if(a.gbird){AV_T.fromArray(gp);a.gbird.position.lerp(AV_T,k);a.gbird.rotation.y=sanN(g[4]);a.gbird.scale.setScalar(Math.max(.05,Math.min(1.5,sanN(g[5])||.3)));flap(a.gbird,T,.08,4);}}
   const rb=typeof ps.rb==='string'&&BY[ps.rb]?ps.rb:null,rv=Math.max(0,Math.min(VARS.length-1,sanN(ps.rv)|0)),mp=sanV(ps.mp);
   const re=Math.max(0,Math.min(2,sanN(ps.re)|0)),key=rb&&mp?rb+':'+rv+':'+re:'';if(key!==a.bk){if(a.bird){scene.remove(a.bird);a.bird=null;}a.bk=key;if(key){const b=BY[rb];a.bird=makeBird(b,rv,re);a.bird.scale.setScalar((b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1));a.bird.userData.fly=!b.walk;a.bird.userData.b=b;scene.add(a.bird);a.mp.fromArray(mp);a.my=sanN(ps.my);}}
   if(a.bird&&mp){AV_T.fromArray(mp);a.mp.lerp(AV_T,k);a.bird.position.copy(a.mp);let d=sanN(ps.my)-a.my;d=Math.atan2(Math.sin(d),Math.cos(d));a.my+=d*k;a.bird.rotation.y=a.my;
@@ -6832,7 +6964,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;con
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
  envUpdate(dt);mfxUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
- ambient(dt);
+ ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  SB.tick(dt);camUpdate(dt,vr);camRender(dt);
  if(!fbanRender())renderer.render(scene,camera);});
