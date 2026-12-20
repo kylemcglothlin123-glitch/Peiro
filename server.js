@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 68;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 69;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -32,6 +32,25 @@ function ccCheck(c, tok) {
   if (!MOD.cc[c.did]) { MOD.cc[c.did] = 'Player'; saveMod(); }
   if (!good) send(c, { t: 'grant', what: 'cc', tok: ccTok(c.did), quiet: 1 });
   return true;
+}
+// v69: Co-Owner role and owner-picked name colours use the same kind of signed pass as CC (what|device id), so they survive server wipes.
+const roleTok = (did, what) => crypto.createHmac('sha256', CC_KEY).update(what + '|' + did).digest('hex').slice(0, 32);
+const tokOk = (tok, want) => { tok = String(tok || '').replace(/[^0-9a-f]/g, '').slice(0, 32); return tok.length === 32 && crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(want)); };
+const NAME_COLS = ['red', 'orange', 'gold', 'lime', 'teal', 'sky', 'purple', 'pink', 'rainbow'];
+function coCheck(c, tok) {
+  if (!c.did) return false; if (!MOD.co) MOD.co = {}; if (!MOD.coOff) MOD.coOff = {};
+  if (MOD.coOff[c.did]) { if (tok) send(c, { t: 'cooff' }); return false; }
+  const good = tokOk(tok, roleTok(c.did, 'co'));
+  if (!good && !MOD.co[c.did]) return false;
+  if (!MOD.co[c.did]) { MOD.co[c.did] = 'Player'; saveMod(); }
+  if (!good) send(c, { t: 'grant', what: 'coowner', tok: roleTok(c.did, 'co'), quiet: 1 });
+  return true;
+}
+function ncCheck(c, nc) {
+  if (!c.did || !nc || typeof nc !== 'object') return '';
+  const col = String(nc.c || ''); if (!NAME_COLS.includes(col)) return '';
+  if (MOD.ncOff && MOD.ncOff[c.did]) { send(c, { t: 'ncoff' }); return ''; }
+  return tokOk(nc.t, roleTok(c.did, 'nc:' + col)) ? col : '';
 }
 // Cash App orders (website only): the game can't check payments, so the owner marks each order paid in the owner panel
 const ORDER_ITEMS = { b0: '400 Pecs · $1.99', b1: '1,000 Pecs · $4.99', b2: '2,200 Pecs · $9.99', b3: '5,000 Pecs · $19.99', gold: 'Golden Bundle · $1.99' };
@@ -151,7 +170,7 @@ wss.on('connection', (c, req) => {
         if (!have && (m.og || MOD.og.length < OG_MAX)) { MOD.og.push(c.did); saveMod(); if (!m.og) send(c, { t: 'oggive', n: MOD.og.length }); }
         send(c, { t: 'ogcount', left: Math.max(0, OG_MAX - MOD.og.length) }); }
       if (c.did && MOD.deliver[c.did]) { for (const d of MOD.deliver[c.did]) send(c, { t: d.back ? 'ordback' : 'ordok', c: d.c, i: d.i }); delete MOD.deliver[c.did]; saveMod(); }
-      c.cc = ccCheck(c, m.cct);
+      c.cc = ccCheck(c, m.cct); c.co = coCheck(c, m.cot); c.nc = ncCheck(c, m.nc);
       const r = c.did && MOD.revoked[c.did];
       if (r) for (const what of r) send(c, { t: 'revoke', what });
     }
@@ -191,6 +210,8 @@ wss.on('connection', (c, req) => {
     }
     else if (m.t === 'p' && c.lobby && m.d && typeof m.d === 'object') {
       if (c.cc) m.d.cc = 1; else delete m.d.cc;  // only the server says who is a Content Creator
+      if (c.co) m.d.co = 1; else delete m.d.co;  // v69: ...and who is a Co-Owner
+      if (c.nc) m.d.nc = c.nc; else delete m.d.nc;  // ...and who has an owner-given name colour
       c.state = m.d; c.lastP = now; c.away = false;   // a player who was hidden as gone shows up again for everyone
       for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'p', id: c.id, d: m.d });
     }
@@ -216,7 +237,7 @@ function chatMsg(c, m) {
   if (!tx) return;
   tx = tx.replace(CHAT_BAD, w => '*'.repeat(w.length));
   const lob = c.lobby && c.lobby.startsWith('public-') ? '' : String(c.lobby || '').replace(/^peiro-/, '').toUpperCase();
-  chatPush({ t: 'chat', id: c.id, nm: nameOf(c), ro: rk >= 2 ? 'Owner' : rk === 1 ? 'Mod' : '', cc: c.cc ? 1 : undefined, lob, tx, big: big ? 1 : undefined });
+  chatPush({ t: 'chat', id: c.id, nm: nameOf(c), ro: c.admin || c.staff === 'owner' ? 'Owner' : c.co ? 'Co-Owner' : rk === 1 ? 'Mod' : '', cc: c.cc ? 1 : undefined, lob, tx, big: big ? 1 : undefined });
 }
 
 // ---------- bird trading: up to 5 birds + Pecs each side; both accept, both confirm, then both games check and swap ----------
@@ -634,9 +655,12 @@ function raceMsg(c, m) {
 const LOG = [];
 const ERR = /already left|is gone|can't|not here|not banned|already here|Removing|old version|Only owners|Mods can/;
 function say(admin, o) { const msg = o.msg; send(admin, { t: 'actok', msg }); if (!ERR.test(msg)) { LOG.unshift({ nm: nameOf(admin), msg, t: Date.now() }); if (LOG.length > 20) LOG.length = 20; } }
-const rankOf = c => c.admin ? 3 : c.staff === 'owner' ? 2 : c.staff === 'mod' ? 1 : 0;
-const roleName = c => ['', 'mod', 'owner', 'kyle'][rankOf(c)];
+// v69: Co-Owners have the owner panel (rank 2), but only the main owner (Sky Crown code) can take Co-Owner away
+const rankOf = c => c.admin ? 3 : (c.staff === 'owner' || c.co) ? 2 : c.staff === 'mod' ? 1 : 0;
+const roleName = c => { const r = rankOf(c); return r === 2 && c.co && c.staff !== 'owner' ? 'coowner' : ['', 'mod', 'owner', 'kyle'][r]; };
 const tgtRank = o => Math.max(rankOf(o), roleOf(o) === 'Owner' ? 2 : roleOf(o) === 'Mod' ? 1 : 0);
+function rePresence(o) { if (!o.state || !o.lobby) return; if (o.cc) o.state.cc = 1; else delete o.state.cc; if (o.co) o.state.co = 1; else delete o.state.co; if (o.nc) o.state.nc = o.nc; else delete o.state.nc;
+  for (const p of lobbies.get(o.lobby) || []) if (p !== o) send(p, { t: 'p', id: o.id, d: o.state }); }
 function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }
 const MOD_ACTS = new Set(['kick', 'ban', 'unban', 'timeout', 'repban', 'repdel']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
@@ -799,9 +823,39 @@ function act(admin, m) {
     if (give) { delete MOD.ccOff[o.did]; MOD.cc[o.did] = nm0; o.cc = true; send(o, { t: 'grant', what: 'cc', tok: ccTok(o.did) }); }
     else { delete MOD.cc[o.did]; MOD.ccOff[o.did] = 1; o.cc = false; send(o, { t: 'ccoff' }); }
     saveMod();
-    if (o.state && o.lobby) { if (o.cc) o.state.cc = 1; else delete o.state.cc; for (const p of lobbies.get(o.lobby) || []) if (p !== o) send(p, { t: 'p', id: o.id, d: o.state }); }
+    rePresence(o);
     if (give) chatSys('🎬 ' + nm0 + ' is now a Peiro Content Creator!');
     return say(admin, { msg: give ? nm0 + ' is a Content Creator now 🎬' : nm0 + ' is not a Content Creator anymore.' });
+  }
+  if (m.a === 'givecoowner' || m.a === 'takecoowner') {
+    // v69 Staff panel: Co-Owner = owner panel + gold-orange tag and chest badge. Any owner can give it; only the main owner can take it from someone else.
+    const give = m.a === 'givecoowner';
+    if (!o.did) return say(admin, { msg: nm0 + ' has an old version of the game. Ask them to reload, then try again.' });
+    if (!give && o !== admin && rk < 3) return say(admin, { msg: 'Only the main owner can take Co-Owner away.' });
+    if (!give && o.admin) return say(admin, { msg: nm0 + ' has your Sky Crown code, so the panel can\'t change them.' });
+    if (!MOD.co) MOD.co = {}; if (!MOD.coOff) MOD.coOff = {};
+    if (give) { delete MOD.coOff[o.did]; MOD.co[o.did] = nm0; o.co = true; send(o, { t: 'grant', what: 'coowner', tok: roleTok(o.did, 'co') }); }
+    else { delete MOD.co[o.did]; MOD.coOff[o.did] = 1; o.co = false; send(o, { t: 'cooff' }); }
+    saveMod(); sendRole(o); rePresence(o);
+    if (give) chatSys('🔱 ' + nm0 + ' is now a Peiro Co-Owner!');
+    return say(admin, { msg: give ? nm0 + ' is a Co-Owner now 🔱' : nm0 + ' is not a Co-Owner anymore.' });
+  }
+  if (m.a === 'giveog') {
+    // v69 Staff panel: give the OG Bundle (OG Raven + OG Cap, Shades and Chain) to someone who missed the first 100
+    if (!o.did) return say(admin, { msg: nm0 + ' has an old version of the game. Ask them to reload, then try again.' });
+    if (!Array.isArray(MOD.og)) MOD.og = []; if (!MOD.og.includes(o.did)) { MOD.og.push(o.did); saveMod(); }
+    send(o, { t: 'oggive', n: 0 }); return say(admin, { msg: nm0 + ' got the OG Bundle 😎' });
+  }
+  if (m.a === 'namecol') {
+    // v69 Staff panel: a special name colour on their name tag ('none' takes it away)
+    const col = String((m.x && m.x.c) || '');
+    if (col !== 'none' && !NAME_COLS.includes(col)) return;
+    if (!o.did) return say(admin, { msg: nm0 + ' has an old version of the game. Ask them to reload, then try again.' });
+    if (!MOD.ncOff) MOD.ncOff = {};
+    if (col === 'none') { MOD.ncOff[o.did] = 1; o.nc = ''; send(o, { t: 'ncoff' }); }
+    else { delete MOD.ncOff[o.did]; o.nc = col; send(o, { t: 'grant', what: 'nc', c: col, tok: roleTok(o.did, 'nc:' + col) }); }
+    saveMod(); rePresence(o);
+    return say(admin, { msg: col === 'none' ? nm0 + '\'s name colour is back to normal.' : nm0 + ' has a ' + col + ' name now 🎨' });
   }
   if (m.a === 'fun') {
     const k = String((m.x && m.x.k) || '');
@@ -846,7 +900,7 @@ const lobName = name => name.startsWith('public-') ? 'Public ' + name.slice(7) :
 function stats() {
   const list = [];
   for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
-    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0, cc: o.cc ? 1 : 0 })) });
+    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0, cc: o.cc ? 1 : 0, co: o.co ? 1 : 0, og: o.did && Array.isArray(MOD.og) && MOD.og.includes(o.did) ? 1 : 0, nc: o.nc || undefined })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
   // v61: open reports for the Reports panel, with whether the reported player is online (and in which lobby) right now
   const reps = (MOD.reports || []).filter(r => !r.done).slice(-40).reverse().map(r => {
