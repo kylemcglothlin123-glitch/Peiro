@@ -295,6 +295,7 @@ const BEGG={};// special boss eggs: id 101+ -> {t: difficulty, boss, map, bird (
  const EL=[0,1,2,3,...BIRDS.filter(b=>BN[b.id]).map(b=>b.id)];
  EL.forEach((e,n)=>{const id=101+n,cl=typeof e==='number',d=cl?BOSSES[e]:null,b=cl?null:BY[e],t=cl?d.tier:POOL.findIndex(P=>P.includes(e))+1,tn=Math.min(5,t+1);
   BEGG[id]={t,boss:cl?d.name:BN[e][1],map:cl?CL[e][0]:BN[e][0],bird:cl?null:e,c:cl?d.color:b.body,a:cl?d.accent:(b.belly||b.beak)};
+  BEGG[id].st=cl?['moss','thorn','lava','ice'][e]:{pigeon:'stone',sparrow:'storm',crow:'shadow',duck:'moss',mockingbird:'thorn',bluejay:'ice',parrot:'storm',owl:'shadow',penguin:'ice',flamingo:'coral',toucan:'moss',peacock:'crystal',pterodactyl:'stone',phoenix:'lava'}[e]||'stone';
   EGGN[id]=`${BEGG[id].boss} egg`;EGGC[id]=[BEGG[id].c,BEGG[id].a];HATCH[id]=HATCH[tn];ODDS[id]=ODDS[tn];if(cl)d.egg=id;else BEGG[id].key=e;});
  const eggOf=k=>+Object.keys(BEGG).find(i=>BEGG[i].key===k);
  for(const d of BOSSES)d.gone=1;// classic + Christmas mini bosses: off the main island
@@ -999,11 +1000,35 @@ function makeEgg(t){if(BEGG[t])return makeBossEgg(t);const g=new THREE.Group(),[
  for(let i=0;i<6;i++){const th=i*1.9,ph=.6+(i%3)*.5;P(GS0,mat(a),[.05,.05,.03],[Math.sin(ph)*Math.cos(th)*.21,.29+Math.cos(ph)*.27,Math.sin(ph)*Math.sin(th)*.21],g,[0,-th,0]);}
  return g;}
 // v81: a boss's own special egg: the boss's colours, zig-zag bands, a gold crest on the front and a soft glow
-function makeBossEgg(t){const B=BEGG[t],g=new THREE.Group(),bc=new THREE.Color(B.c),em=bc.clone().multiplyScalar(.18).getHex();P(GS,mat(B.c,em),[.22,.29,.22],[0,.29,0],g);
- for(const [y,r] of[[.2,.205],[.38,.2]])for(let i=0;i<10;i++){const q=i/10*PI*2;P(GC,mat(B.a,new THREE.Color(B.a).multiplyScalar(.25).getHex()),[.045,.07,.025],[Math.cos(q)*r,y+(i%2?.02:-.02),Math.sin(q)*r],g,[0,-q,i%2?PI:0]);}
- for(let i=0;i<5;i++){const q=i*1.3+.6;P(GS0,mat(B.a),[.04,.04,.025],[Math.cos(q)*.2,.29+Math.sin(i*2.1)*.05,Math.sin(q)*.2],g,[0,-q,0]);}
- P(GS0,mat(0xffd23a,0x805a00),[.05,.06,.03],[0,.31,.215],g);P(GC,mat(0xffd23a,0x805a00),[.03,.05,.02],[0,.36,.21],g);
- const h=new THREE.Mesh(GS,new THREE.MeshBasicMaterial({color:B.a,transparent:true,opacity:.16,depthWrite:false}));h.scale.set(.3,.38,.3);h.position.y=.29;h.userData.nocol=1;g.add(h);return g;}
+// v82: every boss egg has its own themed shell: glowing seams, crystals/thorns/vines, a rune base and slowly orbiting bits (slow, no flashing)
+const EGST={lava:{s:0x2a1e1e,g:0xff6a1a,o:0xffb23a},ice:{s:0xcfeeff,g:0x5ad8ff,o:0xe8fbff},moss:{s:0x4a5a32,g:0x9aff6a,o:0xb8ff8a},thorn:{s:0x3a2226,g:0xff4a3a,o:0xff8a7a},
+ storm:{s:0x4a5a78,g:0xffe04a,o:0xdfe8ff},shadow:{s:0x1e1a2a,g:0xb07aff,o:0xd8b8ff},coral:{s:0xffb0c0,g:0xff6a9a,o:0xfff4f0},crystal:{s:0xe8e0ff,g:0x7af0ff,o:0xffd2fa},stone:{s:0x8a8478,g:0xffd23a,o:0xfff0b0}};
+function eggPt(th,ph,r=1){return new V3(.22*r*Math.sin(ph)*Math.cos(th),.29+.29*r*Math.cos(ph),.22*r*Math.sin(ph)*Math.sin(th));}
+function makeBossEgg(t){const B=BEGG[t],st=B.st||'stone',E=EGST[st],g=new THREE.Group();let sd=t*977;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ const bc=new THREE.Color(B.c).lerp(new THREE.Color(E.s),.55).getHex(),sh=mat(bc,new THREE.Color(bc).multiplyScalar(.12).getHex()),gl=mat(E.g,new THREE.Color(E.g).multiplyScalar(.85).getHex()),
+  ac=mat(B.a,new THREE.Color(B.a).multiplyScalar(.2).getHex()),dk=mat(new THREE.Color(bc).multiplyScalar(.6).getHex()),gd=mat(0xffd23a,0x6a4a00);
+ P(st==='ice'||st==='crystal'?GS0:GS,sh,[.22,.29,.22],[0,.29,0],g);if(st==='ice'||st==='crystal')P(GS,sh,[.2,.27,.2],[0,.29,0],g,[0,.3,0]);
+ const seam=(th,ph,n,dth,w)=>{let a=eggPt(th,ph,1.02);for(let i=0;i<n;i++){th+=dth*(.6+r()*.8);ph=Math.min(2.8,Math.max(.35,ph+(r()-.5)*.7));const b=eggPt(th,ph,1.02),m=P(GB,gl,[w,w,a.distanceTo(b)+w],[(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2],g);m.lookAt(b);a=b;}};
+ const nS=st==='lava'?5:st==='stone'?2:3;for(let k=0;k<nS;k++)seam(k/nS*PI*2+r(),.5+r()*1.8,st==='storm'?5:7,(st==='storm'?.5:.32)*(k%2?1:-1),st==='lava'?.022:.016);
+ const out=(th,ph,geo,m,s,tilt=0)=>{const p=eggPt(th,ph,.95),n=new V3(p.x/.0484,(p.y-.29)/.0841,p.z/.0484).normalize(),o=P(geo,m,s,[p.x,p.y,p.z],g);o.quaternion.setFromUnitVectors(new V3(0,1,0),n);if(tilt)o.rotateX(tilt);return o;};
+ if(st==='lava'){for(let i=0;i<9;i++)out(r()*PI*2,.6+r()*2,GD,dk,[.06,.03,.06]);for(let i=0;i<4;i++)out(i*1.6+r(),.25+r()*.2,GC,dk,[.035,.12,.035]);}
+ else if(st==='ice'){for(let i=0;i<7;i++)out(i/7*PI*2,.35+(i%2)*.35,GC,gl,[.035,.2+(i%3)*.06,.035],.25);out(0,0,GC,gl,[.05,.26,.05]);}
+ else if(st==='crystal'){for(let i=0;i<10;i++)out(r()*PI*2,.4+r()*2.1,GS0,[gl,ac,gd][i%3],[.045,.07,.045]);}
+ else if(st==='moss'){for(let i=0;i<3;i++)seam(i*2.1,2.6,9,.45,.022);for(let i=0;i<10;i++)out(r()*PI*2,.5+r()*2,GS0,mat(0x5a9a3a),[.05,.012,.03]);for(let i=0;i<4;i++){const a=i*1.7+.3,x=Math.cos(a)*.21,z=Math.sin(a)*.21;P(GY,mat(0xf0e8d0),[.012,.05,.012],[x,.025,z],g);P(GS0,gl,[.04,.022,.04],[x,.055,z],g);}}
+ else if(st==='thorn'){for(let i=0;i<16;i++){const k=i/16;out(k*PI*4,.45+k*2.2,GC,i%2?ac:dk,[.035,.15,.035]);}}
+ else if(st==='storm'){P(GY,gd,[.232,.03,.232],[0,.29,0],g);}
+ else if(st==='shadow'){for(let i=0;i<6;i++)out(i/6*PI*2,1.57,GB,gl,[.04,.012,.06]);}
+ else if(st==='coral'){for(let i=0;i<5;i++){const a=i*1.26,x=Math.cos(a)*.2,z=Math.sin(a)*.2;P(GC,ac,[.025,.16,.025],[x,.08,z],g,[Math.sin(a)*.3,0,-Math.cos(a)*.3]);P(GC,ac,[.018,.08,.018],[x*1.15,.13,z*1.15],g,[Math.sin(a)*.8,0,-Math.cos(a)*.8]);}for(let i=0;i<8;i++)out(r()*PI*2,.6+r()*1.8,GS,mat(0xfff4f0,0x30302a),[.022,.022,.022]);}
+ else{for(let i=0;i<8;i++)out(i/8*PI*2,1.3,GB,gl,[.035,.035,.01]);P(GY,gd,[.225,.025,.225],[0,.24,0],g);}
+ // gold crest with the boss's gem + a carved rune base
+ P(GS0,gd,[.06,.07,.035],[0,.33,.215],g);P(GS0,gl,[.035,.035,.03],[0,.33,.24],g);
+ P(GY,mat(0x5a5462),[.25,.04,.25],[0,.02,0],g);for(let i=0;i<6;i++){const a=i/6*PI*2;P(GB,gl,[.03,.008,.06],[Math.cos(a)*.22,.042,Math.sin(a)*.22],g,[0,-a,0]);}
+ npMergeParts(g,[],false,true);
+ const orb=new THREE.Group();orb.position.y=.29;g.add(orb);const om=mat(E.o,new THREE.Color(E.o).multiplyScalar(.7).getHex());
+ for(let i=0;i<4;i++){const a=i/4*PI*2;P(st==='lava'?GD:st==='ice'||st==='crystal'?GS0:st==='storm'?GS:GB,om,st==='storm'?[.04,.025,.04]:[.025,.025,.025],[Math.cos(a)*.34,Math.sin(a*2)*.06,Math.sin(a)*.34],orb,[a,a,0]);}
+ const h=new THREE.Mesh(GS,new THREE.MeshBasicMaterial({color:E.g,transparent:true,opacity:.09,depthWrite:false}));h.scale.set(.27,.35,.27);h.position.y=.29;h.userData.nocol=1;g.add(h);
+ const o0=orb.children[0],ph=r()*6;o0.onBeforeRender=()=>{orb.rotation.y=T*.5+ph;orb.rotation.z=Math.sin(T*.4+ph)*.15;h.material.opacity=.07+.03*Math.sin(T*1.1+ph);};
+ g.userData.egg2=1;return g;}
 const groundEggs=[],nest=[];
 const SLOTS=[new V3(-.55,.35,.3),new V3(.55,.35,.3),new V3(0,.35,-.5)];
 function dropEgg(tier,pos){if(S.tut>=TUT.length){const ok=addShelf(tier);save();setTimeout(()=>toast(ok?`The ${EGGN[tier]} went straight to your stone hedge!`:'Your stone hedge is full, so the egg was lost. Hatch some eggs!',4,ok?'#ffd27a':'#ffb3a3'),4300);return;}const g=makeEgg(tier);g.position.copy(pos);g.scale.setScalar(1.6);scene.add(g);
