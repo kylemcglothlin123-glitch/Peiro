@@ -6003,7 +6003,7 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
 // Bats and the Hollow Queen are kept in sync by the server (per lobby): health, deaths, who they attack, rewards.
 // =====================================================================================================
 const FC_OPEN=Date.UTC(2026,11,26,6,0,0);// Dec 26, 12:00 AM US Central
-function fcOpen(){return Date.now()+TOFF>=FC_OPEN||isOwner()||!!FC.test;}
+function fcOpen(){return Date.now()+TOFF>=FC_OPEN||!!FC.test;}// Kyle: nobody goes down before Dec 26, owners too
 const FC={built:false,bp:0,on:false,test:/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]fcopen\b/.test(location.search),zone:-1,last:0,spawn:null,cd:0,inT:0,net:{hp:[],dead:new Set(),tg:new Map(),wall:0},boss:null,bossOn:false};
 const FCL=(x,z,y=0)=>new V3(FCC.x+x,y,FCC.z+z);
 // own random numbers, so nothing else in the game shifts
@@ -6701,7 +6701,7 @@ function fcBossUpdate(dt,vr){if(!FCB.g)return;const st=fcNow()/1000;camera.getWo
   if(A&&e<A.len){const tp=A.tp;
    if(A.k===0){want.set(FCBR.x,FCBR.fy+8,FCBR.z);if(e>.9&&!A.fx){A.fx=1;fcScreechBoss();}}
    else if(A.k===1||A.k===4){if(e<1.6){want.set(tp.x,FCBR.fy+10,tp.z);}else if(e<2.4){want.set(tp.x,FCBR.fy+1.6,tp.z);sp=34;}else if(e<4.2){want.set(tp.x,FCBR.fy+2.6,tp.z);sp=6;FCB.low=true;}
-    if(e>2&&!A.hit){A.hit=1;if(Math.hypot(me.x-tp.x,me.z-tp.z)<3.6&&tmp3.y-FCBR.fy<4.2){hurt(A.k===4?24:20);}fcBoom(tp);}}
+    if(e>2&&!A.hit){A.hit=1;if(Math.hypot(me.x-tp.x,me.z-tp.z)<3.6&&tmp3.y-FCBR.fy<4.2){hurt(A.k===4?40:32);}fcBoom(tp);}}
    else if(A.k===2){want.set(tp.x,FCBR.fy+13,tp.z);}
    else if(A.k===3){want.set(tp.x,FCBR.fy+9,tp.z);}
    else if(A.k===5){want.set(FCBR.x,FCBR.perch+1.6,FCBR.z);sp=14;if(e>1.2)FCB.low=true;}
@@ -6724,10 +6724,10 @@ function fcBossUpdate(dt,vr){if(!FCB.g)return;const st=fcNow()/1000;camera.getWo
  FCB.wall.material.opacity+=((FC.bossOn?.35+.1*Math.sin(T*3):0)-FCB.wall.material.opacity)*Math.min(1,dt*3);
  // warning circles and falling spikes
  for(const M of FCB.marks){const on=T<M.t1+.6&&T>=M.t0;M.m.visible=M.d.visible=on&&T<M.t1;M.s.visible=on&&M.kind===2;if(!on)continue;const k=Math.min(1,(T-M.t0)/(M.t1-M.t0));M.m.material.opacity=.4+.4*Math.sin(T*16);M.d.scale.setScalar(M.r*k);
-  if(M.kind===2){const y=M.y+18*(1-k*k);M.s.position.set(M.x,T<M.t1?y+1.6:M.y+1.2,M.z);if(T>=M.t1&&!M.hit){M.hit=1;fcBoom({x:M.x,z:M.z},.6);if(Math.hypot(me.x-M.x,me.z-M.z)<M.r+.3&&tmp3.y-M.y<3)hurt(16);}}}
+  if(M.kind===2){const y=M.y+18*(1-k*k);M.s.position.set(M.x,T<M.t1?y+1.6:M.y+1.2,M.z);if(T>=M.t1&&!M.hit){M.hit=1;fcBoom({x:M.x,z:M.z},.6);if(Math.hypot(me.x-M.x,me.z-M.z)<M.r+.3&&tmp3.y-M.y<3)hurt(26);}}}
  // the screech ring grows outward from her
  if(FCB.rg){const k=(T-FCB.rg.t0)*13;FCB.ring.visible=k<42;FCB.ring.scale.setScalar(Math.max(.1,k));FCB.ring.position.set(FCB.rg.x,FCBR.fy+.15,FCB.rg.z);FCB.ring.material.opacity=.75*(1-k/42);
-  const dm=Math.hypot(me.x-FCB.rg.x,me.z-FCB.rg.z);if(!FCB.rg.hit&&Math.abs(dm-k)<1.2&&tmp3.y-FCBR.fy<2.6&&PL.grounded){FCB.rg.hit=1;hurt(12);}if(k>=42)FCB.rg=null;}
+  const dm=Math.hypot(me.x-FCB.rg.x,me.z-FCB.rg.z);if(!FCB.rg.hit&&Math.abs(dm-k)<1.2&&tmp3.y-FCBR.fy<2.6&&PL.grounded){FCB.rg.hit=1;hurt(20);}if(k>=42)FCB.rg=null;}
  if(fight&&FCB.inRoom&&FCB.acc>0&&T-FCB.sent>.15)fcBossSend();
  if(FCB.resT&&T>FCB.resT&&FCB.board){FCB.board.visible=false;FCB.resT=0;}}
 function fcScreechBoss(){FCB.rg={t0:T,x:FCB.p.x,z:FCB.p.z,hit:0};fcScreechSfx(FCB.p,1.6);}
@@ -6738,7 +6738,7 @@ function fcBossAtk(m){let s=m.s|0||1;const r=()=>((s=(s*16807)%2147483647)/21474
  if(A.k===2){for(let i=0;i<7;i++){const a=r()*PI*2,d=i?2+r()*6:0;fcMark(i+1,t.x+Math.cos(a)*d,t.z+Math.sin(a)*d,2.2,T+.2,T+1.7+i*.12,2);}fcRumble();}
  if(A.k===3){fcSwarm(m.tg,r);fcScreechSfx(FCB.p,1.1);}
  if(A.k===0)fcGrowl(.6);if(A.k===5){xNote('The Hollow Queen is tired! Hit her now!','#ffd27a');}}
-function fcBossHit(o,n,pt){if(FCB.ph!=='fight'||!FCB.inRoom)return false;const ab=S.buddy&&BY[S.buddy],big=ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id];n=big?2500:Math.round(n*(FCB.low?14:9));
+function fcBossHit(o,n,pt){if(FCB.ph!=='fight'||!FCB.inRoom)return false;const ab=S.buddy&&BY[S.buddy],big=ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id];n=big?600:Math.round(n*(FCB.low?6:4));
  FCB.hit=.25;burst(pt||FCBO.g.position,0xff3a5a,10,4);fcSqueak(FCB.p,.5);FCB.acc+=n;FCB.hp=Math.max(0,FCB.hp-n);if(!fcOnline()&&FCB.hp<=0)fcLocalBossEnd(true);return true;}
 function fcBossSend(){if(!fcSend({t:'cvbh',id:FCB.id,n:FCB.acc})){}FCB.acc=0;FCB.sent=T;}
 // results board after a win
@@ -6754,10 +6754,10 @@ function fcBossReward(me){if(!me)return;fcCoins(me.c|0,feet.clone().add(new V3(0
 const FCBL={next:0,n:0,last:-1};
 function fcLocalBoss(dt){if(fcOnline())return;const now=fcNow();
  if(FCB.ph==='dead'&&now>FCB.end){FCB.ph='sleep';}
- if(FCB.ph==='sleep'&&FCB.inRoom&&FC.zone===10){FCB.ph='fight';FCB.id=now;FCB.max=FCB.hp=30000;FCB.end=now+360000;FCBL.next=now+4000;FCBL.n=0;fcBossStartFx();}
+ if(FCB.ph==='sleep'&&FCB.inRoom&&FC.zone===10){FCB.ph='fight';FCB.id=now;FCB.max=FCB.hp=90000;FCB.end=now+360000;FCBL.next=now+4000;FCBL.n=0;fcBossStartFx();}
  if(FCB.ph!=='fight')return;if(!FCB.inRoom){if(!FCBL.away)FCBL.away=now;if(now-FCBL.away>20000){FCB.ph='sleep';FCBL.away=0;}return;}FCBL.away=0;
  if(now>FCB.end){fcLocalBossEnd(false);return;}
- if(now>FCBL.next){FCB.rage=FCB.hp<FCB.max*.35;FCBL.next=now+(FCB.rage?2600:3600)+(FCB.atk?FCB.atk.len*1000*.6:0);FCBL.n++;let k=FCBL.n%5===0?5:[0,1,2,3][(Math.random()*4)|0];if(k===FCBL.last)k=(k+1)%4;if(FCB.hp<FCB.max*.5&&Math.random()<.2)k=4;FCBL.last=k;fcBossAtk({k,tg:fcMyId(),s:(Math.random()*1e9)|0});}}
+ if(now>FCBL.next){FCB.rage=FCB.hp<FCB.max*.35;FCBL.next=now+(FCB.rage?1800:2600)+(FCB.atk?FCB.atk.len*1000*.6:0);FCBL.n++;let k=FCBL.n%5===0?5:[0,1,2,3][(Math.random()*4)|0];if(k===FCBL.last)k=(k+1)%4;if(FCB.hp<FCB.max*.5&&Math.random()<.2)k=4;FCBL.last=k;fcBossAtk({k,tg:fcMyId(),s:(Math.random()*1e9)|0});}}
 function fcLocalBossEnd(won){FCB.ph=won?'dead':'sleep';FCB.end=fcNow()+90000;FCB.atk=null;if(won){const first=!S.fc.bw;const me={rank:1,d:FCB.max,c:200,egg:Math.random()<.5?3+((Math.random()*2)|0):0,cos:[]};if(first)me.cos.push('c_fangs');if(Math.random()<.2&&!S.cosOwn.includes('c_queenwings'))me.cos.push('c_queenwings');fcBossResult(true,[{nm:S.name||'You',d:FCB.max}],me);fcBossReward(me);fcWinFx();}else fcBossResult(false,[],null);}
 function fcBossStartFx(){fcGrowl(1);xNote('THE HOLLOW QUEEN WAKES UP!','#ff5f7a');}
 function fcWinFx(){for(let k=0;k<6;k++)setTimeout(()=>{burst(new V3(FCB.p.x+FCC.x,FCB.p.y,FCB.p.z+FCC.z),[0xff2a4a,0xffd23a,0xc070ff][k%3],30,8);},k*150);[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.4,'triangle',.07),i*120));}
@@ -6836,7 +6836,7 @@ function fcFxUpdate(dt){if(FC.dust){camera.getWorldPosition(tmp);const p=FC.dust
  if(FC.mistTex){FC.mistTex.offset.x=T*.006;FC.mistTex.offset.y=T*.004;}fcDripsUpd(dt);}
 // the Gloomwing's screech: a purple ring around it that hurts if you're close
 function fcScreech(p,b){fcScreechSfx(p,1.2);const r=FCB.ring2||(FCB.ring2=(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.9,1,40),new THREE.MeshBasicMaterial({color:0xb060ff,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));FC.dyn.add(m);return m;})());
- FCB.sc2={t0:T,p:p.clone(),hit:0};camera.getWorldPosition(tmp);if(Math.hypot(tmp.x-FCC.x-p.x,tmp.y-p.y,tmp.z-FCC.z-p.z)<7)setTimeout(()=>{hurt(10);},250);}
+ FCB.sc2={t0:T,p:p.clone(),hit:0};camera.getWorldPosition(tmp);if(Math.hypot(tmp.x-FCC.x-p.x,tmp.y-p.y,tmp.z-FCC.z-p.z)<7)setTimeout(()=>{hurt(14);},250);}
 function fcScreechUpd(){const s=FCB.sc2,r=FCB.ring2;if(!r)return;if(!s){r.visible=false;return;}const k=(T-s.t0)*14;r.visible=k<7;r.position.copy(s.p);camera.getWorldPosition(tmp);r.lookAt(tmp.x-FCC.x,tmp.y,tmp.z-FCC.z);r.scale.setScalar(Math.max(.1,k));r.material.opacity=.7*(1-k/7);if(k>=7)FCB.sc2=null;}
 // the Hollow Queen's swarm: small bats around one player; hit them to scatter them
 function fcSwarm(tg,r){FCSW.length=0;for(let i=0;i<8;i++)FCSW.push({tg,a:r()*PI*2,h:r()*1.2-.2,R:1.6+r()*1.4,sp:2+r()*2,t:T+7.5,hp:1,p:new V3(FCB.p.x,FCB.p.y,FCB.p.z),bite:T+1.5+r()*2,fl:r()*9});}
