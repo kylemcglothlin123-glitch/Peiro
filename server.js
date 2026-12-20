@@ -658,7 +658,7 @@ function cvDrop(t) {
   else if (t === 'b' && r < 0.025) d.egg = Math.random() < 0.6 ? 1 : 2;
   return d;
 }
-const cvHpFor = n => Math.min(200000, 30000 + 22000 * Math.max(0, n - 1));
+const cvHpFor = n => Math.min(400000, 90000 + 45000 * Math.max(0, n - 1));
 function cvBossEnd(lobby, L, won) {
   const b = L.b, top = [...b.dmg.values()].sort((x, y) => y.d - x.d).slice(0, 5).map(p => ({ nm: p.nm, d: Math.round(p.d) }));
   b.ph = won ? 'dead' : 'sleep'; b.end = won ? Date.now() + CV_REST : 0; b.hp = b.max;
@@ -734,7 +734,7 @@ setInterval(() => {
       const rage = b.hp < b.max * 0.35; b.n++;
       let k = b.n % 5 === 0 ? 5 : Math.floor(Math.random() * 4); if (k === b.last && k !== 5) k = (k + 1) % 4;
       if (b.hp < b.max * 0.5 && k !== 5 && Math.random() < 0.2) k = 4;
-      b.last = k; b.nextAtk = now + (rage ? 2600 : 3600) + CV_LEN[k] * 600;
+      b.last = k; b.nextAtk = now + (rage ? 1800 : 2600) + CV_LEN[k] * 600;
       cvSend(lobby, { t: 'cvba', k, tg: ft[Math.floor(Math.random() * ft.length)].id, s: Math.floor(Math.random() * 1e9) });
     }
     void inCave;
