@@ -662,6 +662,7 @@ const tgtRank = o => Math.max(rankOf(o), roleOf(o) === 'Owner' ? 2 : roleOf(o) =
 function rePresence(o) { if (!o.state || !o.lobby) return; if (o.cc) o.state.cc = 1; else delete o.state.cc; if (o.co) o.state.co = 1; else delete o.state.co; if (o.nc) o.state.nc = o.nc; else delete o.state.nc;
   for (const p of lobbies.get(o.lobby) || []) if (p !== o) send(p, { t: 'p', id: o.id, d: o.state }); }
 function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }
+const ROLE_ACTS = new Set(['givemod', 'giveowner', 'unmod', 'unowner', 'givecc', 'takecc', 'givecoowner', 'takecoowner', 'giveog', 'namecol']);
 const MOD_ACTS = new Set(['kick', 'ban', 'unban', 'timeout', 'repban', 'repdel']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
 // what the owner panel can give: egg, bird, Pecs, Christmas coins/items, a cosmetic, a mystery box
@@ -691,6 +692,8 @@ function act(admin, m) {
   const rk = rankOf(admin);
   if (KYLE_ACTS.has(m.a) && rk < 3) return say(admin, { msg: 'Only the main owner can handle Cash App orders.' });
   if (!MOD_ACTS.has(m.a) && rk < 2) return say(admin, { msg: 'Only owners can do that. Mods can kick, ban and unban.' });
+  // v69b: Kyle wants the Staff panel (giving roles, badges, OG, name colours) for owners only, not Co-Owners
+  if (ROLE_ACTS.has(m.a) && roleName(admin) === 'coowner') return say(admin, { msg: 'Only owners can give roles, badges, OG or name colours.' });
   if (m.a === 'xdrop') {
     // owner panel: Santa drops a Christmas present for everyone right now
     XDROP = Date.now(); for (const o of wss.clients) send(o, { t: 'xdrop', at: XDROP });
