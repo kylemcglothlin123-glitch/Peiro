@@ -5363,7 +5363,7 @@ for(const g of [...WS.gifts.map(g=>g.g),...WS.gears.map(g=>g.g),...WS.ham.map(h=
 // ---------- the per-frame update ----------
 let npWasOn=false;
 function npUpdate(dt,vr){rlmUpdate();const d=Math.hypot(rig.position.x-NPC.x,rig.position.z-NPC.z);NPNEAR=d<NPR+150;NPON=d<NPR+20;if(NPNEAR)pmUpdate(dt);
- npG.visible=NPNEAR;PNP.g.visible=NPNEAR;world.visible=!NPON&&!(RLM.cur&&rig.position.y<28&&Math.hypot(rig.position.x-RLM.cur.c.x,rig.position.z-RLM.cur.c.z)<RLM.R-6);/* v81: deep in a boss map the hub is hidden behind the mountain walls, so skip drawing it */for(const p of NPUI.panels)p.pn.visible=NPNEAR;if(NPX.boardG)NPX.boardG.visible=NPNEAR;
+ npG.visible=NPNEAR;PNP.g.visible=NPNEAR;world.visible=!NPON&&!(RLM.cur&&rig.position.y<28&&Math.hypot(rig.position.x-RLM.cur.c.x,rig.position.z-RLM.cur.c.z)<RLM.R-6);/* v81: deep in a boss map the hub is hidden behind the mountain walls, so skip drawing it */for(const bg of BRS)if(bg.userData.hub)bg.visible=world.visible;for(const p of NPUI.panels)p.pn.visible=NPNEAR;if(NPX.boardG)NPX.boardG.visible=NPNEAR;
  for(const pr of PRES)pr.g.visible=NPNEAR&&(!pr.got||pr.open>=0);
  if(NPON!==npWasOn){npWasOn=NPON;coinsUI();if(NPON)msAdd('visit',1);}
  portalUpd(dt);
@@ -5825,7 +5825,7 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
   // rock under the tunnel where it crosses the gap
   for(let al=ISLAND+2;al<RLM.RC-RLM.R;al+=7){const [x,z]=W(al,0);NI(GC,0x5a4a3a,[x,-16,z],[10,30,10],[PI,tx(0,3),0]);}
   // the mouths: a big timber frame, torches and the map's name over the hub-side entrance
-  for(const [al,face] of[[a0,-1],[a1,1]]){const g=new THREE.Group(),[x,z]=W(al,0);g.position.set(x,0,z);g.rotation.y=ry+(face<0?PI:0);scene.add(g);BRS.push(g);const wm=mat(wood),tm=mat(0x2a2a2a),fm=mat(0xffa030,0xff7000);
+  for(const [al,face] of[[a0,-1],[a1,1]]){const g=new THREE.Group(),[x,z]=W(al,0);g.position.set(x,0,z);g.rotation.y=ry+(face<0?PI:0);scene.add(g);BRS.push(g);if(face<0)g.userData.hub=1;const wm=mat(wood),tm=mat(0x2a2a2a),fm=mat(0xffa030,0xff7000);
    for(const sx of[-1,1]){P(GB,wm,[.7,TH+.6,.7],[sx*(hw+.2),(TH+.6)/2,0],g);P(GY,tm,[.07,1.2,.07],[sx*(hw+1.2),1.6,-.6],g);P(GC,fm,[.22,.5,.22],[sx*(hw+1.2),2.45,-.6],g).userData.nocol=1;}
    P(GB,wm,[RLM.BW+2.2,.8,.8],[0,TH+.2,0],g);
    {const fm2=mat(rk[1]),fm3=mat(rk[2]);for(const sx of[-1,1]){P(GD,fm2,[2.6,TH*.75,2.4],[sx*(hw+2.6),TH*.38,face<0?.8:-.8],g,[.3,sx,0]);P(GD,fm3,[2,2.2,2],[sx*(hw+1.2),TH+1.2,face<0?.6:-.6],g,[sx,.5,0]);}P(GD,fm2,[hw+2.5,2.4,2.6],[0,TH+2.2+(face<0?1.6:0),face<0?.4:-.4],g,[.2,0,.1]);}
