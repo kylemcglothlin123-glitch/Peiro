@@ -590,6 +590,13 @@ for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if
    for(let i=0;i<70;i++){const a=hx(0,PI*2),d=hx(4,17),x=lx+Math.cos(a)*d,z=lz+Math.sin(a)*d;if(free(x,z,1.5))tree(x,z,hx(.95,1.9),[0,0,1,2][i%4]);}
    for(let i=0;i<90;i++){const a=hx(0,PI*2),d=hx(0,13),x=lx+Math.cos(a)*d,z=lz+Math.sin(a)*d;if(!free(x,z,.2)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<.45*t.s+.3))continue;addI(GC,TC[i%5],[x,.2,z],[.18,.4,.18]);}
    for(let i=0;i<6;i++){const a=hx(0,PI*2),d=hx(2,12),x=lx+Math.cos(a)*d,z=lz+Math.sin(a)*d,sc=hx(.5,1.2);if(!free(x,z,sc)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<.5*t.s+sc))continue;addI(GD,i%2?0x9a9a92:0x7f7c78,[x,.3,z],[sc,sc*.7,sc],[hx(0,3),hx(0,3),0]);}}
+  // v82: a full wall of big mountains all the way around the hub, like the boss maps (Kyle's ask), instead of the glowing barrier. Gaps only at the 4 tunnel entrances
+  {const TA=RLM.list.map(R=>Math.atan2(R.u.z,R.u.x)),near=(a,w)=>TA.some(t=>Math.abs(Math.atan2(Math.sin(a-t),Math.cos(a-t)))<w),NM=[];
+   for(let ring=0;ring<2;ring++){const n=ring?72:58;for(let i=0;i<n;i++){const a=i/n*PI*2+ring*.045+hx(-.015,.015);if(near(a,ring?.2:.22)||(ring&&nearFall(a)&&FALLS.some(f=>Math.abs(Math.atan2(Math.sin(a-f),Math.cos(a-f)))<.07)))continue;
+     const r=ring?ISLAND+1-hx(0,3):ISLAND-hx(10,13),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=ring?hx(13,17):hx(9,13);if(!ring&&MT.some(m=>!m.float&&Math.hypot(x-m.x,z-m.z)<m.r*.75))continue;
+     const h=ring?hx(46,66):hx(26,40),ry=hx(0,3);addI(GC,ring?0x7a7286:0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0xf6f4ff,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);
+     MT.push({x,z,r:Rr,h});NM.push([x,z,Rr]);}}
+   for(const v of IN.values())v.l=v.l.filter(e=>{const [x,y,z]=e[0];return y>3||e[1][0]>3||!NM.some(m=>Math.hypot(x-m[0],z-m[1])<m[2]*.85);});}
   // no tree growing out of the side of a mountain
   for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(t.y0)continue;if(MT.some(m=>!m.float&&!m.flat&&Math.hypot(t.x-m.x,t.z-m.z)<m.r*.85+.3*t.s)){TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>12||e[1][0]>3||Math.hypot(e[0][0]-t.x,e[0][2]-t.z)>.8*t.s+.01);}}}
  // ---- v72: paths with lanterns, waterfalls off the sky islands and rock cliffs, glowing mushrooms ----
@@ -787,7 +794,7 @@ setInterval(updRole,1000);
 const wallTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(150,210,255,.28)';x.fillRect(0,0,128,128);x.strokeStyle='rgba(200,240,255,1)';x.lineWidth=8;x.strokeRect(0,0,128,128);x.beginPath();x.moveTo(64,0);x.lineTo(64,128);x.moveTo(0,64);x.lineTo(128,64);x.lineWidth=2;x.stroke();const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
 function makeWall(c,r){const t=wallTex.clone();t.needsUpdate=true;t.repeat.set(Math.round(r*PI*2/6),12);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,72,64,1,true),new THREE.MeshBasicMaterial({map:t,color:0xa8dcff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,fog:false}));m.position.set(c.x,34,c.z);scene.add(m);return {m,c,r};}
 const walls=[makeWall(ORIGIN,ISLAND-.5),makeWall(TI,TIR-.5)];
-function wallUpdate(){camera.getWorldPosition(tmp);const nb=!!brOf(tmp,5,ISLAND-24,RLM.RC);for(const w of walls){if(nb){w.m.material.opacity=0;continue;}const d=w.r-Math.hypot(tmp.x-w.c.x,tmp.z-w.c.z);w.m.material.opacity=d>-5?Math.max(0,Math.min(.55,(14-d)/14*.55)):0;}}
+function wallUpdate(){camera.getWorldPosition(tmp);const nb=!!brOf(tmp,5,ISLAND-24,RLM.RC);for(const w of walls){if(nb||w===walls[0]){w.m.material.opacity=0;w.m.visible=w!==walls[0];continue;}/* v82: the hub has a mountain wall now, no glowing barrier */const d=w.r-Math.hypot(tmp.x-w.c.x,tmp.z-w.c.z);w.m.material.opacity=d>-5?Math.max(0,Math.min(.55,(14-d)/14*.55)):0;}}
 
 // ---------- tutorial island (away from the main map) ----------
 const tutMarks=[];
