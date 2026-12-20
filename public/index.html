@@ -5363,7 +5363,7 @@ for(const g of [...WS.gifts.map(g=>g.g),...WS.gears.map(g=>g.g),...WS.ham.map(h=
 // ---------- the per-frame update ----------
 let npWasOn=false;
 function npUpdate(dt,vr){rlmUpdate();const d=Math.hypot(rig.position.x-NPC.x,rig.position.z-NPC.z);NPNEAR=d<NPR+150;NPON=d<NPR+20;if(NPNEAR)pmUpdate(dt);
- npG.visible=NPNEAR;PNP.g.visible=NPNEAR;world.visible=!NPON;for(const p of NPUI.panels)p.pn.visible=NPNEAR;if(NPX.boardG)NPX.boardG.visible=NPNEAR;
+ npG.visible=NPNEAR;PNP.g.visible=NPNEAR;world.visible=!NPON&&!(RLM.cur&&rig.position.y<28&&Math.hypot(rig.position.x-RLM.cur.c.x,rig.position.z-RLM.cur.c.z)<RLM.R-6);/* v81: deep in a boss map the hub is hidden behind the mountain walls, so skip drawing it */for(const p of NPUI.panels)p.pn.visible=NPNEAR;if(NPX.boardG)NPX.boardG.visible=NPNEAR;
  for(const pr of PRES)pr.g.visible=NPNEAR&&(!pr.got||pr.open>=0);
  if(NPON!==npWasOn){npWasOn=NPON;coinsUI();if(NPON)msAdd('visit',1);}
  portalUpd(dt);
@@ -5623,11 +5623,18 @@ function rlmBuild(R){if(R.g)return;const th=RTH[R.tk]||RTH.sparrow,c=R.c,RR=RLM.
    NI(GB,cs[1],[x,n*1.3-.4,z],[3,.5,.14],[0,a,0]);NI(GC,bk[0],[x,n*1.3+.3,z],[.4,.8,.4]);xs(x,z,.45,n*1.3);};
   const bould=(x,z)=>{for(let j=0;j<5;j++){const a=rr2(0,PI*2),d=rr2(0,1.8),s=rr2(.7,1.9);NI(GD,j%2?TC.stone:TC.dark,[x+Math.cos(a)*d,s*.4,z+Math.sin(a)*d],[s,s*.85,s],[rr2(0,3),rr2(0,3),0]);}};
   const at=(r,f)=>{const q=spot(r);if(q){OCC.push([q[0],q[1],r]);f(q[0],q[1]);}};
-  for(let i=0;i<(k==='city'?0:3);i++)at(3.2,(x,z)=>hut(x,z,rr2(.9,1.2)));for(let i=0;i<3;i++)at(2.4,dolmen);for(let i=0;i<5;i++)at(1,totem);for(let i=0;i<8;i++)at(2.4,bould);
+  for(let i=0;i<(k==='city'?0:5);i++)at(3.2,(x,z)=>hut(x,z,rr2(.9,1.2)));for(let i=0;i<4;i++)at(2.4,dolmen);for(let i=0;i<7;i++)at(1,totem);for(let i=0;i<10;i++)at(2.4,bould);
   if(k==='cinder'||k==='volcano')for(let i=0;i<9;i++)tree('palm',rr2(1.1,1.6));
   // the path gets mixed stones and grass tufts along its edges
   for(let f=RR-6;f>-1;f-=1.1){const s0=Math.sin(f*.1)*1.5;for(let j=0;j<2;j++){const [x,z]=LP(f+rr2(-.4,.4),s0+rr2(-1.2,1.2));NI(GY,j?TC.stone:TC.dark,[x,.07,z],[rr2(.3,.6),.08,rr2(.3,.6)],[0,rr2(0,3),0]);}
-   if(k!=='cinder'&&k!=='icecave'&&k!=='ice'&&k!=='city')for(const sd of[-1,1]){const [x,z]=LP(f,s0+sd*rr2(1.5,1.9));NI(GC,0x4f9a3a,[x,.2,z],[.2,.45,.2],[0,0,rr2(-.3,.3)]);}}}
+   if(k!=='cinder'&&k!=='icecave'&&k!=='ice'&&k!=='city')for(const sd of[-1,1]){const [x,z]=LP(f,s0+sd*rr2(1.5,1.9));NI(GC,0x4f9a3a,[x,.2,z],[.2,.45,.2],[0,0,rr2(-.3,.3)]);}}
+  // dense ground cover: grass tufts, pebbles, bushes and little theme bits everywhere that's free
+  const gc={cinder:[0x4a4246,0x3a3236],volcano:[0x4a4246,0x3a3236],icecave:[0xffffff,0xdff4ff],ice:[0xffffff,0xdff4ff],canyon:[0x8a9a4a,0xa8a050],city:[0x7a9a5a,0x6a8a4a],dead:[0x5a5a3a,0x4a4a32],night:[0x2f5a3c,0x3a6a48]}[k]||[0x4f9a3a,0x6cc551];
+  for(let i=0;i<260;i++){const q=spot(0);if(!q)continue;const h=rr2(.3,.7);for(let j=0;j<3;j++)NI(GC,gc[(i+j)%2],[q[0]+j*.15-.15,h/2,q[1]+(j%2)*.12],[.12,h,.12],[rr2(-.25,.25),0,rr2(-.25,.25)]);}
+  for(let i=0;i<90;i++){const q=spot(0);if(q)NI(GD,i%2?TC.stone:TC.dark,[q[0],.08,q[1]],[rr2(.15,.35),rr2(.1,.2),rr2(.15,.35)],[rr2(0,3),rr2(0,3),0]);}
+  if(k!=='icecave'&&k!=='ice'&&k!=='cinder'&&k!=='city')for(let i=0;i<40;i++){const q=spot(.8);if(!q)continue;OCC.push([q[0],q[1],.8]);const s3=rr2(.6,1.1);NI(GS0,i%3?0x3f8f3a:0x4fa850,[q[0],.45*s3,q[1]],[s3,.8*s3,s3]);if(i%4===0)NI(GS0,[0xff5a7a,0xffd84a,0xffffff,0xb07aff][i%4===0?(i>>2)%4:0],[q[0]+.3,.85*s3,q[1]],[.14,.14,.14]);}
+  if(k==='cinder'||k==='volcano'){for(let i=0;i<50;i++){const q=spot(.3);if(q)NI(GB,0xff6a1a,[q[0],.03,q[1]],[.12,.04,rr2(1,3)],[0,rr2(0,PI),0],0xff3a00);}for(let i=0;i<5;i++){const q=spot(2.2);if(q)water(q[0],q[1],rr2(1.4,2.2),0xff5a1a,0xff3000);}}
+  if(k==='icecave'||k==='ice')for(let i=0;i<30;i++){const q=spot(.6);if(!q)continue;OCC.push([q[0],q[1],.6]);for(let j=0;j<3;j++){const a=rr2(0,PI*2);NI(GC,0x9ff0ff,[q[0]+Math.cos(a)*.2,.35,q[1]+Math.sin(a)*.2],[.15,rr2(.5,1),.15],[rr2(-.4,.4),0,rr2(-.4,.4)],0x2a9ac0);}}}
  if(k==='swamp'){
   // murky pools with lily pads, mud bubbles and cattails
   for(const [f,s2,r] of[[10,-24,11],[-6,26,9],[30,20,7],[-34,-20,8],[34,-30,6]]){const [x,z]=LP(f,s2);water(x,z,r,0x4d6338,0x0c1a08);const [px,pz,pr]=lastOcc(),rr=pr-.5;
