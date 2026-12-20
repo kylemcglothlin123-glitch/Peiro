@@ -2360,7 +2360,7 @@ function admDo(a,id,xx){if(!NET.admin||!NET.room||!NET.room.act)return;if(a==='f
 function hbtn(par,t,fn,cls){const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onclick=fn;par.appendChild(b);return b;}
 function hsel(par,first,opts,fn){const se=document.createElement('select');const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;se.appendChild(o);};add('',first);for(const [t,v] of opts)add(String(v),t);se.onchange=()=>{const v=se.value;se.value='';if(v!=='')fn(v);};par.appendChild(se);return se;}
 function hdiv(par,cls,txt){const d=document.createElement('div');d.className=cls;if(txt!==undefined)d.textContent=txt;par.appendChild(d);return d;}
-function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.visible=on&&!ADM.hid;admP2.visible=on&&RK>=2;admP3.visible=on;admP4.visible=on&&RK>=2;if(REP.ui)REP.ui.dirty=true;$('apanel').hidden=!on;const el=$('adm');el.hidden=!on;if(!on)return;
+function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.visible=on&&!ADM.hid;admP2.visible=on&&RK>=2;admP3.visible=on;admP4.visible=on&&RK>=2&&NET.role!=='coowner';if(REP.ui)REP.ui.dirty=true;$('apanel').hidden=!on;const el=$('adm');el.hidden=!on;if(!on)return;
  const st=NET.stats,L=st.lobbies||[],inL=L.reduce((a,b)=>a+b.c,0),BN=Array.isArray(st.bans)?st.bans:[],OR=st.orders||[],P=admPlayers();
  const lines=L.slice(0,9).map(l=>(l.pub?l.n:'Code '+l.n)+': '+l.c);if(L.length>9)lines.push(`+${L.length-9} more lobbies`);
  el.textContent=`${RK>=2?'Owner + Mod panel':'Mod panel'} · ${st.total} online\n`+(lines.length?lines.join('\n'):'No one in a lobby')+(st.total>inL?`\nIn menus: ${st.total-inL}`:'')+'\nK to open the panel';
@@ -2368,7 +2368,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
  $('asum').textContent=`${st.total} playing · ${L.length} lobbies · ${BN.length} banned`;$('amsg').textContent=ADM.msg;
  // ----- desktop / phone: mod panel on the left, owner panel right next to it -----
  const sig=JSON.stringify([L,BN.map(b=>[b.d,b.u]),OR,st.log,NET.role,ADM.confirm,CHT.gv,st.reps,REP.confirm,ADM.msg]),box=$('aplist');
- if(ADM.sig!==sig){ADM.sig=sig;box.textContent='';box.className=RK>=2?'two':'';repDesk(box);if(RK>=2)staffDesk(box,P,RK);
+ if(ADM.sig!==sig){ADM.sig=sig;box.textContent='';box.className=RK>=2?'two':'';repDesk(box);if(RK>=2&&NET.role!=='coowner')staffDesk(box,P,RK);
   const M=hdiv(box,'acol');hdiv(M,'ahd','🛡️ Mod panel');
   for(const l of (st.log||[]).slice(0,4))hdiv(M,'alog',`📝 ${l.nm}: ${l.msg}`);
   hdiv(M,'alob',`Players (${P.length})`);
@@ -2386,7 +2386,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
    hdiv(O,'alob','🎄 Christmas (North Pole)');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='grstart'?'Sure? Start Grumpus':'Start Grumpus now',()=>admDo('grstart'));hbtn(r,'Stop Grumpus',()=>admDo('grstop'),'dz');hbtn(r,'☃️ Snowman Siege',()=>admDo('xev','',{k:'siege'}));hbtn(r,'🎁 Gloomlin Heist',()=>admDo('xev','',{k:'heist'}));hbtn(r,'Stop event',()=>admDo('xev','',{k:'stop'}),'dz');}
    hdiv(O,'alob','Players');
    for(const p of P){const r=hdiv(O,'apl');const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':p.co?' (Co-Owner)':'')+(p.cc?' 🎬 CC':'')+(p.me?' · you':'');r.appendChild(b);
-    hbtn(r,p.cc?'🎬 Take CC':'🎬 Give CC',()=>admDo(p.cc?'takecc':'givecc',p.id),p.cc?'dz':'cc');hbtn(r,'Give Mod',()=>admDo('givemod',p.id));hbtn(r,'Give Owner',()=>admDo('giveowner',p.id));if(!p.me&&admTR(p)<RK){hbtn(r,'Remove Mod',()=>admDo('unmod',p.id),'dz');hbtn(r,'Remove Owner',()=>admDo('unowner',p.id),'dz');}
+    if(NET.role!=='coowner'){hbtn(r,p.cc?'🎬 Take CC':'🎬 Give CC',()=>admDo(p.cc?'takecc':'givecc',p.id),p.cc?'dz':'cc');hbtn(r,'Give Mod',()=>admDo('givemod',p.id));hbtn(r,'Give Owner',()=>admDo('giveowner',p.id));}if(NET.role!=='coowner'&&!p.me&&admTR(p)<RK){hbtn(r,'Remove Mod',()=>admDo('unmod',p.id),'dz');hbtn(r,'Remove Owner',()=>admDo('unowner',p.id),'dz');}
     hsel(r,'Spawn...',[['+1,000 Pecs','p1000'],['+10,000 Pecs','p10000'],['+100,000 Pecs','p100000'],['Infinite Pecs ∞','pinf'],['Stop infinite Pecs','pnoinf'],...[1,2,3,4,5].map(t=>[EGGN[t],'e'+t]),...GIFTB.map(b=>[b.name,'b'+b.id])],v=>{if(v[0]==='p'){const q=v.slice(1);admDo('gift',p.id,{pecs:/^\d+$/.test(q)?+q:q});}else if(v[0]==='e')admDo('gift',p.id,{egg:+v.slice(1)});else admDo('gift',p.id,{bird:v.slice(1)});});
     hsel(r,'😈 Troll...',TROLLS,v=>admDo('fun',p.id,{k:v}));
     hsel(r,'🎮 Fun...',[['🚀 Launch','launch'],['🧊 Freeze 5 s','freeze'],['💚 Heal','heal'],['💥 Knock out','ko'],['⚡ Super speed','speed'],['🌙 Moon jump','moon'],['🐌 Slow 30 s','slow'],['🎆 Fireworks','fw'],['❄ Coin rain','rain'],['🚫 Fake ban (prank)','fakeban'],['👢 Fake kick (prank)','fakekick'],['👹 Jump scare','scare'],['✅ End fake ban','unfake'],...(p.me?[]:[['📍 Bring to me','bring'],['📍 Go to them','goto']])],v=>{if(v==='goto')admGoto(p.id);else admDo('fun',p.id,v==='bring'?{k:v,p:[rig.position.x,rig.position.y,rig.position.z].map(q=>+q.toFixed(2))}:{k:v});});
@@ -2403,7 +2403,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
  const mk=(x,B,pi)=>(bx,by,bw,bh,t,act,col='#2a3a5c',fs=22)=>{const k=B.length;B.push({x:bx,y:by,w:bw,h:bh,act});x.fillStyle=ADM.hover===pi*100+k?'#4a6290':col;x.beginPath();x.roundRect(bx,by,bw,bh,10);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.fillText(t,bx+bw/2,by+bh/2+1);};
  const head=(x,t,col,right)=>{x.textAlign='left';x.fillStyle=col;x.font='800 28px Nunito,sans-serif';x.fillText(t,18,30);if(right){x.textAlign='right';x.fillStyle='#7dff9a';x.font='800 22px Nunito,sans-serif';x.fillText(right,494,30);}};
  const txt=(x,t,tx,ty,col='#c9d3e8',fs=19)=>{x.textAlign='left';x.fillStyle=col;x.font=`700 ${fs}px Nunito,sans-serif`;x.fillText(t,tx,ty);};
- if(RK>=2)staffCard(P,RK,mk);
+ if(RK>=2&&NET.role!=='coowner')staffCard(P,RK,mk);
  {const x=card(admC,'#3fd0ff'),B=ADM.btns=[],btn=mk(x,B,0);
   if(ADM.mv==='bans'){head(x,'Banned players','#3fd0ff',BN.length+' banned');const per=5,pages=Math.max(1,Math.ceil(BN.length/per));ADM.bpage=Math.min(ADM.bpage,pages-1);
    BN.slice(ADM.bpage*per,ADM.bpage*per+per).forEach((b,i)=>{const y=54+i*52;x.fillStyle='#2a3a5c';x.beginPath();x.roundRect(14,y,484,46,10);x.fill();txt(x,b.nm.slice(0,14),24,y+16,'#fff',20);txt(x,banLeftTxt(b),24,y+36,'#ffb3a3',15);btn(372,y+5,120,36,'Unban',['unban',b.d],'#2e8a4a',20);});
@@ -2462,8 +2462,8 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
    btn(14,336,120,50,'Back',['ov','xmas']);btn(144,336,60,50,'<',['opg',-1]);btn(212,336,60,50,'>',['opg',1]);txt(x,`${ADM.opage+1}/${pages}`,290,362,'#c9d3e8',18);}
   else{ADM.ov=null;head(x,'👑','#ffd23a');btn(60,8,150,40,'🎁 Gifts',['ov','gifts'],'#b0306a',20);btn(216,8,130,40,'🎄 Xmas',['ov','xmas'],'#2e7a3a',19);if(RK>=3)btn(352,8,146,40,`💵 Orders ${OR.length}`,['ov','ord'],'#2e8a4a',18);
    if(sel){txt(x,'For '+sel.nm.slice(0,16)+':',18,62,'#fff',18);const ok=!sel.me&&admTR(sel)<RK;
-    btn(14,76,118,44,'Give Mod',['givemod',sel.id],'#1f6fa0',18);btn(136,76,118,44,'Give Owner',['giveowner',sel.id],'#a07a10',18);btn(258,76,118,44,ok?'Take Mod':'—',ok?['unmod',sel.id]:null,'#8a2e3a',18);btn(380,76,118,44,ok?'Take Owner':'—',ok?['unowner',sel.id]:null,'#8a2e3a',17);
-    btn(14,124,118,44,'Spawn egg',['ov','egg'],'#3a7a3a',18);btn(136,124,118,44,'Spawn bird',['ov','bird'],'#3a7a3a',18);btn(258,124,118,44,'Give Pecs',['ov','pecs'],'#a07a10',18);btn(380,124,118,44,sel.cc?'🎬 Take CC':'🎬 Give CC',[sel.cc?'takecc':'givecc',sel.id],sel.cc?'#8a2e3a':'#c0306a',17);}
+    if(NET.role==='coowner')txt(x,'Roles and badges: owners only.',18,98,'#c9d3e8',16);else{btn(14,76,118,44,'Give Mod',['givemod',sel.id],'#1f6fa0',18);btn(136,76,118,44,'Give Owner',['giveowner',sel.id],'#a07a10',18);btn(258,76,118,44,ok?'Take Mod':'—',ok?['unmod',sel.id]:null,'#8a2e3a',18);btn(380,76,118,44,ok?'Take Owner':'—',ok?['unowner',sel.id]:null,'#8a2e3a',17);}
+    btn(14,124,118,44,'Spawn egg',['ov','egg'],'#3a7a3a',18);btn(136,124,118,44,'Spawn bird',['ov','bird'],'#3a7a3a',18);btn(258,124,118,44,'Give Pecs',['ov','pecs'],'#a07a10',18);if(NET.role!=='coowner')btn(380,124,118,44,sel.cc?'🎬 Take CC':'🎬 Give CC',[sel.cc?'takecc':'givecc',sel.id],sel.cc?'#8a2e3a':'#c0306a',17);}
    else{txt(x,'Tap a player on the mod panel to give them things.',18,66,'#c9d3e8',16);btn(14,90,236,60,'💬 Chat / banner',['chat'],'#2e8a4a',21);btn(262,90,236,60,CHT.gv?'📢 Voice all: ON':'📢 Voice all: OFF',['gv'],CHT.gv?'#c0389a':'#4a5878',21);}
    txt(x,'Events',18,182,'#ffd23a',17);btn(14,194,118,44,ADM.confirm==='evstart'?'Sure?':'Sky Boss',['evstart'],'#6a2a8a',18);btn(136,194,118,44,'Stop boss',['evstop'],'#8a2e3a',18);btn(258,194,118,44,'Present',['xdrop'],'#a8282e',18);btn(380,194,118,44,'Stop Santa',['xstop'],'#8a2e3a',18);
    txt(x,'Time and weather (30 min)',18,256,'#ffd23a',17);WXB.slice(0,4).forEach(([t,w],i)=>btn(14+i*122,268,114,40,t,['world','',{w}],'#2a3a5c',17));WXB.slice(4).forEach(([t,w],i)=>btn(14+i*122,312,114,40,t,['world','',{w}],'#2a3a5c',17));
