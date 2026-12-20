@@ -140,6 +140,11 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
  #chatLog{bottom:200px;width:60vw;font-size:13px}
  #toast{top:58%;font-size:22px}
 }
+/* v72 daily login rewards pop-up */
+#lrPop{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(8,12,24,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#lrPop[hidden]{display:none}
+#lrPop .lrbx{width:min(94vw,900px,calc(92vh*1.6));animation:lrIn .35s cubic-bezier(.2,1.4,.4,1)}#lrPop canvas{width:100%;height:auto;display:block;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+@keyframes lrIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+#lrBtn,#bDaily{position:relative}.lrnew::after{content:'';position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#ff3b3b;border:2px solid #fff;box-shadow:0 0 8px #ff3b3b}
 </style></head><body>
 <div id="stage"></div>
 <div id="hurt"></div>
@@ -155,7 +160,7 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div id="toast"></div>
   <div id="chatLog"></div><div id="chatBox" hidden><div id="chatHd">💬 Server chat · everyone in Peiro sees this</div><div id="chatRow"><input id="chatIn" placeholder="Type a message, Enter to send" maxlength="120" autocomplete="off" spellcheck="false"><button id="chatSend" type="button">Send</button></div><div id="chatOwn" hidden><button id="gvBtn" type="button">📢 Voice to everyone: OFF</button><span>Start a message with ! for a big banner</span></div></div>
   <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · O camera (U record) · Enter chat · T skip time · Esc menu</div>
-  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bCam">Camera</button></div>
+  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bDaily">Daily</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bCam">Camera</button></div>
   <div id="recB" hidden></div>
 </div>
 <div id="camDock" hidden><div id="camHd">📷 Camera <button id="camX" type="button">✕</button></div>
@@ -171,7 +176,7 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
     <h1>Peiro</h1>
     <p class="tag">Beat the island's bosses, carry their eggs home to the nest, and hatch every bird there is.</p>
     <div class="birds" id="strip"></div>
-    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="nameBtn" class="cb" type="button">✏️ Name</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
+    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="nameBtn" class="cb" type="button">✏️ Name</button><button id="lrBtn" class="cb" type="button">🎁 Daily</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
     <p id="vrNote" class="note">Checking for a VR headset…</p>
     <details class="howd"><summary>How to play</summary><ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
@@ -180,11 +185,13 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
       <li>Bosses wait in their lairs around the island and only fight when you come close. Jump over their shockwave rings and punch fireballs back at them.</li>
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
       <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height , squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
+      <li>🎁 Daily Rewards: play every day to claim a reward (Pecs, eggs, and on Day 7 a piece of the Sunrise Set you can only get here). It pops up after you start playing, or tap 🎁 Daily in the menu, or use the Daily Rewards board beside Daily Challenges at your nest. Miss a day and the calendar starts again at Day 1, but you keep your Sunrise Set pieces. New rewards unlock at midnight US Central time.</li>
       <li>📷 Camera: in VR open the hand menu and tap 📷 Camera. A camera floats next to you with a screen like a streamer's camera: pick Selfie, First person, Third person or Tripod, change FOV, distance and smoothness, then press RECORD. When you press STOP the video is saved straight to your headset (Files app, Downloads) and plays back on the camera's screen. On a computer press O for the camera (U starts or stops recording); on a phone tap Camera.</li>
     </ul></details>
   </div>
 </section>
 <div id="picker" hidden><b>Pick a bird to ride</b><div id="pgrid"></div><small>I to close · C for the full bird index</small></div>
+<section id="lrPop" hidden><div class="lrbx"></div></section>
 <section id="codes" hidden><div class="cbx"><div id="nmRow"><span>Your name: <b id="nmCur"></b></span><button id="nmChg" type="button">✏️ Change name</button></div><h2>Redeem a code</h2><div id="cform"><input id="ccode" placeholder="Type a code" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="credeem" type="button">Redeem</button></div><p id="cmsg"></p><h2>Play with friends</h2><p id="lcur"></p><div id="lform"><input id="lcode" placeholder="Lobby code" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button id="ljoin" type="button">Join</button></div><div id="lbtns"><button id="lnew" type="button">Make a new code</button><button id="lpub" type="button">Public lobby</button></div><p id="lmsg"></p><h2>Voice chat</h2><button id="vcBtn" type="button">Turn voice chat on</button><p class="vcnote">Players near you are louder. Tap Mute to stop hearing someone.</p><div id="vclist"></div><div id="apanel" hidden><h2 id="aph">Owner panel</h2><p id="asum"></p><div id="aplist"></div><p id="amsg"></p></div><button id="closeCodes">Close</button></div></section>
 <section id="book" hidden><div class="bk">
   <header><h2>Bird index</h2><span id="bookCnt"></span><button id="codesBtn2" class="cb">Redeem a code</button><button id="closeBook">Close</button></header>
@@ -295,7 +302,7 @@ if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',co:S.co||'',nc:S.nc||null,mus:+S.mus,musLast:S.musLast,cam:S.cam}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',co:S.co||'',nc:S.nc||null,mus:+S.mus,musLast:S.musLast,cam:S.cam,lr:S.lr}));}catch(e){}}
 // ---------- pets that level up (v49): every bird earns XP while you ride and fight with it, up to Lv 25 ----------
 if(!S.plv||typeof S.plv!=='object')S.plv={};
 const PLMAX=25,PLSC=40;// max level, super meter size
@@ -929,7 +936,7 @@ function burst(p,color,n,spd=4){for(let i=0;i<n&&parts.length<260;i++){const m=n
 let toastT=0;
 const QUIET=/woke up!|appeared!|joined (the game|your lobby)|Covered in mud|Frozen solid|^Welcome|Bosses wait in lairs|^⚠|Squeeze a grip|is with you now|Sky Boss Island is arriving|Get closer to kick|^[A-Z][a-z]+ [A-Z][a-z]+: /;
 // pop-ups: only warnings and important messages (kicks, bans, updates, trades, mic, purchases, owner gifts) still show; game events don't
-const TKEEP=/on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music|clip|camera|Recording/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
+const TKEEP=/Daily reward|on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music|clip|camera|Recording/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
 function toast(msg,sec=3.5,col='#fff'){if(!msg||QUIET.test(msg)||THIDE.test(msg))return;if(!TKEEP.test(msg)&&col!=='#ffb3a3'&&col!=='#ff9a9a')return;$('toast').textContent=msg;$('toast').style.color=col;$('toast').classList.add('on');vrToast.set(msg,col);vrToast.visible=renderer.xr.isPresenting;toastT=sec;}
 
 // ---------- eggs ----------
@@ -1118,6 +1125,20 @@ const COS=[
   const sh=P(GB,mat(0xffffff,0xffffff),[.012,.04,.005],[-.09,.05,.236],g);return t=>{sh.position.x=-.11+((t*.5)%1)*.22;};}},
  {id:'ogchain',n:'OG Chain',s:'neck',r:'exclusive',ex:'OG Bundle',ok:()=>S.cosOwn.includes('ogchain'),b:g=>{const au=mat(0xffc81a,0x504000);for(let k=0;k<18;k++){const q=k/18*PI*2,dy=Math.max(0,Math.sin(q))*.12;P(TORT,au,[.02,.02,.02],[Math.cos(q)*.19,-.25-dy,Math.sin(q)*.19],g,[0,q,k%2?PI/2:0]);}
   const md=new THREE.Group();md.position.set(0,-.44,.2);g.add(md);P(GB,au,[.13,.09,.02],[0,0,0],md);const pl=new THREE.Mesh(new THREE.PlaneGeometry(.12,.075),new THREE.MeshBasicMaterial({map:ogTex(),transparent:true}));pl.position.z=.012;md.add(pl);return t=>{md.rotation.z=Math.sin(t*1.5)*.12;};}},
+ // v72 Sunrise Set: daily login reward cosmetics, one for each finished 7-day week (never sold)
+ {id:'lr_band',n:'Sunrise Band',s:'head',r:'exclusive',ex:'Daily reward, week 1',ok:()=>S.cosOwn.includes('lr_band'),b:g=>{const or=mat(0xff8a2a,0x6a2a00),sun=mat(0xffd23a,0xc08000);P(TOR,or,[.215,.215,.5],[0,.1,0],g,[PI/2,0,0]);
+  const s=new THREE.Group();s.position.set(0,.14,.215);g.add(s);P(CY16,sun,[.06,.02,.06],[0,0,0],s,[PI/2,0,0]);for(let k=0;k<8;k++){const q=k/8*PI*2;P(GB,sun,[.016,.045,.012],[Math.sin(q)*.085,Math.cos(q)*.085,0],s,[0,0,-q]);}
+  return t=>{s.rotation.z=t*.8;};}},
+ {id:'lr_scarf',n:'Streak Scarf',s:'neck',r:'exclusive',ex:'Daily reward, week 2',ok:()=>S.cosOwn.includes('lr_scarf'),b:g=>{const rd=mat(0xff5a2a),yl=mat(0xffc23a);P(TOR,rd,[.2,.2,.9],[0,-.27,0],g,[PI/2,0,0]);
+  for(let k=0;k<3;k++)P(TOR,yl,[.201,.201,.18],[0,-.27-.045+k*.045,0],g,[PI/2,0,0]);
+  const tl=new THREE.Group();tl.position.set(.09,-.3,.16);g.add(tl);P(GB,rd,[.07,.2,.03],[0,-.1,0],tl);P(GB,yl,[.072,.03,.032],[0,-.06,0],tl);P(GB,yl,[.072,.03,.032],[0,-.15,0],tl);
+  return t=>{tl.rotation.x=-.25+Math.sin(t*2.2)*.12;tl.rotation.z=.15+Math.sin(t*1.7)*.06;};}},
+ {id:'lr_shades',n:'Sunset Shades',s:'face',r:'exclusive',ex:'Daily reward, week 3',ok:()=>S.cosOwn.includes('lr_shades'),b:g=>{const fr=mat(0xffffff,0x444444),ln=new THREE.MeshLambertMaterial({color:0xff7a2a,emissive:0x9a2a00});
+  for(const sx of[-1,1]){P(CY16,fr,[.062,.02,.05],[sx*.07,.05,.222],g,[PI/2,0,0]);P(CY16,ln,[.052,.022,.042],[sx*.07,.05,.226],g,[PI/2,0,0]);}P(GB,fr,[.05,.014,.014],[0,.06,.228],g);}},
+ {id:'lr_cape',n:'Comet Cape',s:'back',r:'exclusive',ex:'Daily reward, week 4',ok:()=>S.cosOwn.includes('lr_cape'),b:g=>{const cp=new THREE.Group();cp.position.set(0,-.4,-.2);g.add(cp);
+  const C=[0x2a1a6a,0x3a2a8a,0x5a3aaa,0xff8a2a,0xffd23a];const st=[];for(let k=0;k<5;k++)st.push(P(GB,mat(C[k],k>2?C[k]:0),[.07,.62,.012],[-.14+k*.07,-.31,0],cp));
+  const star=P(GD,mat(0xffe27a,0xffb000),[.05,.05,.015],[0,-.25,-.02],cp);
+  return t=>{cp.rotation.x=.16+Math.sin(t*2)*.07;st.forEach((s,k)=>{s.rotation.x=Math.sin(t*3+k)*.05;});star.rotation.z=t*1.5;};}},
 ];
 const COSBY=Object.fromEntries(COS.map(c=>[c.id,c]));
 // save data: S.pecs (money), S.cosOwn (bought), S.cosEq (worn per slot)
@@ -1848,6 +1869,112 @@ const CHB=uiPanel({W:1.3,H:.95,cw:768,ch:560,draw:(x,bt)=>{const ch=chToday();rr
  CHB.pn.position.set(0,1.15,.07);g.add(CHB.pn);g.lookAt(NEST.x,c.y,NEST.z);}
 setInterval(()=>{CHB.dirty=true;},1000);updGold();chToday();
 
+// ---------- v72 daily login rewards: claim once a day, 7-day streak calendar ----------
+// A new reward unlocks every day at midnight US Central (the Daily Shop clock, server time when online).
+// Claim on back-to-back days to walk the 7-day calendar; miss a day and the calendar starts again at Day 1
+// (finished weeks are kept, so Sunrise Set progress is never lost). Day 7 is the weekly prize: Pecs + a Royal egg
+// + the next Sunrise Set piece (4 weeks = 4 pieces), then a Shiny egg every week after the set is done.
+// Shows as a pop-up a few seconds after you start playing (a floating panel in VR), on the Daily Rewards board
+// beside Daily Challenges at your nest, and from the 🎁 Daily button in the menu. Saved per device in S.lr.
+const LRSET=['lr_band','lr_scarf','lr_shades','lr_cape'];
+const LRDAYS=[{p:25},{e:1},{p:50},{e:2},{p:75},{e:3},{p:150,e:4,big:1}];
+if(!S.lr||typeof S.lr!=='object')S.lr={};{const l=S.lr;for(const k of['last','streak','best','total','wk'])if(typeof l[k]!=='number')l[k]=k==='last'?-1:0;}
+const LR={popDay:-1,html:false,vr:false,got:null,gotT:0,readyAt:0,anim:0};
+const lrToday=()=>shopDay();
+const lrCan=()=>S.lr.last!==lrToday();
+// streak after claiming today (or the current one if already claimed)
+const lrNextStreak=()=>{const d=lrToday(),l=S.lr;if(l.last===d)return l.streak;return l.last===d-1?l.streak+1:1;};
+const lrBroken=()=>{const l=S.lr;return l.streak>0&&l.last<lrToday()-1;};
+const lrPos=()=>((lrNextStreak()-1)%7);// 0..6: today's square on the calendar
+const lrWeekCos=()=>S.lr.wk<LRSET.length?LRSET[S.lr.wk]:null;// what the next Day 7 gives
+function lrRewardTxt(r,short){const a=[];if(r.p)a.push(`${r.p} Pecs`);if(r.e&&!r.big)a.push(EGGN[r.e]);if(r.big){const c=lrWeekCos();a.push(short?'Weekly prize':(c?COSBY[c].n:EGGN[5])+' + '+EGGN[4]);}return a.join(' + ');}
+function lrClaim(){if(!lrCan())return false;if(S.tut<TUT.length){toast('Finish the tutorial first, then claim your Daily reward!',4,'#ffb3a3');return false;}const d=lrToday(),st=lrNextStreak(),pos=(st-1)%7,r=LRDAYS[pos],l=S.lr;
+ l.streak=st;l.last=d;l.total++;l.best=Math.max(l.best,st);const got=[];
+ if(r.p&&!S.infP){S.pecs=(S.pecs|0)+r.p;}if(r.p)got.push(`+${r.p} Pecs`);
+ if(r.e){giveEgg(r.e);got.push(EGGN[r.e]);}
+ if(r.big){const c=lrWeekCos();if(c){if(!S.cosOwn.includes(c))S.cosOwn.push(c);S.cosEq=Object.assign({},S.cosEq||{},{[COSBY[c].s]:c});got.push(COSBY[c].n);hedgeDirty=true;}else{giveEgg(5);got.push(EGGN[5]);}l.wk++;}
+ save();updPecs();LR.got=got;LR.gotT=T;LR.anim=T;chime();if(r.big)[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'square',.06),i*120));
+ const at=LRB.pn.visible&&LRB.pn.getWorldPosition(new V3()).distanceTo(camera.getWorldPosition(new V3()))<6?LRB.pn.getWorldPosition(new V3()):camera.getWorldPosition(new V3()).add(camera.getWorldDirection(new V3()).multiplyScalar(1.5));
+ burst(at,r.big?0xffd23a:0xff9a3c,r.big?60:30,r.big?6:4);
+ toast(`🎁 Daily reward: ${got.join(', ')}${r.e?' (the egg is on your stone hedge)':''}`,5,'#ffd23a');
+ if(S.ch)CHB.dirty=true;WARD.dirty=true;LRP.dirty=LRB.dirty=true;lrBadge();return true;}
+// egg picture for the calendar squares
+function lrEgg(x,cx,cy,s,t){const [c,a]=EGGC[t];x.save();x.translate(cx,cy);x.fillStyle='#'+c.toString(16).padStart(6,'0');x.beginPath();x.ellipse(0,0,s*.38,s*.5,0,0,PI*2);x.fill();
+ x.fillStyle='#'+a.toString(16).padStart(6,'0');for(const [px,py,r] of [[-.14,-.2,.07],[.16,-.05,.06],[-.05,.15,.08],[.12,.25,.05],[-.2,.05,.05]]){x.beginPath();x.arc(px*s,py*s,r*s,0,PI*2);x.fill();}
+ x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(-s*.13,-s*.22,s*.07,s*.13,-.4,0,PI*2);x.fill();if(t>=5){x.strokeStyle='#ff5fd2';x.lineWidth=3;x.beginPath();x.ellipse(0,0,s*.38,s*.5,0,0,PI*2);x.stroke();}x.restore();}
+function lrCoin(x,cx,cy,s,n=1){for(let k=n-1;k>=0;k--){const ox=cx+(k-(n-1)/2)*s*.32,oy=cy+(k%2?-s*.1:s*.05);x.fillStyle='#b07a10';x.beginPath();x.arc(ox,oy+s*.05,s*.3,0,PI*2);x.fill();x.fillStyle='#ffd23a';x.beginPath();x.arc(ox,oy,s*.3,0,PI*2);x.fill();
+ x.fillStyle='#e0a810';x.beginPath();x.arc(ox,oy,s*.21,0,PI*2);x.fill();x.fillStyle='#fff3b0';x.font=`900 ${Math.round(s*.3)}px Nunito,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('P',ox,oy+1);}}
+// the whole calendar; pop = the pop-up version (has a close button)
+function lrDraw(x,bt,pop){const W=1024,H=640,l=S.lr,can=lrCan(),pos=lrPos(),st=lrNextStreak(),wk=lrWeekCos(),fresh=T-LR.anim<.8;x.textBaseline='middle';
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(58,30,74,.97)');g.addColorStop(1,'rgba(24,20,48,.97)');x.fillStyle=g;x.beginPath();x.roundRect(0,0,W,H,34);x.fill();
+ x.strokeStyle='#ffb43a';x.lineWidth=8;x.beginPath();x.roundRect(4,4,W-8,H-8,30);x.stroke();
+ x.textAlign='left';x.fillStyle='#ffd23a';x.font='900 48px Nunito,sans-serif';x.fillText('🎁 Daily Rewards',30,52);
+ x.textAlign='right';x.fillStyle=l.streak&&!lrBroken()?'#ff9a3c':'#c9c2e0';x.font='900 30px Nunito,sans-serif';const shown=lrBroken()&&can?0:l.streak;x.fillText(`🔥 ${shown} day streak`,pop?W-110:W-30,46);
+ x.fillStyle='#c9c2e0';x.font='700 18px Nunito,sans-serif';x.fillText(`Best ${l.best} · ${l.total} claimed`,pop?W-110:W-30,78);
+ if(pop){const h=bt(W-92,20,66,66,['close']);rr(x,W-92,20,66,66,20,h?'#ff6a6a':'#5a4a78');x.textAlign='center';x.fillStyle='#fff';x.font='900 36px Nunito,sans-serif';x.fillText('✕',W-59,54);}
+ x.textAlign='left';x.fillStyle='#fff';x.font='700 22px Nunito,sans-serif';
+ x.fillText(can?(lrBroken()?'You missed a day, so the calendar starts again at Day 1.':st>1?`Day ${pos+1} is ready! Come back every day to keep your streak.`:'Your reward for today is ready!'):'Come back tomorrow for the next day.',30,104);
+ // 7 squares
+ for(let i=0;i<7;i++){const cx=24+i*140,cy=130,cw=128,ch=232,r=LRDAYS[i],done=i<pos||(i===pos&&!can),now=i===pos&&can,big=!!r.big;
+  const bw=big?cw:cw;rr(x,cx,cy,bw,ch,18,done?'#2c6a3c':now?'#6a4a14':big?'#4a2a5a':'#3a3258');
+  if(now){x.strokeStyle=`rgba(255,210,58,${.65+.35*Math.sin(T*5)})`;x.lineWidth=6;x.beginPath();x.roundRect(cx+2,cy+2,bw-4,ch-4,16);x.stroke();}
+  else if(big){x.strokeStyle='#c97cff';x.lineWidth=3;x.beginPath();x.roundRect(cx+2,cy+2,bw-4,ch-4,16);x.stroke();}
+  x.textAlign='center';x.fillStyle=now?'#ffd23a':'#fff';x.font='900 24px Nunito,sans-serif';x.fillText(big?'Day 7 ★':`Day ${i+1}`,cx+bw/2,cy+26);
+  const ic=cy+104;if(big){const c=wk;if(c){x.drawImage(cosIconC(c),cx+14,cy+44,100,100);}else lrEgg(x,cx+bw/2,ic-6,96,5);lrCoin(x,cx+30,cy+150,40,1);lrEgg(x,cx+bw-30,cy+150,40,4);}
+  else if(r.p)lrCoin(x,cx+bw/2,ic,r.p>=75?80:70,r.p>=75?3:r.p>=50?2:1);else lrEgg(x,cx+bw/2,ic,96,r.e);
+  x.fillStyle=done?'#9dffb0':'#e8e0ff';x.font='800 18px Nunito,sans-serif';
+  if(big){x.fillText(`${r.p} Pecs`,cx+bw/2,cy+186);x.font='800 15px Nunito,sans-serif';x.fillText(wk?COSBY[wk].n:'Shiny egg',cx+bw/2,cy+208);x.fillText('+ Royal egg',cx+bw/2,cy+226-4);}
+  else{x.fillText(r.p?`${r.p} Pecs`:EGGN[r.e],cx+bw/2,cy+196);}
+  if(done){x.fillStyle='rgba(20,60,30,.55)';x.beginPath();x.roundRect(cx,cy,bw,ch,18);x.fill();x.fillStyle='#7dff9a';x.font=`900 ${i===pos&&fresh?80+20*Math.sin((T-LR.anim)*12):70}px Nunito,sans-serif`;x.fillText('✓',cx+bw/2,cy+110);}}
+ // claim button / countdown
+ if(can){const h=bt(262,384,500,92,['claim']);const pulse=1+.03*Math.sin(T*6);x.save();x.translate(512,430);x.scale(pulse,pulse);x.translate(-512,-430);
+  rr(x,262,384+6,500,92,26,'#a8601a');rr(x,262,384,500,92,26,h?'#ffe27a':'#ffb43a');x.textAlign='center';x.fillStyle='#3a1a00';x.font='900 40px Nunito,sans-serif';x.fillText(`Claim Day ${pos+1}`,512,418);
+  x.font='800 20px Nunito,sans-serif';x.fillText(lrRewardTxt(LRDAYS[pos]),512,454);x.restore();}
+ else{rr(x,212,384,600,92,26,'rgba(255,255,255,.08)');x.textAlign='center';
+  if(LR.got&&T-LR.gotT<12){x.fillStyle='#7dff9a';x.font='900 30px Nunito,sans-serif';x.fillText('You got: '+LR.got.join(', '),512,416);x.fillStyle='#e8e0ff';x.font='700 20px Nunito,sans-serif';x.fillText(`Next reward in ${fmtLeft(shopLeft())}`,512,452);}
+  else{x.fillStyle='#fff';x.font='900 32px Nunito,sans-serif';x.fillText(`Next reward in ${fmtLeft(shopLeft())}`,512,416);const nx=LRDAYS[l.streak%7];x.fillStyle='#e8e0ff';x.font='700 20px Nunito,sans-serif';x.fillText(`Tomorrow: Day ${l.streak%7+1} · ${lrRewardTxt(nx)}`,512,452);}}
+ // Sunrise Set progress
+ x.textAlign='left';x.fillStyle='#ffb43a';x.font='900 24px Nunito,sans-serif';x.fillText('Sunrise Set',40,522);x.fillStyle='#c9c2e0';x.font='700 17px Nunito,sans-serif';
+ x.fillText(l.wk>=LRSET.length?'All 4 pieces! Every Day 7 now gives a Shiny egg.':`Finish a week (Day 7) for the next piece: ${Math.min(l.wk,4)} / 4`,40,552);x.fillText('Only from Daily Rewards. Missing a day keeps the pieces you have.',40,578);
+ LRSET.forEach((id,k)=>{const cx=600+k*100,cy=496,own=S.cosOwn.includes(id);rr(x,cx,cy,88,88,16,own?'#2c6a3c':'#2a2448');x.globalAlpha=own?1:.35;x.drawImage(cosIconC(id),cx+4,cy+4,80,80);x.globalAlpha=1;
+  if(!own){x.textAlign='center';x.fillStyle='#fff';x.font='800 15px Nunito,sans-serif';x.fillText(`Week ${k+1}`,cx+44,cy+78);}else{x.textAlign='center';x.fillStyle='#7dff9a';x.font='900 22px Nunito,sans-serif';x.fillText('✓',cx+76,cy+14);}});}
+function lrPress(a){if(a[0]==='claim'){if(!lrClaim())sfx(220,.08,'square',.03);}else if(a[0]==='close')lrClose();}
+// pop-up panel: an HTML canvas on screen, a floating panel in VR
+const LRP=uiPanel({W:1.15,H:.72,cw:1024,ch:640,draw:(x,bt)=>lrDraw(x,bt,true),press:lrPress});LRP.pn.visible=false;LRP.pn.renderOrder=45;LRP.pn.material.fog=false;LRP.pn.userData.sbNo=true;scene.add(LRP.pn);
+// board beside the Daily Challenges board at your nest
+const LRB=uiPanel({W:1.6,H:1,cw:1024,ch:640,draw:(x,bt)=>lrDraw(x,bt,false),press:lrPress});
+{const c=HEDGE.c.clone().addScaledVector(HEDGE.v,-4.8).addScaledVector(HEDGE.u,1.4),g=new THREE.Group();g.position.copy(c);scene.add(g);HOME.push(g);LRB.g=g;
+ const wd=mat(0x6a3a6a),st=mat(0x8d897f),gl=mat(0xffd23a,0x8a5a00);for(const sx of[-.9,.9])P(GB,wd,[.12,2.05,.12],[sx,1.02,0],g);P(GB,wd,[1.95,.12,.14],[0,2.1,0],g);P(GB,st,[2,.18,.5],[0,.09,0],g);
+ for(const sx of[-.9,.9])P(GS0,gl,[.09,.09,.09],[sx,2.18,0],g);
+ const l=label(420,80);l.set('Daily Rewards','#ffb43a');l.position.set(0,2.5,0);l.scale.multiplyScalar(1.3);g.add(l);
+ LRB.pn.position.set(0,1.2,.08);g.add(LRB.pn);g.lookAt(NEST.x,c.y,NEST.z);}
+function lrOpen(){return LR.html||LR.vr;}
+function lrShow(){if(renderer.xr.isPresenting){const cp=camera.getWorldPosition(new V3()),f=camera.getWorldDirection(new V3());f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();
+  LRP.pn.position.copy(cp).addScaledVector(f,1.05);LRP.pn.position.y=cp.y-.12;LRP.pn.lookAt(cp.x,LRP.pn.position.y,cp.z);LRP.pn.visible=true;LRP.dirty=true;LR.vr=true;sfx(660,.12,'triangle',.06);return;}
+ if(!$('lrPop').contains(LRP.cv))$('lrPop').querySelector('.lrbx').appendChild(LRP.cv);LRP.hover=-1;uiDraw(LRP);$('lrPop').hidden=false;LR.html=true;if(document.pointerLockElement)document.exitPointerLock();sfx(660,.12,'triangle',.06);}
+function lrClose(){if(LR.vr){LR.vr=false;LRP.pn.visible=false;}if(LR.html){LR.html=false;$('lrPop').hidden=true;
+  if(running&&$('menu').hidden&&!bookOpen&&!codesOpen&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}}
+function lrCvXY(e){const r=LRP.cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*LRP.cw,(e.clientY-r.top)/r.height*LRP.ch];}
+LRP.cv.addEventListener('click',e=>{const [px,py]=lrCvXY(e),k=uiAt(LRP,px,py);if(k>=0){LRP.press(LRP.btns[k].act);uiDraw(LRP);}});
+LRP.cv.addEventListener('mousemove',e=>{const [px,py]=lrCvXY(e),k=uiAt(LRP,px,py);LRP.cv.style.cursor=k>=0?'pointer':'default';if(k!==LRP.hover){LRP.hover=k;uiDraw(LRP);}});
+$('lrPop').addEventListener('click',e=>{if(e.target===$('lrPop'))lrClose();});
+addEventListener('keydown',e=>{if(!LR.html)return;if(e.code==='Escape'){e.stopImmediatePropagation();lrClose();}else if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopImmediatePropagation();if(lrCan())lrClaim();else lrClose();uiDraw(LRP);}},true);
+// red dot on the menu button while today's reward is waiting
+function lrBadge(){const on=lrCan()&&S.tut>=TUT.length;for(const id of['lrBtn','bDaily']){const b=$(id);if(b)b.classList.toggle('lrnew',on);}}
+$('lrBtn').addEventListener('click',()=>{if(!running)startPlay();setTimeout(lrShow,running?0:250);});
+$('bDaily').addEventListener('click',()=>{LR.html?lrClose():lrShow();});
+// pop up by itself once a day, a few seconds into play, when nothing else is open (not in the tutorial or a boss fight)
+setInterval(()=>{LRB.dirty=true;if(LR.html)uiDraw(LRP);else if(LR.vr)LRP.dirty=true;lrBadge();
+ if(LR.vr&&LRP.pn.position.distanceTo(camera.getWorldPosition(tmp3))>6)lrClose();
+ if(!running||paused)LR.readyAt=0;else if(!LR.readyAt)LR.readyAt=T+4;
+ const d=lrToday();if(!lrCan()||LR.popDay===d||!running||paused||!LR.readyAt||T<LR.readyAt||lrOpen())return;
+ if(S.tut<TUT.length||!$('menu').hidden||bookOpen||codesOpen||pickOpen||askOpen()||(typeof BF!=='undefined'&&BF.b)||RD.on)return;
+ LR.popDay=d;lrShow();},1000);
+// in VR the floating pop-up redraws every frame while its ✓ pops in or the claim button pulses
+setInterval(()=>{if(LR.vr&&(lrCan()||T-LR.anim<1))LRP.dirty=true;if(LRB.pn.visible&&lrCan()&&LRB.pn.getWorldPosition(tmp3).distanceTo(camera.getWorldPosition(tmp2))<10)LRB.dirty=true;},100);
+renderer.xr.addEventListener('sessionstart',()=>{if(LR.html)lrClose();LR.readyAt=0;});
+setTimeout(lrBadge,0);
+
 // ---------- Pecs Store: a small gold stone hedge across the market from the Daily Shop ----------
 const GOLDB={ids:['gkhelm','gkvisor','gkmedal','gkwings'],bird:'goldking',price:2500,usd:'$1.99',confirm:null,msg:'',msgT:0};
 const PBUN=[[400,'$1.99'],[1000,'$4.99'],[2200,'$9.99'],[5000,'$19.99']];
@@ -2183,7 +2310,7 @@ const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','Shi
 addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
-document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!CAMM.dock&&!pickOpen&&!codesOpen&&!askOpen()&&!renderer.xr.isPresenting)showMenu();});
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!CAMM.dock&&!pickOpen&&!codesOpen&&!askOpen()&&!lrOpen()&&!renderer.xr.isPresenting)showMenu();});
 document.addEventListener('mousemove',e=>{if(paused||bookOpen)return;if(Math.abs(e.movementX)>250||Math.abs(e.movementY)>250)return;if(locked||(e.buttons&1)){PL.yaw-=e.movementX*.0025;PL.pitch=Math.max(-1.4,Math.min(1.4,PL.pitch-e.movementY*.0025));if(!locked)dragD+=Math.abs(e.movementX)+Math.abs(e.movementY);}});
 let dragD=0;
 cvs.addEventListener('mousedown',e=>{if(paused)return;dragD=0;if(locked&&e.button===0)punch();});
