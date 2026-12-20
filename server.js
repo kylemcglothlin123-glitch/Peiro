@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 81;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 82;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -188,6 +188,12 @@ wss.on('connection', (c, req) => {
     else if (m.t === 'rcreq' || m.t === 'rcfin') raceMsg(c, m);
     else if ((m.t === 'btreq' || m.t === 'btans' || m.t === 'btmove' || m.t === 'btquit') && c.lobby) btMsg(c, m);
     else if (m.t && m.t.startsWith('cv') && c.lobby) cvMsg(c, m);
+    else if (m.t === 'rbh' && c.lobby) {  // v82: boss-map hits, shared with the lobby so everyone fights the same boss
+      const k = m.k | 0, w = m.w | 0, f = +m.f;
+      if (k < 0 || k > 7 || !(f >= 0 && f <= 1) || (f > 0 && c.rbT && now - c.rbT < 150)) return;
+      c.rbT = now;
+      for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'rbh', k, w, f });
+    }
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
     else if (m.t === 'chat' && c.lobby) chatMsg(c, m);
     else if ((m.t === 'report' || m.t === 'bug' || m.t === 'madd') && c.lobby) reportMsg(c, m);

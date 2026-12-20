@@ -281,6 +281,7 @@ const RLM={cur:null,R:58,RC:252,BW:10,TH:7,list:[]};// v81: boss maps sit around
 const OLDL=BOSSES.map(d=>d.at.slice()),OLDBR=[0,3,6,8,11].map(k=>{const a=k/14*PI*2+.11;return {x:Math.cos(a),z:Math.sin(a)};});// where the old lairs and bridges were (the hub's trees and rocks are still laid out around them, so the map doesn't shift)
 function ridgeAt(x,z,pad=0){return RLM.list.some(R=>{const al=x*R.u.x+z*R.u.z,la=Math.abs(x*R.u.z-z*R.u.x);return al>ISLAND-31-pad&&la<RLM.BW/2+22+pad;});}// v81: where a tunnel's mountain ridge stands on the hub island
 function oldBr(p,pad,a0,a1){for(const u of OLDBR){const al=p.x*u.x+p.z*u.z;if(al<a0||al>a1)continue;if(Math.abs(p.x*u.z-p.z*u.x)<RLM.BW/2+pad)return true;}return false;}
+const BOSS_BIG=2.3;// v82: map bosses are giants (Kyle: make them pretty big)
 const BEGG={};// special boss eggs: id 101+ -> {t: difficulty, boss, map, bird (id it can hatch more often) }
 {const BN={pigeon:['Pigeon City','Gutter King'],sparrow:['Sparrow Meadow','Storm Sparrow'],crow:['Crow Hollow','Shadow Crow'],duck:['Duck Marsh','Bog Drake'],mockingbird:['Mockingbird Thicket','Mimic Lord'],
   bluejay:['Blue Jay Woods','Blizzard Jay'],parrot:['Parrot Jungle','Thunder Parrot'],owl:['Owl Night Forest','Midnight Owl'],penguin:['Penguin Glacier','Emperor Frostbeak'],flamingo:['Flamingo Lagoon','Coral Flamingo'],
@@ -304,9 +305,9 @@ const BEGG={};// special boss eggs: id 101+ -> {t: difficulty, boss, map, bird (
  const ANG=[0,3,8,11].map(k=>k/14*PI*2+.11);// same spots as 4 of the old bridges, between the big waterfalls
  POOL.forEach((P,k)=>{const e=P[((wk-2972)%P.length+P.length)%P.length],/* week 2972 = Dec 21 2026: the 4 classic bosses open the new maps, then every pool moves on one map a week */a=ANG[k],u=new V3(Math.cos(a),0,Math.sin(a)),c=u.clone().multiplyScalar(RLM.RC),tier=k+1;
   const R={k,a,u,c,tier,spawn:c.clone().addScaledVector(u,-(RLM.R-8))};RLM.list.push(R);
-  if(typeof e==='number'){const d=BOSSES[e];d.gone=0;d.realm=k;d.at=[c.x+u.x*16,c.z+u.z*16];R.name=CL[e][0];R.tk=CL[e][1];R.boss=d.name;R.b={...d.bird,id:'boss'+e,name:d.name,size:1};R.cl=1;}
+  if(typeof e==='number'){const d=BOSSES[e];d.gone=0;d.sc*=BOSS_BIG;d.realm=k;d.at=[c.x+u.x*16,c.z+u.z*16];R.name=CL[e][0];R.tk=CL[e][1];R.boss=d.name;R.b={...d.bird,id:'boss'+e,name:d.name,size:1};R.cl=1;}
   else{const b=BY[e],st=SETS[(tier-1+k)%4];R.b=b;R.tk=b.id;R.name=BN[e][0];R.boss=BN[e][1];
-   BOSSES.push({name:R.boss,tier,realm:k,egg:eggOf(e),hp:[0,320,520,800,1150][tier]*(b.r==='legendary'?1.3:1),sig:st.sig,sigN:st.sigN,sp:st.sp,spN:st.spN,speed:1.7+tier*.15,color:b.body,accent:b.belly||b.beak,sc:.62+tier*.06,atk:st.atk,at:[c.x+u.x*16,c.z+u.z*16],bird:{...b,size:1}});}});}
+   BOSSES.push({name:R.boss,tier,realm:k,egg:eggOf(e),hp:[0,320,520,800,1150][tier]*(b.r==='legendary'?1.3:1),sig:st.sig,sigN:st.sigN,sp:st.sp,spN:st.spN,speed:1.7+tier*.15,color:b.body,accent:b.belly||b.beak,sc:(.62+tier*.06)*BOSS_BIG,atk:st.atk,at:[c.x+u.x*16,c.z+u.z*16],bird:{...b,size:1}});}});}
 function rlmOf(p,pad=10){for(const R of RLM.list)if(Math.hypot(p.x-R.c.x,p.z-R.c.z)<RLM.R+pad)return R;return null;}
 // bridges: a straight strip from the main island edge to each biome. on = which bridge (or null); lat pad widens it
 function brOf(p,pad=0,a0=ISLAND-14,a1=RLM.RC-RLM.R+12){for(const R of RLM.list){const al=p.x*R.u.x+p.z*R.u.z;if(al<a0||al>a1)continue;if(Math.abs(p.x*R.u.z-p.z*R.u.x)<RLM.BW/2+pad)return R;}return null;}
@@ -1034,6 +1035,9 @@ const SLOTS=[new V3(-.55,.35,.3),new V3(.55,.35,.3),new V3(0,.35,-.5)];
 function dropEgg(tier,pos){if(S.tut>=TUT.length){const ok=addShelf(tier);save();setTimeout(()=>toast(ok?`The ${EGGN[tier]} went straight to your stone hedge!`:'Your stone hedge is full, so the egg was lost. Hatch some eggs!',4,ok?'#ffd27a':'#ffb3a3'),4300);return;}const g=makeEgg(tier);g.position.copy(pos);g.scale.setScalar(1.6);scene.add(g);
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,10,6,1,true),new THREE.MeshBasicMaterial({color:EGGC[tier][0],transparent:true,opacity:.45,depthWrite:false}));beam.position.y=5;g.add(beam);
  groundEggs.push({g,tier,vy:5,base:pos.y});}
+function bigEgg(t,p){const g=makeEgg(t);const gy=groundY(p.x,p.z,p.y+3)||0;g.position.set(p.x,gy+3,p.z);g.scale.setScalar(3);scene.add(g);// v82: a big egg only you can see; touch it and it goes to your stone hedge
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,8,6,1,true),new THREE.MeshBasicMaterial({color:EGGC[t][1],transparent:true,opacity:.3,depthWrite:false}));beam.position.y=4;g.add(beam);
+ groundEggs.push({g,tier:t,vy:2,base:gy,big:1,t0:T});burst(g.position,EGGC[t][1],20,4);}
 function freeSlot(){for(let i=0;i<3;i++)if(!nest.some(e=>e.slot===i))return i;return -1;}
 function putInNest(tier,readyAt,slot){const g=makeEgg(tier);const p=SLOTS[slot].clone().add(NEST);g.position.copy(p);scene.add(g);
  const lb=label(320,80);lb.position.copy(p).add(new V3(0,.95,0));scene.add(lb);
@@ -2519,17 +2523,22 @@ TB.sign=label(560,80);TB.sign.set('Mini boss: Training Chick','#ffcf8a');TB.sign
 const tutBoss={d:TB,i:50,home:new V3(TB.at[0],0,TB.at[1]),alive:false,respawnAt:Infinity,bar:makeBar(),tut:true};bosses.push(tutBoss);
 let focus=null,focusD=1e9;
 function spawnBoss(b,rise){const lv=Math.min(S.lv[b.i]||0,8),k=1+.25*lv;// v58: each kill makes the boss +25% (was +50%, no limit), capped after 8 kills
- Object.assign(b,makeBoss(b.d),{alive:true,hp:Math.round(b.d.hp*k*BHARD.hp),max:Math.round(b.d.hp*k*BHARD.hp),dmg:(1.3+.15*lv)*BHARD.dmg,state:rise?'rise':'idle',t:2.2,atkCd:1.5,orbCd:2.5,chargeCd:3,spCd:4,sigCd:3,flash:0,rad:1.75*b.d.sc,dir:new V3(),hitC:false,awake:false});
+ Object.assign(b,makeBoss(b.d),{alive:true,hp:Math.round(b.d.hp*k*BHARD.hp),max:Math.round(b.d.hp*k*BHARD.hp),dmg:(1.3+.15*lv)*BHARD.dmg,state:rise?'rise':'idle',t:2.2,atkCd:1.5,orbCd:2.5,chargeCd:3,spCd:4,sigCd:3,flash:0,myDmg:0,rad:1.75*b.d.sc,dir:new V3(),hitC:false,awake:false});
  b.g.position.copy(b.home);if(rise)b.g.position.y=-4;b.g.rotation.y=Math.atan2(-b.home.x,-b.home.z);b.g.scale.setScalar(b.d.sc);scene.add(b.g);
  b.bar.l.set(b.d.name+(lv?`  lv ${lv+1}`:''),'#fff');b.d.sign.visible=true;}
 function bossCenter(b,v){return v.set(b.g.position.x,b.g.position.y+1.5*b.d.sc,b.g.position.z);}
 const BIRDX=2;// v45: every bird attack does double damage
 function hitBoss(b,n,pt){const rb=RIDE.on&&RIDE.b?RIDE.b:null;const r=hitBoss0(b,rb?n*plStat(rb).dmg:n,pt);if(r&&!rb&&!b.gr&&!b.ev)qAdd('punch',1);if(r&&rb){plOnHit(rb,n);if(b.gr)PLBIG.gr=T;if(b.ev)PLBIG.ev=T;}return r;}// v49: your bird's level makes its hits stronger and earns it XP
-function hitBoss0(b,n,pt){if(RIDE.on)n=Math.round(n*BIRDX);if(b.fc){const r=fcHit(b,n,pt);if(r){chAdd('hits',1);if(pt)cmbHit(b,n,pt,1);}return r;}if(b.gr){const r=grHit(b,n,pt);if(r){chAdd('hits',1);if(pt)cmbHit(b,n,pt,1);}return r;}if(b.ev){const r=evHit(b,n,pt);if(r){chAdd('hits',1);if(pt)cmbHit(b,n,pt,1);}return r;}if(!b.alive||b.state==='rise')return false;if(!b.tut)n=Math.max(1,Math.round(n*cmbMul()));let own=false;{const ab=S.buddy&&BY[S.buddy];if(ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id]){n=b.hp+1;own=true;}}if(!own&&!b.tut){n=bfGate(b,n,pt);if(n<=0)return false;}if(!b.tut)chAdd('hits',1);b.hp-=n;if(!(b.flash>0))b.flash=.3;cmbHit(b,n,pt);if(b.state==='idle'||b.state==='home')b.state='walk';b.awake=true;sfx(rnd(200,300),.08,'square',.07,.6);burst(pt,b.d.accent,7,3);
+function hitBoss0(b,n,pt){if(RIDE.on)n=Math.round(n*BIRDX);if(b.fc){const r=fcHit(b,n,pt);if(r){chAdd('hits',1);if(pt)cmbHit(b,n,pt,1);}return r;}if(b.gr){const r=grHit(b,n,pt);if(r){chAdd('hits',1);if(pt)cmbHit(b,n,pt,1);}return r;}if(b.ev){const r=evHit(b,n,pt);if(r){chAdd('hits',1);if(pt)cmbHit(b,n,pt,1);}return r;}if(!b.alive||b.state==='rise')return false;if(!b.tut)n=Math.max(1,Math.round(n*cmbMul()));let own=false;{const ab=S.buddy&&BY[S.buddy];if(ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id]){n=b.hp+1;own=true;}}if(!own&&!b.tut){n=bfGate(b,n,pt);if(n<=0)return false;}if(!b.tut)chAdd('hits',1);b.hp-=n;if(b.d.realm!=null){b.myDmg=(b.myDmg||0)+n;rbNetSend(b);}if(!(b.flash>0))b.flash=.3;cmbHit(b,n,pt);if(b.state==='idle'||b.state==='home')b.state='walk';b.awake=true;sfx(rnd(200,300),.08,'square',.07,.6);burst(pt,b.d.accent,7,3);
  if(b.hp<=0)killBoss(b);else if(BF.b===b)bfPhaseCheck(b);return true;}
+// v82: boss maps in a lobby: everyone on the same map fights the same boss. Each hit sends the boss's health left; other players' copies drop to match.
+const RBN={t:0};
+function rbNetSend(b){if(!NET.ws||!NET.room||!NET.room.raw)return;if(T-RBN.t<.2&&b.hp>0)return;RBN.t=T;try{NET.room.raw({t:'rbh',k:b.d.realm,w:RLM.week,f:Math.round(Math.max(0,b.hp)/b.max*1e4)/1e4});}catch(e){}}
+function rbNetHit(m){if(m.w!==RLM.week||typeof m.f!=='number')return;const R=RLM.list[m.k];if(!R||RLM.cur!==R)return;const b=bosses.find(x=>!x.tut&&x.d.realm===m.k);if(!b||!b.alive||b.state==='rise')return;
+ const hp=Math.ceil(Math.max(0,m.f)*b.max);if(hp>=b.hp)return;b.hp=hp;b.awake=true;if(b.state==='idle'||b.state==='home')b.state='walk';if(b.hp<=0){b.hp=0;killBoss(b);}else if(BF.b===b)bfPhaseCheck(b);}
 function killBoss(b){b.alive=false;if(!b.tut)chAdd('boss',1);plAddXP(plBird(),b.tut?20:25+15*((b.d.tier||2)+(b.d.realm!=null?1:0)));const p=b.g.position.clone();burst(p.clone().add(new V3(0,1.5,0)),b.d.color,40,6);burst(p.clone().add(new V3(0,1.5,0)),b.d.accent,25,5);
- scene.remove(b.g);b.bar.g.visible=false;b.d.sign.visible=false;const rr=S.tut<6?1:Math.random();let et=0;if(b.d.egg&&S.tut>=6){if(rr<.25){et=b.d.egg;dropEgg(et,new V3(p.x,0,p.z));}}/* v81: every boss drops only its own special egg, 25% of the time */else if(rr>=.45){const q0=S.tut<6;const q=Math.random();et=q0?b.d.tier:q<.01?5:q<.09?Math.min(4,b.d.tier+1):q<.39?Math.max(1,b.d.tier-1):b.d.tier;dropEgg(et,new V3(p.x,0,p.z));}
- toast(et?`${b.d.name} is down! It dropped a ${EGGN[et]}.`:`${b.d.name} is down, but it didn't drop an egg this time.`,4,et?'#ffd27a':'#ffb3a3');[392,523,659].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'square',.06),i*120));
+ scene.remove(b.g);b.bar.g.visible=false;b.d.sign.visible=false;const rr=S.tut<6?1:Math.random();let et=0,noHit=false;if(b.d.egg&&S.tut>=6){noHit=b.d.realm!=null&&!(b.myDmg>0);if(!noHit&&rr<.25){et=b.d.egg;bigEgg(et,p);}}/* v82: in a lobby everyone who hit the boss gets their own 25% roll and their own big egg *//* v81: every boss drops only its own special egg, 25% of the time */else if(rr>=.45){const q0=S.tut<6;const q=Math.random();et=q0?b.d.tier:q<.01?5:q<.09?Math.min(4,b.d.tier+1):q<.39?Math.max(1,b.d.tier-1):b.d.tier;dropEgg(et,new V3(p.x,0,p.z));}
+ toast(et?(b.d.egg?`${b.d.name} is down! It dropped a ${EGGN[et]} just for you. Grab it!`:`${b.d.name} is down! It dropped a ${EGGN[et]}.`):noHit?`${b.d.name} is down! You didn't hit it, so no egg roll this time.`:`${b.d.name} is down, but it didn't drop an egg this time.`,4,et?'#ffd27a':'#ffb3a3');[392,523,659].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'square',.06),i*120));
  S.lv[b.i]=(S.lv[b.i]||0)+1;b.respawnAt=b.tut?Infinity:T+60;if(b.tut)TUTF.kill=true;save();}
 function hurt(n){if(PL.inv>0){if(CMB.dodgeT>T)cmbPerfect();return;}if(RIDE.on&&RIDE.b&&bhpHurt(n))return;PL.hp-=n;PL.inv=.7;PL.lastHurt=T;hurtA=1;sfx(110,.3,'sawtooth',.12,.5);for(const c of hands)haptic(c.userData.src,.9,150);
  if(PL.hp<=0)respawn(FCON?'You got knocked out! Back to the last lantern.':'You got knocked out. Back to the nest!');}
@@ -3784,7 +3793,7 @@ function update(dt,vr){
   b.inner.rotation.x=b.state==='charge'?.25:b.state==='walk'?.08:b.state==='windup'?-.15:0;
   if(vr&&b.state!=='rise')for(const c of hands){const u=c.userData;if(!u.src||u.cd>0)continue;const sp=u.vel.length();if(sp<1.6)continue;
    c.getWorldPosition(tmp);bossCenter(b,tmp2);if(tmp.distanceTo(tmp2)<b.rad+.3){u.cd=.3;hitBoss(b,Math.round(Math.min(22,Math.max(6,sp*4))),tmp.clone());haptic(u.src,1,70);if(!b.alive)break;}}
-  if(b.alive){b.bar.g.visible=dist<40;if(dist<40){bossCenter(b,tmp);b.bar.g.position.set(tmp.x,g.position.y+3.9*sc,tmp.z);b.bar.g.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion()));const fr=Math.max(0,b.hp/b.max);b.bar.f.scale.x=Math.max(.001,fr);b.bar.f.position.x=-(1-fr)*1.15;}}
+  if(b.alive){b.bar.g.visible=dist<40;if(dist<40){bossCenter(b,tmp);b.bar.g.position.set(tmp.x,g.position.y+(b.d.realm!=null?4.9:3.9)*sc,tmp.z);b.bar.g.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion()));const fr=Math.max(0,b.hp/b.max);b.bar.f.scale.x=Math.max(.001,fr);b.bar.f.position.x=-(1-fr)*1.15;}}
  }
  // --- orbs
  for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.life-=dt;if(o.hl&&o.life>o.hl&&!o.refl){tmp.set(headW.x,headW.y-.3,headW.z).sub(o.m.position).setLength(o.v.length());o.v.lerp(tmp,Math.min(1,dt*2.4));}o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*5;let gone=o.life<=0||o.m.position.y<.1;
@@ -3814,11 +3823,11 @@ function update(dt,vr){
  tutUpdate(vr);
  // --- ground eggs
  for(let i=groundEggs.length-1;i>=0;i--){const e=groundEggs[i],g=e.g;
-  if(e.vy!==null){e.vy-=15*dt;g.position.y+=e.vy*dt;if(g.position.y<=0){g.position.y=0;e.vy=Math.abs(e.vy)>2?-e.vy*.4:null;}}
-  g.rotation.y+=dt*1.5;
-  let near=Math.hypot(feet.x-g.position.x,feet.z-g.position.z)<(RIDE.on?2.5:1.5)&&rig.position.y<(RIDE.on?4:2);
+  if(e.vy!==null){e.vy-=15*dt;g.position.y+=e.vy*dt;const fl=e.base||0;if(g.position.y<=fl){g.position.y=fl;e.vy=Math.abs(e.vy)>2?-e.vy*.4:null;}}
+  g.rotation.y+=dt*(e.big?.5:1.5);
+  let near=Math.hypot(feet.x-g.position.x,feet.z-g.position.z)<(e.big?2.8:RIDE.on?2.5:1.5)&&rig.position.y-(e.base||0)<(RIDE.on?4:e.big?3:2);if(e.big&&(T-e.t0>180||!RLM.cur))near=true;// left the map or waited 3 min: it still goes to your hedge
   if(vr)for(const c of hands){c.getWorldPosition(tmp);if(tmp.distanceTo(g.position)<.7)near=true;}
-  if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} went to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
+  if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} ${e.big?'flew straight':'went'} to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
   else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${fmt(HATCH[e.tier])}.`,3.5,'#ffd27a');chime();save();}
    else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}
  hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);goldUpdate();roomUpdate();ogUpdate();rbUpdate();
@@ -4089,7 +4098,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=81;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=82;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4173,6 +4182,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(/^ev(|atk|win|lose)$/.test(m.t))onEvMsg(m);
    else if(/^gr(|atk|gift|gone|stun|shield|win|lose)$/.test(m.t))onGrMsg(m);
    else if(/^cv/.test(m.t))fcMsg(m);
+   else if(m.t==='rbh')rbNetHit(m);
    else if(/^rc(lb|go|res|msg)$/.test(m.t))onRcMsg(m);};
   ws.onclose=()=>{if(EV.on){EV.on=false;evDespawn();}if(GR.ph!=='off'){GR.ph='off';grDespawn();for(const it of [...GR.gifts.keys()])grGiftGone(it,'');}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];if(BT.on&&BT.mode==='pvp')btLeave();BT.reqs=[];const was=con;con=false;NET.admin=false;NET.hello=false;CHT.gv=false;NET.sentRole=null;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
  const base={peers:()=>snap,connected:()=>con,onPeers:(f)=>{pcb.add(f);setTimeout(()=>f({peers:snap,joined:snap,left:[],updated:[]}),0);return()=>pcb.delete(f);},onConnection:(f)=>{ccb.add(f);setTimeout(()=>f(con),0);return()=>ccb.delete(f);}};
@@ -5959,7 +5969,7 @@ function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;con
  for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.g&&!built&&d<340&&!NPON){rlmBuild(Q);built=true;}if(Q.g)Q.g.visible=d<RLM.R+140&&!NPON;}}// v81: maps sit behind thick mountains now, so only draw them when you're close
 if(window.__NP)Object.assign(window.__NP,{VC,CHT,KP,openKP,kpPress,kpC,chVR,NET,admDraw,admC2,admPress,ADM});
 if(window.__NP)Object.assign(window.__NP,{getT:()=>T,abCd,plvOf,plAddXP,plOnHit,SUPC,SUPER,PLQ,BHB,bhpMax,bhpDraw,callBird,PLMAX,plNeed,save,ABX,camera,scene,renderer,bosses});
-if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
+if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,monkeyParts,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
 
 // ---------- v44 Christmas events: Snowman Siege and Gloomlin Heist (every hour at :15 and :45 at Christmas, or started from the owner panel) ----------
 const XEV={k:null,end:0,win:-1,mobs:[],balls:[],got:0,n:0,force:0};
@@ -6017,7 +6027,7 @@ if(window.__NP)Object.assign(window.__NP,{STOREAPP,xrFocus,XRF,hands,GOLDB,drawG
 // ======================= v54: BOSS REWORK (locked-in fights, rage phases, harder attacks, no spamming) =======================
 // Walk into a boss lair and a red wall drops around it: you can't leave, fly out or fly over it until the boss is down or it knocks you out.
 // Hits from outside the wall do nothing. Spamming hits gets weaker hits and a counter attack. At 66% and 33% health the boss raises a shield and rages.
-const BF={b:null,R:19,H:8,y:0,c:new V3(),air:0,ddT:0,wT:0};
+const BF={b:null,R:19,H:11,y:0,c:new V3(),air:0,ddT:0,wT:0};
 {const g=new THREE.Group();const wm=new THREE.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false});
  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,56,1,true),wm);cyl.scale.set(BF.R,BF.H+3,BF.R);cyl.position.y=(BF.H+3)/2-1.5;g.add(cyl);
  BF.rings=[];for(let k=0;k<4;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(BF.R,.07,4,72),new THREE.MeshBasicMaterial({color:0xffb35c,transparent:true,opacity:.85}));r.rotation.x=PI/2;r.position.y=.15+k*(BF.H/3);g.add(r);BF.rings.push(r);}
