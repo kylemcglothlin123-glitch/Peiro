@@ -2779,6 +2779,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
    hdiv(O,'alob','Events');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='evstart'?'Sure? Start Sky Boss':'Start Sky Boss',()=>admDo('evstart'));hbtn(r,'Stop Sky Boss',()=>admDo('evstop'),'dz');hbtn(r,'🎁 Drop a present',()=>admDo('xdrop'));hbtn(r,'Stop Santa',()=>admDo('xstop'),'dz');hbtn(r,ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone',()=>admDo('unbanall'));}
    hdiv(O,'alob','🎁 Gifts & surprises for everyone');{const r=hdiv(O,'apl');hbtn(r,'❄ Coin rain',()=>admDo('fx','',{k:'coinrain'}));hbtn(r,'🎆 Fireworks',()=>admDo('fx','',{k:'fireworks'}));hbtn(r,'🎉 Snow party',()=>admDo('fx','',{k:'party'}));hbtn(r,'+100 ❄ coins',()=>admDo('giftall','',{xcoins:100}));hbtn(r,'+1,000 ❄ coins',()=>admDo('giftall','',{xcoins:1000}));hbtn(r,'🎁 Mystery box',()=>admDo('giftall','',{mystery:1}));hbtn(r,'🥚 Random egg',()=>admDo('giftall','',{eggr:1}));hsel(r,'👕 Cosmetic for everyone...',giftC().map(c=>[c.n,c.id]),v=>admDo('giftall','',{cos:v}));hbtn(r,'🚀 Launch everyone',()=>admDo('funall','',{k:'launch'}));hbtn(r,'🧊 Freeze everyone',()=>admDo('funall','',{k:'freeze'}));hbtn(r,'💚 Heal everyone',()=>admDo('funall','',{k:'heal'}));hbtn(r,ADM.confirm==='koall'?'Sure? KO everyone':'💥 Knock out everyone',()=>admDo('funall','',{k:'ko'}),'dz');hbtn(r,'⚡ Speed everyone',()=>admDo('funall','',{k:'speed'}));hbtn(r,'🌙 Moon jump everyone',()=>admDo('funall','',{k:'moon'}));hbtn(r,'🐌 Slow everyone',()=>admDo('funall','',{k:'slow'}));hbtn(r,'🚫 Fake ban everyone (prank)',()=>admDo('funall','',{k:'fakeban'}));hbtn(r,'✅ End fake ban',()=>admDo('funall','',{k:'unfake'}));hbtn(r,'👢 Fake kick everyone',()=>admDo('funall','',{k:'fakekick'}));hbtn(r,'👹 Scare everyone',()=>admDo('funall','',{k:'scare'}));hsel(r,'😈 Troll everyone...',TROLLS,v=>admDo('funall','',{k:v}));if(S.pipe){hbtn(r,'🔩 Metal pipe (my lobby) [P]',()=>pipeHit(true,'lobby'));hbtn(r,'🔩 Metal pipe (EVERYONE)',()=>pipeHit(true,'all'));}hbtn(r,'📍 Bring everyone to me',()=>admDo('funall','',{k:'bring',p:[rig.position.x,rig.position.y,rig.position.z].map(v=>+v.toFixed(2))}));}
    hdiv(O,'alob','🎄 Christmas (North Pole)');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='grstart'?'Sure? Start Grumpus':'Start Grumpus now',()=>admDo('grstart'));hbtn(r,'Stop Grumpus',()=>admDo('grstop'),'dz');hbtn(r,'☃️ Snowman Siege',()=>admDo('xev','',{k:'siege'}));hbtn(r,'🎁 Gloomlin Heist',()=>admDo('xev','',{k:'heist'}));hbtn(r,'Stop event',()=>admDo('xev','',{k:'stop'}),'dz');}
+   hdiv(O,'alob','🦇 Forgotten Caverns (only your lobby, until Dec 26)');{const r=hdiv(O,'apl');hbtn(r,FC.lob?'Open now ✓':'Open for my lobby',()=>admDo('cvopen','',{on:1}));hbtn(r,'Close again',()=>admDo('cvopen','',{on:0}),'dz');}
    hdiv(O,'alob','Players');
    for(const p of P){const r=hdiv(O,'apl');const b=document.createElement('b');b.textContent=p.nm+(p.ro?' ('+p.ro+')':p.co?' (Co-Owner)':'')+(p.cc?' 🎬 CC':'')+(p.me?' · you':'');r.appendChild(b);
     if(NET.role!=='coowner'){hbtn(r,p.cc?'🎬 Take CC':'🎬 Give CC',()=>admDo(p.cc?'takecc':'givecc',p.id),p.cc?'dz':'cc');hbtn(r,'Give Mod',()=>admDo('givemod',p.id));hbtn(r,'Give Owner',()=>admDo('giveowner',p.id));}if(NET.role!=='coowner'&&!p.me&&admTR(p)<RK){hbtn(r,'Remove Mod',()=>admDo('unmod',p.id),'dz');hbtn(r,'Remove Owner',()=>admDo('unowner',p.id),'dz');}
@@ -2828,7 +2829,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
    if(sel){[[500,'+500 coins'],[5000,'+5,000 coins'],[50000,'+50,000 coins']].forEach(([v,t],i)=>btn(14+i*163,124,155,50,t,['gift',sel.id,{xcoins:v}],'#1f6fa0',19));btn(14,184,236,50,'Give an item',['ov','xitem'],'#a07a10',20);btn(262,184,236,50,'Hide presents again',['gift',sel.id,{xreset:'pres'}],'#5a3a8a',18);}
    else txt(x,'Tap a player on the mod panel to give them coins or Christmas items.',18,150,'#c9d3e8',15);
    txt(x,'Christmas events (everyone)',18,256,'#7dff9a',17);btn(14,270,155,50,'☃️ Snowmen',['xev','',{k:'siege'}],'#1f6fa0',19);btn(177,270,155,50,'🎁 Gloomlins',['xev','',{k:'heist'}],'#5a3a8a',19);btn(340,270,158,50,'Stop event',['xev','',{k:'stop'}],'#8a2e3a',19);
-   btn(14,336,484,50,'Back',['ov',null]);}
+   btn(14,336,236,50,'Back',['ov',null]);btn(262,336,236,50,FC.lob?'🦇 Close caverns':'🦇 Open caverns',['cvopen','',{on:FC.lob?0:1}],FC.lob?'#8a2e3a':'#5a3a8a',19);}
   else if(ADM.ov==='gifts'){head(x,'🎁 Gifts & surprises','#ff9aff');txt(x,'For everyone online:',18,58,'#fff',17);
    btn(14,72,155,46,'❄ Coin rain',['fx','',{k:'coinrain'}],'#1f6fa0',19);btn(177,72,155,46,'🎆 Fireworks',['fx','',{k:'fireworks'}],'#6a2a8a',19);btn(340,72,158,46,'🎉 Snow party',['fx','',{k:'party'}],'#b0306a',19);
    btn(14,124,155,46,'+100 ❄ all',['giftall','',{xcoins:100}],'#1f6fa0',19);btn(177,124,155,46,'+1,000 ❄ all',['giftall','',{xcoins:1000}],'#1f6fa0',19);btn(340,124,158,46,'🎁 Mystery all',['giftall','',{mystery:1}],'#a07a10',18);
@@ -3987,7 +3988,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=77;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=79;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6043,7 +6044,7 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
 // Bats and the Hollow Queen are kept in sync by the server (per lobby): health, deaths, who they attack, rewards.
 // =====================================================================================================
 const FC_OPEN=Date.UTC(2026,11,26,6,0,0);// Dec 26, 12:00 AM US Central
-function fcOpen(){return Date.now()+TOFF>=FC_OPEN||!!FC.test;}// Kyle: nobody goes down before Dec 26, owners too
+function fcOpen(){return Date.now()+TOFF>=FC_OPEN||!!FC.test||!!FC.lob;}// Kyle: nobody goes down before Dec 26, owners too
 const FC={built:false,bp:0,on:false,test:/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]fcopen\b/.test(location.search),zone:-1,last:0,spawn:null,cd:0,inT:0,net:{hp:[],dead:new Set(),tg:new Map(),wall:0},boss:null,bossOn:false};
 const FCL=(x,z,y=0)=>new V3(FCC.x+x,y,FCC.z+z);
 // own random numbers, so nothing else in the game shifts
@@ -6532,7 +6533,7 @@ function fcMouthUpd(dt){const M=FCMOUTH,open=fcOpen();M.g.visible=!FCON&&!NPON;i
   if(!fcCanEnter()){FC.cd=T+3;const d=Math.hypot(dx,dz)||1;rig.position.x+=dx/d*1.2;rig.position.z+=dz/d*1.2;camera.getWorldPosition(tmp);floatText(tmp.clone().add(new V3(0,.3,0)).addScaledVector(camera.getWorldDirection(tmp2),2.5),`You need a level ${FCLV} bird to go in. Your best is level ${fcBestLv()}.`,'#ffb3a3',1.1,4);sfx(220,.12,'square',.04);return;}
   if(!FC.built){fcBuildStep(1e9);}
   fcTravel(FCL(fcVx(106),fcVz(106),106),new V3(0,0,1));}}
-function fcTravel(pos,n){FADE.go={fc:1,pos,n};FADE.t=0;FC.cd=T+3;fcWhoosh();}
+function fcTravel(pos,n){FADE.go={fc:1,pos,n};FADE.t=0;FADE.done=false;FC.cd=T+3;fcWhoosh();}
 function fcArrive(to){if(RD.on){const d=RD.d;RD.on=false;RD.landing=false;d.busy=false;d.back=1;}
  rig.position.copy(to.pos);PL.vel.set(0,0,0);FCON=Math.hypot(to.pos.x-FCC.x,to.pos.z-FCC.z)<650;const yaw=Math.atan2(to.n.x,to.n.z);
  if(renderer.xr.isPresenting){camera.getWorldDirection(tmp2);rig.rotation.y+=yaw-Math.atan2(tmp2.x,tmp2.z);rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=to.pos.x-tmp2.x;rig.position.z+=to.pos.z-tmp2.z;}else PL.yaw=yaw+PI;
@@ -6978,6 +6979,8 @@ function fcMsg(m){const now=fcNow();
  else if(m.t==='cvb')fcBossState(m);
  else if(m.t==='cvba'){if(FCB.ph==='fight'&&FCON)fcBossAtk(m);}
  else if(m.t==='cvbw'){FCB.ph='dead';FCB.atk=null;if(FCON&&FC.zone===10){fcBossResult(true,m.top,m.me);fcWinFx();}fcBossReward(m.me);}
+ else if(m.t==='cvopen'){const was=!!FC.lob;FC.lob=!!m.on;if(FC.lob&&!was&&m.by)xNote('🦇 The Forgotten Caverns are open in this lobby! Jump in the hole by the North Pole portal.','#ffd27a');
+  if(!FC.lob&&was){if(FCON&&!fcOpen()){const a=FCMOUTH.face,dir=new V3(Math.sin(a),0,Math.cos(a));fcTravel(new V3(FCMO.x+dir.x*7,0,FCMO.z+dir.z*7),dir);}if(m.by)xNote('The Forgotten Caverns are closed again in this lobby.','#c9d3e8');}}
  else if(m.t==='cvbl'){FCB.ph='sleep';FCB.atk=null;if(FCON&&FC.zone===10)fcBossResult(false,m.top,null);}}
 function fcBossState(b){const was=FCB.ph;FCB.ph=b.ph||'sleep';FCB.id=b.id;FCB.max=b.max||1;if(FCB.ph!=='fight'||Math.abs(FCB.hp-b.hp)>FCB.max*.02||!FCB.acc)FCB.hp=b.hp;FCB.end=b.end||0;if(FCB.ph==='fight'&&was!=='fight'&&FCON&&FC.zone===10)fcBossStartFx();if(FCB.ph!=='fight')FCB.atk=null;}
 // ---------- the per-frame glue ----------
@@ -7004,7 +7007,7 @@ function fcMain(dt,vr){fcMouthUpd(dt);fcAmbience(dt);
   for(const b of bosses){if(!b.fc||!b.alive)continue;bossCenter(b,tmp2);if(tmp.distanceTo(tmp2)<b.rad+.35){u.cd=.3;hitBoss(b,Math.round(Math.min(22,Math.max(6,sp*4))),tmp.clone());haptic(u.src,1,70);break;}}
   for(const s of FCSW){if(s.t<T||s.hp<=0)continue;if(Math.hypot(s.p.x+FCC.x-tmp.x,s.p.y-tmp.y,s.p.z+FCC.z-tmp.z)<.7){s.hp=0;u.cd=.2;burst(tmp.clone(),0x8a4aa0,6,3);fcSqueak(s.p,.8);haptic(u.src,.8,50);}}}}
 
-if(window.__NP)Object.assign(window.__NP,{fcUpdate,fcZoneAt,COSBY,WARD,FCZ,FCW,fcMainDbg:()=>({FCON,T}),vidStep:(dt,vt)=>{TOFF=vt-Date.now();T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;update(dt,false);npUpdate(dt,false);fcUpdate(dt,false);fxUpdate(dt);ambient(dt);},hands,VOFS,vrStep:(dt)=>{T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;scene.updateMatrixWorld(true);update(dt,true);if(window.__NP.mid)window.__NP.mid();npUpdate(dt,true);fcUpdate(dt,true);fxUpdate(dt);},FC,FCC,FCL,FCM,FCR,FCT,FCB,FCBO,FCBATS,FCNET,FCSW,FCMOUTH,FCI,fcBuildStep,fcSdf,fcFloorAt,fcInside,fcTravel,fcHit,fcMsg,fcBossAtk,fcSpawnPos,fcOpen,fcCanEnter,fcBestLv,fcCoins,FCSHOP,fcShopPress,fcWallHit,fcChest,fcDaily,fcStone,PMAIN,hitBoss,feet,headW});
+if(window.__NP)Object.assign(window.__NP,{FADE,fcUpdate,fcZoneAt,COSBY,WARD,FCZ,FCW,fcMainDbg:()=>({FCON,T}),vidStep:(dt,vt)=>{TOFF=vt-Date.now();T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;update(dt,false);npUpdate(dt,false);fcUpdate(dt,false);fxUpdate(dt);ambient(dt);},hands,VOFS,vrStep:(dt)=>{T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;scene.updateMatrixWorld(true);update(dt,true);if(window.__NP.mid)window.__NP.mid();npUpdate(dt,true);fcUpdate(dt,true);fxUpdate(dt);},FC,FCC,FCL,FCM,FCR,FCT,FCB,FCBO,FCBATS,FCNET,FCSW,FCMOUTH,FCI,fcBuildStep,fcSdf,fcFloorAt,fcInside,fcTravel,fcHit,fcMsg,fcBossAtk,fcSpawnPos,fcOpen,fcCanEnter,fcBestLv,fcCoins,FCSHOP,fcShopPress,fcWallHit,fcChest,fcDaily,fcStone,PMAIN,hitBoss,feet,headW});
 
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
