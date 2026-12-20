@@ -6032,6 +6032,7 @@ const BF={b:null,R:19,H:11,y:0,c:new V3(),air:0,ddT:0,wT:0};
  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,56,1,true),wm);cyl.scale.set(BF.R,BF.H+3,BF.R);cyl.position.y=(BF.H+3)/2-1.5;g.add(cyl);
  BF.rings=[];for(let k=0;k<4;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(BF.R,.07,4,72),new THREE.MeshBasicMaterial({color:0xffb35c,transparent:true,opacity:.85}));r.rotation.x=PI/2;r.position.y=.15+k*(BF.H/3);g.add(r);BF.rings.push(r);}
  const lid=new THREE.Mesh(new THREE.CircleGeometry(BF.R,56),new THREE.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false}));lid.rotation.x=PI/2;lid.position.y=BF.H+1.5;g.add(lid);
+ for(const c of g.children)c.visible=false;// v82: no glowing cage or rings (Kyle); the fight edge is still there, just invisible
  g.visible=false;scene.add(g);BF.wall=g;BF.wm=wm;}
 function bfStart(b){if(BF.b||b.tut||b.ev||b.gr||!b.alive)return;BF.b=b;BF.c.set(b.home.x,0,b.home.z);BF.y=groundAt(BF.c)?groundY(BF.c.x,BF.c.z,4):0;BF.air=0;BF.ddT=0;
  BF.wall.position.set(BF.c.x,BF.y,BF.c.z);BF.wall.visible=true;BF.wall.scale.set(1,.01,1);BF.rise=0;b.phase=0;b.rage=1;b.shield=0;b.nx=2.5;b.rw=0;b.hq=0;b.ko=0;
@@ -6111,7 +6112,8 @@ function bevStart(b){const th=bevTheme(b);BEV.b=b;BEV.th=th;BEV.next=T+6;BEV.feT
  bevTitle(b.d.name.toUpperCase(),bevEpithet(b),th.c,3.6);
  // v81: entrance moment: a light beam drops on the boss, it leaps up high and slams down with a shockwave (no attacks until it lands)
  BEV.iT=T;BEV.iy=b.g.position.y;BEV.slam=0;b.stun=Math.max(b.stun||0,T+1.9);if(!BEV.beam){BEV.beam=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,20,1,true),new THREE.MeshBasicMaterial({transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));BEV.beam.userData.nocol=true;scene.add(BEV.beam);}
- BEV.beam.material.color.setHex(th.c);BEV.beam.visible=true;
+ BEV.beam.material.color.setHex(th.c);BEV.beam.visible=false;// v82: no light beam on the boss (Kyle)
+
  const p=bossCenter(b,new V3());for(let i=0;i<3;i++)setTimeout(()=>{if(BF.b!==b)return;burst(p.clone().add(new V3(0,1,0)),i%2?b.d.accent:th.c,24,7);sfx(70-i*10,.7,'sawtooth',.12,.4);},i*260);
  for(let k=0;k<16;k++){const a=k/16*PI*2;setTimeout(()=>{if(BF.b===b)burst(new V3(BF.c.x+Math.cos(a)*(BF.R-.6),BF.y+.4,BF.c.z+Math.sin(a)*(BF.R-.6)),th.c,6,3);},300+k*45);}}
 function bevEnd(won,b){if(BEV.iT!=null&&b){b.g.position.y=BEV.iy;BEV.iT=null;}if(BEV.beam)BEV.beam.visible=false;for(const h of hazards)if(h.b===b&&h.edge)h.t=0;if(BEV.fe){scene.remove(BEV.fe);BEV.fe=null;}BEV.b=null;
@@ -6141,7 +6143,7 @@ function bevPhase(b,n){const th=BEV.th||BTH.wild;bevTitle(n===1?'PHASE 2':'FINAL
 function bevUpdate(dt,b){if(BEV.b!==b)bevStart(b);
  if(BEV.iT!=null){const a=T-BEV.iT;if(a<1.7){const f=a<.5?0:Math.min(1,(a-.5)/1.2),h=Math.sin(f*PI)*7;b.g.position.y=BEV.iy+h;}
   if(a>=1.7&&!BEV.slam){BEV.slam=1;b.g.position.y=BEV.iy;const p=b.g.position.clone();p.y+=.3;addFx(p,13,BEV.th?BEV.th.c:0xffffff);addFx(p,8,0xffffff);burst(p.clone().add(new V3(0,.5,0)),b.d.color,30,8);burst(p.clone().add(new V3(0,.5,0)),0x8a6a48,24,6);sfx(45,.9,'sawtooth',.16,.3);sfx(90,.4,'square',.1,.5);for(const c of hands)if(c.userData.src)haptic(c.userData.src,1,250);}
-  const bm=BEV.beam;if(bm){const k=a<.3?a/.3:a<1.9?1:Math.max(0,1-(a-1.9)/.6);bm.visible=k>0;bm.scale.set(2.6*b.d.sc*(0.6+k*.4),60,2.6*b.d.sc*(0.6+k*.4));bm.position.set(b.g.position.x,BEV.iy+30,b.g.position.z);bm.material.opacity=.32*k;}
+  const bm=BEV.beam;if(bm){const k=a<.3?a/.3:a<1.9?1:Math.max(0,1-(a-1.9)/.6);bm.visible=false;bm.scale.set(2.6*b.d.sc*(0.6+k*.4),60,2.6*b.d.sc*(0.6+k*.4));bm.position.set(b.g.position.x,BEV.iy+30,b.g.position.z);bm.material.opacity=.32*k;}
   if(a>2.6)BEV.iT=null;}
  if(T>BEV.next&&b.state!=='rise'){BEV.next=T+rnd(10,13)-(b.phase||0)*2;bevEvent(b);}
  if(!BEV.fe&&T>BEV.feT){BEV.feT=T+rnd(22,28);bevFeather(b);}
