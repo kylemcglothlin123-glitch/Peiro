@@ -2239,7 +2239,8 @@ function rbPress(a){const k=a[0];sfx(800,.04,'square',.03);
 function drawBugs(x,bt){rr(x,0,0,760,640,30,'rgba(44,18,22,.96)');x.strokeStyle='#ff8a7a';x.lineWidth=8;x.beginPath();x.roundRect(4,4,752,632,26);x.stroke();x.textBaseline='middle';
  x.textAlign='center';x.fillStyle='#ff8a7a';x.font='900 50px Nunito,sans-serif';x.fillText('🐞 BUG REPORTS',380,54);
  x.fillStyle='#fff';x.font='700 24px Nunito,sans-serif';x.fillText('Something broken or weird? Tell the owner!',380,108);
- const h=bt(130,140,500,96,['bug']);rr(x,130,140,500,96,22,h?'#ff9a8a':'#d8434f');x.fillStyle='#fff';x.font='900 34px Nunito,sans-serif';x.fillText('✏️ Write a bug report',380,189);
+ const h=bt(30,140,340,96,['bug']);rr(x,30,140,340,96,22,h?'#ff9a8a':'#d8434f');x.fillStyle='#fff';x.font='900 28px Nunito,sans-serif';x.fillText('✏️ Write a bug report',200,189);
+ const hd=bt(390,140,340,96,['discord']);rr(x,390,140,340,96,22,hd?'#8a95ff':'#5865f2');x.fillStyle='#fff';x.font='900 30px Nunito,sans-serif';x.fillText('💬 Join our Discord',560,176);x.font='700 19px Nunito,sans-serif';x.fillText(DISCORD.replace('https://',''),560,212);
  x.fillStyle='#ffc9c0';x.font='700 20px Nunito,sans-serif';x.fillText('Say where you were and what happened. Ideas are welcome too!',380,262);
  if(RB.bmsg&&T<RB.bmsgT){x.fillStyle=RB.bmsgC;x.font='800 22px Nunito,sans-serif';x.fillText(RB.bmsg.slice(0,60),380,296);}
  const staff=!!(NET.admin||myRole()),reps=staff&&NET.stats&&NET.stats.reps;
@@ -2247,7 +2248,11 @@ function drawBugs(x,bt){rr(x,0,0,760,640,30,'rgba(44,18,22,.96)');x.strokeStyle=
  const L=reps?reps.map(r=>(r.k==='bug'?'🐞 '+r.by+': '+r.tx:'🚩 '+r.by+' reported '+r.nm+': '+r.tx)):RB.mine.map(t=>'✓ '+t);
  x.fillText(reps?'Latest reports (owners & mods see this)':L.length?'Your reports this visit':'',30,334);
  x.font='700 19px Nunito,sans-serif';let y=366;for(const t of L.slice(0,reps?8:5)){const w=rbWrap(x,t,700);x.fillStyle='#fff';x.fillText(w[0]+(w.length>1?'…':''),30,y);y+=32;if(y>620)break;}}
-function bugPress(a){sfx(800,.04,'square',.03);if(a[0]==='bug')askText('bug');rbDirty();}
+function bugPress(a){sfx(800,.04,'square',.03);if(a[0]==='bug')askText('bug');else if(a[0]==='discord')openDiscord();rbDirty();}
+// v77: Discord invite button on the Bug board. Opens a new tab (on Quest it opens in the headset browser); if the browser blocks it, the link is shown instead
+const DISCORD='https://discord.gg/3wkMTCMHW';
+function openDiscord(){try{window.open(DISCORD,'_blank','noopener');}catch(e){}
+ RB.bmsg=renderer.xr.isPresenting?'Opening Discord in your browser... '+DISCORD.replace('https://',''):'Opening Discord... '+DISCORD.replace('https://','');RB.bmsgC='#aab4ff';RB.bmsgT=T+10;}
 // typing: VR uses the wrist keypad, desktop and phones get a small text box
 function askText(mode){if(mode==='name'){askName();return;}if(mode==='bug'&&!NET.ws){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return;}
  if(renderer.xr.isPresenting){openKP(mode);return;}
@@ -3983,7 +3988,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=78;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=79;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
