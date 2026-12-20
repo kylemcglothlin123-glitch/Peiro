@@ -159,8 +159,8 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div id="cross"></div>
   <div id="toast"></div>
   <div id="chatLog"></div><div id="chatBox" hidden><div id="chatHd">💬 Server chat · everyone in Peiro sees this</div><div id="chatRow"><input id="chatIn" placeholder="Type a message, Enter to send" maxlength="120" autocomplete="off" spellcheck="false"><button id="chatSend" type="button">Send</button></div><div id="chatOwn" hidden><button id="gvBtn" type="button">📢 Voice to everyone: OFF</button><span>Start a message with ! for a big banner</span></div></div>
-  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · O camera (U record) · Enter chat · H whistle for your bird · J throw seeds · T skip time · Esc menu</div>
-  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bDaily">Daily</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bCam">Camera</button><button id="bWhis">Whistle</button><button id="bSeed">Seeds</button></div>
+  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · Y clouds on/off · O camera (U record) · Enter chat · H whistle for your bird · J throw seeds · T skip time · Esc menu</div>
+  <div id="tbtns"><button id="bPunch">Punch</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bDaily">Daily</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bClouds">Clouds</button><button id="bCam">Camera</button><button id="bWhis">Whistle</button><button id="bSeed">Seeds</button></div>
   <div id="recB" hidden></div>
 </div>
 <div id="camDock" hidden><div id="camHd">📷 Camera <button id="camX" type="button">✕</button></div>
@@ -176,7 +176,7 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
     <h1>Peiro</h1>
     <p class="tag">Beat the island's bosses, carry their eggs home to the nest, and hatch every bird there is.</p>
     <div class="birds" id="strip"></div>
-    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="nameBtn" class="cb" type="button">✏️ Name</button><button id="lrBtn" class="cb" type="button">🎁 Daily</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
+    <div class="btns"><button id="play" class="go">Play</button><button id="vr" hidden>Enter VR</button><button id="bookBtn">Bird index</button><button id="codesBtn" class="cb">Codes</button><button id="nameBtn" class="cb" type="button">✏️ Name</button><button id="lrBtn" class="cb" type="button">🎁 Daily</button><button id="vcMenu" hidden>🎤 Voice chat: OFF</button></div><div id="musRow"><button id="musBtn" type="button">🎵 Music: 40%</button><input id="musVol" type="range" min="0" max="100" step="10" value="40" aria-label="Music volume"><button id="cldBtn" type="button">☁️ Clouds: ON</button></div><div id="nameRow" hidden style="margin-top:10px"><input id="pname" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false" style="font:700 16px Nunito,sans-serif;min-height:40px;border-radius:12px;border:2px solid #ffb35c;background:#2a3a5c;color:#fff;padding:0 12px;width:220px"></div><div id="onlineM" style="margin-top:10px;font-size:15px;font-weight:700"></div>
     <p id="vrNote" class="note">Checking for a VR headset…</p>
     <details class="howd"><summary>How to play</summary><ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
@@ -304,7 +304,7 @@ if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',co:S.co||'',nc:S.nc||null,mus:+S.mus,musLast:S.musLast,cam:S.cam,lr:S.lr,fc:S.fc||{}}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',co:S.co||'',nc:S.nc||null,mus:+S.mus,musLast:S.musLast,clouds:S.clouds===0?0:1,cam:S.cam,lr:S.lr,fc:S.fc||{}}));}catch(e){}}
 // ---------- pets that level up (v49): every bird earns XP while you ride and fight with it, up to Lv 25 ----------
 if(!S.plv||typeof S.plv!=='object')S.plv={};
 const PLMAX=25,PLSC=40;// max level, super meter size
@@ -2437,7 +2437,7 @@ function respawn(msg){if(BF.b){const bb=BF.b;bfEnd(false);if(bb.alive)msg=`${bb.
 // ---------- input ----------
 const K={};let locked=false,paused=true,running=false,bookOpen=false;
 const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
-addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}if(e.code==='KeyH'&&running&&!paused&&!e.repeat){initAudio();whistleSfx();gesCall('shoulder');return;}if(e.code==='KeyJ'&&running&&!paused&&!e.repeat){seedKey();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
+addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyY'&&running&&!e.repeat){cloudsToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}if(e.code==='KeyH'&&running&&!paused&&!e.repeat){initAudio();whistleSfx();gesCall('shoulder');return;}if(e.code==='KeyJ'&&running&&!paused&&!e.repeat){seedKey();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!CAMM.dock&&!pickOpen&&!codesOpen&&!askOpen()&&!lrOpen()&&!renderer.xr.isPresenting)showMenu();});
@@ -2534,10 +2534,10 @@ function updateShots(dt){
 
 // ---------- small bird picker (hand tablet in VR, small panel on desktop) ----------
 function combos(){const l=[];for(const b of BIRDS)if(S.owned[b.id])for(const v of (S.vars[b.id]||[0]).slice().sort())l.push({b,v});return l;}
-const tabC=document.createElement('canvas');tabC.width=512;tabC.height=460;const tabT=new THREE.CanvasTexture(tabC);tabT.colorSpace=THREE.SRGBColorSpace;
-const tab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.23),new THREE.MeshBasicMaterial({map:tabT,transparent:true}));tab.position.set(0,.13,-.03);tab.rotation.x=-.55;tab.visible=false;
+const tabC=document.createElement('canvas');tabC.width=512;tabC.height=512;const tabT=new THREE.CanvasTexture(tabC);tabT.colorSpace=THREE.SRGBColorSpace;
+const tab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.256),new THREE.MeshBasicMaterial({map:tabT,transparent:true}));tab.position.set(0,.13,-.03);tab.rotation.x=-.55;tab.visible=false;
 const IDX={open:false,page:0,hover:-1,mv:0,armed:true,list:[]};
-function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,460);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,460,30);x.fill();
+function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,512);x.fillStyle='rgba(29,42,68,.95)';x.beginPath();x.roundRect(0,0,512,512,30);x.fill();
  x.fillStyle='#ffb35c';x.font='800 34px Nunito,sans-serif';x.textBaseline='middle';x.textAlign='center';x.fillText('Menu',256,46);
  x.fillStyle=IDX.hover===99?'#ff8fe0':'#ff5fd2';x.beginPath();x.roundRect(86,74,220,80,24);x.fill();x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText('Codes',196,104);x.font='700 18px Nunito,sans-serif';x.fillText('and lobbies',196,136);
   x.fillStyle=IDX.hover===90?'#ffd77a':'#e8a23a';x.beginPath();x.roundRect(314,74,112,80,24);x.fill();x.fillStyle='#fff';x.font='800 28px Nunito,sans-serif';x.fillText('✏️',370,102);x.font='800 20px Nunito,sans-serif';x.fillText('Name',370,136);
@@ -2550,13 +2550,14 @@ function drawTab(){const x=tabC.getContext('2d');x.clearRect(0,0,512,460);x.fill
  else{x.fillStyle='#c9d3e8';x.font='700 19px Nunito,sans-serif';x.fillText('Touch the speaker over a player to mute them',256,378);}
  {const mp=Math.round((+S.mus||0)*100);x.fillStyle=IDX.hover===93?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(86,404,70,44,12);x.fill();x.fillStyle=IDX.hover===92?'#7fb8ff':'#3a5a8f';x.beginPath();x.roundRect(356,404,70,44,12);x.fill();
   x.fillStyle=IDX.hover===91?'#7fb8ff':mp?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(164,404,184,44,12);x.fill();x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText('−',121,427);x.fillText('+',391,427);x.font='800 22px Nunito,sans-serif';x.fillText(mp?`🎵 Music ${mp}%`:'🎵 Music OFF',256,427);}
+ {const on=S.clouds!==0;x.fillStyle=IDX.hover===88?'#7fb8ff':on?'#3a6fd8':'#4a5878';x.beginPath();x.roundRect(86,456,340,44,12);x.fill();x.fillStyle='#fff';x.font='800 22px Nunito,sans-serif';x.fillText(on?'☁️ Clouds ON':'☁️ Clouds OFF',256,479);}
  tabT.needsUpdate=true;}
 function openIndex(){IDX.open=true;IDX.list=combos();IDX.hover=-1;drawTab();tab.visible=true;sfx(700,.08,'triangle',.05);}
 function closeIndex(){IDX.open=false;tab.visible=false;}
 function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  let rh=null;for(const c of hands)if(c.userData.src&&c.userData.src.handedness==='right')rh=c;if(!rh)return;
  rh.getWorldPosition(tmp);rh.getWorldDirection(tmp2);tmp.addScaledVector(tmp2,-.04);tab.updateMatrixWorld(true);const lp=tab.worldToLocal(tmp.clone());
- let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.115){const px=(lp.x+.13)/.26*512,py=(.115-lp.y)/.23*460;if(px>=86&&px<=306&&py>=74&&py<=154)h=99;else if(px>=314&&px<=426&&py>=74&&py<=154)h=90;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=250&&py>=300&&py<=350)h=96;else if(px>=258&&px<=426&&py>=300&&py<=350)h=89;else if(MV.arm&&px>=86&&px<=156&&py>=356&&py<=394)h=95;else if(MV.arm&&px>=356&&px<=426&&py>=356&&py<=394)h=94;else if(py>=404&&py<=448){if(px>=86&&px<=156)h=93;else if(px>=356&&px<=426)h=92;else if(px>=164&&px<=348)h=91;}}
+ let h=-1;if(Math.abs(lp.z)<.04&&Math.abs(lp.x)<.13&&Math.abs(lp.y)<.128){const px=(lp.x+.13)/.26*512,py=(.128-lp.y)/.256*512;if(px>=86&&px<=306&&py>=74&&py<=154)h=99;else if(px>=314&&px<=426&&py>=74&&py<=154)h=90;else if(px>=86&&px<=426&&py>=164&&py<=222)h=98;else if(px>=86&&px<=426&&py>=232&&py<=290)h=97;else if(px>=86&&px<=250&&py>=300&&py<=350)h=96;else if(px>=258&&px<=426&&py>=300&&py<=350)h=89;else if(MV.arm&&px>=86&&px<=156&&py>=356&&py<=394)h=95;else if(MV.arm&&px>=356&&px<=426&&py>=356&&py<=394)h=94;else if(py>=404&&py<=448){if(px>=86&&px<=156)h=93;else if(px>=356&&px<=426)h=92;else if(px>=164&&px<=348)h=91;}else if(py>=456&&py<=500&&px>=86&&px<=426)h=88;}
  if(h!==IDX.hover){IDX.hover=h;drawTab();if(h>=0)haptic(rh.userData.src,.2,15);}
  if(lp.z>.05)IDX.armed=true;
  const trig=!!(rh.userData.src.gamepad&&rh.userData.src.gamepad.buttons[0]&&rh.userData.src.gamepad.buttons[0].pressed);
@@ -2567,7 +2568,8 @@ function tabUpdate(){if(!IDX.open)return;const L=IDX.list;
  if(h===96&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);S.wcard=S.wcard?0:1;save();drawTab();return;}
  if((h===95||h===94)&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);reachSet(h===94?REACH.step:-REACH.step);return;}
  if(h>=91&&h<=93&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);if(h===91)bgmToggle();else bgmSet((+S.mus||0)+(h===92?.1:-.1));drawTab();return;}
- if(h===98&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);vcSet(!VC.on);return;}
+ if(h===88&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);cloudsToggle();return;}
+  if(h===98&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;IDX.trig=trig;haptic(rh.userData.src,.7,50);vcSet(!VC.on);return;}
  if(h>=0&&h<97&&((IDX.armed&&Math.abs(lp.z)<.015)||(trig&&!IDX.trig))){IDX.armed=false;const it=L[IDX.page*12+h];if(it){haptic(rh.userData.src,.7,50);rideBird(it.b,it.v);drawTab();}}
  IDX.trig=trig;}
 function idxInput(mx){return;if(T<IDX.mv||Math.abs(mx)<.6)return;const pages=Math.max(1,Math.ceil(IDX.list.length/12));IDX.page=(IDX.page+(mx>0?1:-1)+pages)%pages;IDX.mv=T+.3;drawTab();}
@@ -3096,7 +3098,7 @@ function showMenu(){paused=true;$('menu').hidden=false;$('play').textContent=run
 function startPlay(){initAudio();vcAuto();$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
  if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 $('play').addEventListener('click',startPlay);
-$('musBtn').addEventListener('click',()=>{initAudio();bgmToggle();});$('musVol').addEventListener('input',e=>{initAudio();bgmSet(e.target.value/100);});$('bMusic').addEventListener('click',()=>{initAudio();bgmToggle();});bgmUI();$('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('vcMenu').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
+$('musBtn').addEventListener('click',()=>{initAudio();bgmToggle();});$('musVol').addEventListener('input',e=>{initAudio();bgmSet(e.target.value/100);});$('bMusic').addEventListener('click',()=>{initAudio();bgmToggle();});$('cldBtn').addEventListener('click',cloudsToggle);$('bClouds').addEventListener('click',cloudsToggle);cloudsUI();bgmUI();$('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('vcMenu').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
 $('tutSkip').addEventListener('click',()=>{skipTut();if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
 $('bookBtn').addEventListener('click',()=>toggleBook(true));
 $('closeBook').addEventListener('click',()=>toggleBook(false));
@@ -3177,7 +3179,7 @@ const rainG=new THREE.BufferGeometry();rainG.setAttribute('position',new THREE.B
 const rain=new THREE.LineSegments(rainG,new THREE.LineBasicMaterial({color:0xa8c8ff,transparent:true,opacity:0}));rain.frustumCulled=false;precip.add(rain);
 const SN=3200,snowA=new Float32Array(SN*3);for(let i=0;i<SN;i++)snowA.set([rnd(-25,25),rnd(-12,18),rnd(-25,25)],i*3);
 const snowG=new THREE.BufferGeometry();snowG.setAttribute('position',new THREE.BufferAttribute(snowA,3));
-const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.17,transparent:true,opacity:0}));snow.frustumCulled=false;precip.add(snow);
+const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.24,transparent:true,opacity:0,depthWrite:false}));snow.frustumCulled=false;precip.add(snow);
 const grassM=mat(0x79c45a),grassBase=new THREE.Color(0x79c45a),white=new THREE.Color(0xf2f6fa);
 const C3=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k);
 function weatherAt(t){const n=Math.floor(t/WXLEN);return ['clear','rain','clear','snow'][((n%4)+4)%4];}
@@ -3223,6 +3225,39 @@ const MFXN=new THREE.Group();scene.add(MFXN);// night sky things that follow you
 {const N=340,p=[];for(let i=0;i<N;i++)p.push(rnd2(0,60),rnd2(.3,3.4),rnd2(0,60));function rnd2(a,b){return mr(a,b);}
  MFX.ff=mfxPts(N,[['position',p,3]],'uniform float uT,uH,uK;uniform vec3 uC;varying float vA;varying vec3 vC;void main(){vec3 b=position;vec3 d=vec3(sin(uT*.5+b.y*9.+b.z)*1.4,sin(uT*.9+b.x)*.45,cos(uT*.45+b.z*3.)*1.4);vec3 w=b+d;w.x=uC.x-30.+mod(w.x-uC.x+30.,60.);w.z=uC.z-30.+mod(w.z-uC.z+30.,60.);w.y+=uC.y;vec4 mv=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(.3*projectionMatrix[1][1]*uH/-mv.z,2.,22.);float bl=pow(.5+.5*sin(uT*2.1+b.x*7.+b.z*5.),3.);vA=uK*bl*(1.-smoothstep(18.,29.,length(w.xz-uC.xz)));vC=vec3(.85,1.,.4);}',THREE.AdditiveBlending,{uK:{value:0},uC:{value:new V3()}});
  MFX.ff.matrixAutoUpdate=false;MFXN.add(MFX.ff);MFX.ffy=0;MFX.ffT=0;}
+// ---------- v76: no more "clear boxes" ----------
+// 1) snowflakes and other particles were drawn as see-through grey squares: give every particle a soft round dot instead
+// 2) labels, signs and other see-through pictures blanked out snow, water and glass behind their empty corners (a clear box around them): skip fully empty pixels
+const DOTTEX=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,31);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const CLRSEEN=new WeakSet();let clrT=0;
+function clearFixMat(m){if(!m||CLRSEEN.has(m))return;CLRSEEN.add(m);
+ if(m.isPointsMaterial){if(!m.map&&m.sizeAttenuation){m.map=DOTTEX;m.transparent=true;m.depthWrite=false;m.alphaTest=.01;m.needsUpdate=true;}return;}
+ if((m.isSpriteMaterial||(m.transparent&&m.map))&&!m.alphaTest&&!m.isShaderMaterial){m.alphaTest=.02;m.needsUpdate=true;}}
+function clearFix(dt){if((clrT-=dt)>0)return;clrT=2;scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(clearFixMat);else clearFixMat(m);});}
+// ---------- v76: fluffy clouds (soft white puffs with flat bottoms), drifting slowly; they wrap around you so the sky is never empty ----------
+const CLD=(()=>{let sd=7611;const r=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;},rr=(a,b)=>a+r()*(b-a);
+ const shape=n=>{const parts=[];const base=new THREE.SphereGeometry(1,12,8);
+  for(let i=0;i<n;i++){const t=n<2?0:i/(n-1)-.5,s=rr(.55,1)*(1-Math.abs(t)*.7);const g=base.clone();g.scale(s*rr(1,1.3),s,s*rr(.9,1.2));g.translate(t*3.2+rr(-.3,.3),s*.35+rr(0,.25),rr(-.6,.6));parts.push(g);}
+  for(let i=0;i<Math.max(1,n-3);i++){const s=rr(.55,.8),g=base.clone();g.scale(s,s,s);g.translate(rr(-1,1),s*.9+.35,rr(-.4,.4));parts.push(g);}// puffs on top
+  let cnt=0;for(const g of parts)cnt+=g.attributes.position.count;const pos=new Float32Array(cnt*3),nor=new Float32Array(cnt*3),idx=[];let o=0;
+  for(const g of parts){const p=g.attributes.position,nn=g.attributes.normal;for(let k=0;k<p.count;k++){let y=p.getY(k),ny=nn.getY(k);if(y<-.15){y=-.15;ny=-1;}pos.set([p.getX(k),y,p.getZ(k)],(o+k)*3);nor.set(ny===-1?[0,-1,0]:[nn.getX(k),ny,nn.getZ(k)],(o+k)*3);}
+   for(let k=0;k<g.index.count;k++)idx.push(g.index.getX(k)+o);o+=p.count;}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));G.setIndex(idx);G.computeBoundingSphere();return G;};
+ const m=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x8e98aa});// emissive keeps the shady side soft blue-grey, not dark
+ const W=1000,H=W/2,N=[20,20,18],list=[],meshes=[];
+ N.forEach((n,si)=>{const im=new THREE.InstancedMesh(shape(5+si),m,n);im.name='cloud';im.frustumCulled=false;im.renderOrder=-2;scene.add(im);meshes.push(im);
+  for(let i=0;i<n;i++){const s=rr(9,19);list.push({im,i,keep:i%3===0,x:rr(-H,H),z:rr(-H,H),y:rr(90,140),s,sy:s*rr(.7,.95),ry:rr(0,PI*2)});}});
+ return {m,meshes,list,W,H,wind:new V3(1.4,0,.6),o:new THREE.Object3D(),day:new THREE.Color(0xffffff),dusk:new THREE.Color(0xffc8b0),night:new THREE.Color(0x6a76a0),em:new THREE.Color()};})();
+function cloudsUI(){const on=S.clouds!==0,b=document.getElementById('cldBtn'),t=document.getElementById('bClouds');if(b)b.textContent=on?'☁️ Clouds: ON':'☁️ Clouds: OFF';if(t)t.textContent=on?'Clouds':'Clouds off';}
+function cloudsToggle(){S.clouds=S.clouds===0?1:0;save();cloudsUI();toast(S.clouds?'☁️ Clouds ON':'☁️ Clouds OFF',2,'#7fe0ff');if(typeof drawTab==='function'&&IDX.open)drawTab();}
+function cloudUpdate(dt){const on=sky.visible&&S.clouds!==0;for(const im of CLD.meshes)im.visible=on;if(!on)return;
+ camera.getWorldPosition(tmp);const o=CLD.o,wx=CLD.wind.x*T,wz=CLD.wind.z*T,e=BGM.e===undefined?1:BGM.e,nf=Math.max(.001,Math.min(1,(e+.12)/.2));// at night most clouds melt away so the stars and northern lights show
+
+ for(const c of CLD.list){o.position.set(wrapP(c.x+wx,tmp.x,-CLD.H,CLD.H),c.y,wrapP(c.z+wz,tmp.z,-CLD.H,CLD.H));o.rotation.set(0,c.ry,0);{const f=c.keep?1:nf;o.scale.set(c.s*f,c.sy*f,c.s*f);}o.updateMatrix();c.im.setMatrixAt(c.i,o.matrix);}
+ for(const im of CLD.meshes)im.instanceMatrix.needsUpdate=true;
+ // colour follows the time of day and weather: white by day, peachy at sunset, blue-grey at night, greyer in rain
+ const C=CLD.m.color;if(e>.25)C.copy(CLD.day);else if(e>0)C.copy(CLD.dusk).lerp(CLD.day,e/.25);else C.copy(CLD.night).lerp(CLD.dusk,Math.max(0,1+e/.15));
+ C.lerp(CLD.night,wxAmt*.35);CLD.m.emissive.copy(C).multiplyScalar(e>0?.55:.35);}
 const SUNSET_C=new THREE.Color(0xff7a3a);
 function mfxUpdate(dt){MFX.t.value=T;const e=BGM.e===undefined?1:BGM.e,glow=Math.max(0,Math.min(1,(.12-e)*4)),vr=renderer.xr.isPresenting;MFX.glow.value=glow;
  MFX.lt.value=Math.max(.28,Math.min(1.05,hemi.intensity/1.9));MFX.day.value=Math.max(0,Math.min(1,e*4))*(1-wxAmt);MFX.ph.value=vr?900:renderer.domElement.height/2;
@@ -3947,7 +3982,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=75;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=76;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6970,7 +7005,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;con
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
- envUpdate(dt);mfxUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
+ envUpdate(dt);mfxUpdate(dt);cloudUpdate(dt);clearFix(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
  ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  SB.tick(dt);camUpdate(dt,vr);camRender(dt);
