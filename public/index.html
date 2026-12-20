@@ -855,9 +855,10 @@ const HEART=(()=>{const c=document.createElement('canvas');c.width=c.height=64;c
 const hearts=[];
 function heartFx(p,n=4){for(let i=0;i<n&&hearts.length<24;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:HEART,transparent:true,depthWrite:false}));s.scale.setScalar(.14);s.position.copy(p).add(GSQ.set(rnd(-.12,.12),rnd(0,.1),rnd(-.12,.12)));scene.add(s);hearts.push({s,life:1.2+i*.15,vy:rnd(.35,.6)});}}
 function heartsUpd(dt){for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.life-=dt;h.s.position.y+=h.vy*dt;h.s.material.opacity=Math.min(1,h.life*2);if(h.life<=0){scene.remove(h.s);h.s.material.dispose();hearts.splice(i,1);}}}
-function fold(m,a=1.25){const w=m.userData.wings;w[0].rotation.z=a;w[1].rotation.z=-a;}
+function fold(m,a=.25){const w=m.userData.wings;w[0].rotation.set(0,-1.2,a);w[1].rotation.set(0,1.2,-a);}// wings swept back along the body
+function unfold(m){const w=m.userData.wings;w[0].rotation.y=0;w[1].rotation.y=0;}
 function gesBuzz(c,v=.5,ms=50){if(c&&c.userData.src)haptic(c.userData.src,v,ms);}
-function gesClear(){if(GES.p&&GES.p.m)GES.p.m.scale.setScalar(petScale(GES.p.b));GES.mode='';GES.hand=null;GES.pile=null;GES.eat=0;}
+function gesClear(){if(GES.p&&GES.p.m){GES.p.m.scale.setScalar(petScale(GES.p.b));unfold(GES.p.m);}GES.mode='';GES.hand=null;GES.pile=null;GES.eat=0;}
 // call your bird: to the hand that waved (VR), or to your shoulder (whistle, H key, Whistle button)
 function gesCall(how,hand){if(!running||RIDE.on||RD.on)return;const p=gesBird();
  if(!p){toast('Hatch a bird first, then whistle or wave to call it.',3,'#ffb3a3');return;}
@@ -867,9 +868,9 @@ function gesCall(how,hand){if(!running||RIDE.on||RD.on)return;const p=gesBird();
  toast(how==='hand'?`👋 ${p.b.name} is coming to your hand!`:`🎵 ${p.b.name} heard your whistle!`,2.2,'#ffd27a');if(hand)gesBuzz(hand,.4,40);}
 // where the bird should sit right now (perch spot) and which way it faces
 function gesSpot(out){const w=headYaw();GSF.set(Math.sin(w),0,Math.cos(w));
- if(GES.mode==='hand'||GES.mode==='hfeed'){GES.hand.getWorldPosition(out);out.y+=GES.mode==='hfeed'?.02:.05;if(GES.mode==='hfeed')out.addScaledVector(GSF,.1);return true;}
+ if(GES.mode==='hand'||GES.mode==='hfeed'){GES.hand.getWorldPosition(out);out.y+=GES.mode==="hfeed"?.03:.065;if(GES.mode==='hfeed')out.addScaledVector(GSF,.1);return true;}
  if(GES.mode==='shoulder'){if(renderer.xr.isPresenting){out.copy(headW).addScaledVector(GSR.set(GSF.z,0,-GSF.x),.21).addScaledVector(GSF,-.02);out.y-=.3;}
-  else{out.copy(headW).addScaledVector(GSR.set(-GSF.z,0,GSF.x),.5).addScaledVector(GSF,.95);out.y-=.42;}return true;}
+  else{out.copy(headW).addScaledVector(GSR.set(GSF.z,0,-GSF.x),.5).addScaledVector(GSF,.95);out.y-=.38;}return true;}
  return false;}
 function seedReward(p){const b=p.b;heartFx(p.m.position.clone().add(GSQ.set(0,.25,0)),5);chirp(4);sfx(880,.15,'triangle',.05,1.3);
  if(BHP[b.id]!=null)BHP[b.id]=bhpMax(b);delete BREST[b.id];let xp='';if(T-SEED.xpT>20){SEED.xpT=T;plAddXP(b,6);xp=' +6 XP';}
@@ -877,27 +878,27 @@ function seedReward(p){const b=p.b;heartFx(p.m.position.clone().add(GSQ.set(0,.2
 // the bird is the follower and a gesture has it: move and animate it here. Returns true when it did.
 function gesPet(p,dt){if(GES.p!==p||!GES.mode)return false;if(RIDE.on||RD.on||!running){gesClear();return false;}
  const m=p.m,b=p.b,base=petScale(b);m.visible=true;
- if(GES.mode==='launch'){GES.vel.y-=4*dt;m.position.addScaledVector(GES.vel,dt);GES.vel.multiplyScalar(Math.exp(-1.2*dt));flap(m,T,.9,16);m.userData.body.rotation.x=b.upright?-1.1:-.2;
+ if(GES.mode==='launch'){unfold(m);GES.vel.y-=4*dt;m.position.addScaledVector(GES.vel,dt);GES.vel.multiplyScalar(Math.exp(-1.2*dt));flap(m,T,.9,16);m.userData.body.rotation.x=b.upright?-1.1:-.2;
   m.rotation.y=Math.atan2(GES.vel.x,GES.vel.z);m.scale.setScalar(Math.min(base,m.scale.x+dt*base));if(T-GES.t>1.3)gesClear();return true;}
  if(GES.mode==='pile'){const pl=GES.pile;if(!pl||!SEED.piles.includes(pl)||pl.p.distanceTo(headW)>45){gesClear();return false;}
   GSP.copy(pl.p);GSQ.copy(GSP).sub(m.position);const d=GSQ.length();
-  if(d>.12){m.position.addScaledVector(GSQ,Math.min(1,dt*Math.max(2.2,9/Math.max(d,.5))));if(!b.walk&&d>.6)m.position.y+=Math.min(1.2,d*.15)*dt*3;m.rotation.y+=Math.atan2(Math.sin(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y),Math.cos(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y))*Math.min(1,dt*6);
+  if(d>.12){unfold(m);m.position.addScaledVector(GSQ,Math.min(1,dt*Math.max(2.2,9/Math.max(d,.5))));if(!b.walk&&d>.6)m.position.y+=Math.min(1.2,d*.15)*dt*3;m.rotation.y+=Math.atan2(Math.sin(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y),Math.cos(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y))*Math.min(1,dt*6);
    if(b.walk)stride(m,T,.5,12);else flap(m,T,.9,14);m.userData.body.rotation.x=b.upright?-1.1:-.1;return true;}
   // on the seeds: peck peck peck
-  m.position.copy(GSP);fold(m,1.2+Math.sin(T*3)*.05);GES.eat+=dt;m.userData.body.rotation.x=(b.upright?-1.1:0)+Math.max(0,Math.sin(GES.eat*11))*.5;
+  m.position.copy(GSP);fold(m,.25+Math.sin(T*3)*.05);GES.eat+=dt;m.userData.body.rotation.x=(b.upright?-1.1:0)+Math.max(0,Math.sin(GES.eat*11))*.5;
   if(GES.eat>.5&&pl.s.length&&Math.random()<dt*5){const s=pl.s.pop();scene.remove(s);}
   if(GES.eat>2.6){for(const s of pl.s)scene.remove(s);SEED.piles.splice(SEED.piles.indexOf(pl),1);seedReward(p);gesClear();}return true;}
  // perched (hand, shoulder) or eating from your hand
  if(GES.mode==='hfeed'&&!(SEED.hold&&SEED.hold.hand===GES.hand)){gesClear();return false;}
  if(!gesSpot(GSP)){gesClear();return false;}
- const ps=base*(GES.mode==='shoulder'?(renderer.xr.isPresenting?.5:.42):.55);GSQ.copy(GSP).sub(m.position);const d=GSQ.length();
+ const ps=base*(GES.mode==='shoulder'?(renderer.xr.isPresenting?.3:.42):.32);GSQ.copy(GSP).sub(m.position);const d=GSQ.length();
  if(!GES.arr){// fly in, then land
-  const k=Math.min(1,dt*Math.max(3,8/Math.max(d,.4)));m.position.lerp(GSP,k);if(d>.6&&!b.walk)m.position.y+=dt*1.5;m.scale.setScalar(m.scale.x+(ps-m.scale.x)*Math.min(1,dt*3));
+  unfold(m);  const k=Math.min(1,dt*Math.max(3,8/Math.max(d,.4)));m.position.lerp(GSP,k);if(d>.6&&!b.walk)m.position.y+=dt*1.5;m.scale.setScalar(m.scale.x+(ps-m.scale.x)*Math.min(1,dt*3));
   m.rotation.y+=Math.atan2(Math.sin(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y),Math.cos(Math.atan2(GSQ.x,GSQ.z)-m.rotation.y))*Math.min(1,dt*6);
   if(b.walk)stride(m,T,.5,12);else flap(m,T,.9,14);m.userData.body.rotation.x=b.upright?-1.1:-.15;
   if(d<.06||T-GES.t>6){GES.arr=true;sfx(1200,.05,'triangle',.04);if(GES.hand)gesBuzz(GES.hand,.6,60);chirp(1);}return true;}
- m.position.copy(GSP);m.scale.setScalar(ps);fold(m,1.25+Math.sin(T*2)*.04);tuck(m,0);
- const w=headYaw();let want=GES.mode==='hfeed'?w+PI:w;if(GES.mode==='hand'){want=w+Math.sin(T*.7)*.6;}
+ m.position.copy(GSP);m.scale.setScalar(ps);fold(m,.25+Math.sin(T*2)*.03);tuck(m,0);
+ const w=headYaw();let want=GES.mode==='hfeed'?w+PI:w;if(GES.mode==='hand'){want=w+Math.sin(T*.7)*.6;}else if(GES.mode==='shoulder'&&!renderer.xr.isPresenting)want=w+2.3+Math.sin(T*.5)*.3;
  let dy=want-m.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));m.rotation.y+=dy*Math.min(1,dt*4);
  if(GES.mode==='hfeed'){GES.eat+=dt;m.userData.body.rotation.x=(b.upright?-1.1:0)+Math.max(0,Math.sin(GES.eat*11))*.45;if(Math.sin(GES.eat*11)>.95)gesBuzz(GES.hand,.15,15);
   if(GES.eat>2.4){scene.remove(SEED.hold.g);SEED.hold=null;seedReward(p);GES.mode='hand';GES.eat=0;}}
