@@ -5833,6 +5833,45 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
     const l=label(900,120,64);l.set(R.name,'#ffd23a');l.position.set(0,TH+5.1,2.1);l.scale.multiplyScalar(7.4);l.userData.see=1;g.add(l);
     const l2=label(900,80,44);l2.set(`Boss: ${R.boss} ${'★'.repeat(R.tier)}`,'#ffb08a');l2.position.set(0,TH+3.95,2.1);l2.scale.multiplyScalar(6);l2.userData.see=1;g.add(l2);
     const bn=makeBird(R.b,0);bn.scale.setScalar(2.2);bn.position.set(0,TH+6.6,1.4);bn.rotation.y=PI;g.add(bn);
+    // v81c: the entrance is a HUGE themed mountain rising behind the mouth (Kyle: "big cool"): lava cracks and falls, ice falls, waterfalls and moss, or striped rock with spires,
+    // and a little village in front of it (huts, a dolmen, boulders, trees). The tunnel runs through the mountain's base.
+    {const MR=30,MH=hot?76:64,mc=new THREE.Vector3(0,0,-MR-1),gm=new THREE.ConeGeometry(MR,MH,12,5),pp=gm.attributes.position;for(let i=0;i<pp.count;i++){const y=pp.getY(i);if(y<MH/2-.5&&y>-MH/2+.5){const k=1+Math.sin(i*7.7)*.09;pp.setX(i,pp.getX(i)*k);pp.setZ(i,pp.getZ(i)*k);pp.setY(i,y+Math.sin(i*3.1)*1.6);}}gm.computeVertexNormals();
+     P(gm,mat(rk[0]),[1,1,1],[mc.x,MH/2-.2,mc.z],g);P(new THREE.ConeGeometry(MR*.34,MH*.34,12),mat(hot?0x2a1e1c:cold?0xf6f9ff:wet?0x4f8a3a:rk[2]),[1,1,1],[mc.x,MH*.83,mc.z],g);
+     const surf=(q,y,o=.5)=>{const r=MR*(1-y/MH)+o;return new V3(mc.x+Math.sin(q)*r,y,mc.z+Math.cos(q)*r);};// q=0 faces the hub
+     const ec=hot?[0xff7a1a,0xff3a00]:cold?[0x9ff0ff,0x2a9ac0]:wet?[0x7aff9a,0x1a8a40]:[0xffc860,0x8a5a10];
+     // glowing cracks zig-zagging down the face
+     for(let j=0;j<(hot?9:6);j++){let q=-.95+j*(1.9/((hot?9:6)-1))+tx(-.1,.1),y=MH*tx(.55,.85);let A=surf(q,y,.25);while(y>1.5){y-=tx(3,6);q+=tx(-.14,.14);const B=surf(q,Math.max(.6,y),.25),dv=B.clone().sub(A),ms=new THREE.Mesh(GB,mat(ec[0],ec[1]));ms.scale.set(hot?1:.5,dv.length(),.25);ms.position.copy(A).addScaledVector(dv,.5);ms.quaternion.setFromUnitVectors(new V3(0,1,0),dv.normalize());g.add(ms);A=B;}}
+     // falls pouring down the face (lava / ice / water), each into a glowing pool at the foot
+     if(hot||cold||wet){const fm=rlmFallMat(hot?2:cold?1:0);for(const q of[-.55,.5]){const top=surf(q,MH*.55,.6),bot=surf(q,.2,.6),dv=top.clone().sub(bot),L2=dv.length(),yv=dv.clone().normalize(),xv=new V3(Math.cos(q),0,-Math.sin(q)),zv=new V3().crossVectors(xv,yv);
+       const ge=new THREE.PlaneGeometry(3.4,L2,1,1),uv=ge.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.8,uv.getY(i)*L2/8);const m=new THREE.Mesh(ge,fm);m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xv,yv,zv));m.position.copy(bot).add(top).multiplyScalar(.5);m.userData.nocol=1;g.add(m);
+       const pl=surf(q,0,3.4);P(new THREE.CylinderGeometry(3,3,.14,16),hot?mat(0xff5a1a,0xff3000):cold?mat(0xcdeeff,0x203a50):mat(0x3a9ad0,0x0a2a40),[1,1,1],[pl.x,.07,pl.z],g).userData.nocol=1;}}
+     if(hot){P(new THREE.CylinderGeometry(MR*.13,MR*.17,3,10),mat(0x1c1416),[1,1,1],[mc.x,MH-.8,mc.z],g);P(new THREE.CylinderGeometry(MR*.12,MR*.12,.3,10),mat(0xff6a1a,0xff3a00),[1,1,1],[mc.x,MH+.6,mc.z],g).userData.nocol=1;}
+     if(wet)for(let j=0;j<40;j++){const q=tx(-1.3,1.3),y=tx(2,MH*.7),A=surf(q,y,.3);P(GY,mat(0x5a8a3a),[.1,tx(2,5),.1],[A.x,y-1.5,A.z],g).userData.nocol=1;if(j%3===0)P(GS0,mat(0x3f7a32),[tx(1.5,3),tx(1,1.6),tx(1.5,3)],[A.x,y,A.z],g);}
+     if(!hot&&!cold&&!wet){for(let j=0;j<5;j++){const y=MH*(j+1)/6;P(new THREE.CylinderGeometry(MR*(1-y/MH)+.4,MR*(1-y/MH)+.5,.7,12),mat(j%2?0xd27c4c:0xa8483a),[1,1,1],[mc.x,y,mc.z],g).userData.nocol=1;}
+      for(const sx of[-1,1])for(let j=0;j<3;j++){const p0=surf(sx*(.9+j*.18),0,4+j*2);P(GC,mat(rk[j%3]),[2.4-j*.4,16-j*3,2.4-j*.4],[p0.x,(16-j*3)/2,p0.z],g);}}
+     if(cold)for(let j=0;j<12;j++){const q=tx(-1.2,1.2),p0=surf(q,0,tx(1,4));P(GC,mat(0xbfe8ff,0x1a4a70),[tx(.8,1.6),tx(4,9),tx(.8,1.6)],[p0.x,2.5,p0.z],g,[tx(-.2,.2),0,tx(-.2,.2)]);}
+     // collision for the mountain's sides (not over the tunnel itself)
+     g.updateMatrixWorld(true);for(const sx of[-1,1]){const w0=g.localToWorld(new V3(sx*MR*.62,0,mc.z+4));MT.push({x:w0.x,z:w0.z,r:MR*.42,h:MH*.5});}
+     // a little village in front: huts, a dolmen, boulders and trees, off the path
+     const hutA=(x,z,s2)=>{P(GY,mat(rk[2]),[2.1*s2,2.1*s2,2.1*s2],[x,1.05*s2,z],g);P(GC,mat(hot?0x4a3a30:cold?0xf4fbff:0xb89a5a),[2.9*s2,2.2*s2,2.9*s2],[x,3.1*s2,z],g);P(GB,mat(0x1e140c),[1*s2,1.6*s2,.15],[x+(x<0?1:-1)*2.05*s2,.8*s2,z],g,[0,PI/2,0]);P(GB,mat(ec[0],ec[1]),[.06,1.2*s2,.7*s2],[x+(x<0?1:-1)*2.12*s2,.8*s2,z],g).userData.nocol=1;const w=g.localToWorld(new V3(x,0,z));SL.push(solCyl(w.x,w.z,2.2*s2,0,4.2*s2));};
+     hutA(11,9,1);hutA(15,16,.85);
+     {const x=-14,z=7;for(const sd of[-1,1])P(GB,mat(rk[2]),[.8,2.4,1.1],[x+sd*1.4,1.2,z],g);P(GB,mat(rk[1]),[4,.55,1.8],[x,2.6,z],g,[0,0,.05]);const w=g.localToWorld(new V3(x,0,z));SL.push(solCyl(w.x,w.z,1.8,0,2.9));}
+     for(const [x,z,sc] of[[8,4,1.6],[-8,4,1.4],[17,7,1.2],[-17,13,1.8],[19,22,1.1],[-6,24,1]]){P(GD,mat(rk[1]),[sc,sc*.85,sc],[x,sc*.4,z],g,[x,z,0]);const w=g.localToWorld(new V3(x,0,z));SL.push(solCyl(w.x,w.z,sc*.9,0,sc*1.2));}
+     for(const [x,z] of[[13,3],[-12,13],[20,12],[-19,4]]){if(hot||wet&&tk!=='swamp'){for(let j=0;j<5;j++)P(GY,mat(0x8a6a3a),[.18,.8,.18],[x+j*.1,.4+j*.75,z],g,[0,0,-.1]);for(let j=0;j<7;j++){const q2=j/7*PI*2;P(GS0,mat(j%2?0x2f9a3a:0x3fb84a),[1.5,.14,.48],[x+.5+Math.cos(q2)*1.3,3.9,z+Math.sin(q2)*1.3],g,[0,-q2,-.3]);}}
+      else if(cold){P(GY,mat(0x5a3a22),[.22,1.4,.22],[x,.7,z],g);for(let j=0;j<3;j++)P(GC,mat(j%2?0x2f7d4a:0x3a8f55),[1.6-j*.4,1.9,1.6-j*.4],[x,1.9+j*1.1,z],g);P(GC,mat(0xf6f9ff),[.45,.5,.45],[x,4.4,z],g);}
+      else if(!wet){P(GY,mat(0x3f8a3a),[.35,3,.35],[x,1.5,z],g);P(GY,mat(0x3f8a3a),[.22,1,.22],[x+.5,1.8,z],g);}
+      else{P(GY,mat(0x5a4a32),[.3,3.2,.3],[x,1.6,z],g);P(GS0,mat(0x3f6a2a),[2.3,.9,2.3],[x,3.6,z],g);}const w=g.localToWorld(new V3(x,0,z));SL.push(solCyl(w.x,w.z,.4,0,4));}}
+    // v81b: a grand entrance: tall pillars with big themed fires, the boss's wings spread over the sign, and lava / water / ice falling beside the mouth
+    {const dd=BOSSES.find(q=>q.realm===R.k),bc=dd?dd.color:0xffd23a,ac=dd?dd.accent:0xffffff,fc=hot?[0xff7a1a,0xff4000]:cold?[0x9ff0ff,0x2a9ac0]:wet?[0xb6ff6a,0x4a8a10]:[0xffc23a,0xff8a00],ps=mat(rk[1]),pt=mat(rk[2]);
+     for(const sx of[-1,1]){const px=sx*(hw+6.2);P(GB,ps,[2.2,1,2.2],[px,.5,4],g);P(GB,pt,[1.5,11,1.5],[px,6.5,4],g,[0,PI/4,0]);g.updateMatrixWorld(true);{const wp=g.localToWorld(new V3(px,0,4));SL.push(solCyl(wp.x,wp.z,1.2,0,15));}P(GB,ps,[2.4,.6,2.4],[px,12.2,4],g);P(new THREE.CylinderGeometry(1.4,.8,1,8),mat(0x2a2a2a),[1,1,1],[px,13,4],g);
+      P(GC,mat(fc[0],fc[1]),[1.1,2.4,1.1],[px,14.6,4],g).userData.nocol=1;P(GC,mat(0xfff0a0,0xffc000),[.55,1.4,.55],[px,14.3,4],g).userData.nocol=1;
+      for(let q=0;q<3;q++)P(GB,mat(fc[0],fc[1]),[.12,.9,.12],[px+(q-1)*.45,8+q*1.2,4+.78*(sx<0?1:1)],g).userData.nocol=1;
+      const w=P(GB,mat(bc),[7.5,1.5,.35],[sx*4.8,TH+7.6,1.5],g,[0,0,sx*.45]);const w2=P(GB,mat(ac),[6,.6,.37],[sx*5.4,TH+8.6,1.5],g,[0,0,sx*.62]);const w3=P(GB,mat(bc),[4.6,.9,.36],[sx*5.8,TH+6.6,1.5],g,[0,0,sx*.25]);
+      const fm=rlmFallMat(hot?2:cold?1:0),fp=new THREE.Mesh(new THREE.PlaneGeometry(2.2,TH+5),fm);fp.position.set(sx*(hw+3.4),(TH+5)/2,2.6);fp.userData.nocol=1;g.add(fp);
+      P(new THREE.CylinderGeometry(1.8,1.8,.12,14),hot?mat(0xff5a1a,0xff3000):cold?mat(0xcdeeff,0x203a50):mat(0x3a9ad0,0x0a2a40),[1,1,1],[sx*(hw+3.4),.06,3.4],g).userData.nocol=1;}
+     for(let q=0;q<10;q++)P(GB,mat(fc[0],fc[1]),[.5,.05,.5],[(q%2?1:-1)*1.9,.04,4+q*1.6],g,[0,PI/4,0]).userData.nocol=1;
+     if(cold)for(let q=0;q<9;q++)P(GC,mat(0xeaf8ff,0x183048),[.28,1.4,.28],[(q-4)*1.15,TH-.4,.6],g,[PI,0,0]).userData.nocol=1;
+     if(!hot&&!cold&&!wet)for(let q=0;q<12;q++){const sx=q%2?1:-1;P(GC,mat(0x5a4a2a),[.12,.9,.12],[sx*(hw+1.6),1+q*.45,.9],g,[0,0,-sx*1.2]).userData.nocol=1;}}
     // a giant statue of the boss on a rock out front, so you can see from the hub which boss is in there
     const d=BOSSES.find(q=>q.realm===R.k),sg=new THREE.Group();sg.position.set(-(hw+4.5),0,16);g.add(sg);const st=mat(rk[1]);
     P(new THREE.CylinderGeometry(2.3,2.8,1.8,8),st,[1,1,1],[0,.9,0],sg);P(new THREE.CylinderGeometry(2.45,2.45,.3,8),mat(hot?0x2a1e1c:cold?0xdff0ff:0x8f8a7e),[1,1,1],[0,1.9,0],sg);
