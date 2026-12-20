@@ -3177,7 +3177,7 @@ const rainG=new THREE.BufferGeometry();rainG.setAttribute('position',new THREE.B
 const rain=new THREE.LineSegments(rainG,new THREE.LineBasicMaterial({color:0xa8c8ff,transparent:true,opacity:0}));rain.frustumCulled=false;precip.add(rain);
 const SN=3200,snowA=new Float32Array(SN*3);for(let i=0;i<SN;i++)snowA.set([rnd(-25,25),rnd(-12,18),rnd(-25,25)],i*3);
 const snowG=new THREE.BufferGeometry();snowG.setAttribute('position',new THREE.BufferAttribute(snowA,3));
-const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.17,transparent:true,opacity:0}));snow.frustumCulled=false;precip.add(snow);
+const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.24,transparent:true,opacity:0,depthWrite:false}));snow.frustumCulled=false;precip.add(snow);
 const grassM=mat(0x79c45a),grassBase=new THREE.Color(0x79c45a),white=new THREE.Color(0xf2f6fa);
 const C3=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k);
 function weatherAt(t){const n=Math.floor(t/WXLEN);return ['clear','rain','clear','snow'][((n%4)+4)%4];}
@@ -3223,6 +3223,37 @@ const MFXN=new THREE.Group();scene.add(MFXN);// night sky things that follow you
 {const N=340,p=[];for(let i=0;i<N;i++)p.push(rnd2(0,60),rnd2(.3,3.4),rnd2(0,60));function rnd2(a,b){return mr(a,b);}
  MFX.ff=mfxPts(N,[['position',p,3]],'uniform float uT,uH,uK;uniform vec3 uC;varying float vA;varying vec3 vC;void main(){vec3 b=position;vec3 d=vec3(sin(uT*.5+b.y*9.+b.z)*1.4,sin(uT*.9+b.x)*.45,cos(uT*.45+b.z*3.)*1.4);vec3 w=b+d;w.x=uC.x-30.+mod(w.x-uC.x+30.,60.);w.z=uC.z-30.+mod(w.z-uC.z+30.,60.);w.y+=uC.y;vec4 mv=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(.3*projectionMatrix[1][1]*uH/-mv.z,2.,22.);float bl=pow(.5+.5*sin(uT*2.1+b.x*7.+b.z*5.),3.);vA=uK*bl*(1.-smoothstep(18.,29.,length(w.xz-uC.xz)));vC=vec3(.85,1.,.4);}',THREE.AdditiveBlending,{uK:{value:0},uC:{value:new V3()}});
  MFX.ff.matrixAutoUpdate=false;MFXN.add(MFX.ff);MFX.ffy=0;MFX.ffT=0;}
+// ---------- v76: no more "clear boxes" ----------
+// 1) snowflakes and other particles were drawn as see-through grey squares: give every particle a soft round dot instead
+// 2) labels, signs and other see-through pictures blanked out snow, water and glass behind their empty corners (a clear box around them): skip fully empty pixels
+const DOTTEX=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,31);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const CLRSEEN=new WeakSet();let clrT=0;
+function clearFixMat(m){if(!m||CLRSEEN.has(m))return;CLRSEEN.add(m);
+ if(m.isPointsMaterial){if(!m.map&&m.sizeAttenuation){m.map=DOTTEX;m.transparent=true;m.depthWrite=false;m.alphaTest=.01;m.needsUpdate=true;}return;}
+ if((m.isSpriteMaterial||(m.transparent&&m.map))&&!m.alphaTest&&!m.isShaderMaterial){m.alphaTest=.02;m.needsUpdate=true;}}
+function clearFix(dt){if((clrT-=dt)>0)return;clrT=2;scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(clearFixMat);else clearFixMat(m);});}
+// ---------- v76: fluffy clouds (soft white puffs with flat bottoms), drifting slowly; they wrap around you so the sky is never empty ----------
+const CLD=(()=>{let sd=7611;const r=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;},rr=(a,b)=>a+r()*(b-a);
+ const shape=n=>{const parts=[];const base=new THREE.SphereGeometry(1,12,8);
+  for(let i=0;i<n;i++){const t=n<2?0:i/(n-1)-.5,s=rr(.55,1)*(1-Math.abs(t)*.7);const g=base.clone();g.scale(s*rr(1,1.3),s,s*rr(.9,1.2));g.translate(t*3.2+rr(-.3,.3),s*.35+rr(0,.25),rr(-.6,.6));parts.push(g);}
+  for(let i=0;i<Math.max(1,n-3);i++){const s=rr(.55,.8),g=base.clone();g.scale(s,s,s);g.translate(rr(-1,1),s*.9+.35,rr(-.4,.4));parts.push(g);}// puffs on top
+  let cnt=0;for(const g of parts)cnt+=g.attributes.position.count;const pos=new Float32Array(cnt*3),nor=new Float32Array(cnt*3),idx=[];let o=0;
+  for(const g of parts){const p=g.attributes.position,nn=g.attributes.normal;for(let k=0;k<p.count;k++){let y=p.getY(k),ny=nn.getY(k);if(y<-.15){y=-.15;ny=-1;}pos.set([p.getX(k),y,p.getZ(k)],(o+k)*3);nor.set(ny===-1?[0,-1,0]:[nn.getX(k),ny,nn.getZ(k)],(o+k)*3);}
+   for(let k=0;k<g.index.count;k++)idx.push(g.index.getX(k)+o);o+=p.count;}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));G.setIndex(idx);G.computeBoundingSphere();return G;};
+ const m=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x8e98aa});// emissive keeps the shady side soft blue-grey, not dark
+ const W=1000,H=W/2,N=[20,20,18],list=[],meshes=[];
+ N.forEach((n,si)=>{const im=new THREE.InstancedMesh(shape(5+si),m,n);im.frustumCulled=false;im.renderOrder=-2;scene.add(im);meshes.push(im);
+  for(let i=0;i<n;i++){const s=rr(9,19);list.push({im,i,keep:i%3===0,x:rr(-H,H),z:rr(-H,H),y:rr(90,140),s,sy:s*rr(.7,.95),ry:rr(0,PI*2)});}});
+ return {m,meshes,list,W,H,wind:new V3(1.4,0,.6),o:new THREE.Object3D(),day:new THREE.Color(0xffffff),dusk:new THREE.Color(0xffc8b0),night:new THREE.Color(0x6a76a0),em:new THREE.Color()};})();
+function cloudUpdate(dt){const on=sky.visible;for(const im of CLD.meshes)im.visible=on;if(!on)return;
+ camera.getWorldPosition(tmp);const o=CLD.o,wx=CLD.wind.x*T,wz=CLD.wind.z*T,e=BGM.e===undefined?1:BGM.e,nf=Math.max(.001,Math.min(1,(e+.12)/.2));// at night most clouds melt away so the stars and northern lights show
+
+ for(const c of CLD.list){o.position.set(wrapP(c.x+wx,tmp.x,-CLD.H,CLD.H),c.y,wrapP(c.z+wz,tmp.z,-CLD.H,CLD.H));o.rotation.set(0,c.ry,0);{const f=c.keep?1:nf;o.scale.set(c.s*f,c.sy*f,c.s*f);}o.updateMatrix();c.im.setMatrixAt(c.i,o.matrix);}
+ for(const im of CLD.meshes)im.instanceMatrix.needsUpdate=true;
+ // colour follows the time of day and weather: white by day, peachy at sunset, blue-grey at night, greyer in rain
+ const C=CLD.m.color;if(e>.25)C.copy(CLD.day);else if(e>0)C.copy(CLD.dusk).lerp(CLD.day,e/.25);else C.copy(CLD.night).lerp(CLD.dusk,Math.max(0,1+e/.15));
+ C.lerp(CLD.night,wxAmt*.35);CLD.m.emissive.copy(C).multiplyScalar(e>0?.55:.35);}
 const SUNSET_C=new THREE.Color(0xff7a3a);
 function mfxUpdate(dt){MFX.t.value=T;const e=BGM.e===undefined?1:BGM.e,glow=Math.max(0,Math.min(1,(.12-e)*4)),vr=renderer.xr.isPresenting;MFX.glow.value=glow;
  MFX.lt.value=Math.max(.28,Math.min(1.05,hemi.intensity/1.9));MFX.day.value=Math.max(0,Math.min(1,e*4))*(1-wxAmt);MFX.ph.value=vr?900:renderer.domElement.height/2;
@@ -3947,7 +3978,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=75;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=76;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6970,7 +7001,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;con
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
- envUpdate(dt);mfxUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
+ envUpdate(dt);mfxUpdate(dt);cloudUpdate(dt);clearFix(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
  ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  SB.tick(dt);camUpdate(dt,vr);camRender(dt);
