@@ -376,7 +376,7 @@ function mfxFoamMesh(F){const n=F.length/5,P3=new Float32Array(n*3),f=new Float3
    vertexShader:'attribute float f,ph;varying float vF,vP,vD;varying vec2 vW;void main(){vF=f;vP=ph;vec4 w=modelMatrix*vec4(position,1.);vW=w.xz;vD=distance(w.xyz,cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}',
    fragmentShader:'uniform float uT,uL;varying float vF,vP,vD;varying vec2 vW;void main(){float j=.07*sin(vW.x*2.1+vW.y*1.7)+.05*sin(vW.x*5.3-vW.y*4.1+uT);float a=0.;for(int i=0;i<2;i++){float c=fract(uT*.18+vP+float(i)*.5);a+=exp(-pow((vF+j-c)*7.,2.))*(1.-c*.7);}a+=.55*exp(-pow((vF+j*.5-.8)*8.,2.))*(.65+.35*sin(uT*1.4+vP*6.));a*=smoothstep(0.,.12,vF)*smoothstep(1.,.85,vF)*(1.-smoothstep(70.,150.,vD));gl_FragColor=vec4(vec3(1.)*uL,min(.85,a*.8));}'})));m.renderOrder=2;m.userData.sbNo=1;m.userData.nocol=true;return m;}
 function mfxRingMeshes(parent,FL,SL){if(FL.length){const m=mfxFoamMesh(FL);m.position.y=.075;parent.add(m);}if(SL.length){const m=mfxSandMesh(SL);m.position.y=.03;parent.add(m);}}
-function mfxBuild(){MFX.stat={still:MFX.still.length,flow:MFX.flow.length,falls:MFX.falls.length,mist:MFX.mist.length,bows:MFX.bows.length,halos:MFX.halos.length,lamps:MFX.lamps.length,caps:MFX.caps.map(c=>c.length),paths:MFX.paths.length};const W=world,add=(o)=>{o.userData.sbNo=1;o.userData.nocol=true;W.add(o);return o;};
+function mfxBuild(){const W=world,add=(o)=>{o.userData.sbNo=1;o.userData.nocol=true;W.add(o);return o;};
  if(MFX.still.length)add(new THREE.Mesh(mfxFlat(MFX.still),MFX.m.still=waterMat(0x4fb3d9))).material.side=THREE.DoubleSide;
  if(MFX.flow.length)add(new THREE.Mesh(mfxFlat(MFX.flow),MFX.m.flow=waterMat(0x4fb3d9,{flow:1}))).material.side=THREE.DoubleSide;
  if(MFX.paths.length)add(new THREE.Mesh(mfxFlat(MFX.paths),new THREE.MeshLambertMaterial({color:0xc9a874,side:THREE.DoubleSide})));
@@ -3689,7 +3689,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=72;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=73;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
