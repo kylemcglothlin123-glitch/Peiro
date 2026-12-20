@@ -1460,7 +1460,7 @@ function cosUpdate(vr){const eq=myEq(),key=eq.join(',')+'|'+isOwner()+!!S.owned.
  P(GB,snowM,[3.75,.09,1.45],[0,3.04,.33],g,[-.32,0,0]);P(GB,gold,[3.6,.05,.05],[0,.56,.66],g);
  for(let k=0;k<14;k++)P(GS0,em([0xff3b3b,0x3bff6a,0xffd23a,0x4aa8ff][k%4]),[.07,.09,.07],[-1.62+k*.25,2.62+Math.sin(k*.9)*.04,1.08],g);
  for(const sx of[-1,1]){const tr=new THREE.Group();tr.position.set(sx*2.15,0,.7);g.add(tr);P(GC,mat(0x2f7d4a),[.45,1.0,.45],[0,.7,0],tr);P(GC,mat(0x3a8f55),[.33,.75,.33],[0,1.25,0],tr);P(GS0,em(0xffd23a),[.08,.08,.08],[0,1.66,0],tr);for(let q=0;q<5;q++)P(GS0,em([0xff3b3b,0x4aa8ff,0xffd23a][q%3]),[.05,.05,.05],[Math.cos(q*1.3)*.3,.7+q*.15,Math.sin(q*1.3)*.3],tr);}
- const pl=new THREE.PointLight(0xffe8d0,6,14,1.6);pl.position.set(0,2.2,2.4);g.add(pl);
+ 
  const sb=label(600,110,72);sb.set('Daily Shop','#ff8ae0');sb.position.set(0,3.55,.6);sb.scale.multiplyScalar(2.4);g.add(sb);
  SHOPB=uiPanel({W:2.3,H:1.8,cw:1024,ch:800,draw:drawShop,press:shopPress});SHOPB.pn.position.set(0,1.62,.62);SHOPB.pn.rotation.x=-.12;g.add(SHOPB.pn);SHOPB.day=-1;SHOPB.items=[];SHOPB.sec=-1;SHOPB.confirm=null;SHOPB.g=g;
  // 8 floating display cases in an arc in front of the board
@@ -1775,7 +1775,7 @@ function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){
  const SC=[0x9c978d,0x8d897f,0xa8a398],rune=mat(0xffd23a,0xa07000),moss=mat(0x5c9c46),GCY=new THREE.CylinderGeometry(1,1,1,16);
  for(let k=0;k<7;k++){const a=-PI*.62+k/6*PI*1.24,x=Math.sin(a)*2.5,z=-Math.cos(a)*2.5,h=1.3+(k%2)*.35;const st=new THREE.Group();st.position.set(x,0,z);st.rotation.y=-a;g.add(st);
   P(GB,mat(SC[k%3]),[.6,h,.38],[0,h/2,0],st);P(GCY,mat(SC[k%3]),[.3,.38,.3],[0,h,0],st,[PI/2,0,0]);P(GB,rune,[.07,.5,.02],[0,h*.55,.2],st);P(GB,moss,[.62,.06,.4],[0,h+.02,0],st);}
- const pl=new THREE.PointLight(0xffd23a,5,10,1.6);pl.position.set(0,2.6,1.2);g.add(pl);
+ 
  const lb=label(520,90,60);lb.set('Pecs Store','#ffd23a');lb.position.set(0,3.6,0);lb.scale.multiplyScalar(2.6);g.add(lb);
  // the Golden King on a pedestal, and a monkey bust wearing the golden outfit
  P(new THREE.CylinderGeometry(.45,.55,.9,16),mat(0xb5afa4),[1,1,1],[-1.55,.45,-.9],g);P(new THREE.CylinderGeometry(.45,.55,.9,16),mat(0xb5afa4),[1,1,1],[1.55,.45,-.9],g);
@@ -1804,7 +1804,7 @@ function ogPress(a){sfx(800,.04,'square',.03);if(a[0]!=='og'||ogOwned()||!ogOpen
 {const MX=-15,MZ=4,q=PI*.75,R=12.2,bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=Math.atan2(MX-bx,MZ-bz);scene.add(g);OGB.g=g;
  const pu=mat(0x3a2468),pu2=mat(0x5a3a9a),au=mat(0xffc81a,0x604000);P(new THREE.CylinderGeometry(2.3,2.5,.3,8),pu,[1,1,1],[0,.15,-.3],g);P(new THREE.CylinderGeometry(2.42,2.42,.07,8),au,[1,1,1],[0,.22,-.3],g);
  for(const sx of[-1,1]){P(GB,pu2,[.3,2.4,.3],[sx*1.9,1.2,-1.1],g);P(GS0,em(0xb48cff),[.18,.18,.18],[sx*1.9,2.5,-1.1],g);}P(GB,pu2,[4.1,.35,.35],[0,2.4,-1.1],g);P(GB,au,[4.1,.05,.37],[0,2.24,-1.1],g);
- const pl=new THREE.PointLight(0xb48cff,5,10,1.6);pl.position.set(0,2.2,1.2);g.add(pl);
+ 
  const lb=label(520,90,60);lb.set('OG Bundle','#c9a0ff');lb.position.set(0,3.2,-1.1);lb.scale.multiplyScalar(2.4);g.add(lb);
  P(new THREE.CylinderGeometry(.4,.5,.7,16),pu2,[1,1,1],[-1.45,.65,-.8],g);P(new THREE.CylinderGeometry(.4,.5,.7,16),pu2,[1,1,1],[1.45,.65,-.8],g);
  const rv=makeBird(BY.ograven,0);rv.scale.setScalar(1.1);rv.position.set(-1.45,1.0,-.8);g.add(rv);OGB.rv=rv;
@@ -3522,7 +3522,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=69;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=70;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5492,13 +5492,83 @@ function solHome(){const L=[];for(const o of HOME)if(o.isGroup&&o.visible)L.push
   occl(world);occl(SHOPB.g);occl(GOLDB.g);occl(OGB.g);occl(RB.g);occl(RB.g2);for(const o of HOME)occl(o);}}
 
 if(window.__NP)Object.assign(window.__NP,{camGrab,camAim,camG,hands,rig,camS,CAMM,drawCamP,camPC,camPanel,camAct,drawTab,tabC,EV,EVB,SOL,solHit,MKT,TRD,TTS,ttSlotW,TTC,uiAt,onEvMsg,onTabMsg,ttPress,ttPickPress,RB,rbPress,bugPress,askDone,askText,openKP,kpPress,KP,drawKP});
+// ---------- v70 smoother game: static batching ----------
+// The world is made of thousands of small parts, and every part was one draw call (about 2,200 a frame, twice in VR), which is what made the
+// game lag on Quest. After you start playing, parts that never move are merged into a few big meshes per area (same-look parts share one mesh,
+// plain colours become vertex colours). The original parts stay in the scene (so collisions, code and colliders still see them) but are not drawn.
+// A watcher keeps checking them: if code ever moves, hides, removes or recolours one, its merged mesh is undone at once and rebuilt without it.
+const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:new WeakSet(),snap:new Map(),vcM:new Map(),mw:new Map(),wi:0,rb:new Set(),rbT:0,on:!/[?&]nobatch/.test(location.search),n:0};// add ?nobatch to the address to turn it off
+{const _m4=new THREE.Matrix4(),_m3=new THREE.Matrix3(),_v=new V3(),CELL=40;
+ const sbKeyM=m=>m.type+'|'+m.side+'|'+m.flatShading+'|'+m.fog+'|'+m.depthWrite+'|'+m.depthTest+'|'+m.polygonOffset+'|'+m.colorWrite;
+ // a plain colour material (Lambert/Phong/Standard, no texture, no glow, not see-through) can share one vertex-colour material with others
+ const isPlain=m=>(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)&&!m.map&&!m.emissiveMap&&!m.alphaMap&&!m.lightMap&&!m.aoMap&&!m.normalMap&&!m.bumpMap&&!m.envMap&&
+  (!m.emissive||m.emissive.getHex()===0)&&!m.vertexColors&&!m.transparent&&m.opacity===1&&!m.alphaTest&&!m.wireframe&&m.visible;
+ const mSig=m=>m.color.getHex()+'|'+(m.emissive?m.emissive.getHex():0)+'|'+m.opacity+'|'+m.transparent+'|'+m.visible+'|'+m.side+'|'+(m.map?m.map.id:0);
+ const OBR=THREE.Object3D.prototype.onBeforeRender;
+ // can this part be merged at all (shape and material wise)?
+ function okMesh(o){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||o.userData.sbNo||o.layers.mask!==1||!o.frustumCulled||o.renderOrder||o.onBeforeRender!==OBR)return false;
+  const m=o.material,g=o.geometry;if(!m||Array.isArray(m)||m.map||m.transparent||m.isShaderMaterial||m.isRawShaderMaterial||m.isMeshBasicMaterial&&m.map||m.isSpriteMaterial||m.isPointsMaterial||m.isLineBasicMaterial)return false;
+  if(!g||!g.attributes.position||!g.attributes.normal||g.morphAttributes.position||g.attributes.position.itemSize!==3)return false;
+  if(g.drawRange.count!==Infinity||g.drawRange.start)return false;if(SB.dyn.has(o)||SB.dynM.has(m))return false;return true;}
+ // its parents up to the anchor all shown?
+ function chainOK(o,a){for(let n=o;n!==a;n=n.parent){if(!n||!n.visible)return false;}return true;}
+ function snapAll(){SB.snap.clear();scene.updateMatrixWorld(true);scene.traverse(o=>{if(o!==scene)SB.snap.set(o,o.matrixWorld.clone());});}
+ const _r1=new THREE.Matrix4(),_r2=new THREE.Matrix4(),_i1=new THREE.Matrix4(),_i2=new THREE.Matrix4();
+ const near=(A,B)=>{const a=A.elements,b=B.elements;for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-4)return false;return true;};
+ // the highest parent (up to the top-level group) that this part kept still against while we watched; null if the part itself moves
+ function anchorFor(o){const s=SB.snap.get(o);if(!s)return null;let best=null;
+  for(let a=o.parent;a&&a!==scene;a=a.parent){const sa=SB.snap.get(a);if(!sa)break;_r1.multiplyMatrices(_i1.copy(sa).invert(),s);_r2.multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld);if(!near(_r1,_r2))break;best=a;}
+  return best;}
+ function vcMat(m){const k=sbKeyM(m)+'|'+m.type;let v=SB.vcM.get(k);if(!v){v=m.clone();v.color.set(0xffffff);v.vertexColors=true;v.name='sbVC';SB.vcM.set(k,v);}return v;}
+ // merge a list of entries into one mesh in the anchor's space
+ function build(ch){const L=ch.list.filter(e=>!e.dead);if(L.length<2){for(const e of L){e.o.layers.mask=e.mask;e.ch=null;}ch.list=[];return;}
+  let nv=0,ni=0;for(const e of L){const g=e.o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
+  const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=ch.vc?new Float32Array(nv*3):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+  const ai=_m4.copy(ch.a.matrixWorld).invert();
+  for(const e of L){const o=e.o,g=o.geometry,P=g.attributes.position,N=g.attributes.normal,n=P.count;e.rel.multiplyMatrices(ai,o.matrixWorld);_m3.getNormalMatrix(e.rel);
+   const flip=e.rel.determinant()<0,c=ch.vc?o.material.color:null;
+   for(let i=0;i<n;i++){_v.fromBufferAttribute(P,i).applyMatrix4(e.rel);pos[(vo+i)*3]=_v.x;pos[(vo+i)*3+1]=_v.y;pos[(vo+i)*3+2]=_v.z;
+    _v.fromBufferAttribute(N,i).applyMatrix3(_m3).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z;if(c){col[(vo+i)*3]=c.r;col[(vo+i)*3+1]=c.g;col[(vo+i)*3+2]=c.b;}}
+   const I=g.index,cnt=I?I.count:n;for(let i=0;i<cnt;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,d=I?I.getX(i+2):i+2;idx[io++]=vo+a;if(flip){idx[io++]=vo+d;idx[io++]=vo+b;}else{idx[io++]=vo+b;idx[io++]=vo+d;}}
+   vo+=n;e.ver=P.version;e.mat=o.material;e.geo=g;}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)G.setAttribute('color',new THREE.BufferAttribute(col,3));
+  G.setIndex(new THREE.BufferAttribute(idx,1));G.computeBoundingSphere();G.computeBoundingBox();
+  for(const at of [...Object.values(G.attributes),G.index])at.onUpload(function(){this.array=null;});// once on the GPU, free the copy in memory
+  const M=new THREE.Mesh(G,ch.vc?vcMat(L[0].o.material):ch.m);M.matrixAutoUpdate=false;M.userData.nocol=true;M.userData.sbNo=true;M.name='sbBatch';ch.a.add(M);M.updateMatrixWorld(true);ch.mesh=M;
+  for(const e of L){e.o.layers.mask=0;e.ch=ch;}ch.list=L;SB.n+=L.length;}
+ // undo one merged mesh: its parts are drawn on their own again
+ function undo(ch){if(!ch.mesh)return;ch.mesh.parent&&ch.mesh.parent.remove(ch.mesh);ch.mesh.geometry.dispose();ch.mesh=null;for(const e of ch.list){if(e.o.layers.mask===0)e.o.layers.mask=e.mask;e.ch=null;}SB.n-=ch.list.length;}
+ function mergeAll(){scene.updateMatrixWorld(true);const groups=new Map();
+  scene.traverse(o=>{if(!o.isMesh||!okMesh(o))return;const a=anchorFor(o);if(!a||!chainOK(o,a))return;
+   o.getWorldPosition(_v);const m=o.material,vc=isPlain(m),k=a.id+'|'+(vc?'vc'+sbKeyM(m)+m.type:'m'+m.id)+'|'+Math.floor(_v.x/CELL)+','+Math.floor(_v.z/CELL);
+   let ch=groups.get(k);if(!ch)groups.set(k,ch={a,vc,m,list:[],mesh:null,sig:new Map()});ch.list.push({o,a,m0:o.material,r0:new THREE.Matrix4().multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld),mask:o.layers.mask,rel:new THREE.Matrix4(),ch:null,dead:false});});
+  SB.q=[...groups.values()].filter(ch=>ch.list.length>1);}
+ // build the merged meshes a few at a time (about 4 ms a frame) so starting the game doesn't freeze for a moment
+ function buildSome(){const t0=performance.now();while(SB.q.length&&performance.now()-t0<4){const ch=SB.q.pop();ch.list=ch.list.filter(e=>!changed0(e));if(ch.list.length<2)continue;
+   if(ch.vc)for(const e of ch.list){const m=e.o.material;if(!SB.mw.has(m)){SB.mw.set(m,mSig(m));SB.mwL=null;}}build(ch);if(ch.mesh){SB.chunks.push(ch);for(const e of ch.list)SB.ent.push(e);}}}
+ // before building: did this part change since we picked it (moved against its anchor, hidden or removed)?
+ function changed0(e){const o=e.o,a=e.a;if(!o.parent||!chainOK(o,a)||o.material!==e.m0)return true;_r2.multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld);return !near(_r2,e.r0);}
+ const _x=new THREE.Matrix4();
+ function changed(e){const o=e.o,ch=e.ch;if(!ch)return false;if(o.layers.mask!==0||o.material!==e.mat||o.geometry!==e.geo||e.geo.attributes.position.version!==e.ver||o.children.length||!chainOK(o,ch.a))return true;
+  _x.multiplyMatrices(ch.a.matrixWorld,e.rel);const A=_x.elements,B=o.matrixWorld.elements;for(let i=0;i<16;i++)if(Math.abs(A[i]-B[i])>1e-3)return true;return false;}
+ function kick(e){const ch=e.ch;SB.dyn.add(e.o);e.dead=true;if(e.o.layers.mask===0)e.o.layers.mask=e.mask;else e.mask=e.o.layers.mask;undo(ch);ch.list=ch.list.filter(x=>!x.dead);SB.rb.add(ch);SB.rbT=.6;}
+ SB.tick=function(dt){if(!SB.on)return;SB.t+=dt;
+  if(SB.st===0){if(running&&SB.t>1.5){snapAll();SB.st=1;SB.t=0;}return;}
+  if(SB.st===1){if(SB.t>2.5){mergeAll();SB.st=2;}return;}
+  if(SB.q.length){scene.updateMatrixWorld();buildSome();if(!SB.q.length)SB.snap.clear();}
+  // watch: a slice of parts every frame (all of them about every 8 frames), plus the colours of the merged plain materials
+  const E=SB.ent,n=E.length;if(n){const k=Math.min(n,Math.ceil(n/8)+20);for(let j=0;j<k;j++){SB.wi=(SB.wi+1)%n;const e=E[SB.wi];if(e.ch&&changed(e))kick(e);}}
+  {const W=SB.mwL||(SB.mwL=[...SB.mw]);for(let j=0;j<Math.min(40,W.length);j++){SB.mi=((SB.mi|0)+1)%W.length;const [m,s]=W[SB.mi];if(!SB.dynM.has(m)&&mSig(m)!==s){SB.dynM.add(m);for(const e of E)if(e.ch&&e.mat===m)kick(e);}}}
+  if(SB.rb.size){SB.rbT-=dt;if(SB.rbT<=0){for(const ch of SB.rb){for(const e of ch.list){if(e.o.layers.mask===0)e.o.layers.mask=e.mask;}ch.list=ch.list.filter(e=>!e.dead&&okMesh(e.o)&&e.o.parent&&chainOK(e.o,ch.a));if(ch.list.length>1){scene.updateMatrixWorld();build(ch);}else{for(const e of ch.list)e.ch=null;}}SB.rb.clear();SB.ent=SB.ent.filter(e=>e.ch);}}};
+ SB.off=function(){SB.on=false;for(const ch of SB.chunks)undo(ch);SB.chunks=[];SB.ent=[];};
+}
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
  envUpdate(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
  ambient(dt);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
- camUpdate(dt,vr);camRender(dt);
+ SB.tick(dt);camUpdate(dt,vr);camRender(dt);
  if(!fbanRender())renderer.render(scene,camera);});
 }
 </script>
