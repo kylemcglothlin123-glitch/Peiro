@@ -835,11 +835,16 @@ const fist=P(GS,mat(0x6b4428),[.05,.045,.065],[.3,-.3,-.6],camera);P(GS,mat(0xd9
 function handModel(par,left){const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,0],par);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,-.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.1,-.85],f);
  f.userData.th=P(GS,mat(0x5a3820),[.25,.25,.45],[left?.8:-.8,-.1,-.4],f);return f;}
 // VR hands
+// v80: when the Meta menu opens over the game, hide the hands and ignore buttons until it closes (Meta review rule Input.4)
+const XRF={blur:false};
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);VOFS.add(c);
  const f=handModel(c,true);f.position.set(0,0,.03);const th=f.userData.th;f.visible=false;
  c.userData={src:null,prev:new V3(),vel:new V3(),cd:0,contact:false,fist:f,th};
- c.addEventListener('connected',e=>{c.userData.src=e.data;f.visible=true;th.position.x=e.data.handedness==='left'?.8:-.8;if(e.data.handedness==='left'){c.add(wrist);c.add(tab);c.add(kp);c.add(mvP);}else c.add(admP);});
- c.addEventListener('disconnected',()=>{c.userData.src=null;f.visible=false;});return c;});
+ c.addEventListener('connected',e=>{if(XRF.blur)c.userData.srcB=e.data;else c.userData.src=e.data;f.visible=true;th.position.x=e.data.handedness==='left'?.8:-.8;if(e.data.handedness==='left'){c.add(wrist);c.add(tab);c.add(kp);c.add(mvP);}else c.add(admP);});
+ c.addEventListener('disconnected',()=>{c.userData.src=null;c.userData.srcB=null;f.visible=false;});return c;});
+function xrFocus(on){XRF.blur=!on;for(const c of hands){const u=c.userData;if(!on){if(u.src){u.srcB=u.src;u.src=null;}c.visible=false;}else{if(!u.src&&u.srcB)u.src=u.srcB;u.srcB=null;c.visible=true;u.prev.copy(c.position);}}}
+renderer.xr.addEventListener('sessionstart',()=>{const s=renderer.xr.getSession();if(s)s.addEventListener('visibilitychange',()=>xrFocus(s.visibilityState==='visible'));xrFocus(true);});
+renderer.xr.addEventListener('sessionend',()=>xrFocus(true));
 const wristC=document.createElement('canvas');wristC.width=512;wristC.height=256;const wx=wristC.getContext('2d');
 const wristT=new THREE.CanvasTexture(wristC);wristT.colorSpace=THREE.SRGBColorSpace;
 const wrist=new THREE.Mesh(new THREE.PlaneGeometry(.18,.09),new THREE.MeshBasicMaterial({map:wristT,transparent:true}));
@@ -2110,7 +2115,7 @@ const GOLDB={ids:['gkhelm','gkvisor','gkmedal','gkwings'],bird:'goldking',price:
 const PBUN=[[400,'$1.99'],[1000,'$4.99'],[2200,'$9.99'],[5000,'$19.99']];
 // Real-money buying on the website: pay the owner on Cash App with an order code in the note; the owner marks it paid in the owner panel.
 // Never shown in the Meta store app (Meta doesn't allow outside payments there).
-const CASH='peiro1',STOREAPP=(()=>{try{if(String(document.referrer).startsWith('android-app://'))sessionStorage.setItem('peiro-app','1');return sessionStorage.getItem('peiro-app')==='1';}catch(e){return false;}})();
+const CASH='peiro1',STOREAPP=(()=>{try{if(String(document.referrer).startsWith('android-app://')||/[?&]src=quest\b/.test(location.search))sessionStorage.setItem('peiro-app','1');return sessionStorage.getItem('peiro-app')==='1';}catch(e){return false;}})();
 const canCash=()=>NET.ws&&!STOREAPP;
 if(!Array.isArray(S.orders))S.orders=[];if(!Array.isArray(S.ordDone))S.ordDone=[];
 function makeOrder(i){const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='P';for(let k=0;k<5;k++)c+=AB[Math.floor(Math.random()*AB.length)];
@@ -2135,14 +2140,14 @@ function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle=
  x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 46px Nunito,sans-serif';x.fillText('Pecs Store',28,48);x.textAlign='right';x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(S.infP?'🪙 ∞ Pecs':`🪙 ${(S.pecs|0).toLocaleString()} Pecs`,996,48);
  // Pecs bundles (real money: only through the Meta Quest store, not here yet)
  PBUN.forEach(([n,pr],i)=>{const cx=28+i*246,cy=96;const h=bt(cx,cy,230,170,['bun',i]);rr(x,cx,cy,230,170,18,h?'#6a5418':'#4a3a10');x.textAlign='center';x.fillStyle='#ffd23a';x.font='800 40px Nunito,sans-serif';x.fillText('🪙'.repeat(Math.min(4,i+1)),cx+115,cy+44);
-  x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText(`${n.toLocaleString()} Pecs`,cx+115,cy+96);x.fillStyle='#c9b98a';x.font='800 26px Nunito,sans-serif';x.fillText(pr,cx+115,cy+138);});
- x.textAlign='center';x.fillStyle='#c9b98a';x.font='700 20px Nunito,sans-serif';x.fillText(canCash()?(S.orders.length?`Waiting for the owner to confirm your payment: ${S.orders.map(o=>o.c).slice(-3).join(', ')}`:`Tap a bundle to buy it with Cash App ($${CASH})`):STOREAPP?'Buying Pecs with real money opens when Peiro is on the Meta Quest store.':'To buy with Cash App, play on the website: peiro-qi6x.onrender.com',512,292);
+  x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText(`${n.toLocaleString()} Pecs`,cx+115,cy+96);x.fillStyle='#c9b98a';x.font='800 26px Nunito,sans-serif';x.fillText(STOREAPP?'Coming soon':pr,cx+115,cy+138);});
+ x.textAlign='center';x.fillStyle='#c9b98a';x.font='700 20px Nunito,sans-serif';x.fillText(canCash()?(S.orders.length?`Waiting for the owner to confirm your payment: ${S.orders.map(o=>o.c).slice(-3).join(', ')}`:`Tap a bundle to buy it with Cash App ($${CASH})`):STOREAPP?'Pecs bundles are coming soon. Earn Pecs by playing, beating bosses and daily rewards!':'To buy with Cash App, play on the website: peiro-qi6x.onrender.com',512,292);
  // Golden Bundle
  const own=goldOwned();rr(x,28,318,968,330,22,own?'#2e5a2a':'#5a4410');x.strokeStyle='#ffe066';x.lineWidth=4;x.beginPath();x.roundRect(28,318,968,330,22);x.stroke();
  x.drawImage(icon('goldking',0).c,44,334,200,200);GOLDB.ids.forEach((id,k)=>x.drawImage(cosIconC(id),262+k*150,350,140,140));
  x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 40px Nunito,sans-serif';x.fillText('GOLDEN BUNDLE',52,568);x.fillStyle='#fff';x.font='700 22px Nunito,sans-serif';x.fillText('Golden King bird + Golden Helm, Visor, Medallion and Wings',52,610);
  if(own){rr(x,700,540,270,80,18,'#2e8a4a');x.textAlign='center';x.fillStyle='#fff';x.font='800 32px Nunito,sans-serif';x.fillText('OWNED',835,580);}
- else{const h=bt(700,540,270,80,['gold']);rr(x,700,540,270,80,18,GOLDB.confirm?'#ff5fd2':h?'#ffd23a':'#e0a810');x.textAlign='center';x.fillStyle='#2a1a00';x.font='800 30px Nunito,sans-serif';x.fillText(GOLDB.confirm?'Tap to confirm':S.adm?'Owner: get free':GOLDB.usd,835,580);}
+ else{const h=bt(700,540,270,80,['gold']);rr(x,700,540,270,80,18,GOLDB.confirm?'#ff5fd2':h?'#ffd23a':'#e0a810');x.textAlign='center';x.fillStyle='#2a1a00';x.font='800 30px Nunito,sans-serif';x.fillText(GOLDB.confirm?'Tap to confirm':S.adm?'Owner: get free':STOREAPP?'Coming soon':GOLDB.usd,835,580);}
  if(GOLDB.msg&&T<GOLDB.msgT){x.textAlign='center';x.fillStyle='#ffe9a8';x.font='800 24px Nunito,sans-serif';x.fillText(GOLDB.msg,512,686);}
  // order instructions (covers the store until you tap Got it)
  const od=GOLDB.order;if(od&&T<GOLDB.orderT){rr(x,40,80,944,580,26,'rgba(18,40,24,.98)');x.strokeStyle='#00d64f';x.lineWidth=6;x.beginPath();x.roundRect(40,80,944,580,26);x.stroke();x.textAlign='center';
@@ -2155,7 +2160,7 @@ function drawGold(x,bt){rr(x,0,0,1024,720,34,'rgba(40,30,8,.96)');x.strokeStyle=
   {const h=bt(692,520,260,90,['cancelord']);rr(x,692,520,260,90,20,h?'#b04050':'#8a2e3a');x.fillStyle='#fff';x.font='800 34px Nunito,sans-serif';x.fillText('Cancel',822,566);}}}
 function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){if(a[0]==='paid')payOrder();else if(a[0]==='opencash')openCash();else if(a[0]==='cancelord')GOLDB.order=null;return;}
  const ask=(k,i)=>{GOLDB.msg='';makeOrder(i);}; // one tap opens the order screen (it has its own Cancel)
- const noCash=()=>{GOLDB.msg=STOREAPP?'Real-money Pecs open when Peiro is on the Meta Quest store!':'To buy, play on the website: peiro-qi6x.onrender.com';GOLDB.msgT=T+8;};
+ const noCash=()=>{GOLDB.msg=STOREAPP?'Coming soon! Earn Pecs by playing for now.':'To buy, play on the website: peiro-qi6x.onrender.com';GOLDB.msgT=T+8;};
  if(a[0]==='bun'){if(!canCash()){noCash();return;}const b=PBUN[a[1]];ask('b'+a[1],'b'+a[1],`${b[0].toLocaleString()} Pecs for ${b[1]}`);return;}
  if(a[0]==='gold'&&!S.adm&&canCash()){ask('gold','gold','the Golden Bundle for '+GOLDB.usd);return;}
  if(a[0]==='gold'){if(!S.adm){noCash();return;}if(!GOLDB.confirm){GOLDB.confirm=1;setTimeout(()=>{GOLDB.confirm=null;GOLDB.ui.dirty=true;},4000);return;}GOLDB.confirm=null;buyGold();}}
@@ -3988,7 +3993,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=79;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=80;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5558,7 +5563,7 @@ function xevUpdate(dt,vr){
  for(let i=XEV.balls.length-1;i>=0;i--){const b=XEV.balls[i];b.life-=dt;b.v.y-=12*dt;b.m.position.addScaledVector(b.v,dt);let gone=b.life<=0||b.m.position.y<groundY(b.m.position.x,b.m.position.z,b.m.position.y)-.1;
   camera.getWorldPosition(tmp);if(!gone&&b.m.position.distanceTo(tmp)<.9){hurt(6);gone=true;}
   if(gone){burst(b.m.position,0xffffff,8,2);scene.remove(b.m);XEV.balls.splice(i,1);}}}
-if(window.__NP)Object.assign(window.__NP,{XEV,xevStart,xevStop,xevHit,ROOM,REP,repPress,repDraw,admC3,admP3,joinLobby,roomSnap});
+if(window.__NP)Object.assign(window.__NP,{STOREAPP,xrFocus,XRF,hands,GOLDB,drawGold,XEV,xevStart,xevStop,xevHit,ROOM,REP,repPress,repDraw,admC3,admP3,joinLobby,roomSnap});
 
 // ======================= v54: BOSS REWORK (locked-in fights, rage phases, harder attacks, no spamming) =======================
 // Walk into a boss lair and a red wall drops around it: you can't leave, fly out or fly over it until the boss is down or it knocks you out.
