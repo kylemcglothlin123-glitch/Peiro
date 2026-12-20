@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 79;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 80;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -1065,3 +1065,11 @@ setInterval(() => {
 setInterval(() => { for (const c of wss.clients) { if (!c.isAlive) { c.terminate(); continue; } c.isAlive = false; c.ping(); } }, 25000);
 
 server.listen(PORT, () => console.log('Peiro server on port ' + PORT));
+
+// v80: keep the server awake. Render's free plan puts a server to sleep after 15 quiet minutes, and waking it takes
+// 30-60 seconds of black screen (Meta's review wants something visible within 4 seconds). Pinging our own public
+// address every 10 minutes counts as a visit, so it never falls asleep. One always-on server fits Render's 750 free hours.
+const SELF_URL = process.env.RENDER_EXTERNAL_URL || process.env.KEEP_AWAKE_URL;
+if (SELF_URL) setInterval(() => {
+  try { require(SELF_URL.startsWith('https') ? 'https' : 'http').get(SELF_URL.replace(/\/$/, '') + '/health', r => r.resume()).on('error', () => {}); } catch {}
+}, 10 * 60 * 1000).unref();
