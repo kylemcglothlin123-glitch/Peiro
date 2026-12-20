@@ -261,10 +261,10 @@ const vname=(b,v)=>(v?VARS[v].n+' ':'')+b.name;
 const EGGC={1:[0xf3ead6,0xc9a46a],2:[0xa8e08a,0x3f8a3a],3:[0x8ac4ff,0xffffff],4:[0xc9a2ff,0xffc23a],5:[0xfff6ff,0xff5fd2]};
 const BHARD={hp:1.4,dmg:1.3,sp:1.3};// v58: toned down a bit (Kyle: bosses a little too strong; was hp 1.8, dmg 1.6, sp 1.5)// v54: boss rework (locked fights, rage phases, anti-spam) on top of this// v40: every boss tougher, hits harder and attacks 1.5x as often (Kyle's ask)
 const BOSSES=[
- {name:'Mud Hen',tier:1,hp:240,sig:'hop',sigN:'Mud bounce',sp:'mud',spN:'Mud spit',speed:1.6,color:0x8a5a34,accent:0xd8402a,sc:.6,atk:['slam'],at:[0,-42],bird:{body:0x8a5a34,belly:0xc79a6a,wing:0x6a4428,head:0x8a5a34,beak:0xf0b030,crest:0xd8402a,legs:0xf0a020}},
- {name:'Thorn Vulture',tier:2,hp:450,sig:'volley',sigN:'Feather volley',sp:'thorns',spN:'Thorn rain',speed:2,color:0x3a3030,accent:0x8fd14a,sc:.68,atk:['slam','charge'],at:[66,-40],bird:{body:0x3a3030,belly:0x5a4a40,wing:0x2a2424,head:0xd98a8a,beak:0xd4e04a,beakLen:.32,neck:0xe8e0d0,thorns:0x8fd14a,legs:0x6a5a50}},
- {name:'Cinder Hawk',tier:3,hp:680,sig:'firering',sigN:'Ring of fire',sp:'dive',spN:'Fire dive',speed:2.2,color:0x8a2a1f,accent:0xffa030,sc:.76,atk:['slam','orb'],at:[-78,12],bird:{body:0x8a2a1f,belly:0xffa030,wing:0x5a1a12,head:0x8a2a1f,beak:0xffd23a,fire:true,tailLong:true,tail:0xffa030,crest:0xffa030,legs:0xffd23a}},
- {name:'Glacier Owl',tier:4,hp:1050,sig:'icelane',sigN:'Ice lane',sp:'freeze',spN:'Deep freeze',speed:1.8,color:0xa8d8f0,accent:0xffffff,sc:.88,atk:['slam','orb','charge'],at:[18,90],bird:{body:0xa8d8f0,belly:0xffffff,wing:0x7ab8e0,head:0xa8d8f0,beak:0x3a5a7a,bigEyes:true,ears:true,thorns:0xffffff,legs:0x7ab8e0,glowE:0x0a2030}},
+ {name:'Bogmaw Heron',tier:1,hp:240,sig:'hop',sigN:'Bog stomp',sp:'mud',spN:'Mud spit',speed:1.6,color:0x4a5a3a,accent:0x9aff6a,sc:.6,atk:['slam'],at:[0,-42],bird:{body:0x4a5a3a,belly:0x7a8a5a,wing:0x3a4a2a,head:0x4a5a3a,beak:0xd8b040,beakLen:.42,longNeck:true,longLegs:true,crest:0x9aff6a,thorns:0x6a8a3a,legs:0x5a4a32,glowE:0x0a1a04},eye:0x9aff6a},
+ {name:'Bramble Condor',tier:2,hp:450,sig:'volley',sigN:'Feather volley',sp:'thorns',spN:'Thorn rain',speed:2,color:0x2a2224,accent:0xd8343a,sc:.68,atk:['slam','charge'],at:[66,-40],bird:{body:0x2a2224,belly:0x4a3a34,wing:0x1e1a1c,head:0xc87a6a,beak:0xe8d8a0,beakLen:.34,neck:0xeae2d4,thorns:0xb8323a,crest:0xb8323a,legs:0x6a5a50},eye:0xff4a3a},
+ {name:'Magma Roc',tier:3,hp:680,sig:'firering',sigN:'Ring of fire',sp:'dive',spN:'Meteor dive',speed:2.2,color:0x2a2024,accent:0xff6a1a,sc:.78,atk:['slam','orb'],at:[-78,12],bird:{body:0x2a2024,belly:0xff6a1a,wing:0x1a1416,head:0x2a2024,beak:0xffc23a,fire:true,tailLong:true,tail:0xff6a1a,crest:0xff6a1a,legs:0x3a3030},eye:0xffd23a},
+ {name:'Frostfang Eagle',tier:4,hp:1050,sig:'icelane',sigN:'Ice lane',sp:'freeze',spN:'Deep freeze',speed:1.8,color:0x5a8ab8,accent:0x9ff0ff,sc:.88,atk:['slam','orb','charge'],at:[18,90],bird:{body:0x5a8ab8,belly:0xe8f6ff,wing:0x3a6a9a,head:0xf4fbff,beak:0xffc23a,beakLen:.26,thorns:0xbff0ff,crest:0x9ff0ff,legs:0xffc23a,glowE:0x0a2030},eye:0x9ff0ff},
  // Christmas mini bosses out in the new land (smaller, quicker, they attack a lot)
  {name:'Frost Finch',tier:1,mini:1,hp:160,sig:'icelane',sigN:'Ice lane',speed:2.4,color:0x9fd8ff,accent:0xffffff,sc:.45,atk:['slam','orb'],at:[128,-30],bird:{body:0x9fd8ff,belly:0xffffff,wing:0x6ab0e8,head:0x9fd8ff,beak:0x3a5a7a,crest:0xffffff,legs:0x6ab0e8}},
  {name:'Candy Crane',tier:1,mini:1,hp:180,sig:'volley',sigN:'Candy volley',speed:2.2,color:0xf4f1ea,accent:0xd8343a,sc:.48,atk:['slam','orb'],at:[70,112],bird:{body:0xf4f1ea,belly:0xffffff,wing:0xd8343a,head:0xf4f1ea,beak:0xd8343a,longLegs:true,legs:0xd8343a,crest:0xd8343a,wingBar:0xffffff}},
@@ -2462,9 +2462,23 @@ function hedgeUpdate(vr){if(!HEDGE.sel&&HEDGE.tab==='eggs'&&T>(HEDGE.rt||0)){HED
 // ---------- bosses ----------
 const orbs=[],waves=[];
 function spike(parent,m,c,dir,len,rad){const o=new THREE.Mesh(GC,m);o.scale.set(rad,len,rad);o.position.copy(c).addScaledVector(dir,len*.4);o.quaternion.setFromUnitVectors(new V3(0,1,0),dir);parent.add(o);}
+// v82: every boss gets battle gear so it looks like a boss: glowing eyes, a horned helm, chest armour with a gem, shoulder plates,
+// and (stronger bosses) back spikes, blade feathers, tail plumes and a glowing rune ring. Colours come from the boss and its tier.
+function bossKit(bird,d){if(d.mini||d.name==='Training Chick')return;const body=bird.userData.body||bird.children[0];if(!body)return;const hd=bird.userData.hd,W=bird.userData.wings||[],t=d.tier||1,ac=d.accent,acE=new THREE.Color(ac).multiplyScalar(.6).getHex(),
+  mc=t>=4?0xd8b040:t>=3?0x2a2428:t>=2?0x4a4048:0x6a5a3a,me=t>=4?0x3a2800:0,ec=d.eye||ac,ecE=new THREE.Color(ec).multiplyScalar(.9).getHex(),b=d.bird||{};
+ if(hd){if(b.bigEyes)for(const s of[-1,1])P(GS0,mat(ec,ecE),[.075,.075,.04],[s*.11,.05,.27],hd);else for(const s of[-1,1])P(GS0,mat(ec,ecE),[.06,.05,.04],[s*.16,.07,.17],hd);
+  P(GS,mat(mc,me),[.29,.15,.29],[0,.12,-.02],hd);P(GB,mat(mc,me),[.05,.13,.07],[0,.09,.25],hd);P(GB,mat(ac,acE),[.3,.03,.31],[0,.07,-.02],hd);
+  if(t>=2)for(const s of[-1,1]){P(GC,mat(t>=4?0xfff4d0:0xe8e0d0),[.055,.34,.055],[s*.18,.3,-.06],hd,[-.5,0,-s*.55]);P(GC,mat(ac,acE),[.035,.12,.035],[s*.27,.45,-.12],hd,[-.7,0,-s*.8]);}}
+ P(GB,mat(mc,me),[.15,.15,.035],[0,0,.49],body,[-.2,0,PI/4]);P(GS0,mat(ac,acE),[.085,.085,.05],[0,0,.52],body);
+ const wc=new THREE.Color(b.wing||d.color).multiplyScalar(.8).getHex();
+ for(const w of W){const s=w.position.x<0?-1:1;if(!b.ptero&&!b.upright){for(let i=0;i<6;i++){const a=s*(.1+i*.17),L=.62-i*.05,x=s*(.42+i*.07),tl=s*(.12+i*.05);P(GB,mat(wc),[.085,.035,L],[x,.01+i*.012,-.3],w,[0,a,tl]);P(GB,mat(ac,acE),[.087,.037,.11],[x+Math.sin(a)*(L/2-.05),.012+i*.012,-.3-Math.cos(a)*(L/2-.05)],w,[0,a,tl]);}P(GB,mat(wc),[.6,.05,.24],[s*.32,.03,.1],w,[0,0,s*.08]);P(GB,mat(new THREE.Color(wc).multiplyScalar(.75).getHex()),[.5,.055,.12],[s*.3,.05,.2],w,[0,0,s*.08]);}P(GS,mat(mc,me),[.17,.09,.2],[s*.06,.06,0],w);P(GC,mat(ac,acE),[.035,.15,.035],[s*.08,.15,0],w,[0,0,-s*.3]);
+  if(t>=3&&!b.ptero)for(let i=0;i<4;i++)P(GC,mat(ac,acE),[.045,.26,.025],[s*(.18+i*.16),0,-.3],w,[-PI/2,0,0]);}
+ if(t>=3)for(let k=0;k<5;k++)P(GC,mat(ac,acE),[.08,.36-k*.04,.08],[0,.36-k*.02,.22-k*.15],body,[-.45,0,0]);
+ if(t>=2)for(const s of[-1,0,1])P(GB,mat(s?ac:mc,s?acE:me),[.07,.03,.75],[s*.1,.09,-.85],body,[.2,s*.25,0]);
+ if(t>=4){const r=new THREE.Mesh(new THREE.TorusGeometry(.75,.025,6,40),mat(ac,acE));r.rotation.x=PI/2;r.position.y=-.42;bird.add(r);for(let k=0;k<8;k++){const a=k/8*PI*2;P(GB,mat(ac,acE),[.07,.015,.07],[Math.cos(a)*.75,-.42,Math.sin(a)*.75],bird,[0,a,0]);}}}
 function makeBoss(d){
  const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
- const bird=makeBird({...d.bird,angry:true});bird.scale.setScalar(3.2);inner.add(bird);
+ const bird=makeBird({...d.bird,angry:true});bird.scale.setScalar(3.2);inner.add(bird);bossKit(bird,d);
  const mats=[];bird.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.userData.e=o.material.emissive.clone();mats.push(o.material);}});
  const arms=[new THREE.Object3D(),new THREE.Object3D()];
  const sh=new THREE.Mesh(new THREE.CircleGeometry(2,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25,depthWrite:false}));sh.rotation.x=-PI/2;sh.position.y=.04;g.add(sh);
@@ -5920,7 +5934,7 @@ function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;con
  for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.g&&!built&&d<340&&!NPON){rlmBuild(Q);built=true;}if(Q.g)Q.g.visible=d<RLM.R+140&&!NPON;}}// v81: maps sit behind thick mountains now, so only draw them when you're close
 if(window.__NP)Object.assign(window.__NP,{VC,CHT,KP,openKP,kpPress,kpC,chVR,NET,admDraw,admC2,admPress,ADM});
 if(window.__NP)Object.assign(window.__NP,{getT:()=>T,abCd,plvOf,plAddXP,plOnHit,SUPC,SUPER,PLQ,BHB,bhpMax,bhpDraw,callBird,PLMAX,plNeed,save,ABX,camera,scene,renderer,bosses});
-if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
+if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
 
 // ---------- v44 Christmas events: Snowman Siege and Gloomlin Heist (every hour at :15 and :45 at Christmas, or started from the owner panel) ----------
 const XEV={k:null,end:0,win:-1,mobs:[],balls:[],got:0,n:0,force:0};
@@ -6054,7 +6068,7 @@ const BTH={hot:{c:0xff5a1a,d:['METEOR SHOWER!',0xff6a1a,'ball',0xff3a00],g:['LAV
 const BEV={b:null,th:null,next:0,fe:null,feT:0,fx:[],title:null,tT:0,sub:null};
 function bevTheme(b){const R=b.d.realm!=null?RLM.list[b.d.realm]:null,k=R?(RTH[R.tk]||{}).k:'';
  return BTH[/^(cinder|volcano)$/.test(k)?'hot':/^(icecave|ice|pines)$/.test(k)?'cold':/^(swamp|marsh)$/.test(k)?'mud':/^(canyon|valley|city)$/.test(k)?'rock':k==='lagoon'?'water':/^(night|dead)$/.test(k)?'dark':'wild'];}
-function bevEpithet(b){const R=b.d.realm!=null?RLM.list[b.d.realm]:null;return {['Mud Hen']:'Queen of Mudmire Swamp',['Thorn Vulture']:'Terror of Thornback Canyon',['Cinder Hawk']:'Lord of Cinder Peak',['Glacier Owl']:'Guardian of Frostfang Caves'}[b.d.name]||(R?`Ruler of ${R.name}`:'Boss fight');}
+function bevEpithet(b){const R=b.d.realm!=null?RLM.list[b.d.realm]:null;return {['Bogmaw Heron']:'Queen of Mudmire Swamp',['Bramble Condor']:'Terror of Thornback Canyon',['Magma Roc']:'Lord of Cinder Peak',['Frostfang Eagle']:'Guardian of Frostfang Caves'}[b.d.name]||(R?`Ruler of ${R.name}`:'Boss fight');}
 {const t=label(1024,150,120),s=label(1024,90,58);for(const l of[t,s]){l.visible=false;l.userData.see=1;scene.add(l);}BEV.title=t;BEV.sub=s;}
 function bevTitle(txt,sub,col,dur=3.2){const c='#'+new THREE.Color(col).getHexString();BEV.title.set(txt,c);BEV.sub.set(sub||'','#ffffff');BEV.tT=T;BEV.tD=dur;BEV.title.visible=true;BEV.sub.visible=!!sub;}
 function bevStart(b){const th=bevTheme(b);BEV.b=b;BEV.th=th;BEV.next=T+6;BEV.feT=T+14;BEV.wave=0;
