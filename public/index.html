@@ -6724,7 +6724,7 @@ function fcBuildWorld(){const G=FC.dyn;
  {const p=FCT.find(q=>q.id==='t4').p,ax=p[0][0],az=p[0][1],dx=p[1][0]-ax,dz=p[1][1]-az,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,x=ax+ux*1.5,z=az+uz*1.5,yaw=Math.atan2(ux,uz);
   const g=new THREE.Group();g.position.set(x,26,z);g.rotation.y=yaw;G.add(g);const pcs=[];for(let i=0;i<5;i++)for(let j=0;j<4;j++){const m=P(GD,mat(0x5a524a),[.62,.55,.45],[-1.9+i*.95+(j%2)*.3,.45+j*.95,0],g,[i,j,0]);pcs.push({m,b:m.position.clone(),v:new V3()});}
   for(let k=0;k<6;k++)P(GB,mat(0x1a1410,0x0),[.05,.6,.02],[-1+k*.4,1.2+Math.sin(k)*.4,.3],g,[0,0,k*.7]);
-  FC.wall={g,pcs,hp:8,x,z,yaw,until:0,shake:0};fcNear(g,x,z,35);FC.col.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw:2.4,hd:.5,y0:25,y1:30,on:()=>!fcWallOpen()});
+  FC.wall={g,pcs,hp:8,x,z,yaw,until:0,shake:0};fcNear(g,x,z,35);FC.col.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw:2.4,hd:.5,y0:25,y1:30,on:()=>!fcWallOpen()&&((feet.x-FCC.x-x)*Math.sin(yaw)+(feet.z-FCC.z-z)*Math.cos(yaw))<0});// from inside the lab you can always walk out
   fcAddI({wp:new V3(x+FCC.x,27.3,z+FCC.z),r:1.4,far:3.2,hint:()=>`Punch the cracked wall (${FC.wall.hp} more)`,on:()=>!fcWallOpen(),act:()=>fcWallHit()});}
  // treasure chests (each opens once a day), the bat nest's egg, the shrine's offering
  FC.chests=[[-40,238,.6],[-33,245,2.6],[-31,236,-1]].map(([x,z,r],i)=>{const g=new THREE.Group();g.position.set(x,18,z);g.rotation.y=r;G.add(g);P(GB,mat(0x7a4a22),[1.1,.6,.7],[0,.3,0],g);const lid=new THREE.Group();lid.position.set(0,.6,-.35);g.add(lid);P(GB,mat(0x8a5a2a),[1.15,.22,.72],[0,.11,.35],lid);
@@ -6825,7 +6825,7 @@ function fcMain(dt,vr){fcMouthUpd(dt);fcAmbience(dt);
   for(const b of bosses){if(!b.fc||!b.alive)continue;bossCenter(b,tmp2);if(tmp.distanceTo(tmp2)<b.rad+.35){u.cd=.3;hitBoss(b,Math.round(Math.min(22,Math.max(6,sp*4))),tmp.clone());haptic(u.src,1,70);break;}}
   for(const s of FCSW){if(s.t<T||s.hp<=0)continue;if(Math.hypot(s.p.x+FCC.x-tmp.x,s.p.y-tmp.y,s.p.z+FCC.z-tmp.z)<.7){s.hp=0;u.cd=.2;burst(tmp.clone(),0x8a4aa0,6,3);fcSqueak(s.p,.8);haptic(u.src,.8,50);}}}}
 
-if(window.__NP)Object.assign(window.__NP,{FCZ,FCW,fcMainDbg:()=>({FCON,T}),hands,VOFS,vrStep:(dt)=>{T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;scene.updateMatrixWorld(true);update(dt,true);if(window.__NP.mid)window.__NP.mid();npUpdate(dt,true);fcUpdate(dt,true);fxUpdate(dt);},FC,FCC,FCL,FCM,FCR,FCT,FCB,FCBO,FCBATS,FCNET,FCSW,FCMOUTH,FCI,fcBuildStep,fcSdf,fcFloorAt,fcInside,fcTravel,fcHit,fcMsg,fcBossAtk,fcSpawnPos,fcOpen,fcCanEnter,fcBestLv,fcCoins,FCSHOP,fcShopPress,fcWallHit,fcChest,fcDaily,fcStone,PMAIN,hitBoss,feet,headW});
+if(window.__NP)Object.assign(window.__NP,{fcUpdate,fcZoneAt,COSBY,WARD,FCZ,FCW,fcMainDbg:()=>({FCON,T}),hands,VOFS,vrStep:(dt)=>{T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;scene.updateMatrixWorld(true);update(dt,true);if(window.__NP.mid)window.__NP.mid();npUpdate(dt,true);fcUpdate(dt,true);fxUpdate(dt);},FC,FCC,FCL,FCM,FCR,FCT,FCB,FCBO,FCBATS,FCNET,FCSW,FCMOUTH,FCI,fcBuildStep,fcSdf,fcFloorAt,fcInside,fcTravel,fcHit,fcMsg,fcBossAtk,fcSpawnPos,fcOpen,fcCanEnter,fcBestLv,fcCoins,FCSHOP,fcShopPress,fcWallHit,fcChest,fcDaily,fcStone,PMAIN,hitBoss,feet,headW});
 
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
