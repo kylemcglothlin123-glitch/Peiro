@@ -6667,7 +6667,14 @@ function fcReward(d,b){const at=b?new V3(b.p.x+FCC.x,b.p.y+.6,b.p.z+FCC.z):feet.
 const FCB={ph:'sleep',id:0,hp:1,max:1,end:0,atk:null,acc:0,sent:0,p:new V3(22,30,350),want:new V3(),yaw:PI,fl:0,hit:0,low:false,top:[],resT:0,inRoom:false,rage:false};
 const FCBR={x:22,z:322,fy:4,perch:5.1,roost:new V3(22,31,352)};
 const FCBO={fc:true,boss:true,ev:true,d:{name:'The Hollow Queen',sc:3,color:0x2a1030,accent:0xff2a4a,tier:4},alive:false,state:'idle',rad:3.6,bar:{g:new THREE.Group()},g:new THREE.Object3D(),hp:1,max:1};
-function fcBossBuild(){const G=FCBI.geo,g=new THREE.Group();const bm=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,color:0xb090c0,emissive:0x1c0d26}),wm=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide,color:0x9a70a8,emissive:0x1c0d26});
+const FCRED=new THREE.Color(1,.3,.35);
+function fcBossBuild(){const G0=FCBI.geo,g=new THREE.Group();
+ // her own copies of the bat shapes with light and shade painted in, so she reads clearly in the dark (no real lights needed)
+ const shade=(src,two)=>{const q=src.index?src.toNonIndexed():src.clone();q.computeVertexNormals();const n=q.attributes.normal,c=q.attributes.color,L=new THREE.Vector3(.35,.8,.5).normalize(),out=new Float32Array(n.count*3);
+  for(let i=0;i<n.count;i++){let d=n.getX(i)*L.x+n.getY(i)*L.y+n.getZ(i)*L.z;if(two)d=Math.abs(d);const k=.42+.75*Math.max(0,d)+.18*Math.max(0,n.getZ(i));const r=c?c.getX(i):.5,gg=c?c.getY(i):.4,b=c?c.getZ(i):.55;out[i*3]=r*k;out[i*3+1]=gg*k;out[i*3+2]=b*k;}
+  q.setAttribute('color',new THREE.Float32BufferAttribute(out,3));return q;};
+ const G={body:shade(G0.body),wl:shade(G0.wl,1),wr:shade(G0.wr,1),eye:G0.eye};
+ const bm=new THREE.MeshBasicMaterial({vertexColors:true,color:0xd8b8e8}),wm=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,color:0xc0a0d0});bm.userData.c=bm.color.clone();wm.userData.c=wm.color.clone();
  const inner=new THREE.Group();g.add(inner);const body=new THREE.Mesh(G.body,bm),wl=new THREE.Group(),wr=new THREE.Group();inner.add(body,wl,wr);wl.add(new THREE.Mesh(G.wl,wm));wr.add(new THREE.Mesh(G.wr,wm));
  const eyes=new THREE.Mesh(G.eye,new THREE.MeshBasicMaterial({color:0xff2a3a}));inner.add(eyes);
  // a crown of bone spikes and a ragged collar, so she reads as the queen
@@ -6706,7 +6713,7 @@ function fcBossUpdate(dt,vr){if(!FCB.g)return;const st=fcNow()/1000;camera.getWo
  const roost=!fight&&FCB.p.distanceToSquared(FCBR.roost)<1,perched=FCB.low&&A&&A.k===5;
  FCB.fl+=dt*(roost?0:perched?1.2:3.4)*PI*2;const fa=roost?0:perched?.25:Math.sin(FCB.fl)*.85;FCB.inner.rotation.set(roost?PI:(A&&A.k===1&&e>1.6&&e<2.4?.9:.2),0,0);
  FCB.wl.rotation.z=roost?-1.3:-fa;FCB.wr.rotation.z=roost?1.3:fa;FCB.wl.scale.x=FCB.wr.scale.x=roost?.6:1;FCB.inner.position.y=roost?-.3:Math.cos(FCB.fl)*.04;
- FCB.hit=Math.max(0,FCB.hit-dt);for(const m of FCB.mats)m.emissive.setRGB(.035+FCB.hit*2,.014+FCB.hit*.6,.05+FCB.hit*.8);FCB.eyes.material.color.setHex(roost?0x401018:0xff2a3a);
+ FCB.hit=Math.max(0,FCB.hit-dt);for(const m of FCB.mats)m.color.copy(m.userData.c).lerp(FCRED,Math.min(1,FCB.hit*2.4));FCB.eyes.material.color.setHex(roost?0x401018:0xff2a3a);
  if(!roost&&FCB.p.distanceTo(FCV3.set(me.x,me.y,me.z))<30&&(FCB.fl%(PI*2))<dt*3.4*PI*2+.01)fcFlapBig(FCB.p.distanceTo(FCV3));
  // hittable while the fight is on
  FCBO.alive=fight&&FCB.inRoom;FCBO.hp=Math.max(1,FCB.hp);FCBO.max=FCB.max;FCBO.g.position.set(FCB.p.x+FCC.x,FCB.p.y-1.5*FCBO.d.sc+.6,FCB.p.z+FCC.z);
@@ -6957,7 +6964,7 @@ function fcMain(dt,vr){fcMouthUpd(dt);fcAmbience(dt);
   for(const b of bosses){if(!b.fc||!b.alive)continue;bossCenter(b,tmp2);if(tmp.distanceTo(tmp2)<b.rad+.35){u.cd=.3;hitBoss(b,Math.round(Math.min(22,Math.max(6,sp*4))),tmp.clone());haptic(u.src,1,70);break;}}
   for(const s of FCSW){if(s.t<T||s.hp<=0)continue;if(Math.hypot(s.p.x+FCC.x-tmp.x,s.p.y-tmp.y,s.p.z+FCC.z-tmp.z)<.7){s.hp=0;u.cd=.2;burst(tmp.clone(),0x8a4aa0,6,3);fcSqueak(s.p,.8);haptic(u.src,.8,50);}}}}
 
-if(window.__NP)Object.assign(window.__NP,{fcUpdate,fcZoneAt,COSBY,WARD,FCZ,FCW,fcMainDbg:()=>({FCON,T}),hands,VOFS,vrStep:(dt)=>{T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;scene.updateMatrixWorld(true);update(dt,true);if(window.__NP.mid)window.__NP.mid();npUpdate(dt,true);fcUpdate(dt,true);fxUpdate(dt);},FC,FCC,FCL,FCM,FCR,FCT,FCB,FCBO,FCBATS,FCNET,FCSW,FCMOUTH,FCI,fcBuildStep,fcSdf,fcFloorAt,fcInside,fcTravel,fcHit,fcMsg,fcBossAtk,fcSpawnPos,fcOpen,fcCanEnter,fcBestLv,fcCoins,FCSHOP,fcShopPress,fcWallHit,fcChest,fcDaily,fcStone,PMAIN,hitBoss,feet,headW});
+if(window.__NP)Object.assign(window.__NP,{fcUpdate,fcZoneAt,COSBY,WARD,FCZ,FCW,fcMainDbg:()=>({FCON,T}),vidStep:(dt,vt)=>{TOFF=vt-Date.now();T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;update(dt,false);npUpdate(dt,false);fcUpdate(dt,false);fxUpdate(dt);ambient(dt);},hands,VOFS,vrStep:(dt)=>{T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;scene.updateMatrixWorld(true);update(dt,true);if(window.__NP.mid)window.__NP.mid();npUpdate(dt,true);fcUpdate(dt,true);fxUpdate(dt);},FC,FCC,FCL,FCM,FCR,FCT,FCB,FCBO,FCBATS,FCNET,FCSW,FCMOUTH,FCI,fcBuildStep,fcSdf,fcFloorAt,fcInside,fcTravel,fcHit,fcMsg,fcBossAtk,fcSpawnPos,fcOpen,fcCanEnter,fcBestLv,fcCoins,FCSHOP,fcShopPress,fcWallHit,fcChest,fcDaily,fcStone,PMAIN,hitBoss,feet,headW});
 
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
