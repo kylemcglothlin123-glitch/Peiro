@@ -3522,7 +3522,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=70;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=71;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5509,7 +5509,7 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
  function okMesh(o){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||o.userData.sbNo||o.layers.mask!==1||!o.frustumCulled||o.renderOrder||o.onBeforeRender!==OBR)return false;
   const m=o.material,g=o.geometry;if(!m||Array.isArray(m)||m.map||m.transparent||m.isShaderMaterial||m.isRawShaderMaterial||m.isMeshBasicMaterial&&m.map||m.isSpriteMaterial||m.isPointsMaterial||m.isLineBasicMaterial)return false;
   if(!g||!g.attributes.position||!g.attributes.normal||g.morphAttributes.position||g.attributes.position.itemSize!==3)return false;
-  if(g.drawRange.count!==Infinity||g.drawRange.start)return false;if(SB.dyn.has(o)||SB.dynM.has(m))return false;return true;}
+  if(g.drawRange.count!==Infinity||g.drawRange.start)return false;if(m.vertexColors&&!(g.attributes.color&&g.attributes.color.itemSize===3))return false;/* v71: parts that already carry vertex colours (the North Pole's joined meshes) keep them */if(SB.dyn.has(o)||SB.dynM.has(m))return false;return true;}
  // its parents up to the anchor all shown?
  function chainOK(o,a){for(let n=o;n!==a;n=n.parent){if(!n||!n.visible)return false;}return true;}
  function snapAll(){SB.snap.clear();scene.updateMatrixWorld(true);scene.traverse(o=>{if(o!==scene)SB.snap.set(o,o.matrixWorld.clone());});}
@@ -5523,12 +5523,12 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
  // merge a list of entries into one mesh in the anchor's space
  function build(ch){const L=ch.list.filter(e=>!e.dead);if(L.length<2){for(const e of L){e.o.layers.mask=e.mask;e.ch=null;}ch.list=[];return;}
   let nv=0,ni=0;for(const e of L){const g=e.o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
-  const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=ch.vc?new Float32Array(nv*3):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+  const keepC=!ch.vc&&!!ch.m.vertexColors,pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=ch.vc||keepC?new Float32Array(nv*3):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
   const ai=_m4.copy(ch.a.matrixWorld).invert();
   for(const e of L){const o=e.o,g=o.geometry,P=g.attributes.position,N=g.attributes.normal,n=P.count;e.rel.multiplyMatrices(ai,o.matrixWorld);_m3.getNormalMatrix(e.rel);
-   const flip=e.rel.determinant()<0,c=ch.vc?o.material.color:null;
+   const flip=e.rel.determinant()<0,c=ch.vc?o.material.color:null,C=keepC?g.attributes.color:null;
    for(let i=0;i<n;i++){_v.fromBufferAttribute(P,i).applyMatrix4(e.rel);pos[(vo+i)*3]=_v.x;pos[(vo+i)*3+1]=_v.y;pos[(vo+i)*3+2]=_v.z;
-    _v.fromBufferAttribute(N,i).applyMatrix3(_m3).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z;if(c){col[(vo+i)*3]=c.r;col[(vo+i)*3+1]=c.g;col[(vo+i)*3+2]=c.b;}}
+    _v.fromBufferAttribute(N,i).applyMatrix3(_m3).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z;if(c){col[(vo+i)*3]=c.r;col[(vo+i)*3+1]=c.g;col[(vo+i)*3+2]=c.b;}else if(C){col[(vo+i)*3]=C.getX(i);col[(vo+i)*3+1]=C.getY(i);col[(vo+i)*3+2]=C.getZ(i);}}
    const I=g.index,cnt=I?I.count:n;for(let i=0;i<cnt;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,d=I?I.getX(i+2):i+2;idx[io++]=vo+a;if(flip){idx[io++]=vo+d;idx[io++]=vo+b;}else{idx[io++]=vo+b;idx[io++]=vo+d;}}
    vo+=n;e.ver=P.version;e.mat=o.material;e.geo=g;}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)G.setAttribute('color',new THREE.BufferAttribute(col,3));
