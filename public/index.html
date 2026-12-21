@@ -180,7 +180,7 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
     <p id="vrNote" class="note">Checking for a VR headset…</p>
     <details class="howd"><summary>How to play</summary><ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
-      <li>Each boss lives in its own map, reached through a tunnel from the hub. The maps change every week. A boss drops its own special egg 25% of the time.</li>
+      <li>Each boss lives in its own map, reached through a tunnel from the hub. The maps change every week. A boss drops its own special egg 10% of the time.</li>
       <li>Eggs hatch on their own (40 seconds to 2 minutes). Stand at the nest and hold E, or rub the egg with your hands in VR, to hatch it six times faster.</li>
       <li>Bosses wait in their arenas and only fight when you come close. Jump over their shockwave rings, punch fireballs back, press X to dodge (dodge right as something hits you for a Perfect Dodge), and keep hitting for a combo: every 10 hits sets off a finisher shockwave.</li>
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
@@ -277,11 +277,11 @@ const BOSSES=[
 const ARENA={x:-38,z:50,R:13,on:false};// v51 Battle Arena on the main island
 const RLM={cur:null,R:58,RC:252,BW:10,TH:7,list:[]};// v81: boss maps sit around the hub island, reached through tunnels in the mountains (no more bridges)
 // v81: the bosses left the main island (Kyle). Every boss lives in its own map now. 4 maps are open at a time (one of each difficulty), they swap every week (Monday, US Central).
-// Every boss drops its own special egg (25% chance, nothing otherwise).
+// Every boss drops its own special egg (10% chance, nothing otherwise).
 const OLDL=BOSSES.map(d=>d.at.slice()),OLDBR=[0,3,6,8,11].map(k=>{const a=k/14*PI*2+.11;return {x:Math.cos(a),z:Math.sin(a)};});// where the old lairs and bridges were (the hub's trees and rocks are still laid out around them, so the map doesn't shift)
 function ridgeAt(x,z,pad=0){return RLM.list.some(R=>{const al=x*R.u.x+z*R.u.z,la=Math.abs(x*R.u.z-z*R.u.x);return al>ISLAND-31-pad&&la<RLM.BW/2+22+pad;});}// v81: where a tunnel's mountain ridge stands on the hub island
 function oldBr(p,pad,a0,a1){for(const u of OLDBR){const al=p.x*u.x+p.z*u.z;if(al<a0||al>a1)continue;if(Math.abs(p.x*u.z-p.z*u.x)<RLM.BW/2+pad)return true;}return false;}
-const BOSS_BIG=2.3;// v82: map bosses are giants (Kyle: make them pretty big)
+const BOSS_BIG=2.3,BOSS_HP=3.5,BOSS_EGG=.1;// v83: Kyle: much more health, 10% egg// v82: map bosses are giants (Kyle: make them pretty big)
 const BEGG={};// special boss eggs: id 101+ -> {t: difficulty, boss, map, bird (id it can hatch more often) }
 {const BN={pigeon:['Pigeon City','Gutter King'],sparrow:['Sparrow Meadow','Storm Sparrow'],crow:['Crow Hollow','Shadow Crow'],duck:['Duck Marsh','Bog Drake'],mockingbird:['Mockingbird Thicket','Mimic Lord'],
   bluejay:['Blue Jay Woods','Blizzard Jay'],parrot:['Parrot Jungle','Thunder Parrot'],owl:['Owl Night Forest','Midnight Owl'],penguin:['Penguin Glacier','Emperor Frostbeak'],flamingo:['Flamingo Lagoon','Coral Flamingo'],
@@ -498,7 +498,7 @@ function solidAt(x,z,fy,tall){const hy=fy+tall;if(FCON&&Math.hypot(x-FCC.x,z-FCC
 const TREE_TOP=4.4,TRG={k:'',g:new Map(),off:false};// TRG.off: hands check tree tops themselves (handHit), only from above
 function treeCell(x,z){const k=TREES.length+':'+(TREES.length?TREES[TREES.length-1].x:0);if(TRG.k!==k){TRG.k=k;TRG.g.clear();for(const t of TREES){const i=Math.floor(t.x/4),j=Math.floor(t.z/4);
  for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const kk=solK(i+a,j+c);let L=TRG.g.get(kk);if(!L)TRG.g.set(kk,L=[]);L.push(t);}}}return TRG.g.get(solK(Math.floor(x/4),Math.floor(z/4)));}
-function groundY(x,z,cy){if(FCON&&Math.hypot(x-FCC.x,z-FCC.z)<650)return fcGround(x,z,cy);let y=0;if(!TRG.off){const L=treeCell(x,z);if(L)for(const t of L){const top=(t.y0||0)+TREE_TOP*t.s;if(cy>=top-.15&&top>y&&Math.hypot(x-t.x,z-t.z)<.8*t.s)y=top;}}// v63: you can stand on top of a tree you climbed
+function groundY(x,z,cy){if(FCON&&Math.hypot(x-FCC.x,z-FCC.z)<650)return fcGround(x,z,cy);let y=0;if(!TRG.off){const L=treeCell(x,z);if(L)for(const t of L){const top=(t.y0||0)+TREE_TOP*t.s*(t.hk||1);if(cy>=top-.15&&top>y&&Math.hypot(x-t.x,z-t.z)<.8*t.s)y=top;}}// v63: you can stand on top of a tree you climbed
 for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if(d>=m.r){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;y=Math.max(y,-.5+m.sh*(m.br-d)/(m.br-m.r));continue;}// v59: a rock plateau's sloped side is rock too (you used to walk inside it)
  if(m.cave&&cy<m.cave.ceil&&npCaveIn(m,x,z))continue;if(m.flat){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}
  // v59: low steps (rocks, platforms) are ground; the top of any solid prop is ground once you're up there (land on a bench, a stall, a stone)
@@ -526,9 +526,9 @@ for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if
  for(let i=0;i<1100;i++){const a=rnd(0,PI*2),r=rnd(6,ISLAND-2);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,0)||onMt(x,z,0))continue;addI(GC,[0x5faa45,0x8ad46a,0xffd84a,0xff7aa0,0xffffff][i%5],[x,.2,z],[.18,.4,.18]);}
  // trees: leafy, pine and blossom
  // v59: no tree in the pond, around the big Christmas tree or inside another tree
- const tree=(x,z,s,t)=>{if(Math.hypot(x-8,z-11)<3.4+s*.6||(XMAS&&Math.hypot(x,z-11)<5.5)||TREES.some(o=>Math.hypot(o.x-x,o.z-z)<(o.s+s)*1.35))return;TREES.push({x,z,s});if(t===1){addI(GY,0x6a4428,[x,.8*s,z],[.2*s,1.6*s,.2*s]);for(let k=0;k<3;k++)addI(GC,k%2?0x2f7d4a:0x3a8f55,[x,(2+k*1.15)*s,z],[(1.5-k*.38)*s,1.9*s,(1.5-k*.38)*s],[0,k,0]);}
-  else if(t===2){addI(GY,0x7a5232,[x,1.1*s,z],[.22*s,2.2*s,.22*s]);addI(GS0,0xff9ec7,[x,2.8*s,z],[1.5*s,1.2*s,1.5*s]);addI(GS0,0xffc2dc,[x-.3*s,3.6*s,z+.2*s],[1*s,.9*s,1*s]);}
-  else{addI(GY,0x7a5232,[x,1.1*s,z],[.25*s,2.2*s,.25*s]);addI(GS0,0x4fa850,[x,2.8*s,z],[1.5*s,1.3*s,1.5*s]);addI(GS0,0x6cc551,[x+.3*s,3.7*s,z-.2*s],[1.1*s,1*s,1.1*s]);}};
+ const tree=(x,z,s,t)=>{if(Math.hypot(x-8,z-11)<3.4+s*.6||(XMAS&&Math.hypot(x,z-11)<5.5)||TREES.some(o=>Math.hypot(o.x-x,o.z-z)<(o.s+s)*1.35))return;const v=s*(t===1?1.6:1.3);/* v83: taller trees (Kyle) */TREES.push({x,z,s,hk:v/s});if(t===1){addI(GY,0x6a4428,[x,.8*v,z],[.2*s,1.6*v,.2*s]);for(let k=0;k<4;k++)addI(GC,k%2?0x2f7d4a:0x3a8f55,[x,(1.7+k*.95)*v,z],[(1.5-k*.3)*s,1.7*v,(1.5-k*.3)*s],[0,k,0]);}
+  else if(t===2){addI(GY,0x7a5232,[x,1.1*v,z],[.22*s,2.2*v,.22*s]);addI(GS0,0xff9ec7,[x,2.8*v,z],[1.5*s,1.2*v,1.5*s]);addI(GS0,0xffc2dc,[x-.3*s,3.6*v,z+.2*s],[1*s,.9*v,1*s]);}
+  else{addI(GY,0x7a5232,[x,1.1*v,z],[.25*s,2.2*v,.25*s]);addI(GS0,0x4fa850,[x,2.8*v,z],[1.5*s,1.3*v,1.5*s]);addI(GS0,0x6cc551,[x+.3*s,3.7*v,z-.2*s],[1.1*s,1*v,1.1*s]);}};
  for(let i=0;i<230;i++){const a=rnd(0,PI*2),r=rnd(ISLAND-22,ISLAND-3);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,0)&&!onMt(x,z))tree(x,z,rnd(1.1,2),(Math.sin(x*12.99+z*78.23)*43758.55%1+1)%1<.7?1:0);}
  for(let i=0;i<430;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-20);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,2)&&!onMt(x,z))tree(x,z,rnd(.9,1.9),[0,0,1,2][i%4]);}
  for(const m of MT)for(let k=0;k<6;k++){const a=rnd(0,PI*2),d=m.r+rnd(1,6),x=m.x+Math.cos(a)*d,z=m.z+Math.sin(a)*d;if(Math.hypot(x,z)<ISLAND-3&&!clear(x,z,1)&&!onMt(x,z,0))tree(x,z,rnd(1,1.7),1);}
@@ -596,8 +596,10 @@ for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if
   {const TA=RLM.list.map(R=>Math.atan2(R.u.z,R.u.x)),near=(a,w)=>TA.some(t=>Math.abs(Math.atan2(Math.sin(a-t),Math.cos(a-t)))<w),NM=[];
    for(let ring=0;ring<2;ring++){const n=ring?72:58;for(let i=0;i<n;i++){const a=i/n*PI*2+ring*.045+hx(-.015,.015);if(near(a,ring?.2:.22)||(ring&&nearFall(a)&&FALLS.some(f=>Math.abs(Math.atan2(Math.sin(a-f),Math.cos(a-f)))<.07)))continue;
      const r=ring?ISLAND+1-hx(0,3):ISLAND-hx(10,13),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=ring?hx(13,17):hx(9,13);if(!ring&&MT.some(m=>!m.float&&Math.hypot(x-m.x,z-m.z)<m.r*.75))continue;
-     const h=ring?hx(46,66):hx(26,40),ry=hx(0,3);addI(GC,ring?0x7a7286:0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0xf6f4ff,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);
+     const h=ring?hx(70,100):hx(38,58),ry=hx(0,3);/* v83: taller (Kyle) */addI(GC,ring?0x7a7286:0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0xf6f4ff,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);
      MT.push({x,z,r:Rr,h});NM.push([x,z,Rr]);}}
+   {const br=seeded(8383),bx=(a,b)=>a+br()*(b-a);for(let i=0;i<46;i++){const a=i/46*PI*2+bx(-.02,.02);if(near(a,.3))continue;const r=ISLAND+bx(16,24),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=bx(18,26),h=bx(110,150),ry=bx(0,3);// v83: a back row of huge snowy peaks behind the ring
+     addI(GC,0x6e6880,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0xf6f4ff,[x,h-h*.2-1+.05,z],[Rr*.42,h*.42,Rr*.42],[0,ry,0]);}}
    for(const v of IN.values())v.l=v.l.filter(e=>{const [x,y,z]=e[0];return y>3||e[1][0]>3||!NM.some(m=>Math.hypot(x-m[0],z-m[1])<m[2]*.85);});}
   // no tree growing out of the side of a mountain
   for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(t.y0)continue;if(MT.some(m=>!m.float&&!m.flat&&Math.hypot(t.x-m.x,t.z-m.z)<m.r*.85+.3*t.s)){TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>12||e[1][0]>3||Math.hypot(e[0][0]-t.x,e[0][2]-t.z)>.8*t.s+.01);}}}
@@ -2337,8 +2339,12 @@ function drawBugs(x,bt){rr(x,0,0,760,640,30,'rgba(44,18,22,.96)');x.strokeStyle=
 function bugPress(a){sfx(800,.04,'square',.03);if(a[0]==='bug')askText('bug');else if(a[0]==='discord')openDiscord();rbDirty();}
 // v77: Discord invite button on the Bug board. Opens a new tab (on Quest it opens in the headset browser); if the browser blocks it, the link is shown instead
 const DISCORD='https://discord.gg/3wkMTCMHW';
-function openDiscord(){try{window.open(DISCORD,'_blank','noopener');}catch(e){}
- RB.bmsg=renderer.xr.isPresenting?'Opening Discord in your browser... '+DISCORD.replace('https://',''):'Opening Discord... '+DISCORD.replace('https://','');RB.bmsgC='#aab4ff';RB.bmsgT=T+10;}
+// v83: one click always opens it. In VR a link only opens inside a real controller click (select event), so a press there waits for that same click to finish.
+const DISC={pend:0};
+function discOpen(){let ok=false;try{const a=document.createElement('a');a.href=DISCORD;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();ok=true;}catch(e){}if(!ok)try{window.open(DISCORD,'_blank','noopener');}catch(e){}}
+renderer.xr.addEventListener('sessionstart',()=>{const ss=renderer.xr.getSession();if(!ss)return;const f=()=>{if(DISC.pend&&T-DISC.pend<2.5){DISC.pend=0;discOpen();}};ss.addEventListener('select',f);ss.addEventListener('selectend',f);});
+function openDiscord(){if(renderer.xr.isPresenting)DISC.pend=T;else discOpen();
+ RB.bmsg=renderer.xr.isPresenting?'Opening Discord... (or pull the trigger on the button) '+DISCORD.replace('https://',''):'Opening Discord... '+DISCORD.replace('https://','');RB.bmsgC='#aab4ff';RB.bmsgT=T+10;}
 // typing: VR uses the wrist keypad, desktop and phones get a small text box
 function askText(mode){if(mode==='name'){askName();return;}if(mode==='bug'&&!NET.ws){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return;}
  if(renderer.xr.isPresenting){openKP(mode);return;}
@@ -2523,7 +2529,8 @@ TB.sign=label(560,80);TB.sign.set('Mini boss: Training Chick','#ffcf8a');TB.sign
 const tutBoss={d:TB,i:50,home:new V3(TB.at[0],0,TB.at[1]),alive:false,respawnAt:Infinity,bar:makeBar(),tut:true};bosses.push(tutBoss);
 let focus=null,focusD=1e9;
 function spawnBoss(b,rise){const lv=Math.min(S.lv[b.i]||0,8),k=1+.25*lv;// v58: each kill makes the boss +25% (was +50%, no limit), capped after 8 kills
- Object.assign(b,makeBoss(b.d),{alive:true,hp:Math.round(b.d.hp*k*BHARD.hp),max:Math.round(b.d.hp*k*BHARD.hp),dmg:(1.3+.15*lv)*BHARD.dmg,state:rise?'rise':'idle',t:2.2,atkCd:1.5,orbCd:2.5,chargeCd:3,spCd:4,sigCd:3,flash:0,myDmg:0,rad:1.75*b.d.sc,dir:new V3(),hitC:false,awake:false});
+ const hk=b.d.realm!=null?BOSS_HP:1;// v83: map bosses take a long time to beat (more health, same damage)
+ Object.assign(b,makeBoss(b.d),{alive:true,hp:Math.round(b.d.hp*k*BHARD.hp*hk),max:Math.round(b.d.hp*k*BHARD.hp*hk),dmg:(1.3+.15*lv)*BHARD.dmg,state:rise?'rise':'idle',t:2.2,atkCd:1.5,orbCd:2.5,chargeCd:3,spCd:4,sigCd:3,flash:0,myDmg:0,rad:1.75*b.d.sc,dir:new V3(),hitC:false,awake:false});
  b.g.position.copy(b.home);if(rise)b.g.position.y=-4;b.g.rotation.y=Math.atan2(-b.home.x,-b.home.z);b.g.scale.setScalar(b.d.sc);scene.add(b.g);
  b.bar.l.set(b.d.name+(lv?`  lv ${lv+1}`:''),'#fff');b.d.sign.visible=true;}
 function bossCenter(b,v){return v.set(b.g.position.x,b.g.position.y+1.5*b.d.sc,b.g.position.z);}
@@ -2537,7 +2544,7 @@ function rbNetSend(b){if(!NET.ws||!NET.room||!NET.room.raw)return;if(T-RBN.t<.2&
 function rbNetHit(m){if(m.w!==RLM.week||typeof m.f!=='number')return;const R=RLM.list[m.k];if(!R||RLM.cur!==R)return;const b=bosses.find(x=>!x.tut&&x.d.realm===m.k);if(!b||!b.alive||b.state==='rise')return;
  const hp=Math.ceil(Math.max(0,m.f)*b.max);if(hp>=b.hp)return;b.hp=hp;b.awake=true;if(b.state==='idle'||b.state==='home')b.state='walk';if(b.hp<=0){b.hp=0;killBoss(b);}else if(BF.b===b)bfPhaseCheck(b);}
 function killBoss(b){b.alive=false;if(!b.tut)chAdd('boss',1);plAddXP(plBird(),b.tut?20:25+15*((b.d.tier||2)+(b.d.realm!=null?1:0)));const p=b.g.position.clone();burst(p.clone().add(new V3(0,1.5,0)),b.d.color,40,6);burst(p.clone().add(new V3(0,1.5,0)),b.d.accent,25,5);
- scene.remove(b.g);b.bar.g.visible=false;b.d.sign.visible=false;const rr=S.tut<6?1:Math.random();let et=0,noHit=false;if(b.d.egg&&S.tut>=6){noHit=b.d.realm!=null&&!(b.myDmg>0);if(!noHit&&rr<.25){et=b.d.egg;bigEgg(et,p);}}/* v82: in a lobby everyone who hit the boss gets their own 25% roll and their own big egg *//* v81: every boss drops only its own special egg, 25% of the time */else if(rr>=.45){const q0=S.tut<6;const q=Math.random();et=q0?b.d.tier:q<.01?5:q<.09?Math.min(4,b.d.tier+1):q<.39?Math.max(1,b.d.tier-1):b.d.tier;dropEgg(et,new V3(p.x,0,p.z));}
+ scene.remove(b.g);b.bar.g.visible=false;b.d.sign.visible=false;const rr=S.tut<6?1:Math.random();let et=0,noHit=false;if(b.d.egg&&S.tut>=6){noHit=b.d.realm!=null&&!(b.myDmg>0);if(!noHit&&rr<BOSS_EGG){et=b.d.egg;bigEgg(et,p);}}/* v82: in a lobby everyone who hit the boss gets their own 25% roll and their own big egg *//* v81: every boss drops only its own special egg, 25% of the time */else if(rr>=.45){const q0=S.tut<6;const q=Math.random();et=q0?b.d.tier:q<.01?5:q<.09?Math.min(4,b.d.tier+1):q<.39?Math.max(1,b.d.tier-1):b.d.tier;dropEgg(et,new V3(p.x,0,p.z));}
  toast(et?(b.d.egg?`${b.d.name} is down! It dropped a ${EGGN[et]} just for you. Grab it!`:`${b.d.name} is down! It dropped a ${EGGN[et]}.`):noHit?`${b.d.name} is down! You didn't hit it, so no egg roll this time.`:`${b.d.name} is down, but it didn't drop an egg this time.`,4,et?'#ffd27a':'#ffb3a3');[392,523,659].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'square',.06),i*120));
  S.lv[b.i]=(S.lv[b.i]||0)+1;b.respawnAt=b.tut?Infinity:T+60;if(b.tut)TUTF.kill=true;save();}
 function hurt(n){if(PL.inv>0){if(CMB.dodgeT>T)cmbPerfect();return;}if(RIDE.on&&RIDE.b&&bhpHurt(n))return;PL.hp-=n;PL.inv=.7;PL.lastHurt=T;hurtA=1;sfx(110,.3,'sawtooth',.12,.5);for(const c of hands)haptic(c.userData.src,.9,150);
@@ -3245,7 +3252,7 @@ $('grid').addEventListener('click',e=>{const c=e.target.closest('.b.own');if(!c)
 function toggleBook(on=!bookOpen){bookOpen=on;$('book').hidden=!on;if(on){renderBook();if(document.pointerLockElement)document.exitPointerLock();}else if(running&&$('menu').hidden&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 function renderBook(){const n=BIRDS.filter(b=>S.owned[b.id]).length;$('bookCnt').textContent=`${n} of ${BIRDS.length} found`;
  $('grid').innerHTML=BIRDS.map(b=>{const o=S.owned[b.id];return `<div class="b${o?' own':''}${S.buddy===b.id?' bud':''}" data-id="${b.id}" style="--r:${RAR[b.r].c}"><img alt="" src="${o?snap[b.id].onURL:snap[b.id].offURL}"><h3>${o?b.name:'???'}</h3><small>${RAR[b.r].n}${o?' · ×'+o+' · Lv '+plvOf(b.id).l:''}</small>${o?`<span class="dots">${VARS.map((x,v)=>`<i title="${x.n}" style="background:${(S.vars[b.id]||[]).includes(v)?'#'+tint(b.body,v).toString(16).padStart(6,'0'):'transparent'}"></i>`).join('')}</span>`:''}<em>${o||(b.r!=='owner'&&b.r!=='mod')?ABIL[b.id].n:(b.r==='mod'?'Mods only: needs a code':'Owner only: needs a code')}</em>${o?`<em>${S.buddy===b.id?'Your buddy · tap to ride':b.walk?'Tap to ride (runs, no flying)':'Tap to ride'}</em>`:''}</div>`;}).join('');
- $('odds').innerHTML='<b>What each egg can hatch</b><span>Every boss lives in its own map and drops its own special egg 25% of the time. A boss egg hatches like the next egg up, and a bird map\'s egg often hatches that map\'s bird.</span>'+[1,2,3,4,5].map(t=>`<span>${EGGN[t]}${t<5?' (events, codes, rewards)':' (rare drop, better colors)'}</span><div>${ODDS[t].map((w,i)=>w?`<i title="${RAR[RKEYS[i]].n} ${w}%" style="width:${w}%;background:${RAR[RKEYS[i]].c}"></i>`:'').join('')}</div>`).join('')+`<span>${RKEYS.map(k=>`<b style="color:${RAR[k].c}">${RAR[k].n}</b>`).join(' · ')}</span>`;}
+ $('odds').innerHTML='<b>What each egg can hatch</b><span>Every boss lives in its own map and drops its own special egg 10% of the time. A boss egg hatches like the next egg up, and a bird map\'s egg often hatches that map\'s bird.</span>'+[1,2,3,4,5].map(t=>`<span>${EGGN[t]}${t<5?' (events, codes, rewards)':' (rare drop, better colors)'}</span><div>${ODDS[t].map((w,i)=>w?`<i title="${RAR[RKEYS[i]].n} ${w}%" style="width:${w}%;background:${RAR[RKEYS[i]].c}"></i>`:'').join('')}</div>`).join('')+`<span>${RKEYS.map(k=>`<b style="color:${RAR[k].c}">${RAR[k].n}</b>`).join(' · ')}</span>`;}
 function drawBoard(cv=boardC,tx=boardT,sel=-1){const x=cv.getContext('2d'),W=1024,H=768;x.textAlign='left';x.fillStyle='#1d2a44';x.fillRect(0,0,W,H);
  const n=BIRDS.filter(b=>S.owned[b.id]).length;x.fillStyle='#ffb35c';x.font='64px "Lilita One",sans-serif';x.textBaseline='top';x.fillText('Bird index',36,22);
  x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.textAlign='right';if(sel>=0){x.font='800 24px Nunito,sans-serif';x.fillText('Stick: move  ·  Trigger: ride  ·  Stick click: close',W-36,44);}else x.fillText(`${n} / ${BIRDS.length} birds`,W-36,36);x.textAlign='center';
@@ -3370,6 +3377,24 @@ function cloudUpdate(dt){const on=sky.visible&&S.clouds!==0;for(const im of CLD.
  const C=CLD.m.color;if(e>.25)C.copy(CLD.day);else if(e>0)C.copy(CLD.dusk).lerp(CLD.day,e/.25);else C.copy(CLD.night).lerp(CLD.dusk,Math.max(0,1+e/.15));
  C.lerp(CLD.night,wxAmt*.35);CLD.m.emissive.copy(C).multiplyScalar(e>0?.55:.35);}
 const SUNSET_C=new THREE.Color(0xff7a3a);
+// v83: wild birds flying around the hub (can't be fought): a few flocks and some big soaring birds, all instanced (3 draw calls)
+const AMB=(()=>{const n=72,bg=new THREE.OctahedronGeometry(1,0);bg.scale(.16,.14,.42);const wg=new THREE.BoxGeometry(.62,.025,.26);wg.translate(.31,0,.02);const wg2=wg.clone();wg2.translate(-.62,0,0);
+ const mk=g=>{const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({flatShading:true}),n);m.frustumCulled=false;m.userData.nocol=1;world.add(m);return m;};const B=mk(bg),L=mk(wg2),R=mk(wg);
+ const ar=seeded(4242),ax=(a,b)=>a+ar()*(b-a),pal=[[0xf4f4f0,0x9aa0a8],[0x2a2a30,0x3a3a44],[0x3a7ad8,0x2a5ab0],[0xd8343a,0xa82a2a],[0xf2c230,0xd89a20],[0x8a6a4a,0x6a4a32]],F=[],b=[];
+ for(let f=0;f<6;f++)F.push({r:ax(45,140),h:ax(20,46),sp:ax(.04,.08)*(f%2?1:-1),ph:ax(0,6.3),wob:ax(8,22),c:pal[f%pal.length]});
+ for(let i=0;i<n;i++){const big=i>=60,f=big?-1:i%6,c=big?[0x5a4030,0xf4f4f0]:F[f].c;b.push({f,big,o:new THREE.Vector3(ax(-6,6),ax(-2.5,2.5),ax(-6,6)),fp:ax(0,6.3),fs:big?ax(1.8,2.4):ax(9,13),sc:big?ax(2.2,3):ax(.8,1.2),r:ax(30,95),h:ax(50,75),sp:ax(.05,.09)*(i%2?1:-1),ph:ax(0,6.3)});
+  B.setColorAt(i,new THREE.Color(c[0]));L.setColorAt(i,new THREE.Color(c[1]));R.setColorAt(i,new THREE.Color(c[1]));}
+ return {B,L,R,F,b,m:new THREE.Matrix4(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),e:new THREE.Euler(),p:new THREE.Vector3(),p2:new THREE.Vector3(),s:new THREE.Vector3()};})();
+function ambUpdate(dt){if(!world.visible)return;const A=AMB,{m,q,q2,e,p,p2,s}=A;
+ for(let i=0;i<A.b.length;i++){const d=A.b[i];let yaw,bank;
+  if(d.big){const a=d.ph+T*d.sp;p.set(Math.cos(a)*d.r,d.h+Math.sin(T*.3+d.ph)*3,Math.sin(a)*d.r);yaw=Math.atan2(-Math.sin(a)*d.sp,Math.cos(a)*d.sp);bank=d.sp>0?-.35:.35;}
+  else{const F=A.F[d.f],a=F.ph+T*F.sp,w=Math.sin(T*.5+F.ph)*F.wob;p.set(Math.cos(a)*(F.r+w),F.h+Math.sin(T*.7+F.ph)*4,Math.sin(a)*(F.r+w));p.add(d.o);p.x+=Math.sin(T*1.3+d.fp)*.6;p.y+=Math.sin(T*1.7+d.fp)*.4;
+   yaw=Math.atan2(-Math.sin(a)*F.sp,Math.cos(a)*F.sp);bank=F.sp>0?-.25:.25;}
+  // forward is +z of the body; yaw so it flies along its circle
+  const glide=d.big||Math.sin(T*.6+d.fp)>.55,fl=glide?Math.sin(T*1.2+d.fp)*.08:Math.sin(T*d.fs+d.fp)*.7;
+  s.setScalar(d.sc);e.set(0,yaw,bank);q.setFromEuler(e);m.compose(p,q,s);A.B.setMatrixAt(i,m);
+  for(const [M,sg] of[[A.R,1],[A.L,-1]]){q2.setFromEuler(e.set(0,0,sg*fl));q2.premultiply(q);p2.set(0,.03,0).applyQuaternion(q).multiplyScalar(d.sc).add(p);m.compose(p2,q2,s);M.setMatrixAt(i,m);}}
+ A.B.instanceMatrix.needsUpdate=A.L.instanceMatrix.needsUpdate=A.R.instanceMatrix.needsUpdate=true;}
 function mfxUpdate(dt){MFX.t.value=T;const e=BGM.e===undefined?1:BGM.e,glow=Math.max(0,Math.min(1,(.12-e)*4)),vr=renderer.xr.isPresenting;MFX.glow.value=glow;
  MFX.lt.value=Math.max(.28,Math.min(1.05,hemi.intensity/1.9));MFX.day.value=Math.max(0,Math.min(1,e*4))*(1-wxAmt);MFX.ph.value=vr?900:renderer.domElement.height/2;
  if(MFX.fallTex)MFX.fallTex.offset.y-=dt*1.5;
@@ -3603,7 +3628,7 @@ function handHit(p,r,from){// from: where the hand was before this move (lets a 
  for(const t of TREES){const dx=p.x-t.x,dz=p.z-t.z,s=t.s,b=t.y0||0;if(Math.abs(dx)>1.4*s+r||Math.abs(dz)>1.4*s+r)continue;const d=Math.hypot(dx,dz)||1e-3;
   // v63 climbing: the trunk goes all the way up through the leaves, the top of the tree is flat so you can climb onto it and stand,
   // and the leaves are only an outer shell (grab its side, or reach inside it to the trunk)
-  const top=b+TREE_TOP*s;
+  const top=b+TREE_TOP*s*(t.hk||1);
   if(p.y>b&&p.y<top-.15&&d<.24*s+r){GTN.set(dx/d,0,dz/d);return .24*s+r-d;}
   if(d<.8*s&&p.y-r<top&&p.y>top-.3&&(!from||from.y-r>top-.06)){GTN.set(0,1,0);return Math.min(.3,top-(p.y-r));}
   const cy=b+3*s,dy=(p.y-cy)/1.6;if(p.y>b+1.7*s&&p.y<top){const R=1.2*s*(1-Math.max(0,(p.y-cy))/(1.8*s)*.6);if(d<R+r&&d>R-.3&&(!from||Math.hypot(from.x-t.x,from.z-t.z)>R-.05)){GTN.set(dx,dy*s*.5,dz).normalize();return R+r-d;}/* only from outside: a hand inside the leaves never gets stuck on them */}}
@@ -4098,7 +4123,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=82;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=83;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5818,7 +5843,7 @@ function rlmBuild(R){if(R.g)return;const th=RTH[R.tk]||RTH.sparrow,c=R.c,RR=RLM.
     const cur=[x,3.3,z];if(prev){for(let j=1;j<8;j++){const t=j/8,bx=prev[0]+(cur[0]-prev[0])*t,bz=prev[2]+(cur[2]-prev[2])*t,by=3.3-Math.sin(t*PI)*.8;NI(GS0,bc[j%4],[bx,by-.15,bz],[.13,.17,.13],null,new THREE.Color(bc[j%4]).multiplyScalar(.8).getHex());}
      const A=new V3(...prev),B=new V3(...cur),M=A.clone().lerp(B,.5);M.y-=.8;for(const [P0,P1] of[[A,M],[M,B]]){const dv=P1.clone().sub(P0),ms=new THREE.Mesh(GB,mat(0x2a2a2a));ms.scale.set(.025,dv.length(),.025);ms.position.copy(P0).addScaledVector(dv,.5);ms.quaternion.setFromUnitVectors(new V3(0,1,0),dv.normalize());g.add(ms);}}prev=cur;}}}
   if(d&&d.egg){const [x,z]=LP(RR-11,7.5),sg=new THREE.Group();sg.position.set(x,0,z);sg.rotation.y=ry;g.add(sg);P(GY,mat(0x8f8a7e),[.6,1,.6],[0,.5,0],sg);P(GY,mat(0x6f6a60),[.75,.12,.75],[0,1.02,0],sg);
-   const eg=makeEgg(d.egg);eg.position.y=1.05;eg.scale.setScalar(1.5);sg.add(eg);R.eggShow=eg;const l=label(560,110,40);l.set(`${EGGN[d.egg]} · 25% drop`,'#ffe9a8');l.position.set(0,2.35,0);l.scale.multiplyScalar(2.4);sg.add(l);xs(x,z,.5,1.2);}
+   const eg=makeEgg(d.egg);eg.position.y=1.05;eg.scale.setScalar(1.5);sg.add(eg);R.eggShow=eg;const l=label(560,110,40);l.set(`${EGGN[d.egg]} · 10% drop`,'#ffe9a8');l.position.set(0,2.35,0);l.scale.multiplyScalar(2.4);sg.add(l);xs(x,z,.5,1.2);}
   if(d){const ax=-ex*16,az=-ez*16,ea2=Math.atan2(ez,ex);const ring=new THREE.Mesh(new THREE.RingGeometry(12.2,13.4,40),mat(0x8c8a84));ring.rotation.x=-PI/2;ring.position.set(ax,.08,az);g.add(ring);
    for(let j=0;j<4;j++){const a=ea2+PI/4+j*PI/2,x=ax+Math.cos(a)*14.6,z=az+Math.sin(a)*14.6;NI(GY,0x3a3236,[x,3,z],[.12,6,.12]);NI(GB,d.color,[x,4.6,z],[.05,2.6,1.3],[0,-a,0]);NI(GB,d.accent,[x,3.25,z],[.06,.22,1.3],[0,-a,0]);NI(GS0,0xffd23a,[x,6.1,z],[.22,.22,.22],null,0x806000);xs(x,z,.15,6);}}}
  if(!PT.k)PT.k={ice:'snow',pines:'snow',volcano:'ember',night:'fly',marsh:'fly',dead:'ash',jungle:'leaf',valley:'leaf',meadow:'petal',garden:'petal',thicket:'leaf',lagoon:'petal'}[k]||null,PT.n=70;
@@ -5855,9 +5880,9 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
   const th=RTH[R.tk]||RTH.sparrow,tk=th.k,cold=/^(ice|icecave|pines|night)$/.test(tk),hot=/^(cinder|volcano)$/.test(tk),wet=/^(swamp|marsh|jungle|thicket|lagoon)$/.test(tk),
    rk=[th.mt,new THREE.Color(th.mt).multiplyScalar(.82).getHex(),new THREE.Color(th.mt).lerp(new THREE.Color(0x8a8490),.3).getHex()],cap=cold?0xf6f9ff:hot?0xff5a1a:tk==='canyon'?0xd8945a:0x6fae55;
   // floor, rails and sleepers
-  {const [x,z]=W(mid,0);NI(GB,0x6e5a44,[x,-.25,z],[RLM.BW,.5,len],[0,ry,0]);}
-  for(let i=1;i<len;i+=1.2){const [x,z]=W(a0+i,0);NI(GB,wd2,[x,.04,z],[2.2,.08,.3],[0,ry,0]);}
-  for(const sx of[-.7,.7]){const [x,z]=W(mid,sx);NI(GB,0x8a8a90,[x,.12,z],[.09,.08,len],[0,ry,0]);}
+  {const [x,z]=W(mid,0);NI(GB,0x6e5a44,[x,-.2,z],[RLM.BW+.4,.5,len+.6],[0,ry,0]);}
+  for(let i=1;i<len;i+=1.2){const [x,z]=W(a0+i,0);NI(GB,wd2,[x,.09,z],[2.2,.08,.3],[0,ry,0]);}
+  for(const sx of[-.7,.7]){const [x,z]=W(mid,sx);NI(GB,0x8a8a90,[x,.17,z],[.09,.08,len],[0,ry,0]);}
   // walls and roof (solid), in short pieces
   for(let i=0;i<len;i+=6){const l=Math.min(6,len-i),c=a0+i+l/2;
    for(const sx of[-1,1]){const [x,z]=W(c,sx*(hw+1.5));NI(GB,i%12?rock:dark,[x,(TH+1)/2-.5,z],[3,TH+1,l],[0,ry,0]);SL.push(solBox(x,z,1.5,l/2,ry,-1,TH+3,.1));}
@@ -5891,7 +5916,9 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
     const bn=makeBird(R.b,0);bn.scale.setScalar(2.2);bn.position.set(0,TH+6.6,1.4);bn.rotation.y=PI;g.add(bn);
     // v81c: the entrance is a HUGE themed mountain rising behind the mouth (Kyle: "big cool"): lava cracks and falls, ice falls, waterfalls and moss, or striped rock with spires,
     // and a little village in front of it (huts, a dolmen, boulders, trees). The tunnel runs through the mountain's base.
-    {const MR=30,MH=hot?76:64,mc=new THREE.Vector3(0,0,-MR-1),gm=new THREE.ConeGeometry(MR,MH,12,5),pp=gm.attributes.position;for(let i=0;i<pp.count;i++){const y=pp.getY(i);if(y<MH/2-.5&&y>-MH/2+.5){const k=1+Math.sin(i*7.7)*.09;pp.setX(i,pp.getX(i)*k);pp.setZ(i,pp.getZ(i)*k);pp.setY(i,y+Math.sin(i*3.1)*1.6);}}gm.computeVertexNormals();
+    {const n0=g.children.length;const MR=30,MH=hot?76:64,mc=new THREE.Vector3(0,0,-MR-1);let gm=new THREE.ConeGeometry(MR,MH,12,5),pp=gm.attributes.position;for(let i=0;i<pp.count;i++){const y=pp.getY(i);if(y<MH/2-.5&&y>-MH/2+.5){const k=1+Math.sin(i*7.7)*.09;pp.setX(i,pp.getX(i)*k);pp.setZ(i,pp.getZ(i)*k);pp.setY(i,y+Math.sin(i*3.1)*1.6);}}gm.computeVertexNormals();
+     {/* v83: cut the tunnel's hole through the mountain (it used to cover the mouth) */const ng=gm.toNonIndexed(),P3=ng.attributes.position,N3=ng.attributes.normal,keep=[],kn=[];for(let i=0;i<P3.count;i+=3){let cx=0,cy=0,cz=0;for(let j=0;j<3;j++){cx+=P3.getX(i+j);cy+=P3.getY(i+j);cz+=P3.getZ(i+j);}cx/=3;cy=cy/3+MH/2-.2;cz=cz/3+mc.z;if(Math.abs(cx)<hw+2.2&&cy<TH+2.6&&cz>mc.z)continue;for(let j=0;j<3;j++){keep.push(P3.getX(i+j),P3.getY(i+j),P3.getZ(i+j));kn.push(N3.getX(i+j),N3.getY(i+j),N3.getZ(i+j));}}
+      gm.dispose();gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.Float32BufferAttribute(keep,3));gm.setAttribute('normal',new THREE.Float32BufferAttribute(kn,3));}
      P(gm,mat(rk[0]),[1,1,1],[mc.x,MH/2-.2,mc.z],g);P(new THREE.ConeGeometry(MR*.34,MH*.34,12),mat(hot?0x2a1e1c:cold?0xf6f9ff:wet?0x4f8a3a:rk[2]),[1,1,1],[mc.x,MH*.83,mc.z],g);
      const surf=(q,y,o=.5)=>{const r=MR*(1-y/MH)+o;return new V3(mc.x+Math.sin(q)*r,y,mc.z+Math.cos(q)*r);};// q=0 faces the hub
      const ec=hot?[0xff7a1a,0xff3a00]:cold?[0x9ff0ff,0x2a9ac0]:wet?[0x7aff9a,0x1a8a40]:[0xffc860,0x8a5a10];
@@ -5916,7 +5943,8 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
      for(const [x,z] of[[13,3],[-12,13],[20,12],[-19,4]]){if(hot||wet&&tk!=='swamp'){for(let j=0;j<5;j++)P(GY,mat(0x8a6a3a),[.18,.8,.18],[x+j*.1,.4+j*.75,z],g,[0,0,-.1]);for(let j=0;j<7;j++){const q2=j/7*PI*2;P(GS0,mat(j%2?0x2f9a3a:0x3fb84a),[1.5,.14,.48],[x+.5+Math.cos(q2)*1.3,3.9,z+Math.sin(q2)*1.3],g,[0,-q2,-.3]);}}
       else if(cold){P(GY,mat(0x5a3a22),[.22,1.4,.22],[x,.7,z],g);for(let j=0;j<3;j++)P(GC,mat(j%2?0x2f7d4a:0x3a8f55),[1.6-j*.4,1.9,1.6-j*.4],[x,1.9+j*1.1,z],g);P(GC,mat(0xf6f9ff),[.45,.5,.45],[x,4.4,z],g);}
       else if(!wet){P(GY,mat(0x3f8a3a),[.35,3,.35],[x,1.5,z],g);P(GY,mat(0x3f8a3a),[.22,1,.22],[x+.5,1.8,z],g);}
-      else{P(GY,mat(0x5a4a32),[.3,3.2,.3],[x,1.6,z],g);P(GS0,mat(0x3f6a2a),[2.3,.9,2.3],[x,3.6,z],g);}const w=g.localToWorld(new V3(x,0,z));SL.push(solCyl(w.x,w.z,.4,0,4));}}
+      else{P(GY,mat(0x5a4a32),[.3,3.2,.3],[x,1.6,z],g);P(GS0,mat(0x3f6a2a),[2.3,.9,2.3],[x,3.6,z],g);}const w=g.localToWorld(new V3(x,0,z));SL.push(solCyl(w.x,w.z,.4,0,4));}
+     for(const o of g.children.slice(n0+2))if(o.isMesh&&Math.abs(o.position.x)<hw+2.4&&o.position.y<TH+3&&o.position.z<.6)o.visible=false;}// v83: nothing (cracks, vines, rocks) hangs across the tunnel mouth
     // v81b: a grand entrance: tall pillars with big themed fires, the boss's wings spread over the sign, and lava / water / ice falling beside the mouth
     {const dd=BOSSES.find(q=>q.realm===R.k),bc=dd?dd.color:0xffd23a,ac=dd?dd.accent:0xffffff,fc=hot?[0xff7a1a,0xff4000]:cold?[0x9ff0ff,0x2a9ac0]:wet?[0xb6ff6a,0x4a8a10]:[0xffc23a,0xff8a00],ps=mat(rk[1]),pt=mat(rk[2]);
      for(const sx of[-1,1]){const px=sx*(hw+6.2);P(GB,ps,[2.2,1,2.2],[px,.5,4],g);P(GB,pt,[1.5,11,1.5],[px,6.5,4],g,[0,PI/4,0]);g.updateMatrixWorld(true);{const wp=g.localToWorld(new V3(px,0,4));SL.push(solCyl(wp.x,wp.z,1.2,0,15));}P(GB,ps,[2.4,.6,2.4],[px,12.2,4],g);P(new THREE.CylinderGeometry(1.4,.8,1,8),mat(0x2a2a2a),[1,1,1],[px,13,4],g);
@@ -5938,11 +5966,11 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
  for(const {geo,m,l} of L.values()){const im=new THREE.InstancedMesh(geo,m,l.length);const o=new THREE.Object3D();l.forEach((t,i)=>{o.position.set(...t[0]);o.scale.set(...t[1]);if(t[2])o.rotation.set(...t[2]);else o.rotation.set(0,0,0);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.computeBoundingSphere();scene.add(im);}}
 // v81: the hub's "Boss maps this week" board (which maps are open, their bosses and eggs, and when they change)
 const HBRD={x:-3,z:-4,c:null,t:null,last:''};
-{const g=new THREE.Group(),a=Math.atan2(-15-HBRD.x,4-HBRD.z);g.position.set(HBRD.x,0,HBRD.z);g.rotation.y=a;world.add(g);const wd=mat(0x5a3a22);
+{const g=new THREE.Group(),a=Math.atan2(-15-HBRD.x,4-HBRD.z);g.position.set(HBRD.x,0,HBRD.z);g.rotation.y=a;/* v83: board removed (Kyle) */const wd=mat(0x5a3a22);
  for(const sx of[-1,1])P(GY,wd,[.16,4.4,.16],[sx*2.7,2.2,-.05],g);P(GB,mat(0x4a3220),[5.7,3.5,.14],[0,2.65,-.1],g);P(GC,mat(0x3a5a2a),[3.3,.9,.5],[0,4.75,-.1],g,[0,PI/4,0]).scale.set(4.4,.9,.5);
  const c=document.createElement('canvas');c.width=1024;c.height=640;HBRD.c=c;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;HBRD.t=t;
  const pm=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3.375),new THREE.MeshBasicMaterial({map:t}));pm.position.set(0,2.65,0);g.add(pm);
- SOLM.push(solBox(HBRD.x,HBRD.z,2.9,.25,a,0,4.5));}
+ }
 function hubBoardDraw(){const left=Math.max(0,RLM.until-Date.now()),d=Math.floor(left/864e5),h=Math.floor(left/36e5)%24,m=Math.floor(left/6e4)%60,cd=d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`;
  if(HBRD.last===cd)return;HBRD.last=cd;const x=HBRD.c.getContext('2d'),W=1024,H=640;x.fillStyle='#2a1e14';x.fillRect(0,0,W,H);x.fillStyle='#3a2a1c';x.fillRect(14,14,W-28,H-28);
  x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd23a';x.font='900 58px "Lilita One",Nunito,sans-serif';x.fillText('BOSS MAPS THIS WEEK',W/2,62);
@@ -5969,7 +5997,7 @@ function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;con
  for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.g&&!built&&d<340&&!NPON){rlmBuild(Q);built=true;}if(Q.g)Q.g.visible=d<RLM.R+140&&!NPON;}}// v81: maps sit behind thick mountains now, so only draw them when you're close
 if(window.__NP)Object.assign(window.__NP,{VC,CHT,KP,openKP,kpPress,kpC,chVR,NET,admDraw,admC2,admPress,ADM});
 if(window.__NP)Object.assign(window.__NP,{getT:()=>T,abCd,plvOf,plAddXP,plOnHit,SUPC,SUPER,PLQ,BHB,bhpMax,bhpDraw,callBird,PLMAX,plNeed,save,ABX,camera,scene,renderer,bosses});
-if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,monkeyParts,groundEggs,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
+if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,monkeyParts,groundEggs,world,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
 
 // ---------- v44 Christmas events: Snowman Siege and Gloomlin Heist (every hour at :15 and :45 at Christmas, or started from the owner panel) ----------
 const XEV={k:null,end:0,win:-1,mobs:[],balls:[],got:0,n:0,force:0};
@@ -7582,7 +7610,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;con
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
- envUpdate(dt);mfxUpdate(dt);cloudUpdate(dt);clearFix(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
+ envUpdate(dt);mfxUpdate(dt);ambUpdate(dt);cloudUpdate(dt);clearFix(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
  ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  SB.tick(dt);camUpdate(dt,vr);camRender(dt);
