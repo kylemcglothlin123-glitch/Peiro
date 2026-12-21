@@ -2494,9 +2494,9 @@ function drawOG(x,bt){rr(x,0,0,1024,640,34,'rgba(26,14,52,.96)');x.strokeStyle='
  if(own){rr(x,312,450,400,100,22,'#2e8a4a');x.textAlign='center';x.fillStyle='#fff';x.font='800 40px Nunito,sans-serif';x.fillText('YOU ARE AN OG ✓',512,500);}
  else if(open){const h=bt(312,450,400,100,['og']);rr(x,312,450,400,100,22,OGB.confirm?'#ff5fd2':h?'#c9a0ff':'#8a5cff');x.textAlign='center';x.fillStyle='#fff';x.font='800 40px Nunito,sans-serif';x.fillText(OGB.confirm?'Tap to confirm':'Owner: claim it',512,500);}
  else{const L=OGB.left;rr(x,162,450,700,100,22,'#3a2a5a');x.textAlign='center';x.fillStyle='#d9c8ff';x.font='800 30px Nunito,sans-serif';
-  x.fillText(!NET.ws?'Play on the website to get it: peiro-qi6x.onrender.com':L===0?'All 100 OG spots are taken. Only OGs have it.':OGB.wait?'Counting every OG right now. Check back soon!':'Given free to the first 100 players.',512,500);}
+  x.fillText(!NET.ws?'Play on the website to get it: peiro-qi6x.onrender.com':L===0||OGB.n>=100?'All 100 OG spots are taken. Only OGs have it.':OGB.wait?'Counting every OG right now. Check back soon!':'Given free to the first 100 players.',512,500);}
  // v89: how many OG Bundles are really out there (the server keeps this count through restarts)
- {const L=OGB.left,n=OGB.n|0;if(NET.ws&&n>0||L>0){x.textAlign='center';x.fillStyle='#ffc81a';x.font='800 26px Nunito,sans-serif';x.fillText(`${n} OG Bundle${n===1?'':'s'} out there`+(OGB.wait?' (still counting)':L>0?`  ·  ${L} of 100 spots left`:''),512,584);}}
+ {const L=OGB.left,n=OGB.n|0;if(NET.ws&&n>0||L>0){x.textAlign='center';x.fillStyle='#ffc81a';x.font='800 26px Nunito,sans-serif';x.fillText(`${n} OG Bundle${n===1?'':'s'} out there`+(OGB.wait&&n<100?' (still counting)':L>0?`  ·  ${L} of 100 spots left`:''),512,584);}}
  if(OGB.msg&&T<OGB.msgT){x.textAlign='center';x.fillStyle='#ffe9a8';x.font='800 24px Nunito,sans-serif';x.fillText(OGB.msg,512,616);}}
 function ogPress(a){sfx(800,.04,'square',.03);if(a[0]!=='og'||ogOwned()||!ogOpen())return;if(!OGB.confirm){OGB.confirm=true;setTimeout(()=>{OGB.confirm=false;OGB.ui.dirty=true;},4000);return;}OGB.confirm=false;claimOG();}
 {const MX=-15,MZ=4,q=PI*.75,R=12.2,bx=MX+Math.cos(q)*R,bz=MZ+Math.sin(q)*R,g=new THREE.Group();g.position.set(bx,groundY(bx,bz,0),bz);g.rotation.y=Math.atan2(MX-bx,MZ-bz);scene.add(g);OGB.g=g;
@@ -2607,10 +2607,7 @@ function onRepMsg(m){if(m.t==='repok'){const msg=String(m.msg||'');if(m.k==='bug
   const b=uiPanel({W:1.94,H:1.63,cw:760,ch:640,draw:drawBugs,press:bugPress});b.pn.position.set(0,1.5,-.05);g.add(b.pn);RB.ui.push(b);
   const lb=label(420,80);lb.set('Bug reports','#ff8a7a');lb.position.set(0,3.2,0);lb.scale.multiplyScalar(1.5);g.add(lb);}}
 function rbUpdate(){repTick();if(T>(RB.nt||0)){RB.nt=T+1;if(Math.hypot(feet.x-RB.g.position.x,feet.z-RB.g.position.z)<16)rbDirty();}}
-// v90 (Kyle): once 100 OG Bundles are out, the stand goes away for good. The saved list says so right at the start; players who have it keep it
-const ogOut=()=>Math.max(OGB.n|0,S.ogl&&S.ogl.l?S.ogl.l.length/6:0);
-function ogRemove(){OGB.gone=true;OGB.rv=null;scene.remove(OGB.g);solSet('og',null);const k=UIP.indexOf(OGB.ui);if(k>=0)UIP.splice(k,1);if(TH.signText)TH.signText(5,'Coming soon');}
-function ogUpdate(){if(!OGB.gone&&ogOut()>=100)ogRemove();if(!OGB.rv)return;OGB.rv.rotation.y=T*.6;flap(OGB.rv,T,.3,4);OGB.mn.rotation.y=-T*.6;animFit(OGB.fit,T);}
+function ogUpdate(){if(!OGB.rv)return;OGB.rv.rotation.y=T*.6;flap(OGB.rv,T,.3,4);OGB.mn.rotation.y=-T*.6;animFit(OGB.fit,T);}
 
 if(ROOM.pending)buildRoom(ROOM.pending);
 function goldUpdate(){if(!GOLDB.gk)return;GOLDB.gk.rotation.y=T*.6;flap(GOLDB.gk,T,.3,4);GOLDB.mn.rotation.y=-T*.6;animFit(GOLDB.fit,T);}
@@ -4367,7 +4364,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=90;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=91;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6870,14 +6867,14 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
  // ---- sign texts (one atlas texture for every sign: 2 columns x 6 rows of 512x128, then the PEIRO VR logo at the bottom) ----
  const SG=document.createElement('canvas');SG.width=1024;SG.height=1024;const sx=SG.getContext('2d');
  const TXT=['Welcome!','⇄ Trading Hall','⚔ Battle Arena','Daily Shop','Pecs Store','OG Bundle','🐾 Pet Shop','📋 Billboards','Stairs up ⬆','Tunnels','Bird Nests','Lookout'];
- const signText=(t,i)=>{const X=(i%2)*512,Y=Math.floor(i/2)*128;const g=sx.createLinearGradient(0,Y,0,Y+128);g.addColorStop(0,'#5a3820');g.addColorStop(1,'#3e2614');sx.fillStyle=g;sx.beginPath();sx.roundRect(X+4,Y+4,504,120,18);sx.fill();
+ TXT.forEach((t,i)=>{const X=(i%2)*512,Y=Math.floor(i/2)*128;const g=sx.createLinearGradient(0,Y,0,Y+128);g.addColorStop(0,'#5a3820');g.addColorStop(1,'#3e2614');sx.fillStyle=g;sx.beginPath();sx.roundRect(X+4,Y+4,504,120,18);sx.fill();
   sx.strokeStyle='rgba(30,16,6,.9)';sx.lineWidth=6;sx.beginPath();sx.roundRect(X+7,Y+7,498,114,16);sx.stroke();for(let k=0;k<7;k++){sx.fillStyle='rgba(255,220,170,.06)';sx.fillRect(X+10,Y+16+k*15,492,2);}
   let f=70;sx.font=`900 ${f}px Nunito,sans-serif`;while(sx.measureText(t).width>470&&f>30){f-=4;sx.font=`900 ${f}px Nunito,sans-serif`;}sx.textAlign='center';sx.textBaseline='middle';
-  sx.lineWidth=8;sx.strokeStyle='#1e1008';sx.strokeText(t,X+256,Y+66);sx.fillStyle='#fbe9cf';sx.fillText(t,X+256,Y+66);};TXT.forEach(signText);
+  sx.lineWidth=8;sx.strokeStyle='#1e1008';sx.strokeText(t,X+256,Y+66);sx.fillStyle='#fbe9cf';sx.fillText(t,X+256,Y+66);});
  {const Y=768;sx.textAlign='center';sx.textBaseline='middle';sx.font='900 150px Nunito,sans-serif';sx.lineWidth=22;sx.strokeStyle='#2a1450';sx.strokeText('PEIRO',512,Y+90);const g=sx.createLinearGradient(0,Y+30,0,Y+150);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#d8c8f0');sx.fillStyle=g;sx.fillText('PEIRO',512,Y+90);
   sx.font='900 92px Nunito,sans-serif';sx.lineWidth=16;sx.strokeText('VR',512,Y+200);sx.fillStyle='#9a5cff';sx.fillText('VR',512,Y+200);
   sx.fillStyle='#ffc81a';sx.strokeStyle='#5a3c00';sx.lineWidth=5;sx.beginPath();const cx=512,cy=Y+16;sx.moveTo(cx-60,cy+18);sx.lineTo(cx-60,cy-14);sx.lineTo(cx-30,cy+4);sx.lineTo(cx,cy-22);sx.lineTo(cx+30,cy+4);sx.lineTo(cx+60,cy-14);sx.lineTo(cx+60,cy+18);sx.closePath();sx.fill();sx.stroke();}
- const sgT=new THREE.CanvasTexture(SG);sgT.colorSpace=THREE.SRGBColorSpace;sgT.anisotropy=4;const sgM=new THREE.MeshLambertMaterial({map:sgT,transparent:true,alphaTest:.4,emissive:0x2a1a0a,emissiveMap:sgT});TH.M.sign=sgM;TH.signText=(i,t)=>{signText(t,i);sgT.needsUpdate=true;};
+ const sgT=new THREE.CanvasTexture(SG);sgT.colorSpace=THREE.SRGBColorSpace;sgT.anisotropy=4;const sgM=new THREE.MeshLambertMaterial({map:sgT,transparent:true,alphaTest:.4,emissive:0x2a1a0a,emissiveMap:sgT});TH.M.sign=sgM;
  const PL=new THREE.PlaneGeometry(1,1);
  const uvr=i=>{const X=(i%2)*.5,Y=Math.floor(i/2)*128/1024;return [X,1-Y-128/1024,X+.5,1-Y];};
  // a sign: a wooden board with the text on its face (two-sided if both), turned by yaw, w wide
@@ -7055,9 +7052,9 @@ function thSound(dt){if(!AC||!world.visible)return;const d=Math.hypot(feet.x-THC
 // ---------- v59: make the built things solid (you bump into shops, stands, stones, signs and people instead of walking through them) ----------
 function solHome(){const L=[];for(const o of HOME)if(o.isGroup&&o.visible)L.push(...solMeshes(o,{base:NEST.y}));solSet('home',L);}
 {const L=[...SOLM],add=(g,o)=>{if(g)L.push(...solMeshes(g,o));};
- add(MKT);add(SHOPB.g);add(GOLDB.g);add(RB.g);add(RB.g2);add(AR.g,{maxY:AR.c.y+6});for(const g of BRS)add(g);
+ add(MKT);add(SHOPB.g);add(GOLDB.g);add(OGB.g);add(RB.g);add(RB.g2);add(AR.g,{maxY:AR.c.y+6});for(const g of BRS)add(g);
  for(const o of Object.values(QNPC_M)){const p=o.g.position;L.push(solCyl(p.x,p.z,.45,p.y,p.y+2.2));}
- solSet('main',L);solSet('og',solMeshes(OGB.g));
+ solSet('main',L);
  if(PMAIN){const g=PMAIN.g,P2=[];g.updateMatrixWorld(true);for(const sx of[-1,1]){const p=new V3(sx*2.62,0,0).applyMatrix4(g.matrixWorld);P2.push(solCyl(p.x,p.z,.33,p.y+.5,p.y+5.3));}P2.push(...solMeshes(g,{hidden:1}));solSet('portal',P2,g);}
  {const lp=EV.xs&&EV.xs[1];if(lp)solSet('lift',solMeshes(lp,{hidden:1,base:lp.position.y-.15}),lp);}
  if(EV.g){const y=EV.g.position.y;EV.g.position.y=0;solSet('skyboss',solMeshes(EV.g,{hidden:1,base:EVTOP,minY:EVTOP-.5,maxY:EVTOP+6}),{get visible(){return EV.g.visible&&EV.g.position.y<.5;}});EV.g.position.y=y;EV.g.updateMatrixWorld(true);}
