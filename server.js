@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 83;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 84;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -252,7 +252,7 @@ function chatMsg(c, m) {
 // ---------- bird trading: up to 5 birds + Pecs each side; both accept, both confirm, then both games check and swap ----------
 // ---------- v51 bird battles: the server runs player vs player battles turn by turn ----------
 // ---- bird battle rules (same code in public/index.html and server.js) ----
-const BT_SC=4,BT_MAXT=25,BT_RM={common:1,uncommon:1.07,rare:1.14,epic:1.22,legendary:1.3,golden:1.34,og:1.34,owner:1.4,mod:1.4};
+const BT_SC=4,BT_MAXT=25,BT_RM={common:1,uncommon:1.07,rare:1.14,epic:1.22,legendary:1.3,pet:1.24,golden:1.34,og:1.34,owner:1.4,mod:1.4};
 function btStats(r,L,e){const R=BT_RM[r]||1;L=Math.max(1,Math.min(25,L|0||1));e=Math.max(0,Math.min(2,e|0));
  return {mhp:Math.round(120*R*(1+.06*(L-1))*(1+.12*e)),hp:0,atk:14*R*(1+.05*(L-1))*(1+.12*e),spd:10*R*(1+.015*(L-1))*(1+.05*e),L,e,sup:L>=10,sc:0,cd:0,g:false};}
 // one turn: both fighters pick a move (peck, spec, guard, super). Changes A and B, returns what happened in order.
@@ -273,7 +273,8 @@ function btTurn(A,B,ma,mb,rnd){const F=[A,B],M=[ma,mb],ev=[];
 function btWinner(A,B,turn){if(A.hp<=0&&B.hp<=0)return 0;if(B.hp<=0)return 0;if(A.hp<=0)return 1;if(turn>=BT_MAXT)return A.hp/A.mhp>=B.hp/B.mhp?0:1;return -1;}
 
 const BT_RAR = { pigeon: 'common', sparrow: 'common', crow: 'common', duck: 'common', mockingbird: 'uncommon', bluejay: 'uncommon', parrot: 'uncommon', owl: 'rare', penguin: 'rare', flamingo: 'rare',
-  toucan: 'epic', peacock: 'epic', pterodactyl: 'legendary', phoenix: 'legendary', goldking: 'golden', ograven: 'og', skycrown: 'owner', mooncrown: 'owner', modhawk: 'mod' };
+  toucan: 'epic', peacock: 'epic', pterodactyl: 'legendary', phoenix: 'legendary', goldking: 'golden', ograven: 'og',
+  blossomfinch: 'pet', thunderhawk: 'pet', frostwren: 'pet', lavaparrot: 'pet', jadecrane: 'pet', starnight: 'pet', cottonpuff: 'pet', royalswan: 'pet', rainbowlory: 'pet', skycrown: 'owner', mooncrown: 'owner', modhawk: 'mod' };
 const BT_TURN_MS = 25000;
 function btClean(b) {
   if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !BT_RAR[b.id]) return null;
