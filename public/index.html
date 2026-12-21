@@ -498,7 +498,7 @@ function solidAt(x,z,fy,tall){const hy=fy+tall;if(FCON&&Math.hypot(x-FCC.x,z-FCC
 const TREE_TOP=4.4,TRG={k:'',g:new Map(),off:false};// TRG.off: hands check tree tops themselves (handHit), only from above
 function treeCell(x,z){const k=TREES.length+':'+(TREES.length?TREES[TREES.length-1].x:0);if(TRG.k!==k){TRG.k=k;TRG.g.clear();for(const t of TREES){const i=Math.floor(t.x/4),j=Math.floor(t.z/4);
  for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const kk=solK(i+a,j+c);let L=TRG.g.get(kk);if(!L)TRG.g.set(kk,L=[]);L.push(t);}}}return TRG.g.get(solK(Math.floor(x/4),Math.floor(z/4)));}
-function groundY(x,z,cy){if(FCON&&Math.hypot(x-FCC.x,z-FCC.z)<650)return fcGround(x,z,cy);let y=0;if(!TRG.off){const L=treeCell(x,z);if(L)for(const t of L){const top=(t.y0||0)+TREE_TOP*t.s;if(cy>=top-.15&&top>y&&Math.hypot(x-t.x,z-t.z)<.8*t.s)y=top;}}// v63: you can stand on top of a tree you climbed
+function groundY(x,z,cy){if(FCON&&Math.hypot(x-FCC.x,z-FCC.z)<650)return fcGround(x,z,cy);let y=0;if(!TRG.off){const L=treeCell(x,z);if(L)for(const t of L){const top=(t.y0||0)+TREE_TOP*t.s*(t.hk||1);if(cy>=top-.15&&top>y&&Math.hypot(x-t.x,z-t.z)<.8*t.s)y=top;}}// v63: you can stand on top of a tree you climbed
 for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if(d>=m.r){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;y=Math.max(y,-.5+m.sh*(m.br-d)/(m.br-m.r));continue;}// v59: a rock plateau's sloped side is rock too (you used to walk inside it)
  if(m.cave&&cy<m.cave.ceil&&npCaveIn(m,x,z))continue;if(m.flat){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}
  // v59: low steps (rocks, platforms) are ground; the top of any solid prop is ground once you're up there (land on a bench, a stall, a stone)
@@ -526,9 +526,9 @@ for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if
  for(let i=0;i<1100;i++){const a=rnd(0,PI*2),r=rnd(6,ISLAND-2);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,0)||onMt(x,z,0))continue;addI(GC,[0x5faa45,0x8ad46a,0xffd84a,0xff7aa0,0xffffff][i%5],[x,.2,z],[.18,.4,.18]);}
  // trees: leafy, pine and blossom
  // v59: no tree in the pond, around the big Christmas tree or inside another tree
- const tree=(x,z,s,t)=>{if(Math.hypot(x-8,z-11)<3.4+s*.6||(XMAS&&Math.hypot(x,z-11)<5.5)||TREES.some(o=>Math.hypot(o.x-x,o.z-z)<(o.s+s)*1.35))return;TREES.push({x,z,s});if(t===1){addI(GY,0x6a4428,[x,.8*s,z],[.2*s,1.6*s,.2*s]);for(let k=0;k<3;k++)addI(GC,k%2?0x2f7d4a:0x3a8f55,[x,(2+k*1.15)*s,z],[(1.5-k*.38)*s,1.9*s,(1.5-k*.38)*s],[0,k,0]);}
-  else if(t===2){addI(GY,0x7a5232,[x,1.1*s,z],[.22*s,2.2*s,.22*s]);addI(GS0,0xff9ec7,[x,2.8*s,z],[1.5*s,1.2*s,1.5*s]);addI(GS0,0xffc2dc,[x-.3*s,3.6*s,z+.2*s],[1*s,.9*s,1*s]);}
-  else{addI(GY,0x7a5232,[x,1.1*s,z],[.25*s,2.2*s,.25*s]);addI(GS0,0x4fa850,[x,2.8*s,z],[1.5*s,1.3*s,1.5*s]);addI(GS0,0x6cc551,[x+.3*s,3.7*s,z-.2*s],[1.1*s,1*s,1.1*s]);}};
+ const tree=(x,z,s,t)=>{if(Math.hypot(x-8,z-11)<3.4+s*.6||(XMAS&&Math.hypot(x,z-11)<5.5)||TREES.some(o=>Math.hypot(o.x-x,o.z-z)<(o.s+s)*1.35))return;const v=s*(t===1?1.6:1.3);/* v83: taller trees (Kyle) */TREES.push({x,z,s,hk:v/s});if(t===1){addI(GY,0x6a4428,[x,.8*v,z],[.2*s,1.6*v,.2*s]);for(let k=0;k<4;k++)addI(GC,k%2?0x2f7d4a:0x3a8f55,[x,(1.7+k*.95)*v,z],[(1.5-k*.3)*s,1.7*v,(1.5-k*.3)*s],[0,k,0]);}
+  else if(t===2){addI(GY,0x7a5232,[x,1.1*v,z],[.22*s,2.2*v,.22*s]);addI(GS0,0xff9ec7,[x,2.8*v,z],[1.5*s,1.2*v,1.5*s]);addI(GS0,0xffc2dc,[x-.3*s,3.6*v,z+.2*s],[1*s,.9*v,1*s]);}
+  else{addI(GY,0x7a5232,[x,1.1*v,z],[.25*s,2.2*v,.25*s]);addI(GS0,0x4fa850,[x,2.8*v,z],[1.5*s,1.3*v,1.5*s]);addI(GS0,0x6cc551,[x+.3*s,3.7*v,z-.2*s],[1.1*s,1*v,1.1*s]);}};
  for(let i=0;i<230;i++){const a=rnd(0,PI*2),r=rnd(ISLAND-22,ISLAND-3);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,0)&&!onMt(x,z))tree(x,z,rnd(1.1,2),(Math.sin(x*12.99+z*78.23)*43758.55%1+1)%1<.7?1:0);}
  for(let i=0;i<430;i++){const a=rnd(0,PI*2),r=rnd(14,ISLAND-20);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z,2)&&!onMt(x,z))tree(x,z,rnd(.9,1.9),[0,0,1,2][i%4]);}
  for(const m of MT)for(let k=0;k<6;k++){const a=rnd(0,PI*2),d=m.r+rnd(1,6),x=m.x+Math.cos(a)*d,z=m.z+Math.sin(a)*d;if(Math.hypot(x,z)<ISLAND-3&&!clear(x,z,1)&&!onMt(x,z,0))tree(x,z,rnd(1,1.7),1);}
@@ -596,8 +596,10 @@ for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if
   {const TA=RLM.list.map(R=>Math.atan2(R.u.z,R.u.x)),near=(a,w)=>TA.some(t=>Math.abs(Math.atan2(Math.sin(a-t),Math.cos(a-t)))<w),NM=[];
    for(let ring=0;ring<2;ring++){const n=ring?72:58;for(let i=0;i<n;i++){const a=i/n*PI*2+ring*.045+hx(-.015,.015);if(near(a,ring?.2:.22)||(ring&&nearFall(a)&&FALLS.some(f=>Math.abs(Math.atan2(Math.sin(a-f),Math.cos(a-f)))<.07)))continue;
      const r=ring?ISLAND+1-hx(0,3):ISLAND-hx(10,13),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=ring?hx(13,17):hx(9,13);if(!ring&&MT.some(m=>!m.float&&Math.hypot(x-m.x,z-m.z)<m.r*.75))continue;
-     const h=ring?hx(46,66):hx(26,40),ry=hx(0,3);addI(GC,ring?0x7a7286:0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0xf6f4ff,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);
+     const h=ring?hx(70,100):hx(38,58),ry=hx(0,3);/* v83: taller (Kyle) */addI(GC,ring?0x7a7286:0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0xf6f4ff,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);
      MT.push({x,z,r:Rr,h});NM.push([x,z,Rr]);}}
+   {const br=seeded(8383),bx=(a,b)=>a+br()*(b-a);for(let i=0;i<46;i++){const a=i/46*PI*2+bx(-.02,.02);if(near(a,.3))continue;const r=ISLAND+bx(16,24),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=bx(18,26),h=bx(110,150),ry=bx(0,3);// v83: a back row of huge snowy peaks behind the ring
+     addI(GC,0x6e6880,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0xf6f4ff,[x,h-h*.2-1+.05,z],[Rr*.42,h*.42,Rr*.42],[0,ry,0]);}}
    for(const v of IN.values())v.l=v.l.filter(e=>{const [x,y,z]=e[0];return y>3||e[1][0]>3||!NM.some(m=>Math.hypot(x-m[0],z-m[1])<m[2]*.85);});}
   // no tree growing out of the side of a mountain
   for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(t.y0)continue;if(MT.some(m=>!m.float&&!m.flat&&Math.hypot(t.x-m.x,t.z-m.z)<m.r*.85+.3*t.s)){TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>12||e[1][0]>3||Math.hypot(e[0][0]-t.x,e[0][2]-t.z)>.8*t.s+.01);}}}
@@ -2337,8 +2339,12 @@ function drawBugs(x,bt){rr(x,0,0,760,640,30,'rgba(44,18,22,.96)');x.strokeStyle=
 function bugPress(a){sfx(800,.04,'square',.03);if(a[0]==='bug')askText('bug');else if(a[0]==='discord')openDiscord();rbDirty();}
 // v77: Discord invite button on the Bug board. Opens a new tab (on Quest it opens in the headset browser); if the browser blocks it, the link is shown instead
 const DISCORD='https://discord.gg/3wkMTCMHW';
-function openDiscord(){try{window.open(DISCORD,'_blank','noopener');}catch(e){}
- RB.bmsg=renderer.xr.isPresenting?'Opening Discord in your browser... '+DISCORD.replace('https://',''):'Opening Discord... '+DISCORD.replace('https://','');RB.bmsgC='#aab4ff';RB.bmsgT=T+10;}
+// v83: one click always opens it. In VR a link only opens inside a real controller click (select event), so a press there waits for that same click to finish.
+const DISC={pend:0};
+function discOpen(){let ok=false;try{const a=document.createElement('a');a.href=DISCORD;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();ok=true;}catch(e){}if(!ok)try{window.open(DISCORD,'_blank','noopener');}catch(e){}}
+renderer.xr.addEventListener('sessionstart',()=>{const ss=renderer.xr.getSession();if(!ss)return;const f=()=>{if(DISC.pend&&T-DISC.pend<2.5){DISC.pend=0;discOpen();}};ss.addEventListener('select',f);ss.addEventListener('selectend',f);});
+function openDiscord(){if(renderer.xr.isPresenting)DISC.pend=T;else discOpen();
+ RB.bmsg=renderer.xr.isPresenting?'Opening Discord... (or pull the trigger on the button) '+DISCORD.replace('https://',''):'Opening Discord... '+DISCORD.replace('https://','');RB.bmsgC='#aab4ff';RB.bmsgT=T+10;}
 // typing: VR uses the wrist keypad, desktop and phones get a small text box
 function askText(mode){if(mode==='name'){askName();return;}if(mode==='bug'&&!NET.ws){RB.bmsg='Bug reports work on the Peiro website.';RB.bmsgC='#ffb3a3';RB.bmsgT=T+6;rbDirty();return;}
  if(renderer.xr.isPresenting){openKP(mode);return;}
@@ -3371,6 +3377,24 @@ function cloudUpdate(dt){const on=sky.visible&&S.clouds!==0;for(const im of CLD.
  const C=CLD.m.color;if(e>.25)C.copy(CLD.day);else if(e>0)C.copy(CLD.dusk).lerp(CLD.day,e/.25);else C.copy(CLD.night).lerp(CLD.dusk,Math.max(0,1+e/.15));
  C.lerp(CLD.night,wxAmt*.35);CLD.m.emissive.copy(C).multiplyScalar(e>0?.55:.35);}
 const SUNSET_C=new THREE.Color(0xff7a3a);
+// v83: wild birds flying around the hub (can't be fought): a few flocks and some big soaring birds, all instanced (3 draw calls)
+const AMB=(()=>{const n=72,bg=new THREE.OctahedronGeometry(1,0);bg.scale(.16,.14,.42);const wg=new THREE.BoxGeometry(.62,.025,.26);wg.translate(.31,0,.02);const wg2=wg.clone();wg2.translate(-.62,0,0);
+ const mk=g=>{const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({flatShading:true}),n);m.frustumCulled=false;m.userData.nocol=1;world.add(m);return m;};const B=mk(bg),L=mk(wg2),R=mk(wg);
+ const ar=seeded(4242),ax=(a,b)=>a+ar()*(b-a),pal=[[0xf4f4f0,0x9aa0a8],[0x2a2a30,0x3a3a44],[0x3a7ad8,0x2a5ab0],[0xd8343a,0xa82a2a],[0xf2c230,0xd89a20],[0x8a6a4a,0x6a4a32]],F=[],b=[];
+ for(let f=0;f<6;f++)F.push({r:ax(45,140),h:ax(20,46),sp:ax(.04,.08)*(f%2?1:-1),ph:ax(0,6.3),wob:ax(8,22),c:pal[f%pal.length]});
+ for(let i=0;i<n;i++){const big=i>=60,f=big?-1:i%6,c=big?[0x5a4030,0xf4f4f0]:F[f].c;b.push({f,big,o:new THREE.Vector3(ax(-6,6),ax(-2.5,2.5),ax(-6,6)),fp:ax(0,6.3),fs:big?ax(1.8,2.4):ax(9,13),sc:big?ax(2.2,3):ax(.8,1.2),r:ax(30,95),h:ax(50,75),sp:ax(.05,.09)*(i%2?1:-1),ph:ax(0,6.3)});
+  B.setColorAt(i,new THREE.Color(c[0]));L.setColorAt(i,new THREE.Color(c[1]));R.setColorAt(i,new THREE.Color(c[1]));}
+ return {B,L,R,F,b,m:new THREE.Matrix4(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),e:new THREE.Euler(),p:new THREE.Vector3(),p2:new THREE.Vector3(),s:new THREE.Vector3()};})();
+function ambUpdate(dt){if(!world.visible)return;const A=AMB,{m,q,q2,e,p,p2,s}=A;
+ for(let i=0;i<A.b.length;i++){const d=A.b[i];let yaw,bank;
+  if(d.big){const a=d.ph+T*d.sp;p.set(Math.cos(a)*d.r,d.h+Math.sin(T*.3+d.ph)*3,Math.sin(a)*d.r);yaw=Math.atan2(-Math.sin(a)*d.sp,Math.cos(a)*d.sp);bank=d.sp>0?-.35:.35;}
+  else{const F=A.F[d.f],a=F.ph+T*F.sp,w=Math.sin(T*.5+F.ph)*F.wob;p.set(Math.cos(a)*(F.r+w),F.h+Math.sin(T*.7+F.ph)*4,Math.sin(a)*(F.r+w));p.add(d.o);p.x+=Math.sin(T*1.3+d.fp)*.6;p.y+=Math.sin(T*1.7+d.fp)*.4;
+   yaw=Math.atan2(-Math.sin(a)*F.sp,Math.cos(a)*F.sp);bank=F.sp>0?-.25:.25;}
+  // forward is +z of the body; yaw so it flies along its circle
+  const glide=d.big||Math.sin(T*.6+d.fp)>.55,fl=glide?Math.sin(T*1.2+d.fp)*.08:Math.sin(T*d.fs+d.fp)*.7;
+  s.setScalar(d.sc);e.set(0,yaw,bank);q.setFromEuler(e);m.compose(p,q,s);A.B.setMatrixAt(i,m);
+  for(const [M,sg] of[[A.R,1],[A.L,-1]]){q2.setFromEuler(e.set(0,0,sg*fl));q2.premultiply(q);p2.set(0,.03,0).applyQuaternion(q).multiplyScalar(d.sc).add(p);m.compose(p2,q2,s);M.setMatrixAt(i,m);}}
+ A.B.instanceMatrix.needsUpdate=A.L.instanceMatrix.needsUpdate=A.R.instanceMatrix.needsUpdate=true;}
 function mfxUpdate(dt){MFX.t.value=T;const e=BGM.e===undefined?1:BGM.e,glow=Math.max(0,Math.min(1,(.12-e)*4)),vr=renderer.xr.isPresenting;MFX.glow.value=glow;
  MFX.lt.value=Math.max(.28,Math.min(1.05,hemi.intensity/1.9));MFX.day.value=Math.max(0,Math.min(1,e*4))*(1-wxAmt);MFX.ph.value=vr?900:renderer.domElement.height/2;
  if(MFX.fallTex)MFX.fallTex.offset.y-=dt*1.5;
@@ -3604,7 +3628,7 @@ function handHit(p,r,from){// from: where the hand was before this move (lets a 
  for(const t of TREES){const dx=p.x-t.x,dz=p.z-t.z,s=t.s,b=t.y0||0;if(Math.abs(dx)>1.4*s+r||Math.abs(dz)>1.4*s+r)continue;const d=Math.hypot(dx,dz)||1e-3;
   // v63 climbing: the trunk goes all the way up through the leaves, the top of the tree is flat so you can climb onto it and stand,
   // and the leaves are only an outer shell (grab its side, or reach inside it to the trunk)
-  const top=b+TREE_TOP*s;
+  const top=b+TREE_TOP*s*(t.hk||1);
   if(p.y>b&&p.y<top-.15&&d<.24*s+r){GTN.set(dx/d,0,dz/d);return .24*s+r-d;}
   if(d<.8*s&&p.y-r<top&&p.y>top-.3&&(!from||from.y-r>top-.06)){GTN.set(0,1,0);return Math.min(.3,top-(p.y-r));}
   const cy=b+3*s,dy=(p.y-cy)/1.6;if(p.y>b+1.7*s&&p.y<top){const R=1.2*s*(1-Math.max(0,(p.y-cy))/(1.8*s)*.6);if(d<R+r&&d>R-.3&&(!from||Math.hypot(from.x-t.x,from.z-t.z)>R-.05)){GTN.set(dx,dy*s*.5,dz).normalize();return R+r-d;}/* only from outside: a hand inside the leaves never gets stuck on them */}}
@@ -4099,7 +4123,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=82;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=83;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -7586,7 +7610,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;con
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
- envUpdate(dt);mfxUpdate(dt);cloudUpdate(dt);clearFix(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
+ envUpdate(dt);mfxUpdate(dt);ambUpdate(dt);cloudUpdate(dt);clearFix(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);
  ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  SB.tick(dt);camUpdate(dt,vr);camRender(dt);
