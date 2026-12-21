@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 89;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 90;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -404,12 +404,13 @@ function tabSeat(c, sd) {
   tabSync(c.lobby); tabTry(c.lobby);
 }
 const emptyOffer = () => ({ birds: [], pecs: 0 });
+const NO_TRADE = new Set(['skycrown', 'mooncrown', 'modhawk', 'ograven']);  // owner, mod and OG birds can never be traded
 function cleanOffer(m) {
   if (!Array.isArray(m.birds) || m.birds.length > 5) return null;
   const birds = [];
   for (const b of m.birds) {
     if (!Array.isArray(b) || typeof b[0] !== 'string' || !/^[a-z]{1,16}$/.test(b[0]) || !Number.isInteger(b[1]) || b[1] < 0 || b[1] > 17) return null;
-    if (b[0] === 'skycrown' || b[0] === 'mooncrown' || b[0] === 'modhawk') return null;
+    if (NO_TRADE.has(b[0])) return null;
     birds.push([b[0], b[1]]);
   }
   const pecs = Number.isInteger(m.pecs) && m.pecs >= 0 && m.pecs <= 1e7 ? m.pecs : null;
