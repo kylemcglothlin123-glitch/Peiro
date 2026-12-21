@@ -42,20 +42,18 @@ const tokOk = (tok, want) => { tok = String(tok || '').replace(/[^0-9a-f]/g, '')
 // back as they connect, and lists are merged, so a player is never counted twice. Entries are scrambled ids, not device ids.
 const OG_MAX = 100;
 const OG_LIST_MAX = 1200;     // 6 letters each, so the list fits in one message (MAX_MSG)
-// Older versions kept no lasting list, so first just count the OGs who come back. Until then no new bundles are given automatically.
-const OG_COUNT_UNTIL = process.env.OG_COUNT_UNTIL ? Number(process.env.OG_COUNT_UNTIL) : Date.UTC(2026, 11, 29, 6);  // Dec 29, midnight Central
 const ogId = did => crypto.createHmac('sha256', CC_KEY).update('ogid|' + did).digest('base64url').slice(0, 6);
 const ogSign = l => crypto.createHmac('sha256', CC_KEY).update('oglist|' + l).digest('hex').slice(0, 32);
 const OGS = new Set(Array.isArray(MOD.ogl) ? MOD.ogl : []);
 // After a restart, wait a bit before giving new bundles: the first player back may have been away and hold an older, shorter list.
 const OG_SETTLE = process.env.OG_SETTLE ? Number(process.env.OG_SETTLE) : 15 * 60 * 1000;
-const ogReadyAt = Math.max(OG_COUNT_UNTIL, OGS.size ? 0 : Date.now() + OG_SETTLE);
+const ogReadyAt = OGS.size ? 0 : Date.now() + OG_SETTLE;
 const ogReady = () => ogKnown && Date.now() >= ogReadyAt;
-let ogKnown = OGS.size > 0;   // false after a wipe, until a player hands the list back
+let ogKnown = OGS.size > 0;   // false after a wipe, until a player hands the list back or an OG from before v89 shows up
 function ogCount(c) { const wait = ogReady() ? 0 : 1; send(c, { t: 'ogcount', n: OGS.size, left: wait ? -1 : Math.max(0, OG_MAX - OGS.size), wait }); }
 function ogList(c) { const l = [...OGS].sort().slice(0, OG_LIST_MAX).join(''); if (l && c.ogl !== l) { c.ogl = l; send(c, { t: 'oglist', l, s: ogSign(l) }); } }
 function ogChanged() { MOD.ogl = [...OGS]; saveMod(); for (const o of wss.clients) if (o.ogHi) { ogList(o); ogCount(o); } }
-function ogAdd(id) { if (OGS.has(id)) return; OGS.add(id); ogChanged(); }
+function ogAdd(id) { ogKnown = true; if (OGS.has(id)) return; OGS.add(id); ogChanged(); }
 function ogMerge(c, o) {
   if (!o || typeof o.l !== 'string' || !o.l || o.l.length % 6 || o.l.length > OG_LIST_MAX * 6 || !/^[\w-]+$/.test(o.l) || !tokOk(o.s, ogSign(o.l))) return;
   c.ogl = o.l; const n = OGS.size; ogKnown = true;
@@ -68,7 +66,7 @@ function ogGive(c) {
   if (OGS.has(id)) return send(c, { t: 'oggive', n: 0 });   // already on the list but their game never got it
   if (OGS.size < OG_MAX) { ogAdd(id); send(c, { t: 'oggive', n: OGS.size }); }
 }
-// once counting is done, new players who are already in the game get theirs without having to rejoin
+// once the wait is over, new players who are already in the game get theirs without having to rejoin
 let ogWasReady = ogReady();
 setInterval(() => { if (ogWasReady || !ogReady()) return; ogWasReady = true; for (const c of wss.clients) if (c.ogHi) { if (c.ogWait) ogGive(c); ogCount(c); } }, Math.min(5000, OG_SETTLE)).unref();
 function ogHi(c, m) {
