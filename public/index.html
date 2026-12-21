@@ -289,7 +289,7 @@ const ARENA={x:-38,z:50,R:13,on:false};// v51 Battle Arena on the main island
 const THC=new V3(-15,0,4),TH={a0:.2,RT0:7.6,RIN:5.4,TOP:66,HOL:27.5,L1:8,L2:16,L3:24,R1:15.5,R2:13.5,R3:12,rise:8/23,DECK:16.5,FD:12.6,WFY:9.2,aT:1.7,aA:-1.6,aP:-1.1,
  dT:27,rT:9.5,dA:36,nests:[{a:2.75,d:21,r:5},{a:-2.95,d:20.5,r:4.6}],paths:[]};
 TH.th0=TH.a0+.95;TH.doors=[{a:TH.a0-.6,y0:0,y1:3.4,w:.18},{a:TH.th0-.15,y0:TH.L1,y1:TH.L1+3,w:.2},{a:TH.th0-.15,y0:TH.L2,y1:TH.L2+3,w:.2},{a:TH.th0-.15,y0:TH.L3,y1:TH.L3+3,w:.2}];
-TH.used=[[PI/4,.3],[PI*.75,.28],[PI*5/4+.55,.28],[TH.aP,.3],[PI*.75+.64,.42],[TH.a0-.6,.25],[TH.a0,.3]];
+TH.used=[[PI/4,.3],[PI*.75,.28],[3.95,.28],[TH.aP,.3],[PI*.75+.64,.42],[TH.a0-.6,.25],[TH.a0,.3]];
 TH.busy=(a,w)=>TH.used.some(([q,h])=>Math.abs(Math.atan2(Math.sin(a-q),Math.cos(a-q)))<h+w);
 const RLM={cur:null,R:58,RC:252,BW:10,TH:7,list:[]};// v81: boss maps sit around the hub island, reached through tunnels in the mountains (no more bridges)
 // v81: the bosses left the main island (Kyle). Every boss lives in its own map now. 4 maps are open at a time (one of each difficulty), they swap every week (Monday, US Central).
@@ -609,7 +609,7 @@ for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if
  {clr0=false;const hr=seeded(8181),hx=(a,b)=>a+hr()*(b-a),TC=[0x5faa45,0x8ad46a,0xffd84a,0xff7aa0,0xffffff];
   // the rocky ridge over each tunnel needs room: no trees, rocks or flowers where its mountains stand
   {const inR=(x,z,pad)=>RLM.list.some(R=>{const al=x*R.u.x+z*R.u.z,la=Math.abs(x*R.u.z-z*R.u.x);return al>ISLAND-31-pad&&la<RLM.BW/2+22+pad;});
-   for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(!t.y0&&inR(t.x,t.z,1.4*t.s)){const c=t;TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>12||Math.hypot(e[0][0]-c.x,e[0][2]-c.z)>.8*c.s+.01);}}
+   for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(!t.y0&&inR(t.x,t.z,1.4*t.s)){const c=t;TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>22/* v85: was 12 */||Math.hypot(e[0][0]-c.x,e[0][2]-c.z)>.8*c.s+.01);}}
    for(const v of IN.values())v.l=v.l.filter(e=>{const [x,y,z]=e[0];return y>3||e[1][0]>3||!inR(x,z,0);});}
   const free=(x,z,r)=>Math.hypot(x,z)<ISLAND-5-r&&!clear(x,z,r)&&!ridgeAt(x,z,r)&&!onMt(x,z,r+.5)&&!inPlat(x,z,r+1)&&!(ROOM.pending&&Math.hypot(x-ROOM.pending.cx,z-ROOM.pending.cz)<ROOM.pending.br+5)&&Math.hypot(x-FCMO.x,z-FCMO.z)>10+r;
   // the gap the old bridge left in the mountain ring
@@ -687,16 +687,16 @@ for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if
    const col=[[.35,.95,1],[1,.45,.9],[.7,1,.35]][ci];MFX.halos.push(x,.75,z,col[0],col[1],col[2],2.2);}
   // existing lanterns on the sky islands and in the market glow too
   for(const I of ISL)for(const q of [I.a+.9,I.a-.9+PI])MFX.halos.push(I.x+Math.cos(q)*2.7,I.y+1.38,I.z+Math.sin(q)*2.7,1,.72,.3,1.5);
-  for(const v of IN.values())if(cutT.length)v.l=v.l.filter(t=>{const [x,y,z]=t[0];if(y>12)return true;return !cutT.some(c=>Math.hypot(x-c.x,z-c.z)<.8*c.s);});
+  for(const v of IN.values())if(cutT.length)v.l=v.l.filter(t=>{const [x,y,z]=t[0];if(y>22/* v85: was 12 (tall tree tops were left floating) */)return true;return !cutT.some(c=>Math.hypot(x-c.x,z-c.z)<.8*c.s);});
   // beaches: sand and lapping foam around the pond and the lakes at the top of the big waterfalls
   mfxRing(MFX.sand,8,.02,11,2.95,4.1);mfxRing(MFX.foam,8,.055,11,2.55,3.25,.3);
   for(const a of FALLS){const c=Math.cos(a),s=Math.sin(a),lx=c*(ISLAND-26),lz=s*(ISLAND-26);mfxRing(MFX.sand,lx,.025,lz,5.95,7.6);mfxRing(MFX.foam,lx,.07,lz,5.4,6.35,mr(0,1));}}
  {const cut=[];for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(t.y0)continue;if(lairNear(t.x,t.z,20+1.2*t.s)||inPlat(t.x,t.z,.6*t.s)||Math.hypot(t.x-FCMO.x,t.z-FCMO.z)<9+1.5*t.s){cut.push(t);TREES.splice(k,1);}}
-  for(const v of IN.values())v.l=v.l.filter(t=>{const [x,y,z]=t[0];if(y>9)return true;if(cut.some(c=>Math.hypot(x-c.x,z-c.z)<.8*c.s))return false;if(y<1.5&&t[1][0]<3&&inPlat(x,z,.3))return false;return !(v.geo===GD&&y<1.5&&(lairNear(x,z,21)||clear(x,z,1.5)||Math.hypot(x,z-11)<5.5||Math.hypot(x-8,z-11)<4.5));});
-  for(const v of IN.values())v.l=v.l.filter(t=>{const [x,y,z]=t[0];return y>9||Math.hypot(x-FCMO.x,z-FCMO.z)>8;});
+  for(const v of IN.values())v.l=v.l.filter(t=>{const [x,y,z]=t[0];if(y>22/* v85: was 9; since v83's taller trees that left their tops floating (Kyle) */)return true;if(cut.some(c=>Math.hypot(x-c.x,z-c.z)<.8*c.s))return false;if(y<1.5&&t[1][0]<3&&inPlat(x,z,.3))return false;return !(v.geo===GD&&y<1.5&&(lairNear(x,z,21)||clear(x,z,1.5)||Math.hypot(x,z-11)<5.5||Math.hypot(x-8,z-11)<4.5));});
+  for(const v of IN.values())v.l=v.l.filter(t=>{const [x,y,z]=t[0];return y>22||Math.hypot(x-FCMO.x,z-FCMO.z)>8;});
   // v84: nothing grows through the treehouse's Battle Arena branch or the Trading Hall (trees, rocks and flowers under them are left out)
   {const FP=[[TH.aA,TH.dA,ARENA.R+6.5],[TH.aT,TH.dT,TH.rT+2]].map(([q,d,r])=>[THC.x+Math.cos(q)*d,THC.z+Math.sin(q)*d,r]);const inF=(x,z,p=0)=>FP.some(f=>Math.hypot(x-f[0],z-f[1])<f[2]+p);
-   for(const v of IN.values())v.l=v.l.filter(t=>{const [x,y,z]=t[0];return y>20||t[1][0]>3||!inF(x,z);});for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(!t.y0&&inF(t.x,t.z,1.5*t.s))TREES.splice(k,1);}}
+   for(const v of IN.values())v.l=v.l.filter(t=>{const [x,y,z]=t[0];return y>40||t[1][0]>6||!inF(x,z);/* v85: was y>20||scale>3, which kept the tops of tall trees floating in the air (Kyle) */});for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(!t.y0&&inF(t.x,t.z,1.5*t.s))TREES.splice(k,1);}}
   // v81: no rock or flower stuck inside a tree trunk, and no rock poking through a lamp post
  {const near=(x,z,r)=>{const L=treeCell(x,z);return !!L&&L.some(t=>!t.y0&&Math.hypot(t.x-x,t.z-z)<.32*t.s+r);};
   for(const v of IN.values()){if(v.geo!==GD&&v.geo!==GC)continue;v.l=v.l.filter(t=>{const [x,y,z]=t[0],sc=t[1];if(y>1.5||(v.geo===GC&&sc[0]>.5))return true;return !near(x,z,v.geo===GD?.55*Math.max(sc[0],sc[2]):.1)&&!(v.geo===GD&&MFX.lamps.some(l=>Math.abs(l[0]-x)<2&&sc[0]>.3&&Math.hypot(l[0]-x,l[2]-z)<.3+.6*Math.max(sc[0],sc[2])));});}}
@@ -832,7 +832,7 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
  function ringFloor(y,r0,r1,gaps,th=.35){const n=Math.round(PI*2*r1/1.2);const inGap=a=>gaps.some(([g,w])=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<w);
   for(let i=0;i<n;i++){const a=(i+.5)/n*PI*2;if(inGap(a))continue;const rm=(r0+r1)/2,[x,,z]=at(a,rm),wdt=PI*2*rm/n+.08;put('wood',GB,wd(),[x,y-th/2,z],[wdt*1.08,th,r1-r0],[0,face(a),0],{us:.5,vs:.7});box(x,z,wdt/2+.05,(r1-r0)/2,face(a),y-.4,y,1);}
   // v85: a railing along each side of a gap, so you can't walk off the edge into it
-  for(const [g,w] of gaps)for(const e of[-1,1]){const a=g+e*w,p0=at(a,r0+.3),p1=at(a,r1-.1);for(const hy of[.55,1.05])seg('wood',GB,wd(),[p0[0],y+hy,p0[2]],[p1[0],y+hy,p1[2]],.1,.12);
+  for(const [g,w] of gaps)for(const e of[-1,1]){const a=g+e*w,p0=at(a,r0+.3),p1=at(a,r1-.1);for(const hy of[.55])seg('wood',GB,wd(),[p0[0],y+hy,p0[2]],[p1[0],y+hy,p1[2]],.1,.12);/* (the top rail was already there) */
    for(let k=0;k<=3;k++){const [px,,pz]=at(a,r0+.3+(r1-r0-.4)*k/3);put('wood',GB,DK,[px,y+.55,pz],[.16,1.1,.16]);}const [mx,,mz]=at(a,(r0+r1)/2);box(mx,mz,.12,(r1-r0)/2,face(a),y,y+1.15);}
   // beams and diagonal braces under it, into the trunk
   for(let i=0;i<12;i++){const a=(i+.5)/12*PI*2;if(inGap(a))continue;seg('wood',GB,DK,at(a,r0-.2,y-th-.15),at(a,r1,y-th-.15),.3,.25);seg('wood',GB,DK,at(a,T0.RT(y-4)-.3,y-4),at(a,r1*.8,y-th-.2),.24,.24);}}
@@ -4347,7 +4347,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=85;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=86;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6581,7 +6581,7 @@ function npcPanel(o,off,h=1.25){const p=uiPanel({W:1.05,H:.7,cw:768,ch:512,draw:
  p.pn.position.copy(off);p.pn.position.y=h;o.g.add(p.pn);return p;}
 {const MK=new V3(-15,0,4);// market plaza
  const at=(a,r)=>MK.clone().add(new V3(Math.cos(a)*r,0,Math.sin(a)*r));
- const p1=at(-2.45,15.5),p2=at(PI,15.5);makeNpc(QBY.pip,p1,MK);makeNpc(QBY.granny,p2,MK);// v84: Pip and Moss moved a little so the treehouse shop rooms don't hide them
+ const p1=at(-2.05,16)/* v85: beside the moved Pecs Store */,p2=at(PI,15.5);makeNpc(QBY.pip,p1,MK);makeNpc(QBY.granny,p2,MK);// v84: Pip and Moss moved a little so the treehouse shop rooms don't hide them
  makeNpc(QBY.moss,at(-.62,15.5),MK);makeNpc(QBY.bongo,at(1.72,15.5),MK);
  const pc=AR.c.clone().addScaledVector(AR.u,ARENA.R+3.2).addScaledVector(AR.w,-3.2);makeNpc(QBY.coach,pc,pc.clone().addScaledVector(AR.u,4));
  for(const id of['pip','granny','moss','bongo'])npcPanel(QNPC_M[id],new V3(1.05,0,.35));npcPanel(QNPC_M.coach,new V3(-1.05,0,.35));
@@ -6825,7 +6825,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   put('wood',GB,0x6e4526,[cx,y,cz],[w,.5,.12],[0,th,0]);put('wood',GB,0x6e4526,[cx+ux*(w/2+.2),y,cz+uz*(w/2+.2)],[.42,.42,.12],[0,th,PI/4]);
   const n=[Math.sin(th),Math.cos(th)];for(const s of[1,-1])put('sign',PL,0xffffff,[cx+n[0]*.07*s,y,cz+n[1]*.07*s],[w-.1,(w-.1)/4,1],[0,th+(s<0?PI:0),0],{uvr:uvr(i),jit:0});}
  // ---- shop rooms around the trunk: floor, back wall with windows, side walls, a slanted roof, a big sign and lanterns. The shops inside are the same as before ----
- function room(ang,hw,si,o={}){const R0=12.2,O=at(ang,R0),xv=[-Math.sin(ang),Math.cos(ang)],zv=[-Math.cos(ang),-Math.sin(ang)],yaw=face(ang)+PI;// v85: turned round (Kyle): the back wall is on the trunk side and the shop opens to the outside
+ function room(ang,hw,si,o={}){const R0=12.7/* v85: was 12.2; off the trunk's flared foot */,O=at(ang,R0),xv=[-Math.sin(ang),Math.cos(ang)],zv=[-Math.cos(ang),-Math.sin(ang)],yaw=face(ang)+PI;// v85: turned round (Kyle): the back wall is on the trunk side and the shop opens to the outside
   const F=(lx,lz)=>[O[0]+xv[0]*lx+zv[0]*lz,O[2]+xv[1]*lx+zv[1]*lz];const roofC=o.roof||0x8a3a2a;
   {const [x,z]=F(0,.1);put('wood',GB,0x8a6040,[x,.16,z],[hw*2,.08,4.6],[0,yaw,0],{us:.5,vs:.7});}
   if(!o.open){const [x,z]=F(0,2.45);put('wood',GB,wd(),[x,2.2,z],[hw*2+.3,4.4,.28],[0,yaw,0]);box(x-C.x+C.x,z,hw+.15,.14,yaw,0,4.4);
@@ -6840,10 +6840,10 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   for(const s of[-1,1]){const [x,z]=F(s*(hw+.6),-1.6);if(o.noPlant)break;planter(x,0,z,yaw+PI/2);}
   return {O,F,yaw,xv,zv};}
  TH.room=room;
- room(PI/4,2.7,3,{roof:0xb0405a});room(PI*5/4+.55,2.6,4,{roof:0xc89a2a});room(PI*.75,2.5,5,{roof:0x5a3a8a});
+ room(PI/4,2.7,3,{roof:0xb0405a});room(3.95/* v85: was PI*5/4+.55, where the Battle Arena's branch went through it */,2.6,4,{roof:0xc89a2a});room(PI*.75,2.5,5,{roof:0x5a3a8a});
  const PR=room(TH.aP,3.3,6,{roof:0x2f8a7a});
  // the billboard corner: an open pavilion over the Rules board and the Bug reports board (Report a player, Join our Discord)
- {const ang=PI*.75+.64,hw=4.6,R0=12.2,O=at(ang,R0),xv=[Math.sin(ang),-Math.cos(ang)],zv=[Math.cos(ang),Math.sin(ang)],yaw=face(ang),F=(lx,lz)=>[O[0]+xv[0]*lx+zv[0]*lz,O[2]+xv[1]*lx+zv[1]*lz];
+ {const ang=PI*.75+.64,hw=4.6,R0=12.7,O=at(ang,R0),xv=[Math.sin(ang),-Math.cos(ang)],zv=[Math.cos(ang),Math.sin(ang)],yaw=face(ang),F=(lx,lz)=>[O[0]+xv[0]*lx+zv[0]*lz,O[2]+xv[1]*lx+zv[1]*lz];
   for(const s of[-1,1])for(const lz of[-1.9,1.6]){const [x,z]=F(s*hw,lz);put('wood',GY,DK,[x,2.7,z],[.22,5.4,.22]);cyl(x,z,.2,0,5.2);}
   const n=Math.round(hw*2/.7);for(let i=0;i<n;i++){const lx=-hw-.3+(i+.5)*(hw*2+.6)/n,[x,z]=F(lx,-.15);put('wood',GB,0x3a6a8a,[x,5.5,z],[(hw*2+.6)/n-.03,.14,4.4],[-.12,yaw,0],{ord:'YXZ',jit:.1,us:.5,vs:.8});}{const [x,z]=F(0,-.15);box(x,z,hw+.3,2.2,yaw,5.1,5.9);}/* v85: solid roof */
   {const [x,z]=F(0,1.85);sign(7,x,4.75,z,yaw,4.4);}/* v85: faces out, like the boards */for(const s of[-1,1]){const [x,z]=F(s*(hw-.4),1.4);lantern(x,4.2,z,.9);}
@@ -6855,8 +6855,8 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   // benches round the fountain (leaving the way in from the front and the way to the door free)
   for(let k=0;k<6;k++){const q=a0+PI*.35+k*PI*.26;const [bx,,bz]=[fx+Math.cos(q)*4.3,0,fz+Math.sin(q)*4.3];if(Math.hypot(bx,bz)<TH.RT(0)+1.2)continue;bench(bx,bz,PI/2-q);}
   // signposts at the way in
-  const tgt={1:at(TH.aT,TH.dT),2:at(TH.aA,TH.dA),3:at(PI/4,12.2),4:at(PI*5/4+.55,12.2),6:at(TH.aP,12.2),7:at(PI*.75+.64,12.2),8:at(TH.doors[0].a,9)};
-  for(const [e,list] of[[1,[8,1,2,7]],[-1,[3,6,4]]]){const q=a0+e*.5,[px,,pz]=at(q,15.4);put('wood',GY,DK,[px,1.9,pz],[.16,3.8,.16]);cyl(px,pz,.16,0,3.6);put('plain',GC,0x2a6a3a,[px,3.95,pz],[.3,.3,.3]);
+  const tgt={1:at(TH.aT,TH.dT),2:at(TH.aA,TH.dA),3:at(PI/4,12.7),4:at(3.95,12.7),6:at(TH.aP,12.7),7:at(PI*.75+.64,12.7),8:at(TH.doors[0].a,9)};
+  for(const [e,list] of[[1,[8,1,2,7]],[-1,[3,6,4]]]){const q=a0+e*.3,[px,,pz]=at(q,18.2);/* v85: further out, so the arrows don't go into the Daily Shop (Kyle) */put('wood',GY,DK,[px,1.9,pz],[.16,3.8,.16]);cyl(px,pz,.16,0,3.6);put('plain',GC,0x2a6a3a,[px,3.95,pz],[.3,.3,.3]);
    list.forEach((i,k)=>{const t=tgt[i];arrowSign(i,px,3.25-k*.62,pz,t[0],t[2],2.3);});}
   // "Stairs up" sign by the trunk door
   {const d=TH.doors[0],y=3.85,[x,,z]=at(d.a,RT(y)+.45);sign(8,x,y,z,face(d.a),2.4);}
@@ -6885,7 +6885,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   for(let k=0;k<8;k++){const q=back+.35+k/8*PI*2,[px,,pz]=[hx+Math.cos(q)*(rT-.5),0,hz+Math.sin(q)*(rT-.5)];if(Math.abs(Math.atan2(Math.sin(q-back),Math.cos(q-back)))<.2)continue;put('wood',GY,DK,[px,y+3.4,pz],[.28,6.8,.28]);cyl(px,pz,.28,y,y+6.8);}
   for(let k=0;k<26;k++){const q=k/26*PI*2,e=[hx+Math.cos(q)*(rT+1.2),y+6.6,hz+Math.sin(q)*(rT+1.2)];seg('wood',GB,k%2?0x8a3a2a:0x9a4a32,e,[hx,y+11,hz],2.6,.18,{us:.5,vs:.8});}
   for(let j=0;j<5;j++){const t0=j/5,t1=(j+1)/5;cyl(hx,hz,(rT+1.2)*(1-t0),y+6.6+4.4*t0,y+6.6+4.4*t1);}// v85: the roof is solid
-  for(let k=0;k<7;k++)put('leaf',GS,LEAF[k%5],[hx+R(-2,2),y+10.5+R(0,2),hz+R(-2,2)],[R(1.6,2.6),R(1.2,2),R(1.6,2.6)],[R(0,3),R(0,3),0]);
+  for(let k=0;k<7;k++){const a1=R(-2,2),a2=R(0,2),a3=R(-2,2),s1=R(1.6,2.6),s2=R(1.2,2),s3=R(1.6,2.6),r1=R(0,3),r2=R(0,3);}// v85: no leaf bush sitting on the roof's tip (looked like a floating tree); the R() calls keep the rest of the layout the same
   for(let k=0;k<10;k++){const q=k/10*PI*2+.2;lantern(hx+Math.cos(q)*(rT-1.6),y+5,hz+Math.sin(q)*(rT-1.6),1.4);}
   // perches all round the room
   for(let k=0;k<10;k++){const q=back+.5+k/10*(PI*2-1),[px,pz]=[hx+Math.cos(q)*(rT-1.7),hz+Math.sin(q)*(rT-1.7)];put('wood',GY,DK,[px,y+.75,pz],[.07,1.5,.07]);put('wood',GY,0x8a5a34,[px,y+1.5,pz],[.05,1,.05],[0,q,PI/2]);cyl(px,pz,.09,y,y+1.5);}
@@ -6943,12 +6943,12 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   SOLM.push(solBox(g.position.x+Math.sin(yaw+PI)*-.9,g.position.z+Math.cos(yaw+PI)*-.9,1.8,.36,yaw+PI,0,1.1));
   for(const s of[-1,1]){const l=new THREE.Group();l.position.set(s*2.4,1.35,-1.6);g.add(l);P(GY,wd3,[.05,1.3,.05],[0,-.65,0],l);P(GS,mat(0x3fe0c0,0x0a5a4a),[.12,.12,.12],[0,.05,0],l);}}
  // v85 (Kyle: "turn around the shops"): the Daily Shop, Golden Bundle, OG Bundle and the two boards used to face the trunk; now they face out, a little further in
- for(const [g,ang,r] of[[SHOPB&&SHOPB.g,PI/4,11.1],[GOLDB.g,PI*5/4+.55,12.5],[OGB.g,PI*.75,12.4],[RB.g,PI*.75+.47,11.4],[RB.g2,PI*.75+.8,11.4]]){if(!g)continue;const [x,,z]=at(ang,r);g.position.set(C.x+x,g.position.y,C.z+z);g.rotation.y=face(ang);g.updateMatrixWorld(true);}
+ for(const [g,ang,r] of[[SHOPB&&SHOPB.g,PI/4,11.6],[GOLDB.g,3.95,13],[OGB.g,PI*.75,12.9],[RB.g,PI*.75+.47,11.9],[RB.g2,PI*.75+.8,11.9]]){if(!g)continue;const [x,,z]=at(ang,r);g.position.set(C.x+x,g.position.y,C.z+z);g.rotation.y=face(ang);g.updateMatrixWorld(true);}
  TH.flush(root);}
 // the birds of the week on the Pet Shop perches (rebuilt when the set changes)
 function petUpdate(){if(!PETS.g)return;const si=petSetI();if(si!==PETS.set){PETS.set=si;for(const m of PETS.show)m.parent&&m.parent.remove(m);PETS.show=[];PETS.confirm=null;if(PETS.ui)PETS.ui.dirty=true;
   petSet().forEach((id,k)=>{const b=BY[id];if(!b)return;const m=makeBird(b,0);m.scale.setScalar(.55*(b.size||1));m.position.set(0,3.35,0);m.rotation.y=0;m.traverse(o=>{o.raycast=()=>{};});PETS.perch[k].add(m);PETS.show.push(m);
-   const lb=label(420,80,44);lb.set(b.name,RAR.pet.c);lb.position.set(0,4.1,0);lb.scale.multiplyScalar(.7);PETS.perch[k].add(lb);PETS.show.push(lb);});}
+   const lb=label(420,80,44);lb.material.depthTest=true;lb.material.depthWrite=false;/* v86: not through walls */lb.set(b.name,RAR.pet.c);lb.position.set(0,4.1,0);lb.scale.multiplyScalar(.7);PETS.perch[k].add(lb);PETS.show.push(lb);});}
  for(let k=0;k<PETS.show.length;k++){const m=PETS.show[k];if(m.isSprite)continue;flap(m,T+k,.2,5);m.rotation.y=Math.sin(T*.6+k)*.5;}}
 if(window.__NP)Object.assign(window.__NP,{PETS,buyPet,petSet,petUpdate,TH,THC,AR,TTC,TTS,ARENA,EVTOP});
 // ---------- v85: TALL SWAYING GRASS on the hub (Kyle's picture). One instanced mesh of grass clumps in a circle round the player, swaying in the wind.
