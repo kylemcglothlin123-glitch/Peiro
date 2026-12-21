@@ -285,6 +285,8 @@ const BOSSES=[
 ];
 // ---- v41: a biome world for every bird you can earn (no owner/OG/mod/bought birds), far away from the main island; each has its own boss ----
 const ARENA={x:-38,z:50,R:13,on:false};// v51 Battle Arena on the main island
+// v87: is (x,z) under/in the treehouse's Battle Arena branch, Trading Hall or ground deck (pad r)? Christmas trees and snowmen keep out
+function thFoot(x,z,r=0){const f=(q,d,R)=>Math.hypot(x-(THC.x+Math.cos(q)*d),z-(THC.z+Math.sin(q)*d))<R+r;return f(TH.aA,TH.dA,ARENA.R+5)||f(TH.aT,TH.dT,TH.rT+1)||Math.hypot(x-THC.x,z-THC.z)<TH.DECK+1+r;}
 // v84: the giant treehouse in the middle of the hub (where the market was). TH holds its layout; thBuild (world) and the TH block (rooms, signs, Pet Shop) build it.
 const THC=new V3(-15,0,4),TH={a0:.2,RT0:7.6,RIN:5.4,TOP:66,HOL:27.5,L1:8,L2:16,L3:24,R1:15.5,R2:13.5,R3:12,rise:8/23,DECK:16.5,FD:12.6,WFY:9.2,aT:1.7,aA:-1.6,aP:-1.1,
  dT:27,rT:9.5,dA:36,nests:[{a:2.75,d:21,r:5},{a:-2.95,d:20.5,r:4.6}],paths:[]};
@@ -714,12 +716,12 @@ for(const m of MT){const d=Math.hypot(x-m.x,z-m.z);if(d>=(m.br||m.r))continue;if
     const n=7-k;for(let j=0;j<n;j++){const q=j/n*PI*2+k,d=rr*.78;xi(GS0,XB[(j+k)%5],[x+Math.cos(q)*d,ry-.45*s,z+Math.sin(q)*d],[.11*s,.11*s,.11*s]);}}
    xi(GS0,star,[x,y0+5.1*s,z],[.3*s,.36*s,.12*s]);};
   // big tree in the middle (presents drop in front of it)
-  xtree(0,11,2.6);for(let k=0;k<8;k++){const q=k/8*PI*2,d=xr(2.2,3.2);P(GB,mat([0xd8343a,0x2f9a4a,0x3a6fd8,0xf2c230][k%4]),[.7,.55,.7],[Math.cos(q)*d,.28,11+Math.sin(q)*d],world,[0,q,0]);SOLM.push({t:'c',x:Math.cos(q)*d,z:11+Math.sin(q)*d,r:.4,y0:-1,y1:.55,p:0,st:1});}
-  for(let k=0;k<60;k++){const t=k/60,ry=1.6+t*10,q=t*PI*9,d=(1-t*.85)*3.6;xi(GS0,XB[k%5],[Math.cos(q)*d,ry,11+Math.sin(q)*d],[.13,.13,.13]);}
+  // v87 (Kyle): no big Christmas tree by the treehouse's way in any more (its presents and lights too). The xr() calls stay so the rest of the island is laid out the same.
+  for(let k=0;k<8;k++)xr(2.2,3.2);
   // more decorated trees around the island
-  let placed=0;for(let i=0;i<700&&placed<64;i++){const a=xr(0,PI*2),r=xr(16,ISLAND-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,2)||ridgeAt(x,z,2)||lairNear(x,z,21)||inPlat(x,z,2)||onMt(x,z,2)||nearFall(a)||mfxOcc(x,z,1.5)||(ROOM.pending&&Math.hypot(x-ROOM.pending.cx,z-ROOM.pending.cz)<ROOM.pending.br+4.6)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<3.5*(t.s||1)))continue;xtree(x,z,xr(1.1,1.7));placed++;}
+  let placed=0;for(let i=0;i<700&&placed<64;i++){const a=xr(0,PI*2),r=xr(16,ISLAND-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,2)||ridgeAt(x,z,2)||lairNear(x,z,21)||inPlat(x,z,2)||onMt(x,z,2)||nearFall(a)||mfxOcc(x,z,1.5)||(ROOM.pending&&Math.hypot(x-ROOM.pending.cx,z-ROOM.pending.cz)<ROOM.pending.br+4.6)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<3.5*(t.s||1)))continue;{const sz=xr(1.1,1.7);if(!thFoot(x,z,2.5*sz))xtree(x,z,sz);}placed++;}/* v87: none in the treehouse's arena, hall or deck (Kyle) */
   // snowmen and candy canes all over the island
-  {const sw=mat(0xf6f9ff),bk=mat(0x1a1a22),or=mat(0xff8a1a),rd=mat(0xd8343a),wh=mat(0xffffff);const CTOR=new THREE.TorusGeometry(.22,.11,6,10,PI),ok=(x,z,rr)=>!(mfxOcc(x,z,rr)||clear(x,z,rr)||ridgeAt(x,z,rr)||lairNear(x,z,20+rr)||inPlat(x,z,rr)||onMt(x,z,rr)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<2.5*(t.s||1)));
+  {const sw=mat(0xf6f9ff),bk=mat(0x1a1a22),or=mat(0xff8a1a),rd=mat(0xd8343a),wh=mat(0xffffff);const CTOR=new THREE.TorusGeometry(.22,.11,6,10,PI),ok=(x,z,rr)=>!(thFoot(x,z,rr)||mfxOcc(x,z,rr)||clear(x,z,rr)||ridgeAt(x,z,rr)||lairNear(x,z,20+rr)||inPlat(x,z,rr)||onMt(x,z,rr)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<2.5*(t.s||1)));
    let n=0;for(let i=0;i<300&&n<18;i++){const a=xr(0,PI*2),r=xr(20,ISLAND-10),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!ok(x,z,2))continue;n++;const s2=xr(.9,1.3),q=xr(0,PI*2);SOLM.push(solCyl(x,z,.62*s2,0,2.5*s2));
     xi(GS,sw,[x,.55*s2,z],[.7*s2,.6*s2,.7*s2]);xi(GS,sw,[x,1.35*s2,z],[.5*s2,.45*s2,.5*s2]);xi(GS,sw,[x,1.95*s2,z],[.36*s2,.34*s2,.36*s2]);
     xi(GY,bk,[x,2.38*s2,z],[.26*s2,.34*s2,.26*s2]);xi(GY,bk,[x,2.22*s2,z],[.42*s2,.04*s2,.42*s2]);xi(GC,or,[x+Math.sin(q)*.4*s2,1.95*s2,z+Math.cos(q)*.4*s2],[.06*s2,.3*s2,.06*s2],[PI/2,q,0]);
@@ -804,6 +806,18 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
    const [x,,z]=at(d.a,rr+.05);put('wood',GB,DK,[x,d.y1+.1,z],[d.w*2*rr+.8,.36,.55],[0,face(d.a),0]);
    // floor of the doorway
    const [fx,,fz]=at(d.a,(RIN+rr)/2);put('wood',GB,0x7a5232,[fx,d.y0-.1,fz],[d.w*2*RIN+.3,.2,rr-RIN+.6],[0,face(d.a),0]);box(fx,fz,(d.w*2*RIN+.3)/2,(rr-RIN+.6)/2,face(d.a),d.y0-.3,d.y0,1);}
+  // v87 (Kyle: the doorway looked weird and see-through): every doorway gets a solid wooden lining through the trunk's thickness:
+  // thick jambs on both sides, a lintel on top and a wedge-shaped floor, covering the gaps where you could see grass and sky through the bark
+  {const annS=(r0,r1,q0,q1,y0,y1,n=6)=>{const P=[],F=(a,b,c,d)=>{P.push(...a,...b,...c,...a,...c,...d);},V=(rr,q,y)=>[Math.cos(q)*rr,y,Math.sin(q)*rr];
+    for(let i=0;i<n;i++){const a=q0+(q1-q0)*i/n,b=q0+(q1-q0)*(i+1)/n;F(V(r1,a,y0),V(r1,a,y1),V(r1,b,y1),V(r1,b,y0));F(V(r0,a,y0),V(r0,b,y0),V(r0,b,y1),V(r0,a,y1));F(V(r0,a,y1),V(r0,b,y1),V(r1,b,y1),V(r1,a,y1));F(V(r0,a,y0),V(r1,a,y0),V(r1,b,y0),V(r0,b,y0));}
+    F(V(r0,q0,y0),V(r0,q0,y1),V(r1,q0,y1),V(r1,q0,y0));F(V(r0,q1,y0),V(r1,q1,y0),V(r1,q1,y1),V(r0,q1,y1));
+    const L=P.length/3;for(let i=0;i<L;i+=3){/* also the other winding, so it's solid from every side */}const Q=P.slice();for(let i=0;i<Q.length;i+=9){P.push(Q[i],Q[i+1],Q[i+2],Q[i+6],Q[i+7],Q[i+8],Q[i+3],Q[i+4],Q[i+5]);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g;};
+   for(const d of T0.doors){const ro=RT(Math.max(0,d.y0))+.95,ri=RIN-.08,jw=.1;
+    for(const e of[-1,1]){const qa=d.a+e*d.w,qb=d.a+e*(d.w+jw);put('wood',annS(ri,ro,Math.min(qa,qb),Math.max(qa,qb),d.y0,d.y1,1),DK,[0,0,0],[1,1,1],null,{jit:.03});
+     for(let k=0;k<=4;k++){const [x,,z]=at(d.a+e*(d.w+jw*.6),ri+(ro-ri)*k/4);cyl(x,z,.22,d.y0,d.y1);}}
+    put('wood',annS(ri,ro,d.a-d.w-jw,d.a+d.w+jw,d.y1,d.y1+.45,4),DK,[0,0,0],[1,1,1],null,{jit:.03});
+    put('wood',annS(RIN-.5,ro+.5,d.a-d.w-jw,d.a+d.w+jw,d.y0-.16,d.y0+.01,4),0x7a5232,[0,0,0],[1,1,1],null,{jit:.03});}}
   // trunk walls you bump into (inside and out), with gaps at the doors
   const NS=28;for(let i=0;i<NS;i++){const a=(i+.5)/NS*PI*2;const bands=[[-1,3.4],[3.4,T0.L1],[T0.L1,T0.L1+3],[T0.L1+3,T0.L2],[T0.L2,T0.L2+3],[T0.L2+3,T0.L3],[T0.L3,T0.L3+3],[T0.L3+3,T0.HOL+.5]];
    for(const [y0,y1] of bands){if(doorAt(a,(y0+y1)/2))continue;const ro=RT(Math.max(0,y0)),rm=(RIN+ro)/2+.1,dep=ro-RIN+.1,[x,,z]=at(a,rm);box(x,z,PI*2*rm/NS/2+.1,dep/2,face(a),y0,y1);}
@@ -876,7 +890,7 @@ const [ex,ez]=W(at(a0,rr+1.95)[0],at(a0,rr+1.95)[2]);const tq=a0+PI/2,hw=.75;
   for(let k=0;k<8;k++)MFX.mist.push(ex+R(-.6,.6),.5,ez+R(-.6,.6),R(0,1),.8);}
  // ---------- level 1: balcony ring, level 2: lookout ring ----------
  {const g1=[[a0,.36]],g2=[[a0,.4]];
-  ringFloor(T0.L1,RT(T0.L1)-.5,T0.R1,g1);railRing(T0.L1,T0.R1-.1,a0+.36,a0+PI*2-.36,[[T0.aT,.12],[T0.aA,.1]]);
+  ringFloor(T0.L1,RT(T0.L1)-.5,T0.R1,g1);railRing(T0.L1,T0.R1-.1,a0+.36,a0+PI*2-.36,[[T0.aT,.16],[T0.aA,.14]]);
   ringFloor(T0.L2,RT(T0.L2)-.5,T0.R2,g2);ringFloor(T0.L3,RT(T0.L3)-.5,T0.R3,[[a0,.42]]);railRing(T0.L3,T0.R3-.1,a0+.42,a0+PI*2-.42,[]);railRing(T0.L2,T0.R2-.1,a0+.4,a0+PI*2-.4,T0.nests.map(n=>[n.a,.16]));
   // the ends of the front gap: little railings across them
   for(const [y,rr,ga] of[[T0.L1,T0.R1,.36],[T0.L2,T0.R2,.4],[T0.L3,T0.R3,.42]])for(const e of[-1,1]){const q=a0+e*ga;seg('wood',GB,wd(),[...at(q,RT(y)+.2,y+1.05)].map((v,i)=>v),[...at(q,rr-.1,y+1.05)],.1,.1);const [mx,,mz]=at(q,(RT(y)+rr)/2);box(mx,mz,.12,(rr-RT(y))/2,face(q),y,y+1.15);}
@@ -4347,7 +4361,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=86;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=87;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6583,7 +6597,7 @@ function npcPanel(o,off,h=1.25){const p=uiPanel({W:1.05,H:.7,cw:768,ch:512,draw:
  const at=(a,r)=>MK.clone().add(new V3(Math.cos(a)*r,0,Math.sin(a)*r));
  const p1=at(-2.05,16)/* v85: beside the moved Pecs Store */,p2=at(PI,15.5);makeNpc(QBY.pip,p1,MK);makeNpc(QBY.granny,p2,MK);// v84: Pip and Moss moved a little so the treehouse shop rooms don't hide them
  makeNpc(QBY.moss,at(-.62,15.5),MK);makeNpc(QBY.bongo,at(1.72,15.5),MK);
- const pc=AR.c.clone().addScaledVector(AR.u,ARENA.R+3.2).addScaledVector(AR.w,-3.2);makeNpc(QBY.coach,pc,pc.clone().addScaledVector(AR.u,4));
+ const pc=AR.c.clone().addScaledVector(AR.u,ARENA.R+2).addScaledVector(AR.w,-2.3);/* v87: right where the bridge comes in, easy to reach (Kyle) */makeNpc(QBY.coach,pc,pc.clone().addScaledVector(AR.u,4));
  for(const id of['pip','granny','moss','bongo'])npcPanel(QNPC_M[id],new V3(1.05,0,.35));npcPanel(QNPC_M.coach,new V3(-1.05,0,.35));
  for(const o of Object.values(QNPC_M))o.ui.pn.rotation.y=o.ui.pn.position.x>0?-.35:.35;}
 
@@ -6679,7 +6693,7 @@ function onBtMsg(m){
  else if(m.t==='btmsg')btMsg(String(m.msg||''));}
 // ---------- the Arena Board (next to Coach Talon) ----------
 const BTB=uiPanel({W:1.5,H:1.0,cw:1024,ch:684,draw:btbDraw,press:btbPress});
-{const o=QNPC_M.coach,p=o.g.position.clone().addScaledVector(AR.w,-2.4);BTB.pn.position.set(p.x,AR.c.y+1.45,p.z);BTB.pn.lookAt(p.x+AR.u.x,AR.c.y+1.45,p.z+AR.u.z);world.add(BTB.pn);
+{const o=QNPC_M.coach,p=o.g.position.clone().addScaledVector(AR.w,-2.1);BTB.pn.position.set(p.x,AR.c.y+1.45,p.z);BTB.pn.lookAt(p.x+AR.u.x,AR.c.y+1.45,p.z+AR.u.z);world.add(BTB.pn);
  const g=new THREE.Group();g.position.set(p.x,AR.c.y,p.z);g.rotation.y=Math.atan2(AR.u.x,AR.u.z);world.add(g);const wd=mat(0x7a5232);for(const sx of[-.82,.82])P(GB,wd,[.12,2.1,.12],[sx,1.05,-.06],g);P(GB,wd,[1.75,.12,.14],[0,2.02,-.06],g);}
 function btbDraw(x,bt){rr(x,0,0,1024,684,28,'rgba(30,22,16,.95)');x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(4,4,1016,676,26);x.stroke();x.textBaseline='middle';
  x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 42px Nunito,sans-serif';x.fillText('⚔ Bird Battle Arena',28,48);x.textAlign='right';x.fillStyle='#fff';x.font='800 24px Nunito,sans-serif';x.fillText(`Wins ${S.bt.w|0} · Losses ${S.bt.l|0}`,996,48);
@@ -6853,7 +6867,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   // (Kyle: no PEIRO VR logo on the trunk)
   const [fx,,fz]=at(a0,TH.FD);
   // benches round the fountain (leaving the way in from the front and the way to the door free)
-  for(let k=0;k<6;k++){const q=a0+PI*.35+k*PI*.26;const [bx,,bz]=[fx+Math.cos(q)*4.3,0,fz+Math.sin(q)*4.3];if(Math.hypot(bx,bz)<TH.RT(0)+1.2)continue;bench(bx,bz,PI/2-q);}
+  for(let k=0;k<6;k++){const q=a0+PI*.35+k*PI*.26;const [bx,,bz]=[fx+Math.cos(q)*4.3,0,fz+Math.sin(q)*4.3];if(Math.hypot(bx,bz)<TH.RT(0)+1.2)continue;/* v87: no benches round the fountain (Kyle) */}
   // signposts at the way in
   const tgt={1:at(TH.aT,TH.dT),2:at(TH.aA,TH.dA),3:at(PI/4,12.7),4:at(3.95,12.7),6:at(TH.aP,12.7),7:at(PI*.75+.64,12.7),8:at(TH.doors[0].a,9)};
   for(const [e,list] of[[1,[8,1,2,7]],[-1,[3,6,4]]]){const q=a0+e*.3,[px,,pz]=at(q,18.2);/* v85: further out, so the arrows don't go into the Daily Shop (Kyle) */put('wood',GY,DK,[px,1.9,pz],[.16,3.8,.16]);cyl(px,pz,.16,0,3.6);put('plain',GC,0x2a6a3a,[px,3.95,pz],[.3,.3,.3]);
@@ -6862,8 +6876,8 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   {const d=TH.doors[0],y=3.85,[x,,z]=at(d.a,RT(y)+.45);sign(8,x,y,z,face(d.a),2.4);}
   // flower beds, barrels, crates, perches and big eggs
   for(let k=0;k<14;k++){const q=R(0,PI*2),d=R(10.4,15.6);if(TH.busy(q,.18)||Math.abs(Math.atan2(Math.sin(q-a0),Math.cos(q-a0)))<.7||TH.paths.some(p=>Math.abs(Math.atan2(Math.sin(q-p),Math.cos(q-p)))<.15)||Math.abs(Math.atan2(Math.sin(q-PI),Math.cos(q-PI)))<.4)continue;
-   const [x,,z]=at(q,d);if(k%3===0)barrel(x,z);else if(k%3===1)perch(x,z,R(0,3));else crate(x,z,R(0,3));}
-  for(const [q,d] of[[a0+.62,14.8],[a0-.75,14.6],[a0+2.35,15.4],[a0-2.2,15.4]]){if(TH.busy(q,.1))continue;const [x,,z]=at(q,d);bigEgg(x,z);}
+   const [x,,z]=at(q,d);if(k%3)R(0,3);/* v87: no barrels, crates or perches cluttering the way in (Kyle) */}
+  for(const [q,d] of[[a0+.62,14.8],[a0-.75,14.6],[a0+2.35,15.4],[a0-2.2,15.4]]){if(TH.busy(q,.1))continue;/* v87: no big eggs either */}
   for(const q of[a0-.33,a0+.33]){const [x,,z]=at(q,16.1);for(let i=0;i<4;i++){put('leaf',GS0,LEAF[i],[x+Math.cos(q+PI/2)*(i-1.5)*.45,.35,z+Math.sin(q+PI/2)*(i-1.5)*.45],[.4,.35,.4]);put('glow',GS0,[0xff7aa0,0xffd84a,0xc9a2ff,0xffffff][i],[x+Math.cos(q+PI/2)*(i-1.5)*.45,.65,z+Math.sin(q+PI/2)*(i-1.5)*.45],[.1,.1,.1],null,{jit:0});}}
   for(let k=0;k<10;k++){const q=a0+PI+(k-4.5)*.35,[x,,z]=at(q,16.2);if(TH.busy(q,.05)||Math.abs(Math.atan2(Math.sin(q-PI),Math.cos(q-PI)))<.4)continue;lantern(x,1.6,z,0);put('wood',GY,DK,[x,.7,z],[.06,1.4,.06]);}}
  function bench(x,z,yaw){put('wood',GB,wd(),[x,.5,z],[1.8,.1,.5],[0,yaw,0]);put('wood',GB,wd(),[x+Math.sin(yaw)*-.22,.85,z+Math.cos(yaw)*-.22],[1.8,.5,.08],[0,yaw,0]);for(const s of[-.75,.75])put('wood',GB,DK,[x+Math.cos(yaw)*s,.25,z-Math.sin(yaw)*s],[.1,.5,.45],[0,yaw,0]);box(x,z,.9,.25,yaw,0,.55,1);}
@@ -6882,7 +6896,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
    SOLM.push(solBox(TTC.x,TTC.z,.92,.75,0,y,y+.95));
    for(let k=0;k<4;k++){const q=PI/4+k*PI/2,[lx,lz]=[tx+Math.cos(q)*4.6,tz+Math.sin(q)*4.6];put('wood',GY,DK,[lx,y+1.1,lz],[.1,2.2,.1]);lantern(lx,y+2.35,lz,0);cyl(lx,lz,.12,y,y+2.3);}}
   // roof on 8 big posts: a cone of planks with leaves on top
-  for(let k=0;k<8;k++){const q=back+.35+k/8*PI*2,[px,,pz]=[hx+Math.cos(q)*(rT-.5),0,hz+Math.sin(q)*(rT-.5)];if(Math.abs(Math.atan2(Math.sin(q-back),Math.cos(q-back)))<.2)continue;put('wood',GY,DK,[px,y+3.4,pz],[.28,6.8,.28]);cyl(px,pz,.28,y,y+6.8);}
+  for(let k=0;k<8;k++){const q=back+.35+k/8*PI*2,[px,,pz]=[hx+Math.cos(q)*(rT-.5),0,hz+Math.sin(q)*(rT-.5)];if(Math.abs(Math.atan2(Math.sin(q-back),Math.cos(q-back)))<.42)continue;/* v87: wider way in (Kyle) */put('wood',GY,DK,[px,y+3.4,pz],[.28,6.8,.28]);cyl(px,pz,.28,y,y+6.8);}
   for(let k=0;k<26;k++){const q=k/26*PI*2,e=[hx+Math.cos(q)*(rT+1.2),y+6.6,hz+Math.sin(q)*(rT+1.2)];seg('wood',GB,k%2?0x8a3a2a:0x9a4a32,e,[hx,y+11,hz],2.6,.18,{us:.5,vs:.8});}
   for(let j=0;j<5;j++){const t0=j/5,t1=(j+1)/5;cyl(hx,hz,(rT+1.2)*(1-t0),y+6.6+4.4*t0,y+6.6+4.4*t1);}// v85: the roof is solid
   for(let k=0;k<7;k++){const a1=R(-2,2),a2=R(0,2),a3=R(-2,2),s1=R(1.6,2.6),s2=R(1.2,2),s3=R(1.6,2.6),r1=R(0,3),r2=R(0,3);}// v85: no leaf bush sitting on the roof's tip (looked like a floating tree); the R() calls keep the rest of the layout the same
@@ -6891,24 +6905,24 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   for(let k=0;k<10;k++){const q=back+.5+k/10*(PI*2-1),[px,pz]=[hx+Math.cos(q)*(rT-1.7),hz+Math.sin(q)*(rT-1.7)];put('wood',GY,DK,[px,y+.75,pz],[.07,1.5,.07]);put('wood',GY,0x8a5a34,[px,y+1.5,pz],[.05,1,.05],[0,q,PI/2]);cyl(px,pz,.09,y,y+1.5);}
   for(let k=0;k<4;k++){const q=back+1.2+k*1.3,[px,pz]=[hx+Math.cos(q)*(rT-2.8),hz+Math.sin(q)*(rT-2.8)];bench(px,pz,PI/2-q+PI);}
   // signs: over the bridge end and on the roof edge, both ways
-  {const [ex,,ez]=at(TH.aT,TH.dT-rT+.2);for(const s of[-1,1]){const q=TH.aT+s*.06,[px,,pz]=at(q,TH.dT-rT+.2);put('wood',GY,DK,[px,y+2,pz],[.2,4,.2]);}put('wood',GB,DK,[ex,y+4,ez],[3.6,.3,.3],[0,face(TH.aT)+PI/2,0]);sign(1,ex,y+4.65,ez,face(TH.aT)+PI,3.6,true);}
-  bridge([...at(TH.aT,TH.R1-.35,y)],[...at(TH.aT,TH.dT-rT+.3,y)],2.6);
+  {const [ex,,ez]=at(TH.aT,TH.dT-rT+.2);for(const s of[-1,1]){const q=TH.aT+s*.11,[px,,pz]=at(q,TH.dT-rT+.2);put('wood',GY,DK,[px,y+2,pz],[.2,4,.2]);}put('wood',GB,DK,[ex,y+4,ez],[4.6,.3,.3],[0,face(TH.aT)+PI/2,0]);sign(1,ex,y+4.65,ez,face(TH.aT)+PI,3.6,true);}
+  bridge([...at(TH.aT,TH.R1-.35,y)],[...at(TH.aT,TH.dT-rT+.3,y)],3.6);/* v87: wider, easier to walk in (Kyle) */
   // a giant branch holds it up, plus three log legs
   seg('bark',GY,0x5a3b24,at(TH.aT,TH.RT(3)-1,3),[hx*.9,y-2.7,hz*.9],2,2,{us:.4,vs:.3});/* v85: was poking up through the hall floor (Kyle) */for(let k=0;k<3;k++){const q=TH.aT+PI/2+k*PI*2/3,[lx,lz]=[hx+Math.cos(q)*rT*.62,hz+Math.sin(q)*rT*.62];seg('bark',GY,0x5e3e26,[lx,0,lz],[lx,y-.4,lz],.6,.6,{us:.4,vs:.3});cyl(lx,lz,.6,0,y-.5);seg('wood',GB,DK,[lx,y*.45,lz],[(lx+hx)/2,y-.45,(lz+hz)/2],.25,.25);}
   // big sign on the hall facing the plaza
   {const q=TH.aT-.55,[x,,z]=[hx+Math.cos(q-1)*(rT+.6),0,hz+Math.sin(q-1)*(rT+.6)];}}
  // ---- the Battle Arena on its giant branch (level 1): wooden platform, spectator stands, flags, lanterns ----
  {const ax=AR.c.x-C.x,az=AR.c.z-C.z,y=AR.c.y,PRr=ARENA.R+4.6,ent=Math.atan2(AR.u.z,AR.u.x);roundFloor(ax,az,y,PRr,.5,0x7a5232);
-  railRing2(ax,az,y,PRr-.1,ent,.11);
+  railRing2(ax,az,y,PRr-.1,ent,.17);
   // stands: two rows of seats round the back half
   for(let k=0;k<26;k++){const q=ent+PI-1.25+k/25*2.5;for(const [r0,h] of[[ARENA.R+1.6,.5],[ARENA.R+2.9,1]]){const [sx2,sz2]=[ax+Math.cos(q)*r0,az+Math.sin(q)*r0];put('wood',GB,k%2?0x8a5a34:0x7a4e2c,[sx2,y+h/2,sz2],[1.3,h,1.2],[0,PI/2-q,0],{us:.5,vs:.7});box(sx2,sz2,.68,.6,PI/2-q,y,y+h,1);}}
   for(let k=0;k<14;k++){const q=ent+.35+k/13*(PI*2-.7),[fx2,fz2]=[ax+Math.cos(q)*(PRr-.4),az+Math.sin(q)*(PRr-.4)];put('wood',GY,DK,[fx2,y+3,fz2],[.12,6,.12]);cyl(fx2,fz2,.12,y,y+6);
    put('plain',GB,k%2?0xd8343a:0x3a6fd8,[fx2+Math.cos(q+PI/2)*.6,y+5.3,fz2+Math.sin(q+PI/2)*.6],[1.1,.8,.04],[0,PI/2-q-PI/2,0],{jit:.03});put('plain',GS0,0xffd23a,[fx2,y+6.1,fz2],[.15,.15,.15]);
    if(k%2===0)lantern(fx2+Math.cos(q)*-.3,y+3.6,fz2+Math.sin(q)*-.3,0);}
-  bridge([...at(TH.aA,TH.R1-.35,y)],[...at(TH.aA,TH.dA-PRr+.4,y)],2.8);
-  {const [ex,,ez]=at(TH.aA,TH.dA-PRr+.3);for(const s of[-1,1]){const q=TH.aA+s*.05,[px,,pz]=at(q,TH.dA-PRr+.3);put('wood',GY,DK,[px,y+2,pz],[.22,4,.22]);}put('wood',GB,DK,[ex,y+4,ez],[3.6,.3,.3],[0,face(TH.aA)+PI/2,0]);sign(2,ex,y+4.65,ez,face(TH.aA)+PI,3.8,true);}
+  bridge([...at(TH.aA,TH.R1-.35,y)],[...at(TH.aA,TH.dA-PRr+.4,y)],3.6);
+  {const [ex,,ez]=at(TH.aA,TH.dA-PRr+.3);for(const s of[-1,1]){const q=TH.aA+s*.11,[px,,pz]=at(q,TH.dA-PRr+.3);put('wood',GY,DK,[px,y+2,pz],[.22,4,.22]);}put('wood',GB,DK,[ex,y+4,ez],[4.6,.3,.3],[0,face(TH.aA)+PI/2,0]);sign(2,ex,y+4.65,ez,face(TH.aA)+PI,3.8,true);}
   // the giant branch under it and log legs
-  seg('bark',GY,0x5a3b24,at(TH.aA,TH.RT(2)-1,2),[ax*.6,y-2.6,az*.6],3,3,{us:.4,vs:.3});seg('bark',GY,0x5a3b24,[ax*.6,y-2.6,az*.6],[ax*1.02,y-2.2,az*1.02],2,2,{us:.4,vs:.3});
+  seg('bark',GY,0x5a3b24,at(TH.aA,TH.RT(2)-1,2),[ax*.6,y-3.5,az*.6],3,3,{us:.4,vs:.3});seg('bark',GY,0x5a3b24,[ax*.6,y-3.5,az*.6],[ax*1.02,y-2.4,az*1.02],2,2,{us:.4,vs:.3});/* v87: lower, it poked up through the bridge */
   for(let k=0;k<6;k++){const q=ent+.5+k/6*PI*2,[lx,lz]=[ax+Math.cos(q)*PRr*.7,az+Math.sin(q)*PRr*.7];seg('bark',GY,0x5e3e26,[lx,0,lz],[lx,y-.5,lz],.75,.75,{us:.4,vs:.3});cyl(lx,lz,.75,0,y-.6);
    seg('wood',GB,DK,[lx,y*.4,lz],[lx+(ax-lx)*.3,y-.5,lz+(az-lz)*.3],.3,.3);for(let j=0;j<3;j++)put('leaf',GS0,LEAF[(k+j)%5],[lx+R(-1,1),R(.2,.5),lz+R(-1,1)],[R(.5,.9),R(.4,.7),R(.5,.9)]);}
   for(let k=0;k<8;k++){const q=k/8*PI*2,[vx,vz]=[ax+Math.cos(q)*(PRr+.1),az+Math.sin(q)*(PRr+.1)];vine(vx,y-.5,vz,R(1.5,3.5));}}
@@ -6918,7 +6932,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
    for(const hy of[.55,1.05])seg('wood',GB,wd(),[p0[0],y+hy,p0[1]],[p1[0],y+hy,p1[1]],.1,.12);box((p0[0]+p1[0])/2,(p0[1]+p1[1])/2,Math.hypot(p1[0]-p0[0],p1[1]-p0[1])/2,.12,PI/2-am,y,y+1.15);}}
  TH.railRing2=railRing2;
  // the Trading Hall railing (it has the opening toward the trunk)
- {const [hx,,hz]=at(TH.aT,TH.dT);railRing2(hx,hz,TH.L1,TH.rT-.1,TH.aT+PI,.13);}
+ {const [hx,,hz]=at(TH.aT,TH.dT);railRing2(hx,hz,TH.L1,TH.rT-.1,TH.aT+PI,.22);/* v87: wider way in */}
  // ---- bird nests on level 2: round branch platforms with birdhouses, perches and a hidden egg ----
  for(const n of TH.nests){const [nx,,nz]=at(n.a,n.d),y=TH.L2;roundFloor(nx,nz,y,n.r);railRing2(nx,nz,y,n.r-.1,n.a+PI,.3);bridge([...at(n.a,TH.R2-.35,y)],[...at(n.a,n.d-n.r+.3,y)],2.2);
   seg('bark',GY,0x5a3b24,at(n.a,TH.RT(y-5)-1,y-5),[nx,y-.8,nz],1.6,1.6,{us:.4,vs:.3});
@@ -6944,6 +6958,8 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   for(const s of[-1,1]){const l=new THREE.Group();l.position.set(s*2.4,1.35,-1.6);g.add(l);P(GY,wd3,[.05,1.3,.05],[0,-.65,0],l);P(GS,mat(0x3fe0c0,0x0a5a4a),[.12,.12,.12],[0,.05,0],l);}}
  // v85 (Kyle: "turn around the shops"): the Daily Shop, Golden Bundle, OG Bundle and the two boards used to face the trunk; now they face out, a little further in
  for(const [g,ang,r] of[[SHOPB&&SHOPB.g,PI/4,11.6],[GOLDB.g,3.95,13],[OGB.g,PI*.75,12.9],[RB.g,PI*.75+.47,11.9],[RB.g2,PI*.75+.8,11.9]]){if(!g)continue;const [x,,z]=at(ang,r);g.position.set(C.x+x,g.position.y,C.z+z);g.rotation.y=face(ang);g.updateMatrixWorld(true);}
+ // v87 (Kyle): the 8 glass cosmetic jars beside the Daily Shop stuck into other things, so they're gone (the shop's screen still shows and sells today's items)
+ if(SHOPB&&SHOPB.cases){for(const cs of SHOPB.cases)if(cs.cg.parent)cs.cg.parent.remove(cs.cg);SHOPB.cases=[];}
  TH.flush(root);}
 // the birds of the week on the Pet Shop perches (rebuilt when the set changes)
 function petUpdate(){if(!PETS.g)return;const si=petSetI();if(si!==PETS.set){PETS.set=si;for(const m of PETS.show)m.parent&&m.parent.remove(m);PETS.show=[];PETS.confirm=null;if(PETS.ui)PETS.ui.dirty=true;
