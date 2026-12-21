@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 88;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 89;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -16,7 +16,7 @@ const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655
 // Bans and removed roles. Saved to data/mod.json; Render's free plan wipes this file on redeploys and restarts.
 const DATA = path.join(__dirname, 'data', 'mod.json');
 // Bans go by device id, not IP, so people sharing wifi with a banned player (or you) aren't hit.
-let MOD = { og: [], race: [], bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [], reports: [] };
+let MOD = { race: [], bans: [], banNames: {}, banUntil: {}, banTO: {}, revoked: {}, orders: {}, deliver: {}, done: [], reports: [] };
 try { MOD = Object.assign(MOD, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch {}
 // v63: Content Creators (CC). Only an owner can give it, from the owner panel (no code to find). The server alone decides who shows
 // the CC tag: the player's game keeps a signed pass (HMAC of their device id) so it lasts through server restarts, and nobody can make one.
@@ -36,6 +36,45 @@ function ccCheck(c, tok) {
 // v69: Co-Owner role and owner-picked name colours use the same kind of signed pass as CC (what|device id), so they survive server wipes.
 const roleTok = (did, what) => crypto.createHmac('sha256', CC_KEY).update(what + '|' + did).digest('hex').slice(0, 32);
 const tokOk = (tok, want) => { tok = String(tok || '').replace(/[^0-9a-f]/g, '').slice(0, 32); return tok.length === 32 && crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(want)); };
+// ---------- v89: OG Bundle count that survives restarts ----------
+// Render's free plan wipes data/mod.json on every restart and update, which used to start the count over (and give out 100 more).
+// Now the list of OG players is also kept in every player's save, signed so nobody can change it. After a wipe the players hand it
+// back as they connect, and lists are merged, so a player is never counted twice. Entries are scrambled ids, not device ids.
+const OG_MAX = 100;
+const OG_LIST_MAX = 1200;     // 6 letters each, so the list fits in one message (MAX_MSG)
+const ogId = did => crypto.createHmac('sha256', CC_KEY).update('ogid|' + did).digest('base64url').slice(0, 6);
+const ogSign = l => crypto.createHmac('sha256', CC_KEY).update('oglist|' + l).digest('hex').slice(0, 32);
+const OGS = new Set(Array.isArray(MOD.ogl) ? MOD.ogl : []);
+// After a restart, wait a bit before giving new bundles: the first player back may have been away and hold an older, shorter list.
+const OG_SETTLE = process.env.OG_SETTLE ? Number(process.env.OG_SETTLE) : 15 * 60 * 1000;
+const ogReadyAt = OGS.size ? 0 : Date.now() + OG_SETTLE;
+const ogReady = () => ogKnown && Date.now() >= ogReadyAt;
+let ogKnown = OGS.size > 0;   // false after a wipe, until a player hands the list back or an OG from before v89 shows up
+function ogCount(c) { const wait = ogReady() ? 0 : 1; send(c, { t: 'ogcount', n: OGS.size, left: wait ? -1 : Math.max(0, OG_MAX - OGS.size), wait }); }
+function ogList(c) { const l = [...OGS].sort().slice(0, OG_LIST_MAX).join(''); if (l && c.ogl !== l) { c.ogl = l; send(c, { t: 'oglist', l, s: ogSign(l) }); } }
+function ogChanged() { MOD.ogl = [...OGS]; saveMod(); for (const o of wss.clients) if (o.ogHi) { ogList(o); ogCount(o); } }
+function ogAdd(id) { ogKnown = true; if (OGS.has(id)) return; OGS.add(id); ogChanged(); }
+function ogMerge(c, o) {
+  if (!o || typeof o.l !== 'string' || !o.l || o.l.length % 6 || o.l.length > OG_LIST_MAX * 6 || !/^[\w-]+$/.test(o.l) || !tokOk(o.s, ogSign(o.l))) return;
+  c.ogl = o.l; const n = OGS.size; ogKnown = true;
+  for (const id of o.l.match(/.{6}/g)) OGS.add(id);
+  if (OGS.size !== n) ogChanged();
+}
+function ogGive(c) {
+  if (!ogReady()) { c.ogWait = true; return; }
+  c.ogWait = false; const id = ogId(c.did);
+  if (OGS.has(id)) return send(c, { t: 'oggive', n: 0 });   // already on the list but their game never got it
+  if (OGS.size < OG_MAX) { ogAdd(id); send(c, { t: 'oggive', n: OGS.size }); }
+}
+// once the wait is over, new players who are already in the game get theirs without having to rejoin
+let ogWasReady = ogReady();
+setInterval(() => { if (ogWasReady || !ogReady()) return; ogWasReady = true; for (const c of wss.clients) if (c.ogHi) { if (c.ogWait) ogGive(c); ogCount(c); } }, Math.min(5000, OG_SETTLE)).unref();
+function ogHi(c, m) {
+  if (!c.did) return;
+  ogMerge(c, m.ogl);
+  if (m.og) ogAdd(ogId(c.did)); else ogGive(c);
+  c.ogHi = true; ogList(c); ogCount(c);
+}
 const NAME_COLS = ['red', 'orange', 'gold', 'lime', 'teal', 'sky', 'purple', 'pink', 'rainbow'];
 function coCheck(c, tok) {
   if (!c.did) return false; if (!MOD.co) MOD.co = {}; if (!MOD.coOff) MOD.coOff = {};
@@ -90,7 +129,6 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MSG });
 const lobbies = new Map();
-const OG_MAX = 100;
 let XDROP = 0, XSTOP = 0;
 const WORLD = { tod: null, wx: null, until: 0 };   // last owner-panel Christmas present drop (ms)   // lobby name -> Set of clients
 let nextId = 1;
@@ -167,10 +205,7 @@ wss.on('connection', (c, req) => {
       c.did = String(m.did || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32) || null;
       c.home = Number.isInteger(m.home) && m.home >= 0 && m.home < 6 ? m.home : 0;
       if (isBanned(c)) { send(c, banMsg(c)); return c.close(); }
-      // OG Bundle: the first 100 players (by device) get it automatically. Players who already have it are counted again after a server wipe.
-      if (c.did) { if (!Array.isArray(MOD.og)) MOD.og = []; const have = MOD.og.includes(c.did);
-        if (!have && (m.og || MOD.og.length < OG_MAX)) { MOD.og.push(c.did); saveMod(); if (!m.og) send(c, { t: 'oggive', n: MOD.og.length }); }
-        send(c, { t: 'ogcount', left: Math.max(0, OG_MAX - MOD.og.length) }); }
+      ogHi(c, m);
       if (c.did && MOD.deliver[c.did]) { for (const d of MOD.deliver[c.did]) send(c, { t: d.back ? 'ordback' : 'ordok', c: d.c, i: d.i }); delete MOD.deliver[c.did]; saveMod(); }
       c.cc = ccCheck(c, m.cct); c.co = coCheck(c, m.cot); c.nc = ncCheck(c, m.nc);
       const r = c.did && MOD.revoked[c.did];
@@ -980,7 +1015,7 @@ function act(admin, m) {
   if (m.a === 'giveog') {
     // v69 Staff panel: give the OG Bundle (OG Raven + OG Cap, Shades and Chain) to someone who missed the first 100
     if (!o.did) return say(admin, { msg: nm0 + ' has an old version of the game. Ask them to reload, then try again.' });
-    if (!Array.isArray(MOD.og)) MOD.og = []; if (!MOD.og.includes(o.did)) { MOD.og.push(o.did); saveMod(); }
+    o.ogWait = false; ogAdd(ogId(o.did));
     send(o, { t: 'oggive', n: 0 }); return say(admin, { msg: nm0 + ' got the OG Bundle 😎' });
   }
   if (m.a === 'namecol') {
@@ -1037,7 +1072,7 @@ const lobName = name => name.startsWith('public-') ? 'Public ' + name.slice(7) :
 function stats() {
   const list = [];
   for (const [name, set] of lobbies) if (set.size) list.push({ n: name.startsWith('public-') ? 'Public ' + name.slice(7) : name.replace(/^peiro-/, '').toUpperCase(), c: set.size, pub: name.startsWith('public-'),
-    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0, cc: o.cc ? 1 : 0, co: o.co ? 1 : 0, og: o.did && Array.isArray(MOD.og) && MOD.og.includes(o.did) ? 1 : 0, nc: o.nc || undefined })) });
+    players: [...set].slice(0, 40).map(o => ({ id: o.id, nm: nameOf(o), ro: roleOf(o), k: o.admin ? 1 : 0, cc: o.cc ? 1 : 0, co: o.co ? 1 : 0, og: o.did && OGS.has(ogId(o.did)) ? 1 : 0, nc: o.nc || undefined })) });
   list.sort((a, b) => (b.pub - a.pub) || (b.c - a.c));
   // v61: open reports for the Reports panel, with whether the reported player is online (and in which lobby) right now
   const reps = (MOD.reports || []).filter(r => !r.done).slice(-40).reverse().map(r => {
