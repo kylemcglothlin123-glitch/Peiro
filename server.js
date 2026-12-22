@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 93;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 94;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -182,18 +182,18 @@ wss.on('connection', (c, req) => {
   c.on('message', (raw, isBin) => {
     const now = Date.now();
     if (isBin) {
-      // voice chat: 40 ms of mic audio, passed on to players in the same lobby who have voice on
+      // voice chat: 40 ms of mic audio, passed on to everyone in the same lobby (v94: you hear others even with your own mic off)
       if (now - (c.vwin || 0) > 1000) { c.vwin = now; c.vn = 0; }
       if (++c.vn > 30 || !c.lobby || raw.length > 1200 || isBanned(c)) return;
       const idb = Buffer.from(c.id);
       // v52: an owner who turned on "talk to everyone" is heard in every lobby (first byte 0 marks it)
       if (c.gv && rankOf(c) >= 2) {
         const out = Buffer.concat([Buffer.from([0, idb.length]), idb, raw]);
-        for (const o of wss.clients) if (o !== c && o.lobby && o.state && o.state.vc === 1 && o.readyState === 1) o.send(out, { binary: true });
+        for (const o of wss.clients) if (o !== c && o.lobby && o.state && o.readyState === 1) o.send(out, { binary: true });
         return;
       }
       const out = Buffer.concat([Buffer.from([idb.length]), idb, raw]);
-      for (const o of lobbies.get(c.lobby) || []) if (o !== c && o.state && o.state.vc === 1 && o.readyState === 1) o.send(out, { binary: true });
+      for (const o of lobbies.get(c.lobby) || []) if (o !== c && o.state && o.readyState === 1) o.send(out, { binary: true });
       return;
     }
     if (now - c.win > 1000) { c.win = now; c.n = 0; }
@@ -232,7 +232,7 @@ wss.on('connection', (c, req) => {
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
     else if (m.t === 'chat' && c.lobby) chatMsg(c, m);
     else if ((m.t === 'report' || m.t === 'bug' || m.t === 'madd') && c.lobby) reportMsg(c, m);
-    else if (m.t === 'gvc') { const on = !!m.on && rankOf(c) >= 2; if (on !== !!c.gv) { c.gv = on; send(c, { t: 'gvc', on }); if (on) chatSys('📢 ' + nameOf(c) + ' is talking to the whole server. Turn your voice on to hear them.'); } }
+    else if (m.t === 'gvc') { const on = !!m.on && rankOf(c) >= 2; if (on !== !!c.gv) { c.gv = on; send(c, { t: 'gvc', on }); if (on) chatSys('📢 ' + nameOf(c) + ' is talking to the whole server.'); } }
     else if (m.t === 'staff') {
       // the game says this player has an owner or mod bird: open the owner/mod panel for them (unless that role was taken away)
       const ro = m.ro === 'Owner' ? 'owner' : m.ro === 'Mod' ? 'mod' : '';
