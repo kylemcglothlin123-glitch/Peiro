@@ -103,9 +103,10 @@ function addOrder(c, o) {
 }
 // ---------- v96: players with a lot of Pecs they didn't buy are put on the Reports panel by themselves ----------
 // Each game tells the server how many Pecs it has. The server adds up what every player bought (orders the owner confirmed) and what
-// the owner panel gave them. That record is also kept in the player's save as a signed pass, so it survives restarts like the OG list.
-const PEC_LIMIT = 10000;      // reported when Pecs minus bought Pecs is more than this
+// owners and mods gave them (owner panel or trading table). Pecs from other players are not excused. That record is also kept in the player's save as a signed pass, so it survives restarts like the OG list.
+const PEC_LIMIT = 10000;      // reported when Pecs, minus bought and staff-given Pecs, is more than this
 const PEC_AGAIN = 10000;      // after a report is cleared, they need this many more before they are reported again
+const PEC_TRADE_MAX = 5000;   // the most Pecs a regular player can put in one trade (index.html has the same number)
 const ORDER_PECS = { b0: 400, b1: 1000, b2: 2200, b3: 5000 };
 const pecTok = (did, b, g) => roleTok(did, 'pecs:' + b + ':' + g);
 const pecLedger = did => { if (!MOD.pecs) MOD.pecs = {}; return Object.hasOwn(MOD.pecs, did) ? MOD.pecs[did] : { b: 0, g: 0 }; };
@@ -121,19 +122,25 @@ function pecCredit(c, bought, given) {
   MOD.pecs[c.did] = { b, g }; saveMod();
   send(c, { t: 'pecrec', b, g, k: pecTok(c.did, b, g) });
 }
+// Pecs from an owner or mod: a number, 'inf' (infinite) or 'noinf' (infinite turned off, which empties their Pecs)
+function pecGiven(c, v) {
+  if (v === 'inf') pecCredit(c, 0, 999999999);
+  else if (v === 'noinf') pecCredit(c, 0, -pecLedger(c.did).g);
+  else if (v > 0) pecCredit(c, 0, v);
+}
 function sendOrder(c, d) { pecCredit(c, (ORDER_PECS[d.i] || 0) * (d.back ? -1 : 1), 0); send(c, { t: d.back ? 'ordback' : 'ordok', c: d.c, i: d.i }); }
 function pecCheck(c, m) {
   if (!c.did || !Number.isFinite(m.n) || rankOf(c) > 0) return;   // owners, co-owners and mods are never reported
-  const n = Math.max(0, Math.min(999999999, Math.floor(m.n))), l = pecLedger(c.did), extra = n - l.b;
+  const n = Math.max(0, Math.min(999999999, Math.floor(m.n))), l = pecLedger(c.did), extra = n - l.b - l.g;
   if (extra <= PEC_LIMIT) return;
   if (!MOD.pecOk) MOD.pecOk = {};
   if (Object.hasOwn(MOD.pecOk, c.did) && extra < MOD.pecOk[c.did] + PEC_AGAIN) return;
   const f = v => v.toLocaleString('en-US');
-  const tx = '💰 ' + (m.inf ? 'Infinite' : f(n)) + ' Pecs · ' + f(l.b) + ' bought' + (l.g ? ' · ' + f(l.g) + ' given' : '');
+  const tx = '💰 ' + (m.inf ? 'Infinite' : f(n)) + ' Pecs · ' + f(l.b) + ' bought' + (l.g ? ' · ' + f(l.g) + ' given by staff' : '');
   const r = MOD.reports.find(q => q.auto && !q.done && q.tdid === c.did);
   if (r) { if (extra > r.extra) { r.extra = extra; r.tx = tx; r.nm = nameOf(c); r.lobby = c.lobby; saveMod(); } return; }
   repPush({ k: 'rep', auto: 1, extra, by: 'Auto check', nm: nameOf(c), tdid: c.did, trk: 0, lobby: c.lobby, tx, t: Date.now() });
-  for (const s of wss.clients) if (rankOf(s) > 0) send(s, { t: 'repnote', msg: '🚩 ' + nameOf(c) + ' has ' + (m.inf ? 'infinite' : f(n)) + ' Pecs (' + f(l.b) + ' bought). Check the Reports panel.' });
+  for (const s of wss.clients) if (rankOf(s) > 0) send(s, { t: 'repnote', msg: '🚩 ' + nameOf(c) + ' has ' + (m.inf ? 'infinite' : f(n)) + ' Pecs (' + f(l.b) + ' bought' + (l.g ? ', ' + f(l.g) + ' given by staff' : '') + '). Check the Reports panel.' });
 }
 function deliverTo(did) { for (const c of wss.clients) if (c.did === did && c.readyState === 1) return c; return null; }
 function saveMod() { try { fs.mkdirSync(path.dirname(DATA), { recursive: true }); fs.writeFileSync(DATA, JSON.stringify(MOD)); } catch {} }
@@ -506,6 +513,8 @@ function tradeMsg(c, m) {
     if (![...tr.ready.values()].every(Boolean)) return tradeEnd(tr, 'Trade cancelled: someone no longer had everything they offered.');
     const A = tr.off.get(tr.a), B = tr.off.get(tr.b);
     tr.a.trade = tr.b.trade = null;
+    if (rankOf(tr.a) > 0) pecGiven(tr.b, A.pecs);
+    if (rankOf(tr.b) > 0) pecGiven(tr.a, B.pecs);
     send(tr.a, { t: 'tdone', give: A, get: B });
     send(tr.b, { t: 'tdone', give: B, get: A });
     tabAfter(tr);
@@ -513,6 +522,7 @@ function tradeMsg(c, m) {
   }
   if (m.t === 'toffer') {
     const o = cleanOffer(m); if (!o) return;
+    if (o.pecs > PEC_TRADE_MAX && !rankOf(c)) { o.pecs = PEC_TRADE_MAX; send(c, { t: 'tmsg', msg: 'Players can give up to 5,000 Pecs at a time.' }); }
     tr.off.set(c, o); tr.acc.clear(); tr.conf.clear(); tr.stage = 'offer';
     return tradeSync(tr);
   }
@@ -942,7 +952,7 @@ function act(admin, m) {
   if (m.a === 'giftall') {
     // owner panel: give every player online the same gift
     const g = giftOf(m.x); if (!g) return;
-    let n = 0; for (const o of wss.clients) if (o.lobby && o.readyState === 1) { if (g.pecs > 0) pecCredit(o, 0, g.pecs); send(o, { t: 'gift', ...g, all: 1 }); n++; }
+    let n = 0; for (const o of wss.clients) if (o.lobby && o.readyState === 1) { pecGiven(o, g.pecs); send(o, { t: 'gift', ...g, all: 1 }); n++; }
     return say(admin, { msg: 'Gave everyone a gift (' + n + ' players).' });
   }
   if (m.a === 'world') {
@@ -1076,7 +1086,7 @@ function act(admin, m) {
   }
   if (m.a === 'gift') {
     const g = giftOf(m.x); if (!g) return;
-    if (g.pecs > 0) pecCredit(o, 0, g.pecs);
+    pecGiven(o, g.pecs);
     send(o, { t: 'gift', ...g });
     return say(admin, {msg: 'Sent to ' + nm0 + '.' });
   }

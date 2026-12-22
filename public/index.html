@@ -2098,6 +2098,7 @@ function canGive(o){if(!o)return false;const need={};for(const [id,v] of o.birds
 // ---------- trading table (server runs the trade; both players must accept, then confirm) ----------
 const TRD={view:'idle',st:null,reqs:[],mine:{birds:[],pecs:0},pick:0,msg:'',msgT:0,panels:[]};
 function tSend(m){if(NET.ws&&NET.room&&NET.room.raw)NET.room.raw(m);}
+const PEC_TRADE_MAX=5000;// regular players can give at most this many Pecs per trade (server.js has the same number)
 function tOffer(){tSend({t:'toffer',birds:TRD.mine.birds,pecs:TRD.mine.pecs});}
 function tMsg(s,col='#ffe9a8'){TRD.msg=s;TRD.msgC=col;TRD.msgT=T+6;tDirty();}
 function tDirty(){for(const p of TRD.panels)p.dirty=true;}
@@ -2191,7 +2192,7 @@ function ttDrawPick(sd,x,bt){rr(x,0,0,768,512,26,'rgba(20,28,60,.95)');x.strokeS
 function ttPickPress(a){const k=a[0];sfx(800,.04,'square',.03);if(!TRD.st||TRD.view==='confirm')return;
  if(k==='tpg'){TTS.pg=Math.max(0,TTS.pg+a[1]);}
  else if(k==='tsel'){TTS.sel=a[1];}
- else if(k==='pec'){const max=S.infP?1e7:(S.pecs|0);TRD.mine.pecs=Math.max(0,Math.min(max,(TRD.mine.pecs|0)+a[1]));tOffer();}
+ else if(k==='pec'){const have=S.infP?1e7:(S.pecs|0),max=admRank()?have:Math.min(have,PEC_TRADE_MAX);if(max<have&&(TRD.mine.pecs|0)+a[1]>max)tMsg('Players can give up to 5,000 Pecs at a time.','#ffb3a3');TRD.mine.pecs=Math.max(0,Math.min(max,(TRD.mine.pecs|0)+a[1]));tOffer();}
  else if(k==='add'){if(TRD.mine.birds.length>=5)return;if(TRD.mine.birds.length+1>=totalBirds()){tMsg('You have to keep at least one bird.','#ff9a9a');return;}
   const at=Math.max(0,Math.min(TRD.mine.birds.length,TTS.sel<5?TTS.sel:TRD.mine.birds.length));TRD.mine.birds.splice(at,0,[a[1],a[2]]);tOffer();TTS.sel=Math.min(4,TRD.mine.birds.length);sfx(660,.12,'sine',.06,1.5);}
  ttDirty();}
