@@ -1182,7 +1182,7 @@ function bgmStep(t,k,st){const m=BGMOODS[k],q=60/m.bpm/2,bar=BGM.bar%8,i=st%8,ci
 function bgmMood(){if(FCON)return FC.bossOn?'boss':'cave';if(BF.b||(EV.on&&EV.inArena)||(NPON&&GR.ph==='fight'))return 'boss';if(NPON)return XMS.mus?'':'np';return BGM.e<-.05?'night':'day';}
 function bgmTick(){if(!AC||!BGM.g)return;const now=AC.currentTime;
  // dip under voice chat: anyone talking near you, or the owner talking to everyone
- let talk=(VC.lvl||0)>.03;if(VC.on){for(const e of VC.pcs.values())if(e.lt>T-.3&&e.lvl>.02&&e.g.gain.value>0)talk=true;if(VC.all)for(const e of VC.all.values())if(e.next>now)talk=true;}
+ let talk=(VC.lvl||0)>.03;{for(const e of VC.pcs.values())if(e.lt>T-.3&&e.lvl>.02&&e.g.gain.value>0)talk=true;if(VC.all)for(const e of VC.all.values())if(e.next>now)talk=true;}
  BGM.duck+=((talk?.3:1)-BGM.duck)*.25;
  BGM.want=bgmMood();// '' = quiet (the North Pole music box is playing carols)
  const vol=running&&!document.hidden&&BGM.want?(+S.mus||0):0;BGM.g.gain.setTargetAtTime(Math.pow(vol,1.5)*1.5*BGM.duck,now,.25);
@@ -4391,7 +4391,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=93;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=94;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4633,7 +4633,7 @@ async function vcSet(on,auto){if(on===VC.on||VC.busy)return;if(!auto)VC.off=!on;
   catch(e){VC.busy=false;S.voice=0;save();vcUI();if(MA.st!=='wait')toast(INAPP?'Mic blocked. Get the newest Peiro app on SideQuest and allow the microphone when it asks.':renderer.xr.isPresenting?'Mic blocked. Leave VR, press "Voice chat" on the start menu and allow the mic, then Enter VR.':'Mic blocked. Allow the microphone for this site, then try again.',7,'#ffb3a3');return;}
   try{await vcMic();}catch(e){VC.busy=false;for(const t of VC.st.getTracks())t.stop();VC.st=null;toast('Could not start the mic ('+(e.message||e.name)+').',5,'#ffb3a3');return;}
   VC.busy=false;VC.on=true;VC.heard=false;S.voice=1;save();toast(auto?'🎤 Your mic is on. Press V (or Voice) to mute.':'Voice chat on. Players near you can hear you.',4,'#7dff9a');}
- else{VC.on=false;S.voice=0;save();vcStopMic();if(CHT.gv)gvSet(false);toast('Muted. Voice chat off.',2);}
+ else{VC.on=false;S.voice=0;save();vcStopMic();if(CHT.gv)gvSet(false);toast('Mic off. You can still hear everyone.',2.5);}
  vcUI();drawTab();}
 async function vcMic(){const src0=AC.createMediaStreamSource(VC.st),sink=AC.createGain();
  // v54: clean up the mic before it is squeezed to 12 kHz 8-bit: cut rumble, cut highs that would alias (crackle), and a fast compressor so shouting doesn't clip
@@ -4658,21 +4658,21 @@ function vcSoft(v){const a=Math.abs(v);if(a<.55)return v;const o=.55+.4*Math.tan
 // all voices go through one gentle limiter + a lowpass that smooths the 12 kHz playback
 function vcBus(){if(VC.bus&&VC.bus.context===AC)return VC.bus;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7200;lp.Q.value=.6;const cp=AC.createDynamicsCompressor();cp.threshold.value=-10;cp.knee.value=6;cp.ratio.value=8;cp.attack.value=.002;cp.release.value=.15;lp.connect(cp);cp.connect(AC.destination);VC.bus=lp;return lp;}
 // audio from another player: [id length][id][mu-law samples]
-function vcRecv(ab){const u=new Uint8Array(ab),n=u[0];if(n===0){vcRecvAll(u);return;}if(!n||u.length<n+2)return;const id=String.fromCharCode(...u.subarray(1,1+n));if(!VC.on||!AC)return;const a=NET.peers.get(id);if(!a)return;
+function vcRecv(ab){const u=new Uint8Array(ab),n=u[0];if(n===0){vcRecvAll(u);return;}if(!n||u.length<n+2)return;const id=String.fromCharCode(...u.subarray(1,1+n));if(!AC)return;const a=NET.peers.get(id);if(!a)return;
  let e=VC.pcs.get(id);if(!e){const g=AC.createGain(),pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=2.5;pn.rolloffFactor=1.1;pn.maxDistance=80;g.connect(pn);pn.connect(vcBus());e={g,pn,next:0,lvl:0};VC.pcs.set(id,e);}
  const L=u.length-1-n,buf=AC.createBuffer(1,L,VSR),ch=buf.getChannelData(0);let s=0;for(let k=0;k<L;k++){const v=MUD[u[1+n+k]];ch[k]=v;s+=v*v;}e.lvl=Math.max(e.lvl,Math.sqrt(s/L));e.lt=T;
  const now=AC.currentTime;if(e.next<now+.02||e.next>now+.6)e.next=now+.16;const bs=AC.createBufferSource();bs.buffer=buf;bs.connect(e.g);bs.start(e.next);e.next+=buf.duration;}
 // an owner talking to the whole server: [0][id length][id][mu-law samples], played without 3D position
-function vcRecvAll(u){const n=u[1];if(!n||u.length<n+3||!VC.on||!AC)return;const id=String.fromCharCode(...u.subarray(2,2+n));if(VC.mute.has(id))return;
+function vcRecvAll(u){const n=u[1];if(!n||u.length<n+3||!AC)return;const id=String.fromCharCode(...u.subarray(2,2+n));if(VC.mute.has(id))return;
  if(!VC.all)VC.all=new Map();let e=VC.all.get(id);if(!e){const g=AC.createGain();g.gain.value=1.15;g.connect(vcBus());e={g,next:0};VC.all.set(id,e);}
  const L=u.length-2-n,buf=AC.createBuffer(1,L,VSR),ch=buf.getChannelData(0);for(let k=0;k<L;k++)ch[k]=MUD[u[2+n+k]];
  const now=AC.currentTime;if(e.next<now+.02||e.next>now+.6)e.next=now+.16;const bs=AC.createBufferSource();bs.buffer=buf;bs.connect(e.g);bs.start(e.next);e.next+=buf.duration;}
 function vcDrop(id){const e=VC.pcs.get(id);if(!e)return;VC.pcs.delete(id);try{e.g.disconnect();e.pn.disconnect();}catch(x){}}
 // called for each other player every frame: place their voice at their head and show the speaker icon
-function vcPeer(id,a,theirs){let e=VC.pcs.get(id);if((!VC.on||!theirs)&&e){vcDrop(id);e=null;}
+function vcPeer(id,a,theirs){let e=VC.pcs.get(id);if(!theirs&&e&&!(e.lt>T-2)){vcDrop(id);e=null;}theirs=theirs||!!(e&&e.lt>T-2);
  if(!a.vi){a.vi=new THREE.Sprite(new THREE.SpriteMaterial({map:VCI.idle,depthTest:false,transparent:true}));a.vi.scale.setScalar(.2);a.vi.renderOrder=15;a.g.add(a.vi);}
  a.vi.visible=!!theirs;if(!theirs)return;a.vi.position.copy(a.lb.position).add(AV_Q.set(0,.22,0));
- let talk=false;if(e&&VC.on){e.lvl*=.9;talk=e.lt>T-.25&&e.lvl>.02;
+ let talk=false;if(e){e.lvl*=.9;talk=e.lt>T-.25&&e.lvl>.02;
   const muted=VC.mute.has(id),dist=a.h.distanceTo(tmp.setFromMatrixPosition(camera.matrixWorld));e.g.gain.value=muted||dist>60?0:1.6;
   if(e.pn.positionX){e.pn.positionX.value=a.h.x;e.pn.positionY.value=a.h.y;e.pn.positionZ.value=a.h.z;}else e.pn.setPosition(a.h.x,a.h.y,a.h.z);}
  const tx=VC.mute.has(id)?VCI.mute:talk?VCI.talk:VCI.idle;if(a.vi.material.map!==tx){a.vi.material.map=tx;a.vi.material.needsUpdate=true;}
@@ -4680,7 +4680,7 @@ function vcPeer(id,a,theirs){let e=VC.pcs.get(id);if((!VC.on||!theirs)&&e){vcDro
  // VR: touch the speaker icon with a hand to mute/unmute that player
  if(renderer.xr.isPresenting&&!(a.viT>T))for(const c of hands){if(!c.userData.src)continue;c.getWorldPosition(tmp2);a.vi.getWorldPosition(AV_T);if(tmp2.distanceTo(AV_T)<.16){vcMuteT(id);a.viT=T+1;haptic(c.userData.src,.6,40);break;}}}
 function vcMuteT(id){if(VC.mute.has(id))VC.mute.delete(id);else VC.mute.add(id);const a=NET.peers.get(id);toast((VC.mute.has(id)?'Muted ':'Unmuted ')+(a&&a.base||'player'),2);vcUI();}
-function vcListen(){if(!AC||!VC.on)return;const L=AC.listener;camera.getWorldPosition(tmp);camera.getWorldDirection(tmp2);const up=AV_Q.set(0,1,0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+function vcListen(){if(!AC)return;const L=AC.listener;camera.getWorldPosition(tmp);camera.getWorldDirection(tmp2);const up=AV_Q.set(0,1,0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
  if(L.positionX){L.positionX.value=tmp.x;L.positionY.value=tmp.y;L.positionZ.value=tmp.z;L.forwardX.value=tmp2.x;L.forwardY.value=tmp2.y;L.forwardZ.value=tmp2.z;L.upX.value=up.x;L.upY.value=up.y;L.upZ.value=up.z;}
  else{L.setPosition(tmp.x,tmp.y,tmp.z);L.setOrientation(tmp2.x,tmp2.y,tmp2.z,up.x,up.y,up.z);}
  const h=$('vcHud');if(h){const t=(VC.lvl||0)>.03;if(h.dataset.t!==String(t)){h.dataset.t=t;h.style.opacity=t?1:.6;h.textContent=t?'🎤 Talking...':CHT.gv?'📢 Everyone can hear you (V)':'🎤 Mic on · V to mute';}}}
@@ -4732,7 +4732,7 @@ function maHtml(){const b=MA.st==='blocked';$('maT').style.color=b?'#ff9a9a':'';
  $('maYes').textContent=b?'Try again':'🎤 Turn mic on';$('maYes').disabled=MA.st==='wait';}
 async function maYes(){if(VC.busy)return;MA.st='wait';maHtml();if(MA.open&&renderer.xr.isPresenting)maDraw();VC.off=false;await vcSet(true);
  if(VC.on){maClose();return;}const st=await micPerm();MA.st=st==='granted'?'ask':'blocked';if(!MA.open)maOpen(MA.st);else{maHtml();if(renderer.xr.isPresenting)maDraw();}}
-function maNo(){VC.off=true;maClose();toast('Mic off. Press V or the Voice button to turn it on later.',3.5,'#ffb3a3');}
+function maNo(){VC.off=true;maClose();toast('Mic off. You can still hear everyone. Press V or the Voice button to talk.',4,'#ffb3a3');}
 $('maYes').addEventListener('click',maYes);$('maNo').addEventListener('click',maNo);
 addEventListener('keydown',e=>{if(!MA.open||renderer.xr.isPresenting)return;if(e.code==='KeyY'){e.preventDefault();e.stopImmediatePropagation();maYes();}else if(e.code==='KeyN'){e.preventDefault();e.stopImmediatePropagation();maNo();}},true);
 // VR: the same card floats in front of you; poke a button or point at it and pull the trigger
