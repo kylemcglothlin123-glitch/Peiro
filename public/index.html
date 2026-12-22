@@ -183,7 +183,7 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
     <details class="howd"><summary>How to play</summary><ul class="how">
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
       <li>Each boss lives in its own map, reached through a tunnel from the hub. The maps change every week. A boss drops its own special egg 10% of the time.</li>
-      <li>Eggs hatch on their own (40 seconds to 2 minutes). Stand at the nest and hold E, or rub the egg with your hands in VR, to hatch it six times faster.</li>
+      <li>Eggs hatch on their own, even while you are not playing. Common eggs take 20 seconds, a Royal egg takes 5 minutes and the rarest eggs take 1 hour. Stand at the nest and hold E, or rub the egg with your hands in VR, to hatch it six times faster.</li>
       <li>Bosses wait in their arenas and only fight when you come close. Jump over their shockwave rings, punch fireballs back, press X to dodge (dodge right as something hits you for a Perfect Dodge), and keep hitting for a combo: every 10 hits sets off a finisher shockwave.</li>
       <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
       <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height , squeeze the left grip to pop up a small bird picker on your hand and tap a bird with your right hand to ride it, X to hop on or off, B for your bird's attack, Y to dodge (dodge right as something hits you for a Perfect Dodge), double-tap the right stick (press it down twice) to open the code pad on your left wrist.</li>
@@ -262,7 +262,8 @@ const BIRDS=[
 const BY=Object.fromEntries(BIRDS.map(b=>[b.id,b]));
 // rarity weights per egg tier: common, uncommon, rare, epic, legendary
 const ODDS={1:[85,13,2,0,0],2:[70,24,5.5,.5,0],3:[55,30,12,2.7,.3],4:[40,35,18,6,1],5:[20,35,30,12,3]};
-const HATCH={1:40,2:60,3:90,4:120,5:150};
+const HATCH={1:20,2:40,3:60,4:300,5:3600};// v97: seconds to hatch; common eggs are quick, Royal 5 minutes, Shiny (the rarest) 1 hour. Boss eggs use the time of the egg they hatch like
+const hatchW=s=>{const [n,u]=s>=3600?[Math.round(s/3600),'hour']:s>=60?[Math.round(s/60),'minute']:[s,'second'];return `${n} ${u}${n===1?'':'s'}`;};
 const EGGN={1:'Speckled egg',2:'Mossy egg',3:'Sky egg',4:'Royal egg',5:'Shiny egg'};
 const VARS=[{n:'Classic',t:null,w:62,sw:14},{n:'Snow',t:0xffffff,k:.7,w:6,sw:7},{n:'Midnight',t:0x1c2a6a,k:.55,w:5,sw:7},{n:'Ruby',t:0xd0202a,k:.55,w:3,sw:6},{n:'Golden',t:0xffc21a,k:.6,w:.6,sw:5},
  {n:'Emerald',t:0x17a34a,k:.55,w:4,sw:6},{n:'Ocean',t:0x1a8fd8,k:.55,w:4,sw:6},{n:'Sunset',t:0xff7a2a,k:.5,w:3,sw:6},{n:'Lavender',t:0xb48cff,k:.55,w:3,sw:6},{n:'Bubblegum',t:0xff7ac8,k:.55,w:2.5,sw:5},
@@ -2241,7 +2242,7 @@ function dropCarry(vel){if(!CARRY)return;const g=CARRY.g,wp=g.getWorldPosition(n
  LOOSE.push({tier:CARRY.tier,g,vel:(vel||new V3()).clone().clampLength(0,14),rest:false,spin:rnd(-3,3)});CARRY=null;sfx(380,.07,'triangle',.05);save();}
 function eggNear(c){c.getWorldPosition(tmp3);for(const e of shelf)if(tmp3.distanceTo(e.g.position)<.32)return true;for(const e of LOOSE)if(tmp3.distanceTo(e.g.position)<.32)return true;return false;}
 function eggToNest(tier,at){const sl=freeSlot();if(sl<0){if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}return false;}
- putInNest(tier,0,sl);burst(NEST.clone().add(new V3(0,.5,0)),EGGC[tier][0],14,3);toast(`${EGGN[tier]} is in your nest. It hatches in ${fmt(HATCH[tier])}.`,3.5,'#ffd27a');chime();chAdd('nest',1);save();return true;}
+ putInNest(tier,0,sl);burst(NEST.clone().add(new V3(0,.5,0)),EGGC[tier][0],14,3);toast(`${EGGN[tier]} is in your nest. It hatches in ${hatchW(HATCH[tier])}${HATCH[tier]>=300?', even while you are away':''}.`,3.5,'#ffd27a');chime();chAdd('nest',1);save();return true;}
 const NESTC=()=>NEST.clone().add(new V3(0,.35,0));
 let EGP=null;
 function eggUpdate(dt,vr){
@@ -3501,7 +3502,7 @@ $('grid').addEventListener('click',e=>{const c=e.target.closest('.b.own');if(!c)
 function toggleBook(on=!bookOpen){bookOpen=on;$('book').hidden=!on;if(on){renderBook();if(document.pointerLockElement)document.exitPointerLock();}else if(running&&$('menu').hidden&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 function renderBook(){const n=BIRDS.filter(b=>S.owned[b.id]).length;$('bookCnt').textContent=`${n} of ${BIRDS.length} found`;
  $('grid').innerHTML=BIRDS.map(b=>{const o=S.owned[b.id];return `<div class="b${o?' own':''}${S.buddy===b.id?' bud':''}" data-id="${b.id}" style="--r:${RAR[b.r].c}"><img alt="" src="${o?snap[b.id].onURL:snap[b.id].offURL}"><h3>${o?b.name:'???'}</h3><small>${RAR[b.r].n}${o?' · ×'+o+' · Lv '+plvOf(b.id).l:''}</small>${o?`<span class="dots">${VARS.map((x,v)=>`<i title="${x.n}" style="background:${(S.vars[b.id]||[]).includes(v)?'#'+tint(b.body,v).toString(16).padStart(6,'0'):'transparent'}"></i>`).join('')}</span>`:''}<em>${o||(b.r!=='owner'&&b.r!=='mod')?ABIL[b.id].n:(b.r==='mod'?'Mods only: needs a code':'Owner only: needs a code')}</em>${o?`<em>${S.buddy===b.id?'Your buddy · tap to ride':b.walk?'Tap to ride (runs, no flying)':'Tap to ride'}</em>`:''}</div>`;}).join('');
- $('odds').innerHTML='<b>What each egg can hatch</b><span>Every boss lives in its own map and drops its own special egg 10% of the time. A boss egg hatches like the next egg up, and a bird map\'s egg often hatches that map\'s bird.</span>'+[1,2,3,4,5].map(t=>`<span>${EGGN[t]}${t<5?' (events, codes, rewards)':' (rare drop, better colors)'}</span><div>${ODDS[t].map((w,i)=>w?`<i title="${RAR[RKEYS[i]].n} ${w}%" style="width:${w}%;background:${RAR[RKEYS[i]].c}"></i>`:'').join('')}</div>`).join('')+`<span>${RKEYS.map(k=>`<b style="color:${RAR[k].c}">${RAR[k].n}</b>`).join(' · ')}</span>`;}
+ $('odds').innerHTML='<b>What each egg can hatch</b><span>Every boss lives in its own map and drops its own special egg 10% of the time. A boss egg hatches like the next egg up, and a bird map\'s egg often hatches that map\'s bird.</span>'+[1,2,3,4,5].map(t=>`<span>${EGGN[t]}${t<5?' (events, codes, rewards)':' (rare drop, better colors)'} · hatches in ${hatchW(HATCH[t])}</span><div>${ODDS[t].map((w,i)=>w?`<i title="${RAR[RKEYS[i]].n} ${w}%" style="width:${w}%;background:${RAR[RKEYS[i]].c}"></i>`:'').join('')}</div>`).join('')+`<span>${RKEYS.map(k=>`<b style="color:${RAR[k].c}">${RAR[k].n}</b>`).join(' · ')}</span>`;}
 function drawBoard(cv=boardC,tx=boardT,sel=-1){const x=cv.getContext('2d'),W=1024,H=768;x.textAlign='left';x.fillStyle='#1d2a44';x.fillRect(0,0,W,H);
  const n=BIRDS.filter(b=>S.owned[b.id]).length;x.fillStyle='#ffb35c';x.font='64px "Lilita One",sans-serif';x.textBaseline='top';x.fillText('Bird index',36,22);
  x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.textAlign='right';if(sel>=0){x.font='800 24px Nunito,sans-serif';x.fillText('Stick: move  ·  Trigger: ride  ·  Stick click: close',W-36,44);}else x.fillText(`${n} / ${BIRDS.length} birds`,W-36,36);x.textAlign='center';
@@ -4124,7 +4125,7 @@ function update(dt,vr){
   let near=Math.hypot(feet.x-g.position.x,feet.z-g.position.z)<(e.big?2.8:RIDE.on?2.5:1.5)&&rig.position.y-(e.base||0)<(RIDE.on?4:e.big?3:2);if(e.big&&(T-e.t0>180||!RLM.cur))near=true;// left the map or waited 3 min: it still goes to your hedge
   if(vr)for(const c of hands){c.getWorldPosition(tmp);if(tmp.distanceTo(g.position)<.7)near=true;}
   if(near&&S.tut>=TUT.length){if(addShelf(e.tier)){burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} ${e.big?'flew straight':'went'} to your stone hedge. Carry it to your nest to hatch it.`,4,'#ffd27a');chime();save();}else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your stone hedge is full of eggs. Carry some to your nest!',3,'#ffb3a3');}}
-  else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${fmt(HATCH[e.tier])}.`,3.5,'#ffd27a');chime();save();}
+  else if(near){const sl=freeSlot();if(sl>=0){TUTF.egg=true;putInNest(e.tier,0,sl);burst(g.position,EGGC[e.tier][0],14,3);scene.remove(g);groundEggs.splice(i,1);toast(`${EGGN[e.tier]} sent to your nest. It hatches in ${hatchW(HATCH[e.tier])}${HATCH[e.tier]>=300?', even while you are away':''}.`,3.5,'#ffd27a');chime();save();}
    else if(T-PL.fullMsg>4){PL.fullMsg=T;toast('Your nest is full. Hatch an egg first!',3,'#ffb3a3');}}}
  hedgeUpdate(vr);cosUpdate(vr);evUpdate(dt,vr);ttUpdate();eggUpdate(dt,vr);goldUpdate();roomUpdate();ogUpdate();rbUpdate();
  // --- nest
@@ -4132,7 +4133,7 @@ function update(dt,vr){
  const warmKey=K.KeyE&&Math.hypot(feet.x-NEST.x,feet.z-NEST.z)<3.5&&Math.abs(feet.y-NEST.y)<2.5;
  for(const e of [...nest]){let warm=warmKey;
   if(vr)for(const c of hands){if(!c.userData.src)continue;c.getWorldPosition(tmp);if(tmp.distanceTo(e.p)<.45&&c.userData.vel.length()>.35)warm=true;}
-  if(warm){e.readyAt-=dt*5000;e.warm=Math.min(1,e.warm+dt*3);if(Math.random()<dt*8)burst(e.p.clone().add(new V3(0,.4,0)),0xffa040,1,1.2);}else e.warm=Math.max(0,e.warm-dt*2);
+  if(warm){e.readyAt-=dt*5000;if(T-(e.savT||0)>3){e.savT=T;save();}/* v97: keep the time you rubbed off, even if the game closes */e.warm=Math.min(1,e.warm+dt*3);if(Math.random()<dt*8)burst(e.p.clone().add(new V3(0,.4,0)),0xffa040,1,1.2);}else e.warm=Math.max(0,e.warm-dt*2);
   const rem=(e.readyAt-Date.now())/1000;
   e.g.rotation.z=Math.sin(T*(rem<6?24:3))*(rem<6?.18:.03)+(e.warm?Math.sin(T*30)*.05:0);
   e.g.children[0].material=mat(EGGC[e.tier][0],e.warm>.1?0x663300:(e.tier>=3?0x222233:0));
@@ -4149,7 +4150,7 @@ function update(dt,vr){
   if(S.tut<TUT.length&&!(focus&&focusD<40))$('bossN').textContent='Tutorial island';
   {const bb=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(bb){const left=(abCd[bb.id]||0)-T,L=plvOf(bb.id).l,sr=L>=10&&SUPER[bb.id]&&(SUPC[bb.id]||0)>=PLSC;$('abil').textContent=`${bb.name} Lv ${L}: ${sr?'⚡ '+SUPER[bb.id].n+' READY':ABIL[bb.id].n}  ·  ${left>0?left.toFixed(1)+'s':(document.body.classList.contains('touch')?'tap Power':'press R')}`;}else $('abil').textContent='';}
   $('cnt').textContent=`${BIRDS.filter(b=>S.owned[b.id]).length}/${BIRDS.length}`;
-  $('nestH').innerHTML=[0,1,2].map(i=>{const e=nest.find(n=>n.slot===i);return `<span>${e?`Egg ${'★'.repeat(e.tier)} ${fmt((e.readyAt-Date.now())/1000)}`:'Empty nest spot'}</span>`;}).join('');
+  $('nestH').innerHTML=[0,1,2].map(i=>{const e=nest.find(n=>n.slot===i);return `<span>${e?`Egg ${'★'.repeat(BEGG[e.tier]?Math.min(5,BEGG[e.tier].t+1):e.tier)} ${fmt((e.readyAt-Date.now())/1000)}`:'Empty nest spot'}</span>`;}).join('');
   if(vr){wrist.visible=!!S.wcard;if(S.wcard)drawWrist();}}
 }
 const hazards=[];
@@ -4394,7 +4395,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=96;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=97;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
