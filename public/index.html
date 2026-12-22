@@ -343,7 +343,7 @@ if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,ogl:S.ogl||null,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',co:S.co||'',nc:S.nc||null,mus:+S.mus,musLast:S.musLast,clouds:S.clouds===0?0:1,cam:S.cam,lr:S.lr,fc:S.fc||{}}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,ogl:S.ogl||null,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',co:S.co||'',nc:S.nc||null,pr:S.pr||null,mus:+S.mus,musLast:S.musLast,clouds:S.clouds===0?0:1,cam:S.cam,lr:S.lr,fc:S.fc||{}}));}catch(e){}}
 // ---------- pets that level up (v49): every bird earns XP while you ride and fight with it, up to Lv 25 ----------
 if(!S.plv||typeof S.plv!=='object')S.plv={};
 const PLMAX=25,PLSC=40;// max level, super meter size
@@ -2098,6 +2098,7 @@ function canGive(o){if(!o)return false;const need={};for(const [id,v] of o.birds
 // ---------- trading table (server runs the trade; both players must accept, then confirm) ----------
 const TRD={view:'idle',st:null,reqs:[],mine:{birds:[],pecs:0},pick:0,msg:'',msgT:0,panels:[]};
 function tSend(m){if(NET.ws&&NET.room&&NET.room.raw)NET.room.raw(m);}
+const PEC_TRADE_MAX=5000;// regular players can give at most this many Pecs per trade (server.js has the same number)
 function tOffer(){tSend({t:'toffer',birds:TRD.mine.birds,pecs:TRD.mine.pecs});}
 function tMsg(s,col='#ffe9a8'){TRD.msg=s;TRD.msgC=col;TRD.msgT=T+6;tDirty();}
 function tDirty(){for(const p of TRD.panels)p.dirty=true;}
@@ -2191,7 +2192,7 @@ function ttDrawPick(sd,x,bt){rr(x,0,0,768,512,26,'rgba(20,28,60,.95)');x.strokeS
 function ttPickPress(a){const k=a[0];sfx(800,.04,'square',.03);if(!TRD.st||TRD.view==='confirm')return;
  if(k==='tpg'){TTS.pg=Math.max(0,TTS.pg+a[1]);}
  else if(k==='tsel'){TTS.sel=a[1];}
- else if(k==='pec'){const max=S.infP?1e7:(S.pecs|0);TRD.mine.pecs=Math.max(0,Math.min(max,(TRD.mine.pecs|0)+a[1]));tOffer();}
+ else if(k==='pec'){const have=S.infP?1e7:(S.pecs|0),max=admRank()?have:Math.min(have,PEC_TRADE_MAX);if(max<have&&(TRD.mine.pecs|0)+a[1]>max)tMsg('Players can give up to 5,000 Pecs at a time.','#ffb3a3');TRD.mine.pecs=Math.max(0,Math.min(max,(TRD.mine.pecs|0)+a[1]));tOffer();}
  else if(k==='add'){if(TRD.mine.birds.length>=5)return;if(TRD.mine.birds.length+1>=totalBirds()){tMsg('You have to keep at least one bird.','#ff9a9a');return;}
   const at=Math.max(0,Math.min(TRD.mine.birds.length,TTS.sel<5?TTS.sel:TRD.mine.birds.length));TRD.mine.birds.splice(at,0,[a[1],a[2]]);tOffer();TTS.sel=Math.min(4,TRD.mine.birds.length);sfx(660,.12,'sine',.06,1.5);}
  ttDirty();}
@@ -3094,6 +3095,8 @@ const admTR=p=>p.k?3:p.ro==='Owner'||p.co?2:p.ro==='Mod'?1:0;
 const admRank=()=>({mod:1,owner:2,coowner:1,kyle:3})[NET.role]||0;
 // tell the server if you're an owner or mod (from your birds), so you get the panel
 setInterval(()=>{if(!NET.ws||!NET.room||!NET.room.raw||!NET.hello)return;const r=myRole();if(r!==NET.sentRole){NET.sentRole=r;NET.room.raw({t:'staff',ro:r});}},1500);
+// v96: tell the server how many Pecs you have (after your role), so players with lots of Pecs they didn't buy show up on the Reports panel
+setInterval(()=>{if(!NET.ws||!NET.room||!NET.room.raw||!NET.hello||!NET.room.connected()||NET.sentRole===null)return;const n=S.infP?999999999:Math.floor(+S.pecs||0);if(n!==NET.sentPecs){NET.sentPecs=n;NET.room.raw({t:'pecs',n,inf:S.infP?1:undefined});}},3000);
 const BANS=[['1 day',1440],['5 days',7200],['10 days',14400],['1 month',43200],['5 months',216000],['10 months',432000],['1 year',525600],['Forever',0]];
 const TOUTS=[['5 min',5],['10 min',10],['30 min',30],['1 hour',60]];
 const WXB=[['☀️ Day','day'],['🌙 Night','night'],['🌤️ Clear','clear'],['❄️ Snow','snow'],['🌧️ Rain','rain'],['⛈️ Storm','storm'],['↺ Normal','auto']];
@@ -4391,7 +4394,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=95;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=96;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4435,7 +4438,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home,og:S.og?1:0,ogl:S.ogl||undefined,cct:S.cc||undefined,cot:S.co||undefined,nc:S.nc&&S.nc.c?S.nc:undefined});sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});setTimeout(()=>{if(S.orders&&S.orders.length)sendRaw({t:'orders',list:S.orders.map(o=>({c:o.c,i:o.i,paid:o.paid?1:undefined}))});},4000);for(const f of ccb)f(true);};
+  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home,og:S.og?1:0,ogl:S.ogl||undefined,cct:S.cc||undefined,cot:S.co||undefined,nc:S.nc&&S.nc.c?S.nc:undefined,pr:S.pr||undefined});NET.sentPecs=null;sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});setTimeout(()=>{if(S.orders&&S.orders.length)sendRaw({t:'orders',list:S.orders.map(o=>({c:o.c,i:o.i,paid:o.paid?1:undefined}))});},4000);for(const f of ccb)f(true);};
   ws.onmessage=e=>{if(typeof e.data!=='string'){vcRecv(e.data);return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
@@ -4453,6 +4456,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(m.t==='gift')getGift(m);
    else if(m.t==='slot'){NET.slot=m.n;setHome(m.n);}
    else if(m.t==='full'){if(NET.onFull)NET.onFull(m.lobby);}
+   else if(m.t==='pecrec'){S.pr={b:m.b,g:m.g,t:String(m.k||'')};save();}// v96: signed record of bought and given Pecs
    else if(m.t==='ordok')orderArrived(m);
    else if(m.t==='ordack'){S.orders=S.orders.filter(o=>o.c!==m.c);save();}
    else if(m.t==='ordback')takeBack(m);

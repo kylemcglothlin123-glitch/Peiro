@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 95;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 96;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -100,6 +100,47 @@ function addOrder(c, o) {
   if (MOD.orders[code] || MOD.done.includes(code)) return;
   if (Object.keys(MOD.orders).length >= 300) return;
   MOD.orders[code] = { c: code, i: o.i, did: c.did, nm: nameOf(c), t: Date.now(), given: !!o.paid }; saveMod();
+}
+// ---------- v96: players with a lot of Pecs they didn't buy are put on the Reports panel by themselves ----------
+// Each game tells the server how many Pecs it has. The server adds up what every player bought (orders the owner confirmed) and what
+// owners and mods gave them (owner panel or trading table). Pecs from other players are not excused. That record is also kept in the player's save as a signed pass, so it survives restarts like the OG list.
+const PEC_LIMIT = 10000;      // reported when Pecs, minus bought and staff-given Pecs, is more than this
+const PEC_AGAIN = 10000;      // after a report is cleared, they need this many more before they are reported again
+const PEC_TRADE_MAX = 5000;   // the most Pecs a regular player can put in one trade (index.html has the same number)
+const ORDER_PECS = { b0: 400, b1: 1000, b2: 2200, b3: 5000 };
+const pecTok = (did, b, g) => roleTok(did, 'pecs:' + b + ':' + g);
+const pecLedger = did => { if (!MOD.pecs) MOD.pecs = {}; return Object.hasOwn(MOD.pecs, did) ? MOD.pecs[did] : { b: 0, g: 0 }; };
+function pecHi(c, o) {
+  if (!c.did || !o || typeof o !== 'object' || !Number.isSafeInteger(o.b) || !Number.isSafeInteger(o.g)) return;
+  pecLedger(c.did);
+  if (!Object.hasOwn(MOD.pecs, c.did) && tokOk(o.t, pecTok(c.did, o.b, o.g))) { MOD.pecs[c.did] = { b: o.b, g: o.g }; saveMod(); }
+}
+// call when Pecs are handed over (or taken back), while the player is connected
+function pecCredit(c, bought, given) {
+  if (!c.did || (!bought && !given)) return;
+  const l = pecLedger(c.did), b = Math.max(0, l.b + bought), g = l.g + given;
+  MOD.pecs[c.did] = { b, g }; saveMod();
+  send(c, { t: 'pecrec', b, g, k: pecTok(c.did, b, g) });
+}
+// Pecs from an owner or mod: a number, 'inf' (infinite) or 'noinf' (infinite turned off, which empties their Pecs)
+function pecGiven(c, v) {
+  if (v === 'inf') pecCredit(c, 0, 999999999);
+  else if (v === 'noinf') pecCredit(c, 0, -pecLedger(c.did).g);
+  else if (v > 0) pecCredit(c, 0, v);
+}
+function sendOrder(c, d) { pecCredit(c, (ORDER_PECS[d.i] || 0) * (d.back ? -1 : 1), 0); send(c, { t: d.back ? 'ordback' : 'ordok', c: d.c, i: d.i }); }
+function pecCheck(c, m) {
+  if (!c.did || !Number.isFinite(m.n) || rankOf(c) > 0) return;   // owners, co-owners and mods are never reported
+  const n = Math.max(0, Math.min(999999999, Math.floor(m.n))), l = pecLedger(c.did), extra = n - l.b - l.g;
+  if (extra <= PEC_LIMIT) return;
+  if (!MOD.pecOk) MOD.pecOk = {};
+  if (Object.hasOwn(MOD.pecOk, c.did) && extra < MOD.pecOk[c.did] + PEC_AGAIN) return;
+  const f = v => v.toLocaleString('en-US');
+  const tx = '💰 ' + (m.inf ? 'Infinite' : f(n)) + ' Pecs · ' + f(l.b) + ' bought' + (l.g ? ' · ' + f(l.g) + ' given by staff' : '');
+  const r = MOD.reports.find(q => q.auto && !q.done && q.tdid === c.did);
+  if (r) { if (extra > r.extra) { r.extra = extra; r.tx = tx; r.nm = nameOf(c); r.lobby = c.lobby; saveMod(); } return; }
+  repPush({ k: 'rep', auto: 1, extra, by: 'Auto check', nm: nameOf(c), tdid: c.did, trk: 0, lobby: c.lobby, tx, t: Date.now() });
+  for (const s of wss.clients) if (rankOf(s) > 0) send(s, { t: 'repnote', msg: '🚩 ' + nameOf(c) + ' has ' + (m.inf ? 'infinite' : f(n)) + ' Pecs (' + f(l.b) + ' bought' + (l.g ? ', ' + f(l.g) + ' given by staff' : '') + '). Check the Reports panel.' });
 }
 function deliverTo(did) { for (const c of wss.clients) if (c.did === did && c.readyState === 1) return c; return null; }
 function saveMod() { try { fs.mkdirSync(path.dirname(DATA), { recursive: true }); fs.writeFileSync(DATA, JSON.stringify(MOD)); } catch {} }
@@ -206,7 +247,8 @@ wss.on('connection', (c, req) => {
       c.home = Number.isInteger(m.home) && m.home >= 0 && m.home < 6 ? m.home : 0;
       if (isBanned(c)) { send(c, banMsg(c)); return c.close(); }
       ogHi(c, m);
-      if (c.did && MOD.deliver[c.did]) { for (const d of MOD.deliver[c.did]) send(c, { t: d.back ? 'ordback' : 'ordok', c: d.c, i: d.i }); delete MOD.deliver[c.did]; saveMod(); }
+      pecHi(c, m.pr);
+      if (c.did && MOD.deliver[c.did]) { for (const d of MOD.deliver[c.did]) sendOrder(c, d); delete MOD.deliver[c.did]; saveMod(); }
       c.cc = ccCheck(c, m.cct); c.co = coCheck(c, m.cot); c.nc = ncCheck(c, m.nc);
       const r = c.did && MOD.revoked[c.did];
       if (r) for (const what of r) send(c, { t: 'revoke', what });
@@ -239,6 +281,7 @@ wss.on('connection', (c, req) => {
       c.staff = ro && !(c.did && (MOD.revoked[c.did] || []).includes(ro)) ? ro : null;
       sendRole(c);
     }
+    else if (m.t === 'pecs' && c.lobby) { if (c.state) pecCheck(c, m); else c.pecWait = m; }   // no name yet: wait for their first update
     else if (m.t === 'order' && c.did) { addOrder(c, m.o); }
     else if (m.t === 'orders' && c.did && Array.isArray(m.list)) { for (const o of m.list.slice(0, 20)) { addOrder(c, o); const k = String(o && o.c || '').toUpperCase(); if (MOD.orders[k] && MOD.orders[k].did === c.did && c.state && c.state.nm) MOD.orders[k].nm = nameOf(c); } }
     else if (m.t === 'revoked' && c.pendingRevoke) {
@@ -256,7 +299,7 @@ wss.on('connection', (c, req) => {
       if (c.cc) m.d.cc = 1; else delete m.d.cc;  // only the server says who is a Content Creator
       if (c.co) m.d.co = 1; else delete m.d.co;  // v69: ...and who is a Co-Owner
       if (c.nc) m.d.nc = c.nc; else delete m.d.nc;  // ...and who has an owner-given name colour
-      c.state = m.d; c.lastP = now; c.away = false;   // a player who was hidden as gone shows up again for everyone
+      c.state = m.d; c.lastP = now; c.away = false; if (c.pecWait) { pecCheck(c, c.pecWait); c.pecWait = null; }   // a player who was hidden as gone shows up again for everyone
       for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'p', id: c.id, d: m.d });
     }
   });
@@ -470,6 +513,8 @@ function tradeMsg(c, m) {
     if (![...tr.ready.values()].every(Boolean)) return tradeEnd(tr, 'Trade cancelled: someone no longer had everything they offered.');
     const A = tr.off.get(tr.a), B = tr.off.get(tr.b);
     tr.a.trade = tr.b.trade = null;
+    if (rankOf(tr.a) > 0) pecGiven(tr.b, A.pecs);
+    if (rankOf(tr.b) > 0) pecGiven(tr.a, B.pecs);
     send(tr.a, { t: 'tdone', give: A, get: B });
     send(tr.b, { t: 'tdone', give: B, get: A });
     tabAfter(tr);
@@ -477,6 +522,7 @@ function tradeMsg(c, m) {
   }
   if (m.t === 'toffer') {
     const o = cleanOffer(m); if (!o) return;
+    if (o.pecs > PEC_TRADE_MAX && !rankOf(c)) { o.pecs = PEC_TRADE_MAX; send(c, { t: 'tmsg', msg: 'Players can give up to 5,000 Pecs at a time.' }); }
     tr.off.set(c, o); tr.acc.clear(); tr.conf.clear(); tr.stage = 'offer';
     return tradeSync(tr);
   }
@@ -906,7 +952,7 @@ function act(admin, m) {
   if (m.a === 'giftall') {
     // owner panel: give every player online the same gift
     const g = giftOf(m.x); if (!g) return;
-    let n = 0; for (const o of wss.clients) if (o.lobby && o.readyState === 1) { send(o, { t: 'gift', ...g, all: 1 }); n++; }
+    let n = 0; for (const o of wss.clients) if (o.lobby && o.readyState === 1) { pecGiven(o, g.pecs); send(o, { t: 'gift', ...g, all: 1 }); n++; }
     return say(admin, { msg: 'Gave everyone a gift (' + n + ' players).' });
   }
   if (m.a === 'world') {
@@ -950,7 +996,7 @@ function act(admin, m) {
     const code = String(m.id || '').toUpperCase(), o = MOD.orders[code];
     if (!o) return say(admin, {msg: 'That order is gone.' });
     delete MOD.orders[code]; MOD.done.push(code); if (MOD.done.length > 1000) MOD.done.splice(0, 200);
-    if (m.a === 'ordback') { const to = deliverTo(o.did); if (to) send(to, { t: 'ordback', c: code, i: o.i }); else (MOD.deliver[o.did] = MOD.deliver[o.did] || []).push({ c: code, i: o.i, back: 1 }); }
+    if (m.a === 'ordback') { const to = deliverTo(o.did); if (to) sendOrder(to, { c: code, i: o.i, back: 1 }); else (MOD.deliver[o.did] = MOD.deliver[o.did] || []).push({ c: code, i: o.i, back: 1 }); }
     saveMod(); return say(admin, {msg: m.a === 'ordback' ? 'Took back ' + ORDER_ITEMS[o.i] + ' from ' + o.nm + '.' : 'Order ' + code + ' is paid. Done.' });
   }
   if (m.a === 'ordgive' || m.a === 'orddel') {
@@ -959,7 +1005,7 @@ function act(admin, m) {
     delete MOD.orders[code]; MOD.done.push(code); if (MOD.done.length > 1000) MOD.done.splice(0, 200);
     if (m.a === 'orddel') { saveMod(); return say(admin, {msg: 'Order ' + code + ' deleted.' }); }
     const to = deliverTo(o.did);
-    if (to) send(to, { t: 'ordok', c: code, i: o.i }); else (MOD.deliver[o.did] = MOD.deliver[o.did] || []).push({ c: code, i: o.i });
+    if (to) sendOrder(to, { c: code, i: o.i }); else (MOD.deliver[o.did] = MOD.deliver[o.did] || []).push({ c: code, i: o.i });
     saveMod(); return say(admin, {msg: o.nm + (to ? ' got ' : ' gets it next time they play: ') + ORDER_ITEMS[o.i] });
   }
   if (m.a === 'unbanall') { MOD.bans = []; MOD.banNames = {}; MOD.banUntil = {}; MOD.banTO = {}; MOD.revoked = {}; saveMod(); return say(admin, {msg: 'Everyone is unbanned and roles are restored.' }); }
@@ -967,7 +1013,7 @@ function act(admin, m) {
     // v61 Reports panel: clear a report, or ban the reported player (online or offline) for a chosen time
     const r = (MOD.reports || []).find(q => String(q.id) === String(m.id || ''));
     if (!r) return say(admin, { msg: 'That report is gone.' });
-    if (m.a === 'repdel') { r.done = 1; saveMod(); return say(admin, { msg: r.k === 'bug' ? 'Bug report cleared.' : 'Report on ' + r.nm + ' cleared.' }); }
+    if (m.a === 'repdel') { r.done = 1; if (r.auto) (MOD.pecOk || (MOD.pecOk = {}))[r.tdid] = r.extra; saveMod(); return say(admin, { msg: r.k === 'bug' ? 'Bug report cleared.' : 'Report on ' + r.nm + ' cleared.' }); }
     if (r.k !== 'rep' || !r.tdid) return say(admin, { msg: 'That report has no player to ban.' });
     const t = deliverTo(r.tdid), trk = t ? tgtRank(t) : (r.trk || 0);
     if (trk >= rk) return say(admin, { msg: 'You can\'t ban ' + r.nm + ': they are ' + (trk >= 2 ? 'an owner.' : 'a mod.') });
@@ -1040,6 +1086,7 @@ function act(admin, m) {
   }
   if (m.a === 'gift') {
     const g = giftOf(m.x); if (!g) return;
+    pecGiven(o, g.pecs);
     send(o, { t: 'gift', ...g });
     return say(admin, {msg: 'Sent to ' + nm0 + '.' });
   }
