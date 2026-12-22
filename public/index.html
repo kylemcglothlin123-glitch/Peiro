@@ -1089,6 +1089,8 @@ $('strip').innerHTML=['pigeon','mockingbird','parrot','peacock','pterodactyl','p
 // ---------- player ----------
 const PL={hp:100,inv:0,lastHurt:-9,vel:new V3(),grounded:true,holding:false,pushVel:new V3(),turned:false,punchCd:0,punchT:0,yaw:0,pitch:0,fullMsg:0};
 const fist=P(GS,mat(0x6b4428),[.05,.045,.065],[.3,-.3,-.6],camera);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,.15],fist);P(GY,mat(0x6b4428),[.55,6,.55],[.15,-.6,3.2],fist,[-1.35,0,.1]);
+// a monkey arm, 1 long from the shoulder (y 0) to the hand (y 1). v93: with a wrist at the end, so the paw is joined to the arm at every angle
+function armModel(par,w){const m=mat(0x6b4428);P(GY,m,[w,1,w],[0,.5,0],par);P(GS,m,[w*.84,w*1.3,w*.84],[0,1,0],par);}
 // VR hands (also used for other players' hands): a mitt with fingers pointing forward (-z), palm down, thumb on the inside
 function handModel(par,left){const f=P(GS,mat(0x6b4428),[.055,.05,.065],[0,0,0],par);P(GS,mat(0xd9b48a),[.8,.5,.8],[0,-.45,-.15],f);for(let k=0;k<4;k++)P(GS,mat(0x5a3820),[.24,.24,.3],[-.45+k*.3,.1,-.85],f);
  f.userData.th=P(GS,mat(0x5a3820),[.25,.25,.45],[left?.8:-.8,-.1,-.4],f);return f;}
@@ -1112,12 +1114,12 @@ const redShell=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),new THREE.MeshBa
 function haptic(src,v,ms){try{src?.gamepad?.hapticActuators?.[0]?.pulse?.(v,ms);}catch(e){}}
 
 // monkey arms (VR): shoulder to hand
-const armM=[0,1].map(()=>{const g=new THREE.Group();const up=P(GY,mat(0x6b4428),[.055,1,.055],[0,.5,0],g);g.visible=false;scene.add(g);return g;});
+const armM=[0,1].map(()=>{const g=new THREE.Group();armModel(g,.055);g.visible=false;scene.add(g);return g;});
 const SHO=[new V3(),new V3()];
 function armsUpdate(vr){if(vr)monkey.updateMatrixWorld(true);hands.forEach((c,i)=>{const a=armM[i],src=c.userData.src;if(!vr||!src||!monkey.visible){a.visible=false;return;}
- const sd=src.handedness==='left'?1:-1;SHO[i].set(sd*.25,.18,0);monkey.localToWorld(SHO[i]);c.getWorldPosition(tmp3);tmp3.y-=.02;
+ const sd=src.handedness==='left'?1:-1;SHO[i].set(sd*.25,.18,0);monkey.localToWorld(SHO[i]);(c.userData.fist||c).getWorldPosition(tmp3);/* v93: to where the paw is drawn, so a planted paw stays on its arm */
  tmp2.copy(tmp3).sub(SHO[i]);const L=tmp2.length();if(L<.05){a.visible=false;return;}
- a.visible=true;a.position.copy(SHO[i]);a.quaternion.setFromUnitVectors(UPV,tmp2.normalize());a.scale.set(1,L-.04,1);});}
+ a.visible=true;a.position.copy(SHO[i]);a.quaternion.setFromUnitVectors(UPV,tmp2.normalize());a.scale.set(1,L-.06,1);});}
 const UPV=new V3(0,1,0);
 // monkey body (you see it when you look down)
 const monkey=new THREE.Group();scene.add(monkey);monkey.visible=false;camera.layers.enable(6);
@@ -3842,13 +3844,13 @@ function roomUpdate(){if(!ROOM.m)return;const M=ROOM.m,G=ROOM.geo,staff=!!myRole
 // ---------- arm-powered VR movement: your hands collide with the world; pushing a hand into a surface moves your body the other way ----------
 // Each hand has a "physical" position that can't go through ground, walls, trees or island undersides. When it's blocked,
 // the body moves by (physical hand - real hand), so you can walk, jump, climb and launch with your arms. Settings in S.mv.
-const MV_DEF={g:9.8,max:6.5,push:1,fr:8,air:.05,jump:1.1,rad:.07,bounce:.3,stick:0,vig:0,arm:1};
+const MV_DEF={g:9.8,max:6.5,push:1,fr:2.2,air:.05,jump:1.1,rad:.07,bounce:.3,stick:0,vig:0,arm:1};
 const MV_UI=[['g','Gravity',5,30,1],['max','Max speed',4,20,1],['push','Hand push strength',.5,2,.1],['fr','Ground friction',0,12,1],['air','Air friction',0,2,.05],['jump','Jump / launch power',.8,2.5,.1],['rad','Hand size (collision)',.03,.15,.01],['bounce','Wall bounce',0,1,.1],['arm','Arm walking (push the ground)',0,1,1],['vig','Comfort vignette',0,1,1]];
 if(!S.mv||S.mv.v!==56)S.mv={v:56,arm:S.mv&&S.mv.arm===0?0:1};
 let MV=Object.assign({},MV_DEF,S.mv||{});
 function mvSet(k,v){MV[k]=v;S.mv=Object.assign({},S.mv||{},{[k]:v});save();}
 function mvReset(){MV=Object.assign({},MV_DEF);S.mv={};save();}
-const GT={hist:[],had:false,hn:new V3()};
+const GT={had:false,v:new V3(),va:new V3(),e:new V3(),vt:new V3(),last:new V3(),kick:0,dn:0,dnT:-9};
 // v57: longer monkey arms while arm walking: each hand reaches 30% further out (forward/sideways) than your real hand; up/down stays real so the floor never lifts you
 const ARMK=1.5,ARMS=new V3();
 // v62 Reach: how high the game floor sits above your real floor while arm walking = REACH.k x your standing height + your Reach setting (S.reach, hand menu − / +).
@@ -3884,13 +3886,14 @@ function handHit(p,r,from){// from: where the hand was before this move (lets a 
  if(!(NPON||S.tut<TUT.length)&&walkIn(p.x,p.z,1.2))return 0;{const I0=npIsle(),c=I0.c,m=I0.r-1.2,dx=p.x-c.x,dz=p.z-c.z,tr=Math.hypot(dx,dz);if(tr>m){GTN.set(-dx/tr,0,-dz/tr);return tr-m;}}
  return 0;}
 // show each hand where it really is (stuck to the surface while holding). Runs after the body moved this frame, so a planted hand stays perfectly still.
-function gtFists(){for(const c of hands){const u=c.userData;if(!u.fist)continue;if(u.gc&&u.gp){c.updateMatrixWorld(true);GTP.copy(u.gp);c.worldToLocal(GTP);u.fist.position.copy(GTP);u.fist.position.z+=.03;}else u.fist.position.set(0,0,.03);}}
+function gtFists(){for(const c of hands){const u=c.userData;if(!u.fist)continue;if((u.gc||u.up)&&u.gp){c.updateMatrixWorld(true);GTP.copy(u.gp);c.worldToLocal(GTP);u.fist.position.copy(GTP);u.fist.position.z+=.03;}else u.fist.position.set(0,0,.03);}}
 // called every VR frame while not riding: returns true while any hand is holding on to something
 function gtStep(dt,skipRight){let n=0;const sh=GTQ.set(0,0,0);
+ if(GT.had&&PL.vel.distanceTo(GT.last)>2){GT.had=false;GT.kick=T+.25;}// something threw or teleported you (dodge, boss hit, launch): let go so it works
  for(const c of hands){const u=c.userData;if(!u.gp)u.gp=new V3(),u.gn=new V3();
-  if(!u.src||(CARRY&&CARRY.hand===c)||(skipRight&&u.src.handedness==='right')||PL.frozeT>T){u.gc=false;c.getWorldPosition(u.gp);continue;}
+  if(!u.src||(CARRY&&CARRY.hand===c)||(skipRight&&u.src.handedness==='right')||PL.frozeT>T||GT.kick>T){u.gc=false;u.up=false;c.getWorldPosition(u.gp);continue;}
   c.getWorldPosition(HW);const r=MV.rad;
-  if(!u.gi){u.gi=1;u.gp.copy(HW);}
+  if(!u.gi||u.gp.distanceTo(HW)>1.5){u.gi=1;u.up=false;u.gc=false;u.gp.copy(HW);}// first frame, or you were teleported
   // sweep the physical hand toward the real hand in small steps so fast hands don't tunnel
   const dist=u.gp.distanceTo(HW),steps=Math.min(12,Math.max(1,Math.ceil(dist/.04)));let hit=false;
   // v63: a held hand stays stuck while it slides along the surface (no on/off flicker = no jitter), but lets go as soon as you lift it off
@@ -3900,22 +3903,39 @@ function gtStep(dt,skipRight){let n=0;const sh=GTQ.set(0,0,0);
     if(u.gc){ // already holding: stick (friction), but let the hand slide a little on steep or slippery spots
      const slip=GTN.y<-.2?.08:.015*(1-Math.max(0,GTN.y));GTP.lerp(u.gp,1-slip);}// v63: walls and trunks hold you (climbing); only ceilings are slippery
     u.gp.copy(GTP);break;}}
-  if(!hit){u.gp.copy(HW);if(u.gc&&dist<.001){}u.gc=false;}
+  // v93: as soon as you start lifting a hand off the ground it lets go, so the end of a stroke glides on instead of braking you
+  if(hit&&u.gn.y>.7&&u.vel.y>(u.up?-.05:.35)){u.up=true;u.gc=false;u.gp.x=HW.x;u.gp.z=HW.z;u.gp.y=Math.max(u.gp.y,HW.y);continue;}
+  u.up=false;
+  if(!hit){u.gp.copy(HW);u.gc=false;}
   else{if(!u.gc){const sp=u.vel.length();haptic(u.src,Math.min(1,.15+sp*.12),20);if(sp>2.5)sfx(140+Math.random()*60,.05,'triangle',.03);}u.gc=true;sh.add(GTP.copy(u.gp).sub(HW));n++;}
 }
- if(n){sh.divideScalar(n).multiplyScalar(MV.push);if(sh.length()>.6)sh.setLength(.6);
-  // v62: pushing your hands into the floor (e.g. past the game floor toward your real floor) can only lift your body 12 cm, so you never float.
-  // The push still counts for the jump when you let go, and walls / trees / ledges still let you climb.
-  const shV=sh.clone();// what your arms did (used for the jump when you let go)
-  // v63: measured from the surface your hand is on (a rock top, a tree top, a ledge), so you can pull yourself up onto things
-  if(sh.y>0){let flat=false,sy=PL.gy||0;for(const c of hands){const u=c.userData;if(u.gc&&u.gn.y>.7){flat=true;sy=Math.max(sy,u.gp.y-MV.rad);}}if(flat){sh.y=Math.min(sh.y,Math.max(0,sy+.12-rig.position.y));if(shV.y>dt*4)shV.y=dt*4;}}rig.position.add(sh);rig.updateMatrixWorld(true);gtFists();
-  // the physical hands stay where they are; real hands moved with the body
-  GT.hist.push(shV.divideScalar(Math.max(dt,1/120)));if(GT.hist.length>4)GT.hist.shift();GT.had=true;return true;}
+ if(n){sh.divideScalar(n);
+  // v93: two hands holding at once used to pull against each other, and the whole difference hit your body in one frame when one let go
+  // (jumps of up to half a meter). Now each hand slides along its surface to agree with the other one.
+  if(n>1){const k=1-Math.exp(-dt*12);for(const c of hands){const u=c.userData;if(!u.gc)continue;c.getWorldPosition(HW);GTP.copy(u.gp).sub(HW).sub(sh);GTP.addScaledVector(u.gn,-GTP.dot(u.gn));u.gp.addScaledVector(GTP,-k);}}
+  sh.multiplyScalar(MV.push);
+  if(!GT.had){GT.had=true;GT.v.copy(PL.vel);if(PL.grounded)GT.v.y=0;GT.va.copy(GT.v);GT.dn=0;}
+  const vt=GT.vt.set(0,0,0);let flat=false,sy=PL.gy||0;
+  for(const c of hands){const u=c.userData;if(!u.gc)continue;vt.addScaledVector(u.vel,-MV.push/n);if(u.gn.y>.7){flat=true;sy=Math.max(sy,u.gp.y-MV.rad);if(u.vel.y>-9&&(-u.vel.y>GT.dn||T-GT.dnT>.35)){/* faster than 9 m/s is a tracking glitch, not a push */GT.dn=Math.max(0,-u.vel.y);GT.dnT=T;}}}
+  if(vt.length()>9)vt.setLength(9);
+  // v62: pushing your hands into the floor can only lift your body 12 cm, measured from the surface your hand is on, so you never float
+  if(flat&&sh.y>0){const top=Math.max(0,sy+.12-rig.position.y);if(sh.y>top){sh.y=top;vt.y=0;}}
+  // v93: the body follows the hands like a tight, fully damped spring: same distance as your arms, but its speed never jumps when a hand lands or lets go
+  GT.va.lerp(vt,1-Math.exp(-dt*35));// your arms' own speed: this is what you keep when you let go
+  const e=GT.e.copy(sh);if(e.length()>.6)e.setLength(.6);const m=Math.max(1,Math.ceil(dt*120)),h=dt/m,w=30;GTP.set(0,0,0);
+  for(let k=0;k<m;k++){GT.v.addScaledVector(e,w*w*h).addScaledVector(vt,2*w*h).multiplyScalar(1/(1+2*w*h));if(GT.v.length()>9)GT.v.setLength(9);GTP.addScaledVector(GT.v,h);e.addScaledVector(GT.v,-h).addScaledVector(vt,h);}
+  rig.position.add(GTP);rig.updateMatrixWorld(true);PL.vel.copy(GT.v);GT.flat=flat;gtFists();return true;}
  gtFists();
- if(GT.had){GT.had=false;// let go: launch with your recent arm speed
-  const v=new V3();for(const h of GT.hist)v.add(h);if(GT.hist.length)v.divideScalar(GT.hist.length);v.multiplyScalar(MV.jump);if(v.length()>MV.max)v.setLength(MV.max);
-  if(v.length()>.4)PL.vel.copy(v);GT.hist.length=0;}
+ if(GT.had){GT.had=false;// let go: keep gliding at the speed your body already has
+  const v=PL.vel.copy(GT.va);
+  if(GT.flat){v.y=Math.min(v.y,.3);// off the ground: only a real push down jumps, and a harder push jumps higher (a normal walking stroke doesn't hop)
+   if(T-GT.dnT<.35){let k=Math.max(0,Math.min(1,(GT.dn-1.2)/1.4));k=k*k*(3-2*k);v.y=Math.max(v.y,k*Math.min(4.6,2.2+GT.dn*.7));}}
+  v.multiplyScalar(MV.jump);if(v.length()>MV.max)v.setLength(MV.max);}
  return false;}
+// v93: after the walls and ground had their say, remember how fast the body really moved (so pushing against a wall never stores up speed)
+function gtAfter(dt,px,py,pz){if(!PL.holding)return;const c=(v,d)=>{const r=d/Math.max(dt,1e-3);return r*v<=0?0:Math.abs(r)<Math.abs(v)?r:v;};GT.v.set(c(GT.v.x,rig.position.x-px),c(GT.v.y,rig.position.y-py),c(GT.v.z,rig.position.z-pz));GT.va.set(c(GT.va.x,rig.position.x-px),GT.va.y,c(GT.va.z,rig.position.z-pz));PL.vel.copy(GT.v);GT.last.copy(PL.vel);}
+// v93: brushing past a tree or wall slides you along it instead of stopping you dead
+function gtSlide(h,ox,oz,px,pz,fy,tall){if(!solidAt(h.x,oz,fy,tall)){rig.position.z=pz;if(!PL.holding)PL.vel.z=0;return true;}if(!solidAt(ox,h.z,fy,tall)){rig.position.x=px;if(!PL.holding)PL.vel.x=0;return true;}return false;}
 // comfort vignette: darkens the edges of your view when you move fast (setting, off by default)
 const VIG=new THREE.Mesh(new THREE.RingGeometry(.11,.6,32,1),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0,depthTest:false,depthWrite:false}));VIG.position.z=-.12;VIG.renderOrder=30;VIG.visible=false;camera.add(VIG);
 function vigUpdate(vr,dt){const on=vr&&MV.vig&&!RIDE.on;if(!on){VIG.visible=false;return;}const sp=Math.hypot(PL.vel.x,PL.vel.y,PL.vel.z);const want=Math.min(.85,Math.max(0,(sp-3)/7));VIG.material.opacity+=(want-VIG.material.opacity)*Math.min(1,dt*6);VIG.visible=VIG.material.opacity>.02;}
@@ -3965,10 +3985,10 @@ function update(dt,vr){
   // v54: arm walking like the video Kyle sent: push your hands against the ground (or trees, walls) to move, jump and climb. The joystick still works too.
   if(MV.arm&&!RIDE.on&&!RD.on&&!SK.on){mx=mz=0;jump=false;}
   if(MV.arm&&!RIDE.on&&!RD.on&&!MVP.open&&!IDX.open&&!SK.on)PL.holding=gtStep(dt,KP.open);
-  else{PL.holding=false;GT.had=false;for(const c of hands){c.userData.gc=false;c.userData.gi=0;if(c.userData.fist)c.userData.fist.position.set(0,0,.03);}}
+  else{PL.holding=false;GT.had=false;for(const c of hands){c.userData.gc=false;c.userData.up=false;c.userData.gi=0;if(c.userData.fist)c.userData.fist.position.set(0,0,.03);}}
   if(MVP.open){mvUpdate();mx=mz=0;jump=false;}
   if(RD.on){NPV.mx=mx;NPV.mz=mz;NPV.turn=turn;NPV.ry=ry;mx=mz=0;turn=0;jump=false;}
-  if(Math.abs(turn)>.7&&!PL.turned){PL.turned=true;camera.getWorldPosition(tmp);rig.rotation.y-=Math.sign(turn)*PI/4;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;}
+  if(Math.abs(turn)>.7&&!PL.turned){PL.turned=true;camera.getWorldPosition(tmp);rig.rotation.y-=Math.sign(turn)*PI/4;rig.updateMatrixWorld(true);camera.getWorldPosition(tmp2);rig.position.x+=tmp.x-tmp2.x;rig.position.z+=tmp.z-tmp2.z;for(const c of hands)c.userData.gi=0;/* v93: a snap turn takes your hands along, it doesn't yank you */}
   if(Math.abs(turn)<.3)PL.turned=false;
   if(IDX.open){idxInput(mx);tabUpdate();}
   if(vr)admUpdate();
@@ -4001,16 +4021,20 @@ function update(dt,vr){
  else if(!PL.holding){PL.vel.y-=(vr?MV.g:15)*(PL.moonT>T?.3:1)*dt;if(vr&&!PL.grounded){const af=Math.exp(-MV.air*dt);PL.vel.x*=af;PL.vel.z*=af;}rig.position.addScaledVector(PL.vel,dt);}
  {const fy=rig.position.y-lift,tall=1.7+lift;camera.getWorldPosition(tmp);const ox=tmp.x-(rig.position.x-px),oz=tmp.z-(rig.position.z-pz);
   const hitN=solidAt(tmp.x,tmp.z,fy,tall);
-  if(hitN){const hitO=solidAt(ox,oz,fy,tall);if(!hitO){rig.position.x=px;rig.position.z=pz;if(vr&&!PL.holding&&Math.hypot(PL.vel.x,PL.vel.z)>3){PL.vel.x*=-MV.bounce;PL.vel.z*=-MV.bounce;if(MV.bounce>0)sfx(160,.08,'triangle',.04);}}else if(solidAt(ox,oz,py-lift,tall)===false){rig.position.y=py;if(PL.vel.y>0)PL.vel.y=0;}}}
+  if(hitN){const hitO=solidAt(ox,oz,fy,tall);if(!hitO&&vr&&MV.arm&&!RIDE.on&&gtSlide(tmp,ox,oz,px,pz,fy,tall)){}else if(!hitO){rig.position.x=px;rig.position.z=pz;if(vr&&!PL.holding&&Math.hypot(PL.vel.x,PL.vel.z)>3){PL.vel.x*=-MV.bounce;PL.vel.z*=-MV.bounce;if(MV.bounce>0)sfx(160,.08,'triangle',.04);}}else if(solidAt(ox,oz,py-lift,tall)===false){rig.position.y=py;if(PL.vel.y>0)PL.vel.y=0;}}}
  {camera.getWorldPosition(tmp);if(NPON||S.tut<TUT.length||!walkIn(tmp.x,tmp.z,1.5)){const ox=tmp.x-(rig.position.x-px),oz=tmp.z-(rig.position.z-pz);if(!(NPON||S.tut<TUT.length)&&walkIn(ox,oz,1.5)){rig.position.x=px;rig.position.z=pz;}else{const I0=npIsle(),c=I0.c,m=I0.r-1.5;const tx=tmp.x-c.x,tz=tmp.z-c.z,tr=Math.hypot(tx,tz);if(tr>m){rig.position.x-=tx*(1-m/tr);rig.position.z-=tz*(1-m/tr);}}}}
  if(FCON)fcClamp(px,pz,lift);else tunClamp(px,pz,lift);
  camera.getWorldPosition(headW);
  let gy=groundAt(headW)?groundY(headW.x,headW.z,rig.position.y-lift):-999;
  if(gy>rig.position.y-lift+.8){rig.position.x=px;rig.position.z=pz;camera.getWorldPosition(headW);gy=groundAt(headW)?groundY(headW.x,headW.z,rig.position.y-lift):-999;}
  PL.gy=Math.max(0,gy);
- if(gy>-999&&rig.position.y<=gy+lift&&rig.position.y>gy+lift-Math.max(1.2,-PL.vel.y*dt*1.6)){rig.position.y=gy+lift;if(PL.vel.y<0)PL.vel.y=0;const fr=Math.exp(-(SK.on?.35:vr?MV.fr:7)*dt);PL.vel.x*=fr;PL.vel.z*=fr;PL.grounded=true;}else PL.grounded=PL.holding;
+ const armW=vr&&MV.arm&&!RIDE.on&&!SK.on;
+ // v93: walking down a slope (or settling after a push) follows the ground smoothly instead of tiny falls
+ const ease=armW&&PL.grounded&&!PL.holding&&PL.vel.y<=.35&&gy>-999&&rig.position.y>gy&&rig.position.y<gy+.16;
+ if(ease){const d=rig.position.y-gy;if(!GT.es){GT.es=true;GT.ey=Math.min(0,(rig.position.y-py)/Math.max(dt,1e-3));}GT.ey=(GT.ey-196*d*dt)/(1+28*dt);rig.position.y=Math.max(gy,rig.position.y-PL.vel.y*dt+GT.ey*dt);}else GT.es=false;
+ if(ease||gy>-999&&rig.position.y<=gy+lift&&rig.position.y>gy+lift-Math.max(1.2,-PL.vel.y*dt*1.6)){if(!ease)rig.position.y=armW&&py<gy-.005?Math.max(rig.position.y,py+(gy-py)*(1-Math.exp(-dt*18))):gy+lift;/* a bump or step lifts you smoothly */if(PL.vel.y<0||ease)PL.vel.y=0;const hs=Math.hypot(PL.vel.x,PL.vel.z),fr=Math.exp(-(SK.on?.35:armW?(hs>7?Math.max(8,MV.fr):MV.fr+6*Math.max(0,1-hs)):vr?8:7)*dt);PL.vel.x*=fr;PL.vel.z*=fr;PL.grounded=true;}else PL.grounded=PL.holding;
  if(rig.position.y<-30)respawn(FCON?'You fell into the dark! Back to the last lantern.':'You fell off the island!');
- feet.set(headW.x,rig.position.y,headW.z);vigUpdate(vr,dt);}
+ feet.set(headW.x,rig.position.y,headW.z);if(vr)gtAfter(dt,px,py,pz);vigUpdate(vr,dt);}
  if(RIDE.on){const m=RIDE.m;camera.getWorldDirection(tmp);const want=vr&&RIDE.fly?RIDE.yaw:Math.atan2(tmp.x,tmp.z);let dy=want-m.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));m.rotation.y+=dy*Math.min(1,dt*8);
   m.position.set(feet.x-Math.sin(m.rotation.y)*.12*RIDE.s,rig.position.y-RIDE.back,feet.z-Math.cos(m.rotation.y)*.12*RIDE.s);m.rotation.x=0;m.rotation.z=0;const air=!PL.grounded;
   const mv=Math.hypot(rig.position.x-px,rig.position.z-pz)>.01;
@@ -4367,7 +4391,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=92;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=93;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4380,7 +4404,7 @@ const sanQ=a=>Array.isArray(a)&&a.length===4&&a.every(n=>typeof n==='number'&&is
 function makeAvatar(){const g=new THREE.Group();scene.add(g);const br=mat(0x6b4428),tn=mat(0xe2bf95);
  const body=new THREE.Group();g.add(body);monkeyParts(body,true);
  const hands=[0,1].map(i=>handModel(g,i===0));
- const arms=[0,1].map(()=>{const a=new THREE.Group();P(GY,br,[.05,1,.05],[0,.5,0],a);g.add(a);return a;});
+ const arms=[0,1].map(()=>{const a=new THREE.Group();armModel(a,.05);g.add(a);return a;});
  const lb=label(360,80,40);lb.scale.multiplyScalar(1.3);g.add(lb);
  return {g,body,hands,arms,lb,yo:0,bird:null,bk:'',h:new V3(),fa:0,L:new V3(),R:new V3(),mp:new V3(),my:0,init:false};}
 function dropPeer(id){vcDrop(id);const a=NET.peers.get(id);if(!a)return;clearIsland(a);scene.remove(a.g);if(a.bird)scene.remove(a.bird);if(a.gbird)scene.remove(a.gbird);if(a.deer)scene.remove(a.deer);if(a.tr)scene.remove(a.tr.p);NET.peers.delete(id);}
@@ -8113,7 +8137,15 @@ function fcMain(dt,vr){fcMouthUpd(dt);fcAmbience(dt);
 
 if(window.__NP)Object.assign(window.__NP,{FADE,fcUpdate,fcZoneAt,COSBY,WARD,FCZ,FCW,fcMainDbg:()=>({FCON,T}),vidStep:(dt,vt)=>{TOFF=vt-Date.now();T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;update(dt,false);npUpdate(dt,false);fcUpdate(dt,false);fxUpdate(dt);ambient(dt);},hands,VOFS,vrStep:(dt)=>{T+=dt;FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;scene.updateMatrixWorld(true);update(dt,true);if(window.__NP.mid)window.__NP.mid();npUpdate(dt,true);fcUpdate(dt,true);fxUpdate(dt);},FC,FCC,FCL,FCM,FCR,FCT,FCB,FCBO,FCBATS,FCNET,FCSW,FCMOUTH,FCI,fcBuildStep,fcSdf,fcFloorAt,fcInside,fcTravel,fcHit,fcMsg,fcBossAtk,fcSpawnPos,fcOpen,fcCanEnter,fcBestLv,fcCoins,FCSHOP,fcShopPress,fcWallHit,fcChest,fcDaily,fcStone,PMAIN,hitBoss,feet,headW});
 
-renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());T+=dt;const vr=renderer.xr.isPresenting;
+// v93: in VR every frame is shown for a whole number of screen refreshes, but the time between our callbacks wobbles by a few ms, which made
+// gliding look shaky. Round each step to whole refreshes. If the headset keeps missing frames at 90+ Hz, ask for a steady 72 Hz instead.
+const FT={p:0,e:0,n:0,m:0,t:0,low:false};renderer.xr.addEventListener('sessionstart',()=>{FT.p=0;FT.e=0;FT.n=FT.m=FT.t=0;FT.low=false;});
+function vrDt(raw){const s=renderer.xr.getSession(),fr=s&&s.frameRate;if(fr>30)FT.p=1/fr;else if(!FT.p)FT.p=1/72;else if(raw>FT.p*.6&&raw<FT.p*1.4)FT.p+=(raw-FT.p)*.02;
+ if(raw>.1){FT.e=0;return .05;}const k=Math.max(1,Math.round((raw+FT.e)/FT.p)),d=k*FT.p;FT.e=Math.max(-FT.p,Math.min(FT.p,FT.e+raw-d));
+ FT.n++;if(k>1)FT.m++;FT.t+=raw;if(FT.t>5){if(!FT.low&&FT.n>60&&FT.m/FT.n>.12&&fr>73&&s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72)){FT.low=true;s.updateTargetFrameRate(72).catch(()=>{});}FT.n=FT.m=FT.t=0;}
+ return Math.min(.05,d);}
+if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
+renderer.setAnimationLoop(()=>{const vr=renderer.xr.isPresenting,raw=clock.getDelta(),dt=vr?vrDt(raw):Math.min(.05,raw);T+=dt;
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
