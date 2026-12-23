@@ -1137,6 +1137,12 @@ function chime(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.25,'tri
 // voice chat state (code is further down, near multiplayer)
 const VC={on:false,st:null,pcs:new Map(),mute:new Set(),lvl:0};
 function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();bgmInit();}catch(e){}}
+// v98: the Quest app enters VR by itself with no tap, so sound (voices and music) could stay switched off ("suspended").
+// Wake it up on any tap, key, controller trigger or grip, and keep retrying while it is still asleep.
+function acWake(){try{if(AC&&AC.state!=='running')AC.resume();}catch(e){}}
+for(const ev of ['pointerdown','touchstart','keydown','click'])addEventListener(ev,()=>{if(AC)acWake();else if(running)initAudio();},true);
+renderer.xr.addEventListener('sessionstart',()=>{const ss=renderer.xr.getSession();if(!ss)return;for(const ev of ['selectstart','select','squeezestart'])ss.addEventListener(ev,()=>{if(!AC)initAudio();else acWake();});});
+setInterval(()=>{if(AC&&AC.state==='suspended'&&running)acWake();},1500);
 // ---------- v65 background music: original, made live with Web Audio (no audio files, nothing copied) ----------
 // Four moods that fade into each other: day (bright and bouncy), night (slow and calm), boss fight (fast drums), North Pole (bells).
 // Volume is S.mus (0 = off, default 0.4): menu slider, M key, touch "Music" button, VR hand menu − / +. Music dips to 30% while someone talks in voice chat.
@@ -4395,7 +4401,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=97;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=98;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4664,7 +4670,7 @@ function vcSoft(v){const a=Math.abs(v);if(a<.55)return v;const o=.55+.4*Math.tan
 function vcBus(){if(VC.bus&&VC.bus.context===AC)return VC.bus;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7200;lp.Q.value=.6;const cp=AC.createDynamicsCompressor();cp.threshold.value=-10;cp.knee.value=6;cp.ratio.value=8;cp.attack.value=.002;cp.release.value=.15;lp.connect(cp);cp.connect(AC.destination);VC.bus=lp;return lp;}
 // audio from another player: [id length][id][mu-law samples]
 function vcRecv(ab){const u=new Uint8Array(ab),n=u[0];if(n===0){vcRecvAll(u);return;}if(!n||u.length<n+2)return;const id=String.fromCharCode(...u.subarray(1,1+n));if(!AC)return;const a=NET.peers.get(id);if(!a)return;
- let e=VC.pcs.get(id);if(!e){const g=AC.createGain(),pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=2.5;pn.rolloffFactor=1.1;pn.maxDistance=80;g.connect(pn);pn.connect(vcBus());e={g,pn,next:0,lvl:0};VC.pcs.set(id,e);}
+ let e=VC.pcs.get(id);if(!e){const g=AC.createGain(),pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='linear';pn.refDistance=1;pn.rolloffFactor=0;pn.maxDistance=10000;g.connect(pn);pn.connect(vcBus());e={g,pn,next:0,lvl:0};VC.pcs.set(id,e);}
  const L=u.length-1-n,buf=AC.createBuffer(1,L,VSR),ch=buf.getChannelData(0);let s=0;for(let k=0;k<L;k++){const v=MUD[u[1+n+k]];ch[k]=v;s+=v*v;}e.lvl=Math.max(e.lvl,Math.sqrt(s/L));e.lt=T;
  const now=AC.currentTime;if(e.next<now+.02||e.next>now+.6)e.next=now+.16;const bs=AC.createBufferSource();bs.buffer=buf;bs.connect(e.g);bs.start(e.next);e.next+=buf.duration;}
 // an owner talking to the whole server: [0][id length][id][mu-law samples], played without 3D position
@@ -4678,7 +4684,7 @@ function vcPeer(id,a,theirs){let e=VC.pcs.get(id);if(!theirs&&e&&!(e.lt>T-2)){vc
  if(!a.vi){a.vi=new THREE.Sprite(new THREE.SpriteMaterial({map:VCI.idle,depthTest:false,transparent:true}));a.vi.scale.setScalar(.2);a.vi.renderOrder=15;a.g.add(a.vi);}
  a.vi.visible=!!theirs;if(!theirs)return;a.vi.position.copy(a.lb.position).add(AV_Q.set(0,.22,0));
  let talk=false;if(e){e.lvl*=.9;talk=e.lt>T-.25&&e.lvl>.02;
-  const muted=VC.mute.has(id),dist=a.h.distanceTo(tmp.setFromMatrixPosition(camera.matrixWorld));e.g.gain.value=muted||dist>60?0:1.6;
+  const muted=VC.mute.has(id),dist=a.h.distanceTo(tmp.setFromMatrixPosition(camera.matrixWorld));e.g.gain.value=muted?0:2*Math.max(.65,1-dist/120);// v98: loud everywhere, a bit louder close up, still heard across the map
   if(e.pn.positionX){e.pn.positionX.value=a.h.x;e.pn.positionY.value=a.h.y;e.pn.positionZ.value=a.h.z;}else e.pn.setPosition(a.h.x,a.h.y,a.h.z);}
  const tx=VC.mute.has(id)?VCI.mute:talk?VCI.talk:VCI.idle;if(a.vi.material.map!==tx){a.vi.material.map=tx;a.vi.material.needsUpdate=true;}
  a.vi.scale.setScalar(talk?.24:.2);
