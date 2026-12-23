@@ -146,6 +146,11 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
 #lrPop .lrbx{width:min(94vw,900px,calc(92vh*1.6));animation:lrIn .35s cubic-bezier(.2,1.4,.4,1)}#lrPop canvas{width:100%;height:auto;display:block;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
 @keyframes lrIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 #lrBtn,#bDaily{position:relative}.lrnew::after{content:'';position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#ff3b3b;border:2px solid #fff;box-shadow:0 0 8px #ff3b3b}
+#tos{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px 5vh;overflow:auto}
+.tosb{width:min(500px,100%);max-height:66vh;display:flex;flex-direction:column;background:rgba(18,16,42,.9);border:2px solid var(--sun);border-radius:22px;padding:16px 24px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.tosb h2{font-size:30px;padding-bottom:8px;border-bottom:2px solid rgba(255,179,92,.5);margin-bottom:10px}.tosb b{color:#ffd23a;display:block;text-align:left}
+.tosb ul{overflow:auto;min-height:0;margin:6px 0 8px;padding-left:20px;text-align:left}.tosb li{margin:5px 0;line-height:1.35}.tosb li::marker{color:var(--sun)}.tosb p{margin:0 0 12px;font-size:14px;color:#c9d3e8}.tosb a{color:#7fe0ff}.tosb .go{align-self:center;flex:none}
+@media(max-height:520px){#tos{padding-bottom:8px}.tosb{width:min(620px,100%);max-height:72vh;padding:10px 20px 12px;font-size:14px}.tosb h2{font-size:22px;padding-bottom:4px;margin-bottom:6px}.tosb li{margin:2px 0}.tosb p{margin-bottom:6px;font-size:13px}.tosb .go{padding:6px 28px;font-size:17px;min-height:40px}}
 </style></head><body>
 <div id="stage"></div>
 <div id="hurt"></div>
@@ -173,6 +178,11 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div class="camRow"><button id="camGo" data-ca="rec" type="button">● Record</button><button id="camLive" type="button">Live view</button></div>
   <div id="camClips"></div>
 </div>
+<section id="tos" hidden><div class="tosb"><h2>Terms of Service</h2>
+  <b>Welcome to Peiro!</b>
+  <ul><li>Be kind. No bullying, hate or bad words in voice or text chat.</li><li>Play fair. No cheating, hacking or scamming in trades.</li><li>Keep private info private, both yours and other people's.</li><li>You must be 13 or older. Voice and text chat are live with real players.</li><li>Breaking the rules can get you muted, kicked or banned.</li></ul>
+  <p>Read the <a href="terms.html" target="_blank" rel="noopener">full terms</a> and the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
+  <button id="tosOk" class="go" type="button">I Agree</button></div></section>
 <section id="menu">
   <div class="card">
     <h1>Peiro</h1>
@@ -202,6 +212,11 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div class="odds" id="odds"></div>
 </div></section>
 
+<script>
+// show the terms first if you have not agreed yet (runs before the game loads, so the button works right away). Keep the '1' the same as TOSV
+{const t=document.getElementById('tos'),m=document.getElementById('menu');let ok=false;try{ok=localStorage.getItem('peiro-tos')==='1';}catch(e){}
+if(!ok){t.hidden=false;m.hidden=true;}document.getElementById('tosOk').addEventListener('click',()=>{try{localStorage.setItem('peiro-tos','1');}catch(e){}t.hidden=true;m.hidden=false;});}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 {
@@ -2439,7 +2454,7 @@ $('bDaily').addEventListener('click',()=>{LR.html?lrClose():lrShow();});
 // pop up by itself once a day, a few seconds into play, when nothing else is open (not in the tutorial or a boss fight)
 setInterval(()=>{LRB.dirty=true;if(LR.html)uiDraw(LRP);else if(LR.vr)LRP.dirty=true;lrBadge();
  if(LR.vr&&LRP.pn.position.distanceTo(camera.getWorldPosition(tmp3))>6)lrClose();
- if(!running||paused)LR.readyAt=0;else if(!LR.readyAt)LR.readyAt=T+4;
+ if(!running||paused||TL.on)LR.readyAt=0;else if(!LR.readyAt)LR.readyAt=T+4;
  const d=lrToday();if(!lrCan()||LR.popDay===d||!running||paused||!LR.readyAt||T<LR.readyAt||lrOpen())return;
  if(S.tut<TUT.length||!$('menu').hidden||bookOpen||codesOpen||pickOpen||askOpen()||(typeof BF!=='undefined'&&BF.b)||RD.on)return;
  LR.popDay=d;lrShow();},1000);
@@ -3492,8 +3507,8 @@ function toggleRide(){if(RD.on){rdDismount();return;}if(NPNEAR&&!RIDE.on){const 
 function dismount(){if(!RIDE.on)return;if(REINS.g)REINS.g.visible=false;for(const h of REINS.h)h.hand=null;scene.remove(RIDE.m);if(RIDE.pet){RIDE.pet.m.visible=true;RIDE.pet.m.position.copy(RIDE.m.position);}RIDE.on=false;RIDE.m=null;PL.vel.set(0,0,0);}
 
 // ---------- menus ----------
-function showMenu(){paused=true;$('menu').hidden=false;$('play').textContent=running?'Resume':'Play';}
-function startPlay(){initAudio();vcAuto();$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
+function showMenu(){paused=true;const tos=TL.on&&!TL.agreed;$('tos').hidden=!tos;$('menu').hidden=tos;$('play').textContent=running?'Resume':'Play';}
+function startPlay(){tlEnd(false);initAudio();vcAuto();$('menu').hidden=true;$('hud').hidden=false;paused=false;if(!running){running=true;PL.yaw=0;toast(S.tut<TUT.length?'Welcome to Peiro! Follow the tutorial.':'Bosses wait in lairs around the island. Go find one!',4);}
  if(!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 $('play').addEventListener('click',startPlay);
 $('musBtn').addEventListener('click',()=>{initAudio();bgmToggle();});$('musVol').addEventListener('input',e=>{initAudio();bgmSet(e.target.value/100);});$('bMusic').addEventListener('click',()=>{initAudio();bgmToggle();});$('cldBtn').addEventListener('click',cloudsToggle);$('bClouds').addEventListener('click',cloudsToggle);cloudsUI();bgmUI();$('vcBtn').addEventListener('click',()=>vcSet(!VC.on));$('vcMenu').addEventListener('click',()=>vcSet(!VC.on));$('bVoice').addEventListener('click',()=>vcSet(!VC.on));$('vclist').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(b)vcMuteT(b.dataset.vm);});setInterval(()=>{if(codesOpen)vcUI();},1500);
@@ -3554,7 +3569,7 @@ async function grantedVR(){if(renderer.xr.isPresenting||autoVR>8)return;autoVR++
 if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('sessiongranted',()=>{autoVR=0;grantedVR();});
 if(INAPP&&navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)setTimeout(grantedVR,200);}).catch(()=>{});
 renderer.xr.addEventListener('sessionstart',()=>{$('menu').hidden=true;$('hud').hidden=true;paused=false;fist.visible=false;camera.rotation.set(0,0,0);rig.rotation.y=PL.yaw;
- if(!running)running=true;toast('Welcome to Peiro! Look at your left wrist.',4);setTimeout(vcAuto,300);for(const c of hands)c.userData.prev.copy(c.position);});
+ $('tos').hidden=true;if(!running)running=true;if(!TL.on){toast('Welcome to Peiro! Look at your left wrist.',4);setTimeout(vcAuto,300);}for(const c of hands)c.userData.prev.copy(c.position);});
 renderer.xr.addEventListener('sessionend',()=>{VOFS.position.y=0;PL.standY=0;PL.avgY=0;PL.standH=0;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);fist.visible=true;vrToast.visible=false;PL.yaw=rig.rotation.y;showMenu();});
 function drawWrist(){const x=wx;x.clearRect(0,0,512,256);x.fillStyle='rgba(29,42,68,.92)';x.beginPath();x.roundRect(0,0,512,256,28);x.fill();
  x.font='800 30px Nunito,sans-serif';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('You',20,34);x.fillStyle='#000';x.fillRect(110,22,380,24);x.fillStyle='#7cc95b';x.fillRect(110,22,380*Math.max(0,PL.hp)/100,24);
@@ -4425,7 +4440,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=99;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=100;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4755,7 +4770,7 @@ function chatVRUpdate(dt,vr){if(CHT.vrT>0)CHT.vrT-=dt;const show=vr&&(CHT.vrT>0|
 // so the browser or Quest app always shows its own "allow microphone" box. If the mic was already allowed it just turns on.
 const MA={open:false,st:'ask',done:false,hov:-1,armed:[true,true],trig:[false,false],t:0};
 async function micPerm(){try{if(navigator.permissions&&navigator.permissions.query)return (await navigator.permissions.query({name:'microphone'})).state;}catch(e){}return 'unknown';}
-async function vcAuto(){if(VC.on||VC.off||VC.busy||!NET.ws||MA.done)return;MA.done=true;
+async function vcAuto(){if(TL.on||/* asks after the title room */VC.on||VC.off||VC.busy||!NET.ws||MA.done)return;MA.done=true;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
  const st=await micPerm();if(st==='granted'){await vcSet(true,true);if(VC.on)return;}
  setTimeout(()=>{if(!VC.on)maOpen(st==='denied'?'blocked':'ask');},900);}
@@ -8313,15 +8328,153 @@ function vrDt(raw){const s=renderer.xr.getSession(),fr=s&&s.frameRate;if(fr>30)F
  FT.n++;if(k>1)FT.m++;FT.t+=raw;if(FT.t>5){if(!FT.low&&FT.n>60&&FT.m/FT.n>.12&&fr>73&&s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72)){FT.low=true;s.updateTargetFrameRate(72).catch(()=>{});}FT.n=FT.m=FT.t=0;}
  return Math.min(.05,d);}
 if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
+// ---------- title room: what you see when you load in (the PEIRO name in a cave nest, with the Terms of Service in front) ----------
+// It is its own small scene. All the light is painted into the vertex colours, so it is only a few draw calls and shows right away.
+// Until you press the button the real game does not move, so nothing can happen to you behind it.
+const TOSV='1';// bump this when the terms change in a way players must agree to again
+const TL={on:true,box:document.querySelector('.tosb'),cam:new THREE.PerspectiveCamera(60,1,.05,200),scene:new THREE.Scene(),root:new THREE.Group(),t:0,f:0,vrF:0,out:-1,warm:0,inT:0,hov:false,agreed:false,birds:[],hands:[]};
+try{TL.agreed=localStorage.getItem('peiro-tos')===TOSV;}catch(e){}
+function tlAgree(){TL.agreed=true;try{localStorage.setItem('peiro-tos',TOSV);}catch(e){}}
+{TL.scene.add(TL.root);TL.scene.background=new THREE.Color(0x0b1030);
+ let sd=77;const R=(a=0,b=1)=>{sd=(sd*16807)%2147483647;return a+(sd-1)/2147483646*(b-a);};// own random numbers, so the world map is not shifted
+ const hash=(x,y,z,k)=>{const s=Math.sin(Math.round(x*50)*12.9898+Math.round(y*50)*78.233+Math.round(z*50)*37.719+k*11.13)*43758.5453;return s-Math.floor(s);};
+ const LT=[[[-3.5,2.1,-3.1],[2.6,1.25,.42],3.2],[[3.5,2.1,-3.1],[2.6,1.25,.42],3.2],[[0,1.7,-3.9],[1.1,.62,.2],2.2],[[-5.2,2,2.5],[1.3,.6,.25],3],[[5.2,2,2.5],[1.3,.6,.25],3]];// lanterns + the glow of the nest
+ const MOON=new V3(.15,.62,-.77).normalize(),FRONT=new V3(.1,.35,.93).normalize();
+ // light one flat triangle: soft purple everywhere, warm near the lanterns, blue moonlight from the opening
+ function lit(alb,p,n,o){let r=.2+.08*n.y,g=.2+.08*n.y,b=.36+.1*n.y;const m=Math.max(0,n.dot(MOON))*(o.moon??.55);r+=m*.45;g+=m*.75;b+=m*1.25;
+  if(o.front){const f=Math.max(0,n.dot(FRONT))*o.front;r+=f;g+=f*.92;b+=f*.8;}
+  for(const [q,c,rad] of LT){const dx=q[0]-p.x,dy=q[1]-p.y,dz=q[2]-p.z,d2=dx*dx+dy*dy+dz*dz,k=Math.max(.12,(dx*n.x+dy*n.y+dz*n.z)/Math.sqrt(d2))/(1+d2/(rad*rad)*2.2);r+=c[0]*k;g+=c[1]*k;b+=c[2]*k;}
+  return [Math.min(1.1,alb.r*r+(o.e?o.e.r:0)),Math.min(1.1,alb.g*g+(o.e?o.e.g:0)),Math.min(1.1,alb.b*b+(o.e?o.e.b:0))];}
+ const mkBag=()=>({p:[],c:[]}),A=new V3(),B=new V3(),C=new V3(),N=new V3(),M=new V3(),E1=new V3(),E2=new V3();
+ function tri(bag,a,b,c,alb,o={}){N.crossVectors(E1.subVectors(b,a),E2.subVectors(c,a));if(N.lengthSq()<1e-12)return;N.normalize();M.copy(a).add(b).add(c).divideScalar(3);const q=lit(typeof alb==='function'?alb(M,N):alb,M,N,o);for(const v of [a,b,c]){bag.p.push(v.x,v.y,v.z);bag.c.push(q[0],q[1],q[2]);}}
+ function addGeo(bag,g,mx,alb,o){const pa=g.attributes.position,ix=g.index,n=ix?ix.count:pa.count,at=i=>ix?ix.getX(i):i;for(let i=0;i<n;i+=3){A.fromBufferAttribute(pa,at(i)).applyMatrix4(mx);B.fromBufferAttribute(pa,at(i+1)).applyMatrix4(mx);C.fromBufferAttribute(pa,at(i+2)).applyMatrix4(mx);tri(bag,A,B,C,alb,o);}}
+ const MX=(p,s,r=[0,0,0])=>new THREE.Matrix4().compose(new V3(...p),new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)),new V3(...s));
+ const vcM=new THREE.MeshBasicMaterial({vertexColors:true,fog:false});
+ const mesh=(bag,par=TL.root)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(bag.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(bag.c,3));const m=new THREE.Mesh(g,vcM);par.add(m);return m;};
+ // paint a game model (bird, egg, hand) into one flat mesh
+ function bakeModel(o,opt,at){o.updateMatrixWorld(true);const bag=mkBag(),inv=at.clone().invert();o.traverse(q=>{if(!q.isMesh||q.visible===false||!q.material.color)return;addGeo(bag,q.geometry,new THREE.Matrix4().multiplyMatrices(at,q.matrixWorld),q.material.color,{...opt,e:q.material.emissive});});
+  const v=new V3();for(let i=0;i<bag.p.length;i+=3){v.fromArray(bag.p,i).applyMatrix4(inv);v.toArray(bag.p,i);}const m=mesh(bag);m.applyMatrix4(at);return m;}
+ const K=h=>new THREE.Color(h),W=mkBag();
+ // the cave: a bumpy rock shell with a big opening at the back that looks out at the night sky
+ {const g=new THREE.IcosahedronGeometry(1,15),pa=g.attributes.position,HD=new V3(0,.5,-1).normalize(),wv=(x,y,z)=>Math.sin(x*3.1+1)*Math.cos(y*2.7+z*2.2)+.6*Math.sin(x*6.3+z*5.1)*Math.sin(y*5.9+2);
+  const V=[],keep=[];for(let i=0;i<pa.count;i++){const d=new V3().fromBufferAttribute(pa,i).normalize(),k=1+.09*wv(d.x,d.y,d.z)+.1*(hash(d.x,d.y,d.z,1)-.5),v=new V3(d.x*9.6*k,d.y*6.6*k+1.2,d.z*9.8*k);
+   const f=.16*Math.sin(v.x*1.3)*Math.cos(v.z*1.1)+.16*(hash(d.x,d.y,d.z,2)-.5)-.05;if(v.y<f)v.y=f;V.push(v);keep.push(d.angleTo(HD)>.56+.07*wv(d.x*1.7,d.y,2));}
+  const rk=K(0x5a4a86),rk2=K(0x3f3768),sn=K(0x9db2e0),fl=K(0x54487a);
+  for(let i=0;i<V.length;i+=3){if(!keep[i]&&!keep[i+1]&&!keep[i+2])continue;tri(W,V[i],V[i+2],V[i+1],(m,n)=>{const h=hash(m.x,m.y,m.z,3);const floor=m.y<.35;if(floor&&Math.hypot(m.x*.62,m.z+4.6)<3.3+.5*Math.sin(m.x*2.1))return sn.clone().multiplyScalar(.93+.1*h);return (floor?fl:h>.5?rk:rk2).clone().multiplyScalar(.85+.35*h);},{moon:.75});}
+  // stone teeth around the opening and spikes on the floor, some with ice on them
+  for(let i=0;i<26;i++){const a=i/26*PI*2,rr=.6+R(-.03,.05),up=new V3(0,1,0).addScaledVector(HD,-HD.y).normalize(),sx=new V3().crossVectors(HD,up),d=HD.clone().multiplyScalar(Math.cos(rr)).addScaledVector(up,Math.sin(rr)*Math.sin(a)).addScaledVector(sx,Math.sin(rr)*Math.cos(a));
+   const p=[d.x*9.3,d.y*6.5+1.2,d.z*9.5];if(p[1]<4.4)continue;const L=R(.5,1.5);addGeo(W,GC,MX([p[0],p[1]-L*.35,p[2]],[R(.16,.34),L,R(.16,.34)],[PI,R(0,3),0]),i%3?rk:K(0xa9dcff),{moon:.9});}
+  for(let i=0;i<46;i++){const a=i/46*PI*2,rr=.57+.05*Math.sin(a*3+1)+R(-.03,.05),up=new V3(0,1,0).addScaledVector(HD,-HD.y).normalize(),sx=new V3().crossVectors(HD,up),d=HD.clone().multiplyScalar(Math.cos(rr)).addScaledVector(up,Math.sin(rr)*Math.sin(a)).addScaledVector(sx,Math.sin(rr)*Math.cos(a)),s=R(.45,.95);
+   addGeo(W,GD,MX([d.x*9.5,d.y*6.6+1.2,d.z*9.7],[s,s*R(.8,1.3),s],[R(0,3),R(0,3),0]),R()>.5?rk:rk2,{moon:.9});if(i%3===0&&d.y>.1)addGeo(W,GS,MX([d.x*9.3,d.y*6.6+1.2+s*.75,d.z*9.5],[s*.75,s*.22,s*.6]),sn,{moon:.9});}
+  for(let i=0;i<22;i++){const a=R(0,PI*2);const x=Math.cos(a)*R(6.4,8.2),z=Math.sin(a)*R(6.2,8);if(z<-4.5&&Math.abs(x)<5)continue;const L=R(.6,2.2);addGeo(W,GC,MX([x,L*.4,z],[R(.3,.6),L,R(.3,.6)],[R(-.12,.12),R(0,3),R(-.12,.12)]),R()>.3?rk:K(0x8a6ad8),{});}
+  for(let i=0;i<20;i++){const a=R(-.4,PI+.4);const x=Math.cos(a)*R(3,7),z=Math.sin(a)*R(1,6.5),L=R(.5,1.6);addGeo(W,GC,MX([x,6.3-Math.hypot(x,z)*.27,z],[R(.18,.4),L,R(.18,.4)],[PI,R(0,3),0]),rk2,{});}
+  for(let i=0;i<16;i++){const x=R(2.4,6.4)*(i%2?1:-1),z=R(-4.6,3);const s=R(.14,.42);addGeo(W,GD,MX([x,s*.4,z],[s*1.2,s,s],[R(0,3),R(0,3),0]),R()>.35?rk:sn,{});}}
+ // the giant nest
+ {const cols=[0x8a5a34,0x6e4526,0xa06f42,0x5a3820].map(K);for(let i=0;i<230;i++){const a=R(0,PI*2),q=R(-1,1),rx=4.15+q*.35,rz=1.75+q*.3,L=R(.9,1.9),y=.25+R(0,.82);
+   addGeo(W,GY,MX([Math.cos(a)*rx,y,-5.35+Math.sin(a)*rz],[R(.045,.085),L,R(.045,.085)],[PI/2+R(-.3,.3),Math.atan2(Math.cos(a)*rx,-Math.sin(a)*rz*1)+R(-.35,.35)+PI*.5*0,0]),cols[i%4],{front:.25});}
+  addGeo(W,GS,MX([0,.35,-5.35],[3.9,.62,1.5]),K(0x7a5230),{});
+  for(let i=0;i<9;i++){const a=R(.3,PI-.3);addGeo(W,GS,MX([Math.cos(a)*4.1,1.02,-5.35+Math.sin(a)*1.75],[R(.25,.5),.09,R(.16,.26)],[0,-a+PI/2,0]),K(0xf2f8ff),{front:.2});}}
+ // lanterns on posts
+ for(const [i,[q]] of LT.entries()){if(i===2)continue;const [x,y,z]=q,wd=K(0x5a3a22);addGeo(W,GY,MX([x+(x>0?.25:-.25),y*.5+.1,z],[.07,y+.5,.07],[0,0,x>0?-.06:.06]),wd,{});addGeo(W,GY,MX([x+(x>0?.1:-.1),y+.36,z],[.045,.5,.045],[0,0,PI/2]),wd,{});
+  addGeo(W,GB,MX([x,y+.17,z],[.26,.05,.26]),wd,{});addGeo(W,GB,MX([x,y-.19,z],[.26,.05,.26]),wd,{});addGeo(W,GB,MX([x,y-.01,z],[.19,.3,.19],[0,.4,0]),K(0),{e:K(0xffc45a)});addGeo(W,GC,MX([x,y+.27,z],[.2,.16,.2]),K(0xf2f8ff),{});}
+ // the name, cut out of golden crystal
+ const O=[[0,1.7]],hP=[[.38,.92],[.6,.92],[.66,.99],[.66,1.27],[.6,1.34],[.38,1.34]],GL={
+  P:{w:1,s:[[0,0],[.4,0],[.4,.55],[.78,.55],[1,.77],[1,1.48],[.78,1.7],[0,1.7]],h:hP},
+  E:{w:.95,s:[[0,0],[.95,0],[.95,.38],[.4,.38],[.4,.66],[.82,.66],[.82,1.03],[.4,1.03],[.4,1.32],[.95,1.32],[.95,1.7],[0,1.7]]},
+  I:{w:.44,s:[[0,0],[.44,0],[.44,1.7],[0,1.7]]},
+  R:{w:1.06,s:[[0,0],[.4,0],[.4,.55],[.46,.55],[.66,0],[1.08,0],[.86,.62],[1,.78],[1,1.48],[.78,1.7],[0,1.7]],h:hP},
+  O:{w:1.06,s:[[.26,0],[.8,0],[1.06,.26],[1.06,1.44],[.8,1.7],[.26,1.7],[0,1.44],[0,.26]],h:[[.44,.4],[.62,.4],[.67,.48],[.67,1.22],[.62,1.3],[.44,1.3],[.39,1.22],[.39,.48]]}};
+ // split long edges so the letters get many facets, then nudge the points (the same way on both sides of an edge, so there are no gaps)
+ function facet(g,max){let T=[];const pa=g.attributes.position;for(let i=0;i<pa.count;i+=3)T.push([0,1,2].map(k=>new V3().fromBufferAttribute(pa,i+k)));
+  for(let it=0;it<5;it++){const o=[];let ch=false;for(const [a,b,c] of T){const ab=a.distanceTo(b)>max,bc=b.distanceTo(c)>max,ca=c.distanceTo(a)>max,m=(p,q)=>p.clone().add(q).multiplyScalar(.5);if(!ab&&!bc&&!ca){o.push([a,b,c]);continue;}ch=true;
+    const n=ab+bc+ca;if(n===3){const x=m(a,b),y=m(b,c),z=m(c,a);o.push([a,x,z],[x,b,y],[z,y,c],[x,y,z]);}
+    else if(n===1){const [p,q,r]=ab?[a,b,c]:bc?[b,c,a]:[c,a,b],x=m(p,q);o.push([p,x,r],[x,q,r]);}
+    else{const [p,q,r]=!ca?[a,b,c]:!ab?[b,c,a]:[c,a,b],x=m(p,q),y=m(q,r);o.push([x,q,y],[p,x,y],[p,y,r]);}}T=o;if(!ch)break;}
+  const j=v=>{const a=hash(v.x,v.y,v.z,5)-.5,b=hash(v.x,v.y,v.z,6)-.5,c=hash(v.x,v.y,v.z,7)-.5;return new V3(v.x+a*.055,v.y+b*.055,v.z+c*.13);};return T.map(t=>t.map(j));}
+ {const sc=1.3,gap=.31,wd=[...'PEIRO'].reduce((s,l)=>s+GL[l].w*sc+gap,-gap);let x=-wd/2;const lo=K(0xff6a2a),hi=K(0xffd75a);
+  [...'PEIRO'].forEach((l,i)=>{const L=GL[l],sh=new THREE.Shape(L.s.map(p=>new THREE.Vector2(...p)));if(L.h)sh.holes.push(new THREE.Path(L.h.map(p=>new THREE.Vector2(...p))));
+   const g=new THREE.ExtrudeGeometry(sh,{depth:.34,bevelEnabled:true,bevelSize:.05,bevelThickness:.08,bevelSegments:1,curveSegments:1}),cx=x+L.w*sc/2,mx=MX([cx,1.12+[.04,-.03,.05,-.02,.05][i],-5.45+Math.abs(cx)*.16],[sc,sc,sc],[-.03,-cx*.085,[.05,-.03,.02,.03,-.05][i]]).multiply(new THREE.Matrix4().makeTranslation(-L.w/2,0,-.17));
+   for(const t of facet(g,.4)){const y=(t[0].y+t[1].y+t[2].y)/5.1,h=hash(t[0].x+i,t[1].y,t[2].z,9);tri(W,A.copy(t[0]).applyMatrix4(mx),B.copy(t[1]).applyMatrix4(mx),C.copy(t[2]).applyMatrix4(mx),lo.clone().lerp(hi,Math.min(1,y*1.05)).multiplyScalar(.72+.5*h),{front:.55,moon:.5});}
+   // snow on top
+   const top=l==='O'?[.3,.76]:l==='P'||l==='R'?[.05,.8]:[.05,L.w-.05];for(let s=top[0];s<=top[1]+.01;s+=.15){const v=new V3(s,1.76,.17+R(-.06,.06)).applyMatrix4(mx);addGeo(W,GS,MX([v.x,v.y,v.z],[R(.15,.22),R(.07,.12),R(.24,.32)]),K(0xf4f9ff),{front:.25});}
+   L.at=(q,y=1.8)=>new V3(q,y,.17).applyMatrix4(mx);x+=L.w*sc+gap;});}
+ // outside: floating islands in the distance
+ for(const [x,y,z,s] of [[-7,6.5,-26,2.2],[6,9.5,-34,3],[1,13,-44,3.4]]){addGeo(W,GC,MX([x,y-s*.55,z],[s,s*1.3,s],[PI,0,0]),K(0x4a4272),{});addGeo(W,GS,MX([x,y+.05,z],[s*1.02,s*.22,s*1.02]),K(0xcfe0ff),{});for(let i=0;i<4;i++)addGeo(W,GC,MX([x+R(-.5,.5)*s,y+s*.45,z+R(-.4,.4)*s],[s*.16,s*.6,s*.16]),K(0x3a6a6a),{});}
+ TL.world=mesh(W);
+ // night sky with soft northern lights, stars and a moon
+ {const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#0a1238');g.addColorStop(.55,'#1c2c6c');g.addColorStop(1,'#4a4a9c');x.fillStyle=g;x.fillRect(0,0,512,256);
+  x.globalCompositeOperation='lighter';for(let k=0;k<3;k++)for(let i=0;i<512;i+=2){const y=110+k*26+Math.sin(i*.018+k*2)*22+Math.sin(i*.05+k)*7,h=70+22*Math.sin(i*.035+k*3),q=x.createLinearGradient(0,y-h,0,y);const col=['60,255,170','70,200,255','170,110,255'][k];q.addColorStop(0,`rgba(${col},0)`);q.addColorStop(.85,`rgba(${col},${.2+.07*Math.sin(i*.06+k)})`);q.addColorStop(1,`rgba(${col},0)`);x.fillStyle=q;x.fillRect(i,y-h,2,h);}
+  x.globalCompositeOperation='source-over';for(let i=0;i<130;i++){x.fillStyle=`rgba(255,255,255,${R(.4,1)})`;const s=R(.6,1.5);x.fillRect(R(0,512),R(0,190),s,s);}x.fillStyle='#fff8e0';x.beginPath();x.arc(372,58,13,0,7);x.fill();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(130,65),new THREE.MeshBasicMaterial({map:t,fog:false}));m.position.set(0,26,-70);m.lookAt(0,1.6,0);TL.root.add(m);}
+ // birds on the letters and eggs in the nest
+ const bird=(id,p,ry,s)=>{const src=makeBird(BY[id]);fold(src);const m=bakeModel(src,{front:.5},new THREE.Matrix4().compose(p,new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,0)),new V3(s,s,s)));m.userData={y:p.y,ry,k:TL.birds.length};TL.birds.push(m);};
+ bird('mockingbird',GL.P.at(.45),.5,.5);bird('parrot',GL.R.at(.42),-.35,.55);bird('owl',GL.O.at(.52),-.6,.55);bird('pigeon',new V3(-3.1,.1,-2.9),.9,.55);
+ const egg=(t,p,rz,s)=>bakeModel(makeEgg(t),{front:.45},MX(p,[s,s,s],[.12,R(0,3),rz]));
+ egg(1,[-3.05,.98,-3.95],.2,1.35);egg(3,[-2.4,.93,-3.72],-.12,1.5);egg(5,[2.45,.93,-3.72],.12,1.6);egg(2,[3.1,.98,-3.95],-.2,1.35);egg(4,[2.95,.02,-2.5],-.15,1.2);
+ // soft glow around the lanterns and slow falling snow (one round soft dot is used for both)
+ {const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);TL.dot=new THREE.CanvasTexture(c);
+  const gm=new THREE.PointsMaterial({map:TL.dot,color:0xff9a3a,size:1.9,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(LT.filter((q,i)=>i!==2).flatMap(q=>q[0]),3));TL.root.add(new THREE.Points(gg,gm));
+  const n=320,a=new Float32Array(n*3);TL.snV=[];for(let i=0;i<n;i++){a[i*3]=R(-8,8);a[i*3+1]=R(0,8);a[i*3+2]=R(-11,1.2);TL.snV.push(R(.25,.55),R(0,6));}
+  TL.snG=new THREE.BufferGeometry();TL.snG.setAttribute('position',new THREE.BufferAttribute(a,3));const s=new THREE.Points(TL.snG,new THREE.PointsMaterial({map:TL.dot,color:0xffffff,size:.075,transparent:true,opacity:.85,depthWrite:false,fog:false}));s.frustumCulled=false;TL.root.add(s);}
+ // VR only: the terms panel, your hands with a pointer each, and a black cover for the fades
+ TL.cv=document.createElement('canvas');TL.cv.width=1040;TL.cv.height=960;TL.tex=new THREE.CanvasTexture(TL.cv);TL.tex.colorSpace=THREE.SRGBColorSpace;TL.tex.anisotropy=4;
+ TL.pn=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.385),new THREE.MeshBasicMaterial({map:TL.tex,transparent:true,fog:false}));TL.pn.position.set(0,1.17,-1.95);TL.pn.rotation.x=-.16;TL.pn.visible=false;TL.pn.renderOrder=3;TL.root.add(TL.pn);
+ const rayM=new THREE.MeshBasicMaterial({color:0xffe2a8,transparent:true,opacity:.7,fog:false});
+ for(const left of [true,false]){const o=new THREE.Group(),src=new THREE.Group();handModel(src,left);const h=bakeModel(src,{front:.5},new THREE.Matrix4());h.position.z=.03;o.add(h);const r=new THREE.Mesh(GY,rayM);r.rotation.x=PI/2;r.renderOrder=4;o.add(r);const d=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),new THREE.MeshBasicMaterial({color:0xffffff,fog:false}));d.renderOrder=5;TL.scene.add(d);o.visible=d.visible=false;o.matrixAutoUpdate=false;TL.scene.add(o);TL.hands.push({o,r,d,left});}
+ TL.cover=new THREE.Mesh(new THREE.SphereGeometry(.4,12,8),new THREE.MeshBasicMaterial({color:0x05070f,side:THREE.BackSide,transparent:true,depthTest:false,depthWrite:false,fog:false}));TL.cover.renderOrder=50;TL.cover.visible=false;TL.cover.frustumCulled=false;TL.scene.add(TL.cover);}
+const TLB={x:300,y:812,w:440,h:104};
+const TERMS=['Be kind. No bullying, hate or bad words in voice or text chat.','Play fair. No cheating, hacking or scamming in trades.','Keep private info private, both yours and other people\'s.','You must be 13 or older. Voice and text chat are live with real players.','Breaking the rules can get you muted, kicked or banned.'];
+function tlDraw(){const x=TL.cv.getContext('2d');x.clearRect(0,0,1040,960);rr(x,6,6,1028,948,40,'rgba(18,16,42,.93)');x.strokeStyle='#ffb35c';x.lineWidth=7;x.beginPath();x.roundRect(8,8,1024,944,38);x.stroke();x.textBaseline='middle';x.textAlign='center';
+ x.fillStyle='#fff';x.font="66px 'Lilita One',sans-serif";x.fillText('Terms of Service',520,78);x.fillStyle='rgba(255,179,92,.6)';x.fillRect(60,126,920,4);
+ x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 38px Nunito,sans-serif';x.fillText((TL.agreed?'Welcome back'+(S.name?', '+S.name:''):'Welcome to Peiro')+'!',60,172);
+ let y=232;for(const t of TERMS){x.fillStyle='#ffb35c';x.beginPath();x.arc(74,y,8,0,7);x.fill();x.fillStyle='#fff';x.font='700 34px Nunito,sans-serif';for(const l of rbWrap(x,t,860)){x.fillText(l,104,y+2);y+=42;}y+=16;}
+ x.fillStyle='#b9c4e6';x.font='700 28px Nunito,sans-serif';x.textAlign='center';x.fillText('Full terms: peiro-qi6x.onrender.com/terms',520,770);
+ const b=TLB;x.fillStyle=TL.hov?'#ff8a5c':'#ff5d3b';x.beginPath();x.roundRect(b.x,b.y,b.w,b.h,28);x.fill();if(TL.hov){x.strokeStyle='#fff';x.lineWidth=6;x.stroke();}x.fillStyle='#fff';x.font="54px 'Lilita One',sans-serif";x.fillText(TL.agreed?'Play':'I Agree',b.x+b.w/2,b.y+b.h/2+3);TL.tex.needsUpdate=true;}
+// put the room around where your head really is, facing the way you look (works standing or sitting)
+function tlPlace(){rig.updateMatrixWorld(true);const p=camera.getWorldPosition(new V3()),f=camera.getWorldDirection(new V3());TL.root.position.set(p.x,p.y-1.6,p.z);if(Math.hypot(f.x,f.z)>.05)TL.root.rotation.y=Math.atan2(-f.x,-f.z);TL.root.updateMatrixWorld(true);}
+const TLRAY=new THREE.Raycaster();
+function tlHit(c){TLRAY.ray.origin.setFromMatrixPosition(c.matrixWorld);TLRAY.ray.direction.set(0,0,-1).transformDirection(c.matrixWorld);const h=TLRAY.intersectObject(TL.pn,false)[0];if(!h)return null;const x=h.uv.x*1040,y=(1-h.uv.y)*960,b=TLB;return {d:h.distance,p:h.point,b:x>b.x-24&&x<b.x+b.w+24&&y>b.y-20&&y<b.y+b.h+20};}
+renderer.xr.addEventListener('sessionstart',()=>{const ss=renderer.xr.getSession();if(!TL.on||!ss)return;TL.vrF=0;TL.out=-1;TL.hov=false;tlDraw();if(document.fonts)Promise.all([document.fonts.load("54px 'Lilita One'"),document.fonts.load('700 34px Nunito')]).then(()=>{if(TL.on)tlDraw();}).catch(()=>{});
+ // "select" is the trigger (or a finger pinch with hand tracking), pressed and let go
+ ss.addEventListener('select',e=>{if(!TL.on||TL.out>=0||TL.vrF<8||XRF.blur)return;for(const c of hands)if(c.userData.src===e.inputSource){const h=tlHit(c);if(h&&h.b){tlAgree();haptic(c.userData.src,.7,60);chime();TL.out=0;}}});
+ setTimeout(()=>{const rs=renderer.xr.getReferenceSpace();if(rs)rs.addEventListener('reset',()=>{if(TL.on)TL.vrF=2;});},500);});
+renderer.xr.addEventListener('sessionend',()=>{if(TL.on){TL.root.position.set(0,0,0);TL.root.rotation.y=0;for(const h of TL.hands)h.o.visible=h.d.visible=false;TL.pn.visible=TL.cover.visible=false;}});
+// leave the title room and start the real game
+function tlEnd(vr){if(!TL.on)return;TL.on=false;TL.scene.traverse(o=>{if(o.geometry&&![GS,GS0,GB,GC,GY,GD].includes(o.geometry))o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});TL.scene.clear();
+ if(vr){TL.inT=.6;for(const c of hands)c.userData.prev.copy(c.position);toast('Welcome to Peiro! Look at your left wrist.',4);setTimeout(vcAuto,700);}}
+function tlRender(dt,vr){TL.t+=dt;TL.f++;
+ // draw the real world once behind the title while the page loads, so it is ready the moment you go in
+ if(TL.f===2||(vr&&TL.vrF===3))renderer.render(scene,camera);
+ TL.birds.forEach((b,i)=>{const u=b.userData,t=TL.t+i*1.7;b.position.y=u.y+Math.max(0,Math.sin(t*1.6))*.018;b.rotation.y=u.ry+Math.sin(t*.45)*.35;});
+ {const a=TL.snG.attributes.position,v=TL.snV;for(let i=0;i<a.count;i++){let y=a.getY(i)-v[i*2]*dt;if(y<0)y+=8;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(TL.t*.7+v[i*2+1])*dt*.08);}a.needsUpdate=true;}
+ let cam=TL.cam;
+ if(vr){cam=camera;TL.vrF++;if(TL.vrF<=6)tlPlace();TL.pn.visible=true;rig.updateMatrixWorld(true);let hov=false;
+  hands.forEach((c,i)=>{const H=TL.hands.find(h=>h.left===(c.userData.src?c.userData.src.handedness==='left':!i)),on=!!c.userData.src&&!XRF.blur;H.o.visible=on;H.d.visible=false;if(!on)return;H.o.matrix.copy(c.matrixWorld);H.o.matrixWorldNeedsUpdate=true;
+   const h=tlHit(c),L=h?h.d:1.6;H.r.scale.set(.0022,L,.0022);H.r.position.z=-L/2;if(h){H.d.visible=true;H.d.position.copy(h.p);if(h.b)hov=true;}});
+  if(hov!==TL.hov){TL.hov=hov;tlDraw();if(hov)sfx(900,.04,'sine',.03);}
+  let k=TL.vrF<=6?1:Math.max(0,1-(TL.vrF-6)*dt/.5);if(TL.vrF>6&&k>0)TL.cvK=k=Math.max(0,(TL.cvK??1)-dt/.5);else if(TL.vrF<=6)TL.cvK=1;
+  if(TL.out>=0){TL.out+=dt;k=Math.max(k,Math.min(1,TL.out/.35));if(TL.out>=.35){if(TL.warm++<3)renderer.render(scene,camera);else return tlEnd(true);}}
+  TL.cover.visible=k>0;TL.cover.material.opacity=k;camera.getWorldPosition(TL.cover.position);}
+ else{const as=innerWidth/innerHeight,tos=!TL.agreed,wide=!tos&&innerWidth>900;cam.fov=as>=1.15?(innerHeight<520?74:56):Math.min(114,2*Math.atan(Math.tan(37.5*PI/180)/as)*180/PI);cam.aspect=as;
+  cam.position.set(Math.sin(TL.t*.22)*.22,1.7+Math.sin(TL.t*.31)*.05,wide?3.4:.35);cam.lookAt(0,tos?2:2.05,-5);if(wide)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight);else cam.clearViewOffset();cam.updateProjectionMatrix();
+  // slide the picture so the name always stands up from behind the terms card, on any screen shape
+  if(tos){cam.updateMatrixWorld(true);const y=(1-tmp.set(0,innerHeight<520?1.75:1.98,-5.3).project(cam).y)/2*innerHeight;cam.setViewOffset(innerWidth,innerHeight,0,y-TL.box.getBoundingClientRect().top,innerWidth,innerHeight);}}
+ renderer.render(TL.scene,cam);}
+// after the title: the world fades in from dark
+function tlIn(dt){if(TL.inT<=0||FADE.go)return;TL.inT-=dt;const k=Math.max(0,Math.min(1,TL.inT/.5));FADE.m.material.opacity=k;FADE.m.visible=k>0;}
+$('tosOk').addEventListener('click',()=>{tlAgree();if(running)showMenu();});
+if(window.__NP)Object.assign(window.__NP,{TL,tlEnd,tlHit,TLB});
+
 renderer.setAnimationLoop(()=>{const vr=renderer.xr.isPresenting,raw=clock.getDelta(),dt=vr?vrDt(raw):Math.min(.05,raw);T+=dt;
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
+ if(TL.on&&vr){netUpdate(dt,vr);if(!fbanRender())tlRender(dt,vr);return;}
  if(running&&(!paused||vr))update(dt,vr);
  else if(!running){PL.yaw+=dt*.05;rig.rotation.y=PL.yaw;}
  envUpdate(dt);mfxUpdate(dt);ambUpdate(dt);petUpdate();thSound(dt);grassUpdate(dt);cloudUpdate(dt);clearFix(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);maUpdate(dt,vr);
  ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  SB.tick(dt);camUpdate(dt,vr);camRender(dt);
- if(!fbanRender())renderer.render(scene,camera);});
+ tlIn(dt);if(!fbanRender()){if(TL.on)tlRender(dt,vr);else renderer.render(scene,camera);}});
 }
 </script>
 </body></html>
