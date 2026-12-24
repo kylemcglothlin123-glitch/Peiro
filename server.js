@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 102;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 103;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -273,6 +273,7 @@ wss.on('connection', (c, req) => {
       for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'rbh', k, w, f });
     }
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
+    else if (m.t === 'gwhi' && c.admin) gwHi(c, m.gw);
     else if (m.t === 'chat' && c.lobby) chatMsg(c, m);
     else if ((m.t === 'report' || m.t === 'bug' || m.t === 'madd') && c.lobby) reportMsg(c, m);
     else if (m.t === 'gvc') { const on = !!m.on && rankOf(c) >= 2; if (on !== !!c.gv) { c.gv = on; send(c, { t: 'gvc', on }); if (on) chatSys('📢 ' + nameOf(c) + ' is talking to the whole server.'); } }
@@ -873,6 +874,7 @@ function rePresence(o) { if (!o.state || !o.lobby) return; if (o.cc) o.state.cc 
 function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }
 const ROLE_ACTS = new Set(['givemod', 'giveowner', 'unmod', 'unowner', 'givecc', 'takecc', 'givecoowner', 'takecoowner', 'giveog', 'namecol']);
 const MOD_ACTS = new Set(['kick', 'ban', 'unban', 'timeout', 'repban', 'repdel']), KYLE_ACTS = new Set(['ordclear', 'ordback', 'ordgive', 'orddel']);
+const GW_ACTS = new Set(['gwgive', 'gwset', 'gwfill']);
 function findClient(id) { for (const o of wss.clients) if (o.id === id) return o; return null; }
 // what the owner panel can give: egg, bird, Pecs, Christmas coins/items, a cosmetic, a mystery box
 function giftOf(x) {
@@ -883,12 +885,77 @@ function giftOf(x) {
   const xcoins = Number.isInteger(x.xcoins) && x.xcoins > 0 && x.xcoins <= 1e6 ? x.xcoins : 0;
   const xitem = typeof x.xitem === 'string' && /^[a-z]_[a-z]{2,16}$/.test(x.xitem) ? x.xitem : '';
   const xreset = x.xreset === 'pres' ? 'pres' : '';
-  const cos = typeof x.cos === 'string' && /^[a-z0-9_]{1,24}$/.test(x.cos) ? x.cos : '';
+  const cos = typeof x.cos === 'string' && /^[a-z0-9_]{1,24}$/.test(x.cos) && !Object.hasOwn(GW_COS, x.cos) ? x.cos : '';
   const mystery = x.mystery === 1 ? 1 : 0;
   const eggr = x.eggr === 1 ? 1 : 0;
   if (!egg && !bird && pecs === undefined && !xcoins && !xitem && !xreset && !cos && !mystery && !eggr) return null;
   const g = {}; for (const [k, v] of Object.entries({ egg, bird, pecs, xcoins, xitem, xreset, cos, mystery, eggr })) if (v) g[k] = v;
   return g;
+}
+// ---------- v103: Giveaway panel: a limited stock of prizes only the main owner (Sky Crown code) can hand out, until the end of New Year's Day ----------
+// Render's free plan wipes data/mod.json on restarts, so the counts are also kept in the owner's save. The owner's game hands its copy
+// back when it connects, and nothing can be given before that. e goes up on every refill or stock change, so the newest copy wins;
+// with the same e the higher "used" numbers win, so a restart can never bring prizes back.
+const GW_END = process.env.GW_END ? Number(process.env.GW_END) : Date.UTC(2027, 0, 2, 6);   // midnight US Central after January 1, 2027
+const GW_START = { pecs: 25000, bird: 20, sbird: 5, egg: 25, myst: 20, gw_crown: 10, gw_shades: 10, gw_medal: 10, gw_wings: 10 };
+const GW_KEYS = Object.keys(GW_START);
+const GW_COS = { gw_crown: 'Firework Crown', gw_shades: '2027 Glasses', gw_medal: "Winner's Medal", gw_wings: 'Starlight Wings' };
+const GW_BIRD = { pigeon: 'Pigeon', sparrow: 'Sparrow', crow: 'Crow', duck: 'Duck', mockingbird: 'Mockingbird', bluejay: 'Blue Jay', parrot: 'Parrot', owl: 'Owl', penguin: 'Penguin', flamingo: 'Flamingo', toucan: 'Toucan', peacock: 'Peacock' };
+const GW_SBIRD = { pterodactyl: 'Pterodactyl', phoenix: 'Phoenix', goldking: 'Golden King', blossomfinch: 'Blossom Finch', thunderhawk: 'Thunder Hawk', frostwren: 'Frost Wren', lavaparrot: 'Lava Parrot', jadecrane: 'Jade Crane', starnight: 'Starry Nightingale', cottonpuff: 'Cotton Puff', royalswan: 'Royal Swan', rainbowlory: 'Rainbow Lory' };
+const GW_EGG = ['', 'Speckled egg', 'Mossy egg', 'Sky egg', 'Royal egg', 'Shiny egg'];
+const GW_PECS = [250, 500, 1000, 2500];
+const gwMax = k => k === 'pecs' ? 1000000 : 500;
+const gwOpen = () => Date.now() < GW_END;
+// a clean copy of a stock record: e = version, max/used = numbers per prize, got = who already has each giveaway cosmetic (scrambled ids)
+function gwClean(o) {
+  o = o && typeof o === 'object' ? o : {};
+  const n = (v, hi, d) => Number.isSafeInteger(v) && v >= 0 ? Math.min(v, hi) : d;
+  const g = { e: n(o.e, 1e9, 0), max: {}, used: {}, got: {} };
+  for (const k of GW_KEYS) { g.max[k] = n((o.max || {})[k], gwMax(k), GW_START[k]); g.used[k] = n((o.used || {})[k], gwMax(k), 0); }
+  for (const k in GW_COS) { const l = (o.got || {})[k]; g.got[k] = Array.isArray(l) ? [...new Set(l.filter(x => typeof x === 'string' && /^[\w-]{6}$/.test(x)))].slice(-150) : []; }
+  return g;
+}
+let GW = gwClean(MOD.gw);
+function gwSend(c) { send(c, { t: 'gw', gw: GW, end: GW_END }); }
+function gwChanged() { MOD.gw = GW; saveMod(); for (const c of wss.clients) if (c.admin && c.gwHi) gwSend(c); }
+function gwHi(c, o) {
+  if (!gwOpen()) return;
+  const b = gwClean(o), a = GW, w = b.e > a.e ? b : a, g = gwClean(w);
+  if (a.e === b.e) for (const k of GW_KEYS) g.used[k] = Math.max(a.used[k], b.used[k]);
+  for (const k in GW_COS) g.got[k] = [...new Set([...a.got[k], ...b.got[k]])].slice(-150);
+  GW = g; c.gwHi = true; gwChanged();
+}
+// which stock a prize comes from, how much of it, and what to call it
+function gwPrize(x) {
+  x = x && typeof x === 'object' ? x : {};
+  if (GW_PECS.includes(x.pecs)) return { k: 'pecs', n: x.pecs, g: { pecs: x.pecs }, nm: x.pecs.toLocaleString('en-US') + ' Pecs' };
+  if (typeof x.bird === 'string') for (const [k, L] of [['bird', GW_BIRD], ['sbird', GW_SBIRD]]) if (Object.hasOwn(L, x.bird)) return { k, n: 1, g: { bird: x.bird }, nm: L[x.bird] };
+  if (Number.isInteger(x.egg) && x.egg >= 1 && x.egg <= 5) return { k: 'egg', n: 1, g: { egg: x.egg }, nm: GW_EGG[x.egg] };
+  if (x.mystery === 1) return { k: 'myst', n: 1, g: { mystery: 1 }, nm: 'Mystery box' };
+  if (typeof x.cos === 'string' && Object.hasOwn(GW_COS, x.cos)) return { k: x.cos, n: 1, g: { cos: x.cos }, nm: GW_COS[x.cos] };
+  return null;
+}
+function gwAct(admin, m) {
+  const no = msg => send(admin, { t: 'actok', msg });
+  if (!gwOpen()) return no('The giveaway is over.');
+  if (!admin.gwHi) return no('Still loading your giveaway stock. Try again.');
+  if (m.a === 'gwfill') { GW.e++; for (const k of GW_KEYS) GW.used[k] = 0; gwChanged(); return no('Giveaway stock is full again.'); }
+  if (m.a === 'gwset') {
+    // change how many are left of one prize
+    const k = String((m.x && m.x.k) || ''), left = m.x && m.x.left;
+    if (!GW_KEYS.includes(k) || !Number.isSafeInteger(left) || left < 0) return;
+    GW.e++; GW.max[k] = Math.min(gwMax(k), GW.used[k] + left); gwChanged(); return no('Stock changed.');
+  }
+  const o = findClient(m.id), z = gwPrize(m.x); if (!z) return;
+  if (!o || !o.lobby) return no('That player already left. Nothing was used.');
+  if (GW.max[z.k] - GW.used[z.k] < z.n) return no(z.k === 'pecs' ? 'Not enough Pecs left in the giveaway.' : 'None left: ' + z.nm + '.');
+  const id = o.did ? ogId(o.did) : '';
+  if (GW_COS[z.k]) { if (GW.got[z.k].includes(id)) return no(nameOf(o) + ' already won the ' + z.nm + '. Nothing was used.'); if (id) GW.got[z.k].push(id); }
+  GW.used[z.k] += z.n; gwChanged();
+  pecGiven(o, z.g.pecs);
+  send(o, { t: 'gift', ...z.g, gw: 1, nm: z.nm });
+  chatSys('🎁 ' + nameOf(o) + ' won a giveaway prize: ' + z.nm + '!');
+  return say(admin, { msg: nameOf(o) + ' won: ' + z.nm + '.' });
 }
 // owner panel fun things: launch, freeze, heal, knock out, super speed, moon jump, bring to the owner
 const FUN_K = ['launch', 'freeze', 'heal', 'ko', 'speed', 'moon', 'bring', 'slow', 'fw', 'rain', 'fakeban', 'unfake', 'fakekick', 'scare', 'spin', 'invert', 'bounce', 'float', 'blind', 'disco', 'fart', 'fakeboss', 'fakegift'];
@@ -899,6 +966,7 @@ const FUN_ONE = { launch: 'Launched ', freeze: 'Froze ', heal: 'Healed ', ko: 'K
 function funPos(x) { const p = x && Array.isArray(x.p) ? x.p : null; if (!p || p.length !== 3 || !p.every(v => Number.isFinite(v) && Math.abs(v) < 1e5)) return null; return p.map(v => Math.round(v * 100) / 100); }
 function act(admin, m) {
   const rk = rankOf(admin);
+  if (GW_ACTS.has(m.a)) { if (rk < 3) return send(admin, { t: 'actok', msg: 'Only the main owner has the Giveaway panel.' }); return gwAct(admin, m); }
   if (KYLE_ACTS.has(m.a) && rk < 3) return say(admin, { msg: 'Only the main owner can handle Cash App orders.' });
   if (!MOD_ACTS.has(m.a) && rk < 2) return say(admin, { msg: 'Only owners can do that. Mods can kick, ban and unban.' });
   // v69b: Kyle wants the Staff panel (giving roles, badges, OG, name colours) for owners only, not Co-Owners
