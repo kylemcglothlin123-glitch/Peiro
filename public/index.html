@@ -3054,7 +3054,7 @@ const MNICO=[
  {id:'arm',t:'Arm walk',c:MNSUN,on:()=>!!MV.arm,f:()=>mvSet('arm',MV.arm?0:1)},
  {id:'cld',t:'Clouds',c:MNSKY,on:()=>S.clouds!==0,f:()=>cloudsToggle()},
  {id:'wst',t:'Wrist card',c:MNPINK,on:()=>!!S.wcard,f:()=>{S.wcard=S.wcard?0:1;if(!S.wcard)wrist.visible=false;save();}},
- {id:'own',t:'Staff cards',c:MNCORAL,on:()=>!ADM.hid,f:()=>admToggle(),vis:()=>!!NET.admin}];
+ {id:'own',get t(){return admRank()>=2?'Owner panel':'Mod panel';},c:MNCORAL,on:()=>!ADM.hid,f:()=>staffCards(),vis:()=>!!NET.admin}];
 const mnEggs=()=>MNICO.filter(i=>!i.vis||i.vis());
 const mnEggX=(i,n)=>540+(i-(n-1)/2)*(n>5?162:186);
 const MNSL=[
@@ -3166,7 +3166,7 @@ function mnUpdate(dt){if(!IDX.open)return;const g=MN.g;if(!g||!g.visible)return;
  if(hov!==MN.hov){MN.hov=hov;MN.dirty=true;}
  for(const c of MN.ctl){if(!c.g.visible)continue;if(!c.slide){c.z+=(c.pz-c.z)*Math.min(1,dt*30);c.g.position.z=c.z0-c.z;}mnSync(c);}
  // redraw the writing only when something on it changed (and not more than about 14 times a second while dragging)
- MN.keyT-=dt;MN.drawT-=dt;if(MN.keyT<=0){MN.keyT=.25;const k=[S.pecs,S.gold,XMS.coins,S.mus,S.reach,VC.on,MV.arm,S.clouds,S.wcard,S.turn,ADM.hid,NET.admin,CAMM.panel,MN.page==='pl'?mnPeers().map(p=>p.id+p.nm+VC.mute.has(p.id)).join():''].join('|');if(k!==MN.key){MN.key=k;MN.dirty=true;}}
+ MN.keyT-=dt;MN.drawT-=dt;if(MN.keyT<=0){MN.keyT=.25;const k=[S.pecs,S.gold,XMS.coins,S.mus,S.reach,VC.on,MV.arm,S.clouds,S.wcard,S.turn,ADM.hid,NET.admin,NET.role,CAMM.panel,MN.page==='pl'?mnPeers().map(p=>p.id+p.nm+VC.mute.has(p.id)).join():''].join('|');if(k!==MN.key){MN.key=k;MN.dirty=true;}}
  if(MN.dirty&&MN.drawT<=0){MN.dirty=false;MN.drawT=.07;mnDraw();}}
 function mnDrag(c,px,src,q){const v=Math.max(0,Math.min(1,(px-c.x-c.kw/2)/(c.w-c.kw))),n=Math.round(v*100)/100;if(Math.abs(n-c.get())<.004)return;c.set(n);MN.dirty=true;const st=Math.round(n*20);if(st!==q.st){q.st=st;mnBuzz(src,.25,12);if(c.id==='sfx')sfx(500+n*400,.04,'triangle',.05);}}
 // after you moved this frame: on a bird, on a ride or in the air the menu comes along; on foot it stays where it stands
@@ -3629,6 +3629,8 @@ function repDesk(box){const R=repAll(),PR=R.filter(r=>r.k==='rep'),BG=R.filter(r
   if((r.trk||0)<admRank()&&!r.bn){if(r.on)hbtn(w,'Kick',()=>repAct('kick',r.pid));hsel(w,'Ban for...',REPBANS,v=>{REP.confirm=null;repAct('repban',r.id,{min:+v});});}
   hbtn(w,'✓ Clear',()=>repAct('repdel',r.id));}
  if(BG.length)hdiv(D,'alob','🐞 Bug reports');for(const r of BG.slice(0,12)){const w=hdiv(D,'apl');const b=document.createElement('b');b.textContent=`${r.by} · ${repAgo(r.t)}: ${r.tx}`;w.appendChild(b);hbtn(w,'✓ Fixed',()=>repAct('repdel',r.id));}}
+// v105: the menu is drawn over everything, so it closes when the cards come out (they were hidden behind it)
+function staffCards(){admToggle();if(!ADM.hid)closeIndex();}
 function admToggle(){ADM.hid=!ADM.hid;ADM.hover=-1;admDraw();sfx(ADM.hid?500:800,.08,'triangle',.05);for(const c of hands){const u=c.userData.src;if(u&&u.handedness==='right')haptic(u,.5,40);}}
 function admPress(pi,k){const b=[ADM.btns,ADM.btns2,ADM.btns3||[],ADM.btns4||[],ADM.btns5||[]][pi][k];if(!b||!b.act)return;if(pi===2){repPress(b.act);return;}if(pi===3){staffPress(b.act);return;}if(pi===4){gwPress(b.act);return;}const [a,v]=b.act;sfx(900,.04,'square',.03);
  if(a==='sel'){ADM.view=v;ADM.confirm=null;ADM.msg='';ADM.mv=null;}else if(a==='back'){ADM.view=null;ADM.confirm=null;ADM.ov=null;}else if(a==='mv'){ADM.mv=v;ADM.bpage=0;}else if(a==='ov'){ADM.ov=v;ADM.opage=0;ADM.confirm=null;}
@@ -4310,7 +4312,8 @@ function update(dt,vr){
   for(const c of hands){const u=c.userData,lp=c.position;
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
-   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const yb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(yb&&!PL.yb&&!IDX.open&&!KP.open)dodge(mx,mz);PL.yb=yb;/* v104 (Kyle): only the three lines button opens and closes the menu. The left grip, the left stick click and the double click on the right stick no longer open anything */const mb=mnDown(gp);if(mb&&!PL.mb)menuBtn(u.src);PL.mb=mb;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;}}}
+   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const yb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(yb&&!PL.yb&&!IDX.open&&!KP.open)dodge(mx,mz);PL.yb=yb;/* v104 (Kyle): only the three lines button opens and closes the menu. The left grip, the left stick click and the double click on the right stick no longer open anything */const mb=mnDown(gp);if(mb&&!PL.mb)menuBtn(u.src);PL.mb=mb;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;
+    /* v105: owners and mods: click the right stick twice to show or hide the staff cards */const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(NET.admin&&T-(PL.rsT||-9)<.45){PL.rsT=-9;staffCards();}else PL.rsT=T;}PL.rs=rs;}}}
   // v54: arm walking like the video Kyle sent: push your hands against the ground (or trees, walls) to move, jump and climb. The joystick still works too.
   if(MV.arm&&!RIDE.on&&!RD.on&&!SK.on){mx=mz=0;jump=false;}
   if(MV.arm&&!RIDE.on&&!RD.on&&!MVP.open&&!IDX.open&&!KP.open&&!SK.on)PL.holding=gtStep(dt);
@@ -4714,7 +4717,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=104;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=105;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
