@@ -3283,7 +3283,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
    if(RK>=3){hdiv(O,'alob',OR.length?`💵 Cash App orders (${OR.length}): find the code in a payment note, then press Payment found.`:'💵 No Cash App orders');
     for(const o of OR){const r=hdiv(O,'apl');const b=document.createElement('b');b.textContent=`${o.c} · ${o.nm} · ${o.it}${o.g?' · already given':''}`;r.appendChild(b);
      for(const [a,t,dz] of (o.g?[['ordclear','Payment found'],['ordback',ADM.confirm==='ordback'+o.c?'Sure? Take back':'Take back',1]]:[['ordgive','Payment found: give it'],['orddel',ADM.confirm==='orddel'+o.c?'Sure? Delete':'Delete',1]]))hbtn(r,t,()=>admDo(a,o.c),dz?'dz':'');}}}}
- if(gwOn()&&ADM.gsig!==sig){ADM.gsig=sig;const o=box.querySelector('.agv');if(o)o.remove();gwDesk(box,P);}
+ if(gwOn()&&!box.querySelector('.agv'))gwDesk(box,P);
  // ----- VR: mod card on your right controller, owner card right next to it, Reports card on top -----
  {const x=admC3.getContext('2d');x.clearRect(0,0,512,400);x.fillStyle='rgba(30,18,26,.97)';x.beginPath();x.roundRect(0,0,512,400,26);x.fill();x.strokeStyle='#ff8a7a';x.lineWidth=6;x.beginPath();x.roundRect(3,3,506,394,24);x.stroke();x.textBaseline='middle';
   const B=ADM.btns3=[];repDraw(x,(bx,by,bw,bh,t,act,col='#2a3a5c',fs=22)=>{const k=B.length;B.push({x:bx,y:by,w:bw,h:bh,act});x.fillStyle=ADM.hover===200+k?'#4a6290':col;x.beginPath();x.roundRect(bx,by,bw,bh,10);x.fill();x.fillStyle='#fff';x.font=`800 ${fs}px Nunito,sans-serif`;x.textAlign='center';x.fillText(t,bx+bw/2,by+bh/2+1);},true);admT3.needsUpdate=true;}
