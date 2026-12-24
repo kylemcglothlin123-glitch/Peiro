@@ -897,14 +897,15 @@ function giftOf(x) {
 // back when it connects, and nothing can be given before that. e goes up on every refill or stock change, so the newest copy wins;
 // with the same e the higher "used" numbers win, so a restart can never bring prizes back.
 const GW_END = process.env.GW_END ? Number(process.env.GW_END) : Date.UTC(2027, 0, 2, 6);   // midnight US Central after January 1, 2027
-const GW_START = { pecs: 25000, bird: 20, sbird: 5, egg: 25, myst: 20, gw_crown: 10, gw_shades: 10, gw_medal: 10, gw_wings: 10 };
+const GW_START = { pecs: 1000000, bird: 1000, sbird: 100, egg: 1000, myst: 1000, cos: 1000, xcoins: 1000000, xitem: 1000, gw_crown: 100, gw_shades: 100, gw_medal: 100, gw_wings: 100 };
 const GW_KEYS = Object.keys(GW_START);
 const GW_COS = { gw_crown: 'Firework Crown', gw_shades: '2027 Glasses', gw_medal: "Winner's Medal", gw_wings: 'Starlight Wings' };
 const GW_BIRD = { pigeon: 'Pigeon', sparrow: 'Sparrow', crow: 'Crow', duck: 'Duck', mockingbird: 'Mockingbird', bluejay: 'Blue Jay', parrot: 'Parrot', owl: 'Owl', penguin: 'Penguin', flamingo: 'Flamingo', toucan: 'Toucan', peacock: 'Peacock' };
 const GW_SBIRD = { pterodactyl: 'Pterodactyl', phoenix: 'Phoenix', goldking: 'Golden King', blossomfinch: 'Blossom Finch', thunderhawk: 'Thunder Hawk', frostwren: 'Frost Wren', lavaparrot: 'Lava Parrot', jadecrane: 'Jade Crane', starnight: 'Starry Nightingale', cottonpuff: 'Cotton Puff', royalswan: 'Royal Swan', rainbowlory: 'Rainbow Lory' };
 const GW_EGG = ['', 'Speckled egg', 'Mossy egg', 'Sky egg', 'Royal egg', 'Shiny egg'];
-const GW_PECS = [250, 500, 1000, 2500];
-const gwMax = k => k === 'pecs' ? 1000000 : 500;
+const GW_MANY = { bird: 100, sbird: 100, egg: 50, myst: 50 };   // the most of one prize in one go (index.html has the same numbers)
+const GW_CASH = 1000000;                                       // the most Pecs or Christmas Coins in one go
+const gwMax = k => k === 'pecs' || k === 'xcoins' ? 100000000 : 100000;
 const gwOpen = () => Date.now() < GW_END;
 // a clean copy of a stock record: e = version, max/used = numbers per prize, got = who already has each giveaway cosmetic (scrambled ids)
 function gwClean(o) {
@@ -925,14 +926,21 @@ function gwHi(c, o) {
   for (const k in GW_COS) g.got[k] = [...new Set([...a.got[k], ...b.got[k]])].slice(-150);
   GW = g; c.gwHi = true; gwChanged();
 }
-// which stock a prize comes from, how much of it, and what to call it
+// which stock a prize comes from, how much of it, and what to call it. x.q = how many in one go
 function gwPrize(x) {
   x = x && typeof x === 'object' ? x : {};
-  if (GW_PECS.includes(x.pecs)) return { k: 'pecs', n: x.pecs, g: { pecs: x.pecs }, nm: x.pecs.toLocaleString('en-US') + ' Pecs' };
-  if (typeof x.bird === 'string') for (const [k, L] of [['bird', GW_BIRD], ['sbird', GW_SBIRD]]) if (Object.hasOwn(L, x.bird)) return { k, n: 1, g: { bird: x.bird }, nm: L[x.bird] };
-  if (Number.isInteger(x.egg) && x.egg >= 1 && x.egg <= 5) return { k: 'egg', n: 1, g: { egg: x.egg }, nm: GW_EGG[x.egg] };
-  if (x.mystery === 1) return { k: 'myst', n: 1, g: { mystery: 1 }, nm: 'Mystery box' };
+  const cash = v => Number.isSafeInteger(v) && v > 0 && v <= GW_CASH, f = v => v.toLocaleString('en-US');
+  if (cash(x.pecs)) return { k: 'pecs', n: x.pecs, g: { pecs: x.pecs }, nm: f(x.pecs) + ' Pecs' };
+  if (cash(x.xcoins)) return { k: 'xcoins', n: x.xcoins, g: { xcoins: x.xcoins }, nm: f(x.xcoins) + ' Christmas Coins' };
+  const many = (k, g, nm) => { const q = x.q === undefined ? 1 : x.q; return Number.isInteger(q) && q >= 1 && q <= GW_MANY[k] ? { k, n: q, g: q > 1 ? { ...g, q } : g, nm: q > 1 ? q + ' × ' + nm : nm } : null; };
+  if (typeof x.bird === 'string') for (const [k, L] of [['bird', GW_BIRD], ['sbird', GW_SBIRD]]) if (Object.hasOwn(L, x.bird)) return many(k, { bird: x.bird }, L[x.bird]);
+  if (Number.isInteger(x.egg) && x.egg >= 1 && x.egg <= 5) return many('egg', { egg: x.egg }, GW_EGG[x.egg]);
+  if (x.mystery === 1) return many('myst', { mystery: 1 }, 'Mystery box');
   if (typeof x.cos === 'string' && Object.hasOwn(GW_COS, x.cos)) return { k: x.cos, n: 1, g: { cos: x.cos }, nm: GW_COS[x.cos] };
+  // shop cosmetics and Christmas items: only the game knows the list, so the owner's game sends the name to show
+  const nm = String(x.nm || '').replace(/[^\w '&.!-]/g, '').slice(0, 30);
+  if (typeof x.cos === 'string' && /^[a-z0-9_]{1,24}$/.test(x.cos) && !x.cos.startsWith('gw_')) return { k: 'cos', n: 1, g: { cos: x.cos }, nm: nm || 'Cosmetic' };
+  if (typeof x.xitem === 'string' && /^[a-z]_[a-z]{2,16}$/.test(x.xitem)) return { k: 'xitem', n: 1, g: { xitem: x.xitem }, nm: nm || 'Christmas item' };
   return null;
 }
 function gwAct(admin, m) {
@@ -948,7 +956,7 @@ function gwAct(admin, m) {
   }
   const o = findClient(m.id), z = gwPrize(m.x); if (!z) return;
   if (!o || !o.lobby) return no('That player already left. Nothing was used.');
-  if (GW.max[z.k] - GW.used[z.k] < z.n) return no(z.k === 'pecs' ? 'Not enough Pecs left in the giveaway.' : 'None left: ' + z.nm + '.');
+  if (GW.max[z.k] - GW.used[z.k] < z.n) return no(GW.max[z.k] > GW.used[z.k] ? 'Not enough left for that. Only ' + (GW.max[z.k] - GW.used[z.k]).toLocaleString('en-US') + ' left.' : 'None left: ' + z.nm + '.');
   const id = o.did ? ogId(o.did) : '';
   if (GW_COS[z.k]) { if (GW.got[z.k].includes(id)) return no(nameOf(o) + ' already won the ' + z.nm + '. Nothing was used.'); if (id) GW.got[z.k].push(id); }
   GW.used[z.k] += z.n; gwChanged();
