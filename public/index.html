@@ -429,6 +429,11 @@ function evoDef(b,e){const a=EVA[b.id]||(b.crest||b.wingBar||0xffd23a),d={...b};
  d.glowE=new THREE.Color(a).multiplyScalar(e>1?.22:.1).getHex();if(b.glowE)d.glowE=b.glowE;return d;}
 
 // ---------- three setup ----------
+// v107: frame rate helper, see "steady frame rate on Quest" further down
+const PF={on:!/[?&]nopf\b/.test(location.search),lv:0,c:[],ci:0,bi:0,lt:0,b:new WeakMap(),hid:[],near:[],q2:/Quest 2|Quest Pro|Quest\)/.test(navigator.userAgent),
+ // per level: picture sharpness, how eager to skip small things, how far low scenery is drawn, clouds on
+ L:[{s:1,k:1,far:170,cl:1},{s:.85,k:1.3,far:150,cl:1},{s:.72,k:1.8,far:120,cl:1},{s:.6,k:2.6,far:95,cl:0}],
+ s:{t:0,n:0,m:0,ok:0,cool:4,up:0,fails:0,js:0},fps:0,low:0,ms:0};// add ?nopf to the address to turn it off
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
@@ -448,10 +453,10 @@ const MC=new Map();
 function mat(c,e=0){const k=c+'_'+e;if(!MC.has(k))MC.set(k,new THREE.MeshLambertMaterial({color:c,emissive:e,flatShading:true}));return MC.get(k);}
 // v99: snow lying on things. A copy of a material that turns white where a surface faces up, with ragged edges so rock, bark and leaves still show through.
 // th: how flat a surface must be before snow stays on it (0.1 = even steep rock, 0.6 = only the tops). Works for single, merged and instanced meshes.
-const SNM=new Map();
-function snowMat(m,th=.55){const k=m.uuid+'_'+th;if(SNM.has(k))return SNM.get(k);const q=m.clone();q.userData.sbNo=1;q.onBeforeCompile=sh=>{sh.uniforms.snT={value:th};
+const SNM=new Map(),SNOWF=t=>'{float up=dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz))-'+t+',n=0.;if(abs(up)<.25){vec3 w=vSn;n=.6*sin(w.y*1.25+1.9*sin(w.x*.43+w.y*.21)+1.9*sin(w.z*.39-w.y*.17))+.45*sin(w.x*1.9+w.y*1.3)*sin(w.z*2.1-w.y*.9)+.25*sin(w.x*5.3+w.z*3.7)*sin(w.y*4.9-w.z*2.3);}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.98),.95*smoothstep(-.03,.05,up+n*.13));}';
+function snowMat(m,th=.55){const k=m.uuid+'_'+th;if(SNM.has(k))return SNM.get(k);const q=m.clone();q.userData.sbNo=1;q.userData.snT=th;q.onBeforeCompile=sh=>{sh.uniforms.snT={value:th};
   sh.vertexShader='varying vec3 vSn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 snq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nsnq=instanceMatrix*snq;\n#endif\nvSn=(modelMatrix*snq).xyz;}');
-  sh.fragmentShader='uniform float snT;varying vec3 vSn;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n{float up=dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz));vec3 w=vSn;float n=.6*sin(w.y*1.25+1.9*sin(w.x*.43+w.y*.21)+1.9*sin(w.z*.39-w.y*.17))+.45*sin(w.x*1.9+w.y*1.3)*sin(w.z*2.1-w.y*.9)+.25*sin(w.x*5.3+w.z*3.7)*sin(w.y*4.9-w.z*2.3);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.98),.95*smoothstep(-.03,.05,up+n*.13-snT));}');};
+  sh.fragmentShader='uniform float snT;varying vec3 vSn;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+SNOWF('snT'));};
  q.customProgramCacheKey=()=>'peiroSnow';SNM.set(k,q);return q;}
 const GS=new THREE.IcosahedronGeometry(1,1),GS0=new THREE.IcosahedronGeometry(1,0),GB=new THREE.BoxGeometry(1,1,1),GC=new THREE.ConeGeometry(1,1,6),GY=new THREE.CylinderGeometry(1,1,1,7),GD=new THREE.DodecahedronGeometry(1,0);
 function P(geo,m,s,p,parent,r){const o=new THREE.Mesh(geo,m);o.scale.set(s[0],s[1],s[2]);o.position.set(p[0],p[1],p[2]);if(r)o.rotation.set(r[0],r[1],r[2]);parent.add(o);return o;}
@@ -524,7 +529,7 @@ function mfxBuild(){const W=world,add=(o)=>{o.userData.sbNo=1;o.userData.nocol=t
  // glowing mushroom caps and lantern lights (their glow turns up at night)
  MFX.capM=[[0x8ff4ff,0x2ad8ff],[0xff8ae6,0xff2ad0],[0xc8ff7a,0x6aff20]].map(([c,e])=>new THREE.MeshLambertMaterial({color:c,emissive:e,emissiveIntensity:.3}));
  const inst=(geo,m,L,f)=>{if(!L.length)return;const im=new THREE.InstancedMesh(geo,m,L.length),o=new THREE.Object3D();L.forEach((t,k)=>{f(o,t);o.updateMatrix();im.setMatrixAt(k,o.matrix);});im.frustumCulled=false;add(im);};
- const CAP=new THREE.SphereGeometry(1,10,5,0,PI*2,0,PI/2);MFX.caps.forEach((L,i)=>inst(CAP,MFX.capM[i],L,(o,t)=>{o.position.set(t[0],t[1],t[2]);o.scale.set(t[3],t[3]*.75,t[3]);}));
+ const CAP=new THREE.SphereGeometry(1,8,3,0,PI*2,0,PI/2);MFX.caps.forEach((L,i)=>inst(CAP,MFX.capM[i],L,(o,t)=>{o.position.set(t[0],t[1],t[2]);o.scale.set(t[3],t[3]*.75,t[3]);}));
  MFX.lampM=new THREE.MeshLambertMaterial({color:0xffe2a0,emissive:0xffa030,emissiveIntensity:.3});inst(GS0,MFX.lampM,MFX.lamps,(o,t)=>{o.position.set(t[0],t[1],t[2]);o.scale.set(.13,.18,.13);});
  MFX.gmask=grsMask();/* v85: where tall grass must not grow (paths, water, sand) */MFX.still=MFX.flow=MFX.sand=MFX.foam=MFX.falls=MFX.mist=MFX.paths=null;}// free the build lists
 
@@ -2890,8 +2895,8 @@ function elemKit(bird,d){const {body,hd,wings:W}=bird.userData,e=d.el,ac=d.accen
   for(let k=0;k<5;k++)P(GY,C[1],[.025,.24,.025],[(k-2)*.06,.32,-.04],hd,[-.2,0,-(k-2)*.35]);wing((w,s,i,x)=>P(GS0,C[2],[.09,.04,.24],[x,.04,-.22],w));}}
 function makeBoss(d){
  const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
- const bird=makeBird({...d.bird,angry:true});bird.scale.setScalar(3.2);inner.add(bird);bossKit(bird,d);if(d.mb){elemKit(bird,d);npMergeParts(bird);}
- const mats=[];bird.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.userData.e=o.material.emissive.clone();mats.push(o.material);}});
+ const bird=makeBird({...d.bird,angry:true});bird.scale.setScalar(3.2);inner.add(bird);bossKit(bird,d);if(d.mb)elemKit(bird,d);const bm=bakeMatNew();bm.userData.e=new THREE.Color(0);bakeParts(bird,bm);
+ const mats=[bm];bird.traverse(o=>{if(o.isMesh&&o.material!==bm){o.material=o.material.clone();o.material.userData.e=o.material.emissive.clone();mats.push(o.material);}});
  const arms=[new THREE.Object3D(),new THREE.Object3D()];
  const sh=new THREE.Mesh(new THREE.CircleGeometry(2,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25,depthWrite:false}));sh.rotation.x=-PI/2;sh.position.y=.04;g.add(sh);
  return {g,inner,mats,arms,bird};
@@ -3940,7 +3945,7 @@ function clearFixMat(m){if(!m||CLRSEEN.has(m))return;CLRSEEN.add(m);
 function clearFix(dt){if((clrT-=dt)>0)return;clrT=2;scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(clearFixMat);else clearFixMat(m);});}
 // ---------- v76: fluffy clouds (soft white puffs with flat bottoms), drifting slowly; they wrap around you so the sky is never empty ----------
 const CLD=(()=>{let sd=7611;const r=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;},rr=(a,b)=>a+r()*(b-a);
- const shape=n=>{const parts=[];const base=new THREE.SphereGeometry(1,12,8);
+ const shape=n=>{const parts=[];const base=new THREE.SphereGeometry(1,10,6);
   for(let i=0;i<n;i++){const t=n<2?0:i/(n-1)-.5,s=rr(.55,1)*(1-Math.abs(t)*.7);const g=base.clone();g.scale(s*rr(1,1.3),s,s*rr(.9,1.2));g.translate(t*3.2+rr(-.3,.3),s*.35+rr(0,.25),rr(-.6,.6));parts.push(g);}
   for(let i=0;i<Math.max(1,n-3);i++){const s=rr(.55,.8),g=base.clone();g.scale(s,s,s);g.translate(rr(-1,1),s*.9+.35,rr(-.4,.4));parts.push(g);}// puffs on top
   let cnt=0;for(const g of parts)cnt+=g.attributes.position.count;const pos=new Float32Array(cnt*3),nor=new Float32Array(cnt*3),idx=[];let o=0;
@@ -3954,10 +3959,11 @@ const CLD=(()=>{let sd=7611;const r=()=>{sd=(sd*16807)%2147483647;return (sd-1)/
  return {m,meshes,list,W,H,wind:new V3(1.4,0,.6),o:new THREE.Object3D(),day:new THREE.Color(0xffffff),dusk:new THREE.Color(0xffc8b0),night:new THREE.Color(0x6a76a0),em:new THREE.Color()};})();
 function cloudsUI(){const on=S.clouds!==0,b=document.getElementById('cldBtn'),t=document.getElementById('bClouds');if(b)b.textContent=on?'☁️ Clouds: ON':'☁️ Clouds: OFF';if(t)t.textContent=on?'Clouds':'Clouds off';}
 function cloudsToggle(){S.clouds=S.clouds===0?1:0;save();cloudsUI();toast(S.clouds?'☁️ Clouds ON':'☁️ Clouds OFF',2,'#7fe0ff');if(typeof drawTab==='function'&&IDX.open)drawTab();}
-function cloudUpdate(dt){const on=sky.visible&&S.clouds!==0;for(const im of CLD.meshes)im.visible=on;if(!on)return;
+function cloudUpdate(dt){const on=sky.visible&&S.clouds!==0&&(!PF.on||PF.L[PF.lv].cl>0),all=!PF.on||CAMM.on;for(const im of CLD.meshes)im.visible=on;if(!on)return;
  camera.getWorldPosition(tmp);const o=CLD.o,wx=CLD.wind.x*T,wz=CLD.wind.z*T,e=BGM.e===undefined?1:BGM.e,nf=Math.max(.001,Math.min(1,(e+.12)/.2));// at night most clouds melt away so the stars and northern lights show
 
- for(const c of CLD.list){o.position.set(wrapP(c.x+wx,tmp.x,-CLD.H,CLD.H),c.y,wrapP(c.z+wz,tmp.z,-CLD.H,CLD.H));o.rotation.set(0,c.ry,0);{const f=c.keep?1:nf;o.scale.set(c.s*f,c.sy*f,c.s*f);}o.updateMatrix();c.im.setMatrixAt(c.i,o.matrix);}
+ camera.getWorldDirection(tmp2);for(const im of CLD.meshes)im.count=0;/* v107: clouds behind you are not sent */
+ for(const c of CLD.list){o.position.set(wrapP(c.x+wx,tmp.x,-CLD.H,CLD.H),c.y,wrapP(c.z+wz,tmp.z,-CLD.H,CLD.H));o.rotation.set(0,c.ry,0);{const f=c.keep?1:nf;o.scale.set(c.s*f,c.sy*f,c.s*f);}tmp3.copy(o.position).sub(tmp);if(!all&&tmp3.dot(tmp2)<tmp3.length()*.35-c.s*3.2)continue;o.updateMatrix();c.im.setMatrixAt(c.im.count++,o.matrix);}
  for(const im of CLD.meshes)im.instanceMatrix.needsUpdate=true;
  // colour follows the time of day and weather: white by day, peachy at sunset, blue-grey at night, greyer in rain
  const C=CLD.m.color;if(e>.25)C.copy(CLD.day);else if(e>0)C.copy(CLD.dusk).lerp(CLD.day,e/.25);else C.copy(CLD.night).lerp(CLD.dusk,Math.max(0,1+e/.15));
@@ -4726,7 +4732,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=106;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=107;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6251,11 +6257,19 @@ function miniLair(R,j,o){const {g,NI,LP,xs,mtL,tilt,ribbon,rr2,ex,ez,th}=o,E=ELC
  else{for(let q=0;q<9;q++){const a=q/9*PI*2;tilt(X,Z,-.2,rr2(6,10),a,rr2(.2,.6),[0xff7a8a,0xffb05a,0xd87aff][q%3],.6,0x200810);}NI(GS,0xfff0e0,[X-Math.cos(out)*4,.8,Z-Math.sin(out)*4],[2,1,2]);xs(X,Z,2.4,7);}}
 // v101: every small still part of a map (trees, rocks, grass...) becomes one coloured mesh per 48 m square. Squares behind you aren't drawn, and grass and pebbles are left out far away.
 // Colour and glow are stored per corner, so one material does it all.
-const RBK={geo:new WeakMap(),m:null};
-function* rlmBake(R,L,g){if(!RBK.m){const m=RBK.m=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 glow;varying vec3 vGlow;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvGlow=glow;');s.fragmentShader='varying vec3 vGlow;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vGlow;');};m.customProgramCacheKey=()=>'rlmBake';}
+var RBK={geo:new WeakMap(),m:null};
+// v107: join all the plain parts of a boss that move together (body, head, each wing, each leg) into one mesh each: about 66 draws become 7. m.emissive on top is the red hit flash.
+function bakeParts(root,m){root.updateMatrixWorld(true);const G=new Map(),v=new V3(),mx=new THREE.Matrix4();root.traverse(o=>{const q=o.material;if(!o.isMesh||o===root||o.children.length||!o.visible||!q.isMeshLambertMaterial||q.map||q.transparent||!q.flatShading||q.vertexColors||q.side!==THREE.FrontSide)return;let L=G.get(o.parent);if(!L)G.set(o.parent,L=[]);L.push(o);});
+ for(const [par,L] of G){let n=0;for(const o of L)n+=(o.geometry.index||o.geometry.attributes.position).count;const P3=new Float32Array(n*3),CO=new Float32Array(n*4),GL=new Float32Array(n*4);let k=0;
+  for(const o of L){o.updateMatrix();const g=o.geometry,p=g.attributes.position,ix=g.index,c=(ix||p).count,flip=o.matrix.determinant()<0,C=o.material.color,E=o.material.emissive;for(let i=0;i<c;i++){const j=flip?i-i%3+[0,2,1][i%3]:i;v.fromBufferAttribute(p,ix?ix.getX(j):j).applyMatrix4(o.matrix);P3.set([v.x,v.y,v.z],k*3);CO.set([C.r,C.g,C.b,1],k*4);GL.set([E.r,E.g,E.b,0],k*4);k++;}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P3,3));g.setAttribute('color',new THREE.BufferAttribute(CO,4));g.setAttribute('glow',new THREE.BufferAttribute(GL,4));g.computeBoundingSphere();const M=new THREE.Mesh(g,m);M.userData.sbNo=1;par.add(M);for(const o of L)par.remove(o);}}
+// v107: the hub's trees, rocks and mountains use the same material now. glow.a is how flat a surface must be to keep snow (0 = no snow), same look as snowMat.
+function bakeMat(){return RBK.m||(RBK.m=bakeMatNew());}
+function bakeMatNew(){const m=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});m.onBeforeCompile=s=>{s.vertexShader='attribute vec4 glow;varying vec4 vGlow;varying vec3 vSn;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvGlow=glow;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSn=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec4 vGlow;varying vec3 vSn;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(vGlow.a>.01){'+SNOWF('vGlow.a')+'}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vGlow.rgb;');};m.customProgramCacheKey=()=>'rlmBake2';return m;}
+function* rlmBake(R,L,g){bakeMat();
  const weld=geo=>{let w=RBK.geo.get(geo);if(w)return w;const p=geo.attributes.position,ix=geo.index,n=ix?ix.count:p.count,mp=new Map(),v=[],id=[];for(let i=0;i<n;i++){const k=ix?ix.getX(i):i,a=p.getX(k),b=p.getY(k),c=p.getZ(k),q=Math.round(a*1e3)+','+Math.round(b*1e3)+','+Math.round(c*1e3);let j=mp.get(q);if(j===undefined){j=v.length/3;mp.set(q,j);v.push(a,b,c);}id.push(j);}
   const t=[];for(let i=0;i<id.length;i+=3)if(id[i]!==id[i+1]&&id[i+1]!==id[i+2]&&id[i]!==id[i+2])t.push(id[i],id[i+1],id[i+2]);w={v,t};RBK.geo.set(geo,w);return w;};
- const cells=new Map(),C=48;for(const {geo,m,l} of L.values()){const w=weld(geo),em=m.emissive.getHex()!==0;for(const t of l){const sm=!em&&t[0][1]<1&&Math.max(...t[1])<.9,k=Math.floor(t[0][0]/C)+','+Math.floor(t[0][2]/C)+(sm?'s':'');let c=cells.get(k);if(!c)cells.set(k,c={sm,l:[],nv:0,nt:0});c.l.push([w,m,t]);c.nv+=w.v.length/3;c.nt+=w.t.length;}}
+ const cells=new Map(),C=PF.on?64:48;for(const {geo,m,l} of L.values()){const w=weld(geo),em=m.emissive.getHex()!==0;for(const t of l){const sm=!em&&t[0][1]<1&&Math.max(...t[1])<.9,k=Math.floor(t[0][0]/C)+','+Math.floor(t[0][2]/C)+(sm?'s':'');let c=cells.get(k);if(!c)cells.set(k,c={sm,l:[],nv:0,nt:0});c.l.push([w,m,t]);c.nv+=w.v.length/3;c.nt+=w.t.length;}}
  const o=new THREE.Object3D(),sc=v=>Math.min(65535,Math.round(v*65535));R.small=[];for(const c of cells.values()){yield;const P3=new Float32Array(c.nv*3),CO=new Uint16Array(c.nv*4),GL=new Uint16Array(c.nv*4),IX=c.nv>65535?new Uint32Array(c.nt):new Uint16Array(c.nt);let a=0,b=0;
   for(const [w,m,t] of c.l){o.position.set(...t[0]);o.scale.set(...t[1]);if(t[2])o.rotation.set(...t[2]);else o.rotation.set(0,0,0);o.updateMatrix();const e=o.matrix.elements,v=w.v,n=v.length/3,r=sc(m.color.r),gg=sc(m.color.g),bb=sc(m.color.b),r2=sc(m.emissive.r),g2=sc(m.emissive.g),b2=sc(m.emissive.b);
    for(let i=0;i<n;i++){const x=v[i*3],y=v[i*3+1],z=v[i*3+2],q=(a+i)*3,s=(a+i)*4;P3[q]=e[0]*x+e[4]*y+e[8]*z+e[12];P3[q+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P3[q+2]=e[2]*x+e[6]*y+e[10]*z+e[14];CO[s]=r;CO[s+1]=gg;CO[s+2]=bb;CO[s+3]=65535;GL[s]=r2;GL[s+1]=g2;GL[s+2]=b2;}
@@ -7675,12 +7689,14 @@ if(window.__NP)Object.assign(window.__NP,{camGrab,camAim,camG,hands,rig,camS,CAM
 // game lag on Quest. After you start playing, parts that never move are merged into a few big meshes per area (same-look parts share one mesh,
 // plain colours become vertex colours). The original parts stay in the scene (so collisions, code and colliders still see them) but are not drawn.
 // A watcher keeps checking them: if code ever moves, hides, removes or recolours one, its merged mesh is undone at once and rebuilt without it.
-const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:new WeakSet(),snap:new Map(),vcM:new Map(),mw:new Map(),wi:0,rb:new Set(),rbT:0,on:!/[?&]nobatch/.test(location.search),n:0};// add ?nobatch to the address to turn it off
-{const _m4=new THREE.Matrix4(),_m3=new THREE.Matrix3(),_v=new V3(),CELL=40;
+const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:new WeakSet(),snap:new Map(),vcM:new Map(),mw:new Map(),wi:0,rb:new Set(),rbT:0,done:new Set(),lr:null,on:!/[?&]nobatch/.test(location.search),n:0};// add ?nobatch to the address to turn it off
+{const _m4=new THREE.Matrix4(),_m3=new THREE.Matrix3(),_v=new V3(),CELL=PF.on?64:40;
  const sbKeyM=m=>m.type+'|'+m.side+'|'+m.flatShading+'|'+m.fog+'|'+m.depthWrite+'|'+m.depthTest+'|'+m.polygonOffset+'|'+m.colorWrite;
  // a plain colour material (Lambert/Phong/Standard, no texture, no glow, not see-through) can share one vertex-colour material with others
  const isPlain=m=>(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)&&!m.map&&!m.emissiveMap&&!m.alphaMap&&!m.lightMap&&!m.aoMap&&!m.normalMap&&!m.bumpMap&&!m.envMap&&
   (!m.emissive||m.emissive.getHex()===0)&&!m.vertexColors&&!m.transparent&&m.opacity===1&&!m.alphaTest&&!m.wireframe&&m.visible;
+ // v107: glowing and snowy plain parts join as well (the glow and snow are kept per corner), all with the one material the scenery uses
+ const isBake=m=>PF.on&&m.isMeshLambertMaterial&&m.flatShading&&m.side===THREE.FrontSide&&!m.map&&!m.emissiveMap&&!m.alphaMap&&!m.lightMap&&!m.aoMap&&!m.envMap&&!m.transparent&&m.opacity===1&&!m.alphaTest&&!m.wireframe&&m.visible&&m.fog&&m.depthTest&&m.depthWrite&&m.colorWrite&&!m.polygonOffset&&m.emissiveIntensity===1&&(m.userData.snT!==undefined||m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile);
  const mSig=m=>m.color.getHex()+'|'+(m.emissive?m.emissive.getHex():0)+'|'+m.opacity+'|'+m.transparent+'|'+m.visible+'|'+m.side+'|'+(m.map?m.map.id:0);
  const OBR=THREE.Object3D.prototype.onBeforeRender;
  // can this part be merged at all (shape and material wise)?
@@ -7690,7 +7706,7 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
   if(g.drawRange.count!==Infinity||g.drawRange.start)return false;if(m.vertexColors&&!(g.attributes.color&&g.attributes.color.itemSize===3))return false;/* v71: parts that already carry vertex colours (the North Pole's joined meshes) keep them */if(SB.dyn.has(o)||SB.dynM.has(m))return false;return true;}
  // its parents up to the anchor all shown?
  function chainOK(o,a){for(let n=o;n!==a;n=n.parent){if(!n||!n.visible)return false;}return true;}
- function snapAll(){SB.snap.clear();scene.updateMatrixWorld(true);scene.traverse(o=>{if(o!==scene)SB.snap.set(o,o.matrixWorld.clone());});}
+ function snapAll(root=scene){SB.snap.clear();scene.updateMatrixWorld(true);root.traverse(o=>{if(o!==scene)SB.snap.set(o,o.matrixWorld.clone());});}
  const _r1=new THREE.Matrix4(),_r2=new THREE.Matrix4(),_i1=new THREE.Matrix4(),_i2=new THREE.Matrix4();
  const near=(A,B)=>{const a=A.elements,b=B.elements;for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-4)return false;return true;};
  // the highest parent (up to the top-level group) that this part kept still against while we watched; null if the part itself moves
@@ -7701,25 +7717,25 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
  // merge a list of entries into one mesh in the anchor's space
  function build(ch){const L=ch.list.filter(e=>!e.dead);if(L.length<2){for(const e of L){e.o.layers.mask=e.mask;e.ch=null;}ch.list=[];return;}
   let nv=0,ni=0;for(const e of L){const g=e.o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
-  const keepC=!ch.vc&&!!ch.m.vertexColors,pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=ch.vc||keepC?new Float32Array(nv*3):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
-  const ai=_m4.copy(ch.a.matrixWorld).invert();
-  for(const e of L){const o=e.o,g=o.geometry,P=g.attributes.position,N=g.attributes.normal,n=P.count;e.rel.multiplyMatrices(ai,o.matrixWorld);_m3.getNormalMatrix(e.rel);
-   const flip=e.rel.determinant()<0,c=ch.vc?o.material.color:null,C=keepC?g.attributes.color:null;
+  const bk=ch.bk,keepC=!ch.vc&&!!ch.m.vertexColors,pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=ch.vc||keepC?new Float32Array(nv*3):null,glow=bk?new Uint16Array(nv*4):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+  ch.a.updateWorldMatrix(true,false);const ai=_m4.copy(ch.a.matrixWorld).invert();
+  for(const e of L){const o=e.o,g=o.geometry,P=g.attributes.position,N=g.attributes.normal,n=P.count;o.updateWorldMatrix(true,false);e.rel.multiplyMatrices(ai,o.matrixWorld);_m3.getNormalMatrix(e.rel);
+   const flip=e.rel.determinant()<0,c=ch.vc?o.material.color:null,C=keepC||bk&&o.material.vertexColors?g.attributes.color:null,Em=o.material.emissive,q16=v=>Math.min(65535,Math.round(v*65535)),gl4=bk?[q16(Em.r),q16(Em.g),q16(Em.b),q16(o.material.userData.snT||0)]:null;if(glow)for(let i=0;i<n;i++)glow.set(gl4,(vo+i)*4);
    for(let i=0;i<n;i++){_v.fromBufferAttribute(P,i).applyMatrix4(e.rel);pos[(vo+i)*3]=_v.x;pos[(vo+i)*3+1]=_v.y;pos[(vo+i)*3+2]=_v.z;
-    _v.fromBufferAttribute(N,i).applyMatrix3(_m3).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z;if(c){col[(vo+i)*3]=c.r;col[(vo+i)*3+1]=c.g;col[(vo+i)*3+2]=c.b;}else if(C){col[(vo+i)*3]=C.getX(i);col[(vo+i)*3+1]=C.getY(i);col[(vo+i)*3+2]=C.getZ(i);}}
+    _v.fromBufferAttribute(N,i).applyMatrix3(_m3).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z;if(c&&C){col[(vo+i)*3]=c.r*C.getX(i);col[(vo+i)*3+1]=c.g*C.getY(i);col[(vo+i)*3+2]=c.b*C.getZ(i);}else if(c){col[(vo+i)*3]=c.r;col[(vo+i)*3+1]=c.g;col[(vo+i)*3+2]=c.b;}else if(C){col[(vo+i)*3]=C.getX(i);col[(vo+i)*3+1]=C.getY(i);col[(vo+i)*3+2]=C.getZ(i);}}
    const I=g.index,cnt=I?I.count:n;for(let i=0;i<cnt;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,d=I?I.getX(i+2):i+2;idx[io++]=vo+a;if(flip){idx[io++]=vo+d;idx[io++]=vo+b;}else{idx[io++]=vo+b;idx[io++]=vo+d;}}
    vo+=n;e.ver=P.version;e.mat=o.material;e.geo=g;}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)G.setAttribute('color',new THREE.BufferAttribute(col,3));
-  G.setIndex(new THREE.BufferAttribute(idx,1));G.computeBoundingSphere();G.computeBoundingBox();
+  if(glow)G.setAttribute('glow',new THREE.BufferAttribute(glow,4,true));G.setIndex(new THREE.BufferAttribute(idx,1));G.computeBoundingSphere();G.computeBoundingBox();
   for(const at of [...Object.values(G.attributes),G.index])at.onUpload(function(){this.array=null;});// once on the GPU, free the copy in memory
-  const M=new THREE.Mesh(G,ch.vc?vcMat(L[0].o.material):ch.m);M.matrixAutoUpdate=false;M.userData.nocol=true;M.userData.sbNo=true;M.name='sbBatch';ch.a.add(M);M.updateMatrixWorld(true);ch.mesh=M;
-  for(const e of L){e.o.layers.mask=0;e.ch=ch;}ch.list=L;SB.n+=L.length;}
+  const M=new THREE.Mesh(G,bk?bakeMat():ch.vc?vcMat(L[0].o.material):ch.m);M.matrixAutoUpdate=false;M.userData.nocol=true;M.userData.sbNo=true;M.name='sbBatch';ch.a.add(M);M.updateMatrixWorld(true);ch.mesh=M;
+  for(const e of L){e.o.layers.mask=0;e.o.updateMatrixWorld=PF.umw;e.ch=ch;}ch.list=L;SB.n+=L.length;}
  // undo one merged mesh: its parts are drawn on their own again
- function undo(ch){if(!ch.mesh)return;ch.mesh.parent&&ch.mesh.parent.remove(ch.mesh);ch.mesh.geometry.dispose();ch.mesh=null;for(const e of ch.list){if(e.o.layers.mask===0)e.o.layers.mask=e.mask;e.ch=null;}SB.n-=ch.list.length;}
- function mergeAll(){scene.updateMatrixWorld(true);const groups=new Map();
-  scene.traverse(o=>{if(!o.isMesh||!okMesh(o))return;const a=anchorFor(o);if(!a||!chainOK(o,a))return;
-   o.getWorldPosition(_v);const m=o.material,vc=isPlain(m),k=a.id+'|'+(vc?'vc'+sbKeyM(m)+m.type:'m'+m.id)+'|'+Math.floor(_v.x/CELL)+','+Math.floor(_v.z/CELL);
-   let ch=groups.get(k);if(!ch)groups.set(k,ch={a,vc,m,list:[],mesh:null,sig:new Map()});ch.list.push({o,a,m0:o.material,r0:new THREE.Matrix4().multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld),mask:o.layers.mask,rel:new THREE.Matrix4(),ch:null,dead:false});});
+ function undo(ch){if(!ch.mesh)return;ch.mesh.parent&&ch.mesh.parent.remove(ch.mesh);ch.mesh.geometry.dispose();ch.mesh=null;for(const e of ch.list){if(e.o.layers.mask===0)e.o.layers.mask=e.mask;delete e.o.updateMatrixWorld;e.ch=null;}SB.n-=ch.list.length;}
+ function mergeAll(root=scene){scene.updateMatrixWorld(true);const groups=new Map();
+  root.traverse(o=>{if(!o.isMesh||!okMesh(o))return;const a=anchorFor(o);if(!a||!chainOK(o,a))return;
+   o.getWorldPosition(_v);const m=o.material,bk=isBake(m),vc=bk||isPlain(m),k=a.id+'|'+(bk?'bk':vc?'vc'+sbKeyM(m)+m.type:'m'+m.id)+'|'+Math.floor(_v.x/CELL)+','+Math.floor(_v.z/CELL);
+   let ch=groups.get(k);if(!ch)groups.set(k,ch={a,vc,bk,m,list:[],mesh:null,sig:new Map()});ch.list.push({o,a,m0:o.material,r0:new THREE.Matrix4().multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld),mask:o.layers.mask,rel:new THREE.Matrix4(),ch:null,dead:false});});
   SB.q=[...groups.values()].filter(ch=>ch.list.length>1);}
  // build the merged meshes a few at a time (about 4 ms a frame) so starting the game doesn't freeze for a moment
  function buildSome(){const t0=performance.now();while(SB.q.length&&performance.now()-t0<4){const ch=SB.q.pop();ch.list=ch.list.filter(e=>!changed0(e));if(ch.list.length<2)continue;
@@ -7728,12 +7744,15 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
  function changed0(e){const o=e.o,a=e.a;if(!o.parent||!chainOK(o,a)||o.material!==e.m0)return true;_r2.multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld);return !near(_r2,e.r0);}
  const _x=new THREE.Matrix4();
  function changed(e){const o=e.o,ch=e.ch;if(!ch)return false;if(o.layers.mask!==0||o.material!==e.mat||o.geometry!==e.geo||e.geo.attributes.position.version!==e.ver||o.children.length||!chainOK(o,ch.a))return true;
-  _x.multiplyMatrices(ch.a.matrixWorld,e.rel);const A=_x.elements,B=o.matrixWorld.elements;for(let i=0;i<16;i++)if(Math.abs(A[i]-B[i])>1e-3)return true;return false;}
+  _x.identity();for(let n=o;n!==ch.a;n=n.parent){if(n.matrixAutoUpdate)n.updateMatrix();_x.premultiply(n.matrix);}const A=_x.elements,B=e.rel.elements;for(let i=0;i<16;i++)if(Math.abs(A[i]-B[i])>1e-3)return true;return false;}
  function kick(e){const ch=e.ch;SB.dyn.add(e.o);e.dead=true;if(e.o.layers.mask===0)e.o.layers.mask=e.mask;else e.mask=e.o.layers.mask;undo(ch);ch.list=ch.list.filter(x=>!x.dead);SB.rb.add(ch);SB.rbT=.6;}
  SB.tick=function(dt){if(!SB.on)return;SB.t+=dt;
   if(SB.st===0){if(running&&SB.t>1.5){snapAll();SB.st=1;SB.t=0;}return;}
   if(SB.st===1){if(SB.t>2.5){mergeAll();SB.st=2;}return;}
-  if(SB.q.length){scene.updateMatrixWorld();buildSome();if(!SB.q.length)SB.snap.clear();}
+  if(SB.q.length){scene.updateMatrixWorld();buildSome();if(!SB.q.length){SB.snap.clear();SB.lr=null;}}
+  // v107: a boss map is built later, when you walk toward it. Once it is finished its still parts are joined too (same way: watch it for 2.5 s first)
+  else if(PF.on&&SB.t>.5&&!SB.lr){SB.t=0;for(const R of RLM.list)if(R.built&&R.g&&!SB.done.has(R)){SB.done.add(R);SB.lr=R;snapAll(R.g);break;}}
+  else if(SB.lr&&SB.t>2.5){SB.t=0;mergeAll(SB.lr.g);if(!SB.q.length){SB.lr=null;SB.snap.clear();}}
   // watch: a slice of parts every frame (all of them about every 8 frames), plus the colours of the merged plain materials
   const E=SB.ent,n=E.length;if(n){const k=Math.min(n,Math.ceil(n/8)+20);for(let j=0;j<k;j++){SB.wi=(SB.wi+1)%n;const e=E[SB.wi];if(e.ch&&changed(e))kick(e);}}
   {const W=SB.mwL||(SB.mwL=[...SB.mw]);for(let j=0;j<Math.min(40,W.length);j++){SB.mi=((SB.mi|0)+1)%W.length;const [m,s]=W[SB.mi];if(!SB.dynM.has(m)&&mSig(m)!==s){SB.dynM.add(m);for(const e of E)if(e.ch&&e.mat===m)kick(e);}}}
@@ -8718,6 +8737,74 @@ function vrDt(raw){const s=renderer.xr.getSession(),fr=s&&s.frameRate;if(fr>30)F
  FT.n++;if(k>1)FT.m++;FT.t+=raw;if(FT.t>5){if(!FT.low&&FT.n>60&&FT.m/FT.n>.12&&fr>73&&s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72)){FT.low=true;s.updateTargetFrameRate(72).catch(()=>{});}FT.n=FT.m=FT.t=0;}
  return Math.min(.05,d);}
 if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
+// ---------- v107: steady frame rate on Quest (Meta's store check: always above 60 frames a second, 72 Hz headset) ----------
+// 1. PF.bake: the hub's trees, rocks, flowers, snow and mountains were ~80 separate instanced draws that were always sent, even behind you. They are now
+//    a few merged meshes per 48 m square (same look, one material), so squares behind you are skipped and small things are left out far away.
+// 2. PF.pre: things too small or too far to see are skipped while drawing. Their own .visible is put back right after, so game code never notices.
+// 3. PF.vr: asks the headset for 72 Hz, draws Quest 2 a little less sharp, and if frames are still missed steps down through PF.L until it is steady.
+// (PF itself is made near the top of the file, before anything uses it)
+{const _s=new V3(),_c=new V3(),_b=new THREE.Box3(),_b2=new THREE.Box3(),_i=new THREE.Matrix4(),CELL=64;
+ const plain=m=>m&&m.isMeshLambertMaterial&&!m.map&&!m.transparent&&m.flatShading&&!m.vertexColors&&(m.userData.snT!==undefined||m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile);
+ PF.bake=function(){const cells=new Map(),gone=[];
+  for(const par of [scene,world])for(const im of [...par.children]){if(!im.isInstancedMesh||im.name==='cloud'||im.instanceColor||im.userData.sbNo||im.userData.nocol||!im.visible||!plain(im.material)||im.material===MFX.lampM||MFX.capM.includes(im.material))continue;
+   const g=im.geometry,w=PF.weld(g),m=im.material,A=im.instanceMatrix.array;if(!g.boundingSphere)g.computeBoundingSphere();const gr=g.boundingSphere.radius;gone.push(im);
+   for(let i=0;i<im.count;i++){const o=i*16,sx=Math.hypot(A[o],A[o+1],A[o+2]),sy=Math.hypot(A[o+4],A[o+5],A[o+6]),sz=Math.hypot(A[o+8],A[o+9],A[o+10]);
+    const sm=par===world&&A[o+13]<2.5&&gr*Math.max(sx,sy,sz)<.8&&!(g===GY&&sy>.9),k=(par===world?'w':'s')+Math.floor(A[o+12]/CELL)+','+Math.floor(A[o+14]/CELL)+(sm?'s':'');
+    let c=cells.get(k);if(!c)cells.set(k,c={par,sm,l:[],nv:0,nt:0});c.l.push([w,m,A,o]);c.nv+=w.v.length/3;c.nt+=w.t.length;}}
+  const sc=v=>Math.min(65535,Math.max(0,Math.round(v*65535)));
+  for(const c of cells.values()){const P3=new Float32Array(c.nv*3),CO=new Uint16Array(c.nv*4),GL=new Uint16Array(c.nv*4),IX=c.nv>65535?new Uint32Array(c.nt):new Uint16Array(c.nt);let a=0,b=0;
+   for(const [w,m,e,o] of c.l){const v=w.v,n=v.length/3,C=m.color,E=m.emissive,r=sc(C.r),g=sc(C.g),bb=sc(C.b),r2=sc(E.r),g2=sc(E.g),b2=sc(E.b),sn=sc(m.userData.snT||0);
+    for(let i=0;i<n;i++){const x=v[i*3],y=v[i*3+1],z=v[i*3+2],q=(a+i)*3,s=(a+i)*4;P3[q]=e[o]*x+e[o+4]*y+e[o+8]*z+e[o+12];P3[q+1]=e[o+1]*x+e[o+5]*y+e[o+9]*z+e[o+13];P3[q+2]=e[o+2]*x+e[o+6]*y+e[o+10]*z+e[o+14];CO[s]=r;CO[s+1]=g;CO[s+2]=bb;CO[s+3]=65535;GL[s]=r2;GL[s+1]=g2;GL[s+2]=b2;GL[s+3]=sn;}
+    for(const i of w.t)IX[b++]=a+i;a+=n;}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P3,3));g.setAttribute('color',new THREE.BufferAttribute(CO,4,true));g.setAttribute('glow',new THREE.BufferAttribute(GL,4,true));g.setIndex(new THREE.BufferAttribute(IX,1));g.computeBoundingSphere();g.computeBoundingBox();
+   for(const at of [...Object.values(g.attributes),g.index])at.onUpload(function(){this.array=null;});// once on the GPU, free the copy in memory
+   const me=new THREE.Mesh(g,bakeMat());me.name='pfBake';me.userData.sbNo=1;me.userData.nocol=true;me.userData.pfSm=c.sm;me.matrixAutoUpdate=false;me.raycast=()=>{};c.par.add(me);}
+  for(const im of gone){im.parent.remove(im);im.dispose();}return [gone.length,cells.size];};
+ // the same corner-sharing trick the boss maps use: fewer points for the headset to work out
+ {const W=new WeakMap();PF.weld=geo=>{let w=W.get(geo);if(w)return w;const p=geo.attributes.position,ix=geo.index,n=ix?ix.count:p.count,mp=new Map(),v=[],id=[];for(let i=0;i<n;i++){const k=ix?ix.getX(i):i,a=p.getX(k),b=p.getY(k),c=p.getZ(k),q=Math.round(a*1e3)+','+Math.round(b*1e3)+','+Math.round(c*1e3);let j=mp.get(q);if(j===undefined){j=v.length/3;mp.set(q,j);v.push(a,b,c);}id.push(j);}
+  const t=[];for(let i=0;i<id.length;i+=3)if(id[i]!==id[i+1]&&id[i+1]!==id[i+2]&&id[i]!==id[i+2])t.push(id[i],id[i+1],id[i+2]);w={v,t};W.set(geo,w);return w;};}
+ // instanced things whose glow changes (mushrooms, lanterns, fairy lights) stay instanced, but only the ones near you are sent
+ PF.nearAdd=function(im,D){PF.near.push({im,D,all:im.instanceMatrix.array.slice(),n:im.count,x:1e9,z:0});};
+ function nearUpd(){for(const N of PF.near){if(Math.hypot(_s.x-N.x,_s.z-N.z)<5)continue;N.x=_s.x;N.z=_s.z;const A=N.all,B=N.im.instanceMatrix.array,D=(N.D+5)**2;let k=0;
+   for(let i=0;i<N.n;i++){const o=i*16,dx=A[o+12]-_s.x,dy=A[o+13]-_s.y,dz=A[o+14]-_s.z;if(dx*dx+dy*dy+dz*dz<D){for(let j=0;j<16;j++)B[k*16+j]=A[o+j];k++;}}
+   N.im.count=k;N.im.visible=k>0;N.im.instanceMatrix.needsUpdate=true;}}
+ // how big something is (its own space), how many draws it takes, and if it may be skipped at all
+ function bound(o){let n=0,no=false;_b.makeEmpty();o.updateWorldMatrix(true,true);_i.copy(o.matrixWorld).invert();
+  o.traverse(q=>{if(q.isLight||q.isCamera)no=true;if(q.isMesh||q.isSprite){if(!q.frustumCulled||q.isReflector){no=true;return;}for(let a=q;a!==o;a=a.parent)if(!a.visible)return;if(q.isInstancedMesh){if(!q.boundingBox)q.computeBoundingBox();_b2.copy(q.boundingBox);}else{const g=q.geometry;if(!g.boundingBox)g.computeBoundingBox();_b2.copy(g.boundingBox);}
+    if(q.layers.mask)n++;_b2.applyMatrix4(q.matrixWorld);_b.union(_b2);}});
+  const e={no:no||_b.isEmpty()||!n,n,t:T+20+Math.random()*10,r:0,c:new V3(),top:_b.max.y};if(!e.no){_b.getCenter(e.c);e.r=_b.getSize(_c).length()/2;e.c.applyMatrix4(_i);}return e;}
+ function list(){const L=[],add=o=>{if(o!==rig&&o!==world&&o!==sky&&!o.isLight&&!o.isPoints&&!o.isLine&&o.name!=='cloud'&&!o.userData.pfNo){const e=o.isGroup&&PF.b.get(o);if(e&&e.n>10&&e.r>9&&o.children.length>3){if(o.visible)for(const q of o.children)add(q);}else L.push(o);}},maps=new Set(RLM.list.map(R=>R.g).filter(Boolean));
+  for(const o of scene.children)if(maps.has(o)){if(o.visible)for(const q of o.children)add(q);}else add(o);if(world.visible)for(const o of world.children)add(o);PF.c=L;}
+ const skipSB=THREE.Object3D.prototype.updateMatrixWorld;
+ // work out where everything is, but leave hidden groups (the closed areas) and already merged parts alone: that was thousands of needless sums a frame
+ PF.fast=false;PF.umw=function(f){if(f||!PF.fast)skipSB.call(this,f);};
+ PF.mats=function(){PF.fast=true;if(scene.matrixAutoUpdate)scene.updateMatrix();scene.matrixWorld.copy(scene.matrix);for(const c of scene.children)if(c.visible)c.updateMatrixWorld();PF.fast=false;};
+ PF.pre=function(){PF.hid.length=0;if(!PF.on)return;PF.mats();scene.matrixWorldAutoUpdate=false;camera.getWorldPosition(_s);nearUpd();
+  if(T>PF.lt||T<PF.lt-5){PF.lt=T+1;list();}
+  const C=PF.c,V=PF.L[PF.lv];let left=6;for(let i=0;i<C.length;i++){const o=C[i];if(!o.visible||!o.parent)continue;let e=PF.b.get(o);if(!e||T>e.t){if(left>0){left--;PF.b.set(o,e=bound(o));}else if(!e)continue;}if(e.no)continue;
+   _c.copy(e.c).applyMatrix4(o.matrixWorld);const D=_c.distanceTo(_s),r=e.r,far=D-r;
+   if(o.userData.pfSm?far>46/V.k:r<(o.isSprite||o.material&&o.material.map&&!o.userData.sbNo?.013:.009+.0005*Math.min(e.n,30))*V.k*D||far>V.far&&e.top<25&&_s.y<60){o.visible=false;PF.hid.push(o);}}};
+ PF.post=function(){scene.matrixWorldAutoUpdate=true;for(const o of PF.hid)o.visible=true;PF.hid.length=0;};
+ PF.render=function(){PF.pre();try{renderer.render(scene,camera);}finally{PF.post();}};
+ // ---- the headset side ----
+ if(PF.on&&PF.q2)renderer.xr.setFramebufferScaleFactor(.85);
+ renderer.xr.addEventListener('sessionstart',()=>{const s=renderer.xr.getSession();if(!s||!PF.on)return;Object.assign(PF.s,{t:0,n:0,m:0,ok:0,cool:4});if(PF.q2&&!PF.lv)PF.lv=1;
+  // 72 pictures a second is what Meta asks for; the browser's own pick (90) leaves less time for each one
+  try{if(s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72))s.updateTargetFrameRate([...s.supportedFrameRates].find(r=>Math.round(r)===72)).catch(()=>{});}catch(e){}});
+ // add ?fps to the address to see the numbers in the headset (nobody else sees them)
+ PF.show=function(){if(!/[?&]fps\b/.test(location.search))return;if(!PF.lb){PF.lb=label(700,70,40);PF.lb.position.set(0,-.22,-1);PF.lb.scale.set(.5,.05,1);PF.lb.visible=true;camera.add(PF.lb);}
+  PF.lb.set(`FPS ${Math.round(PF.fps)}  lowest ${Math.round(PF.low||PF.fps)}  step ${PF.lv}  code ${PF.ms.toFixed(1)} ms`,PF.fps>=70?'#7cff8a':PF.fps>=60?'#ffd23a':'#ff6a5a');};
+ // js: how long our own code took for the last picture. Missing more than 1 in 20 pictures means one step down; a minute without trouble means one step back up
+ PF.vr=function(raw,fr){const s=renderer.xr.getSession();if(!s||!PF.on)return;const S2=PF.s,p=1/(s.frameRate>30?s.frameRate:72);
+  if(fr){const V=PF.L[PF.lv].s,b=PF.q2?Math.min(1,V/.85):V;try{const ps=fr.getViewerPose(renderer.xr.getReferenceSpace());if(ps)for(const v of ps.views)if(v.requestViewportScale)v.requestViewportScale(b);}catch(e){}}
+  if(s.visibilityState!=='visible'||raw>.25){S2.t=S2.n=S2.m=0;S2.cool=Math.max(S2.cool,2);return;}
+  S2.t+=raw;S2.n++;S2.m+=Math.max(0,Math.round(raw/p)-1);if(S2.t<2)return;
+  const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
+   if(miss>.05){S2.ok=0;if(PF.lv<PF.L.length-1){if(S2.up){S2.up=0;S2.fails++;}PF.lv++;S2.cool=3;}}
+   else{S2.ok+=S2.t;if(S2.ok>60*(1+S2.fails*4)&&PF.lv>(PF.q2?1:0)&&S2.fails<3){PF.lv--;S2.ok=0;S2.up=1;S2.cool=3;}}}
+  S2.t=S2.n=S2.m=0;};}
+if(PF.on){PF.baked=PF.bake();for(const im of world.children)if(im.isInstancedMesh){if(MFX.capM.includes(im.material))PF.nearAdd(im,75);else if(im.material===MFX.lampM||XMASL.mats&&XMASL.mats.includes(im.material))PF.nearAdd(im,110);}}
+if(window.__NP)Object.assign(window.__NP,{PF});
 // ---------- title room: what you see when you load in (the PEIRO name in a cave nest, with the Terms of Service in front) ----------
 // It is its own small scene. All the light is painted into the vertex colours, so it is only a few draw calls and shows right away.
 // Until you press the button the real game does not move, so nothing can happen to you behind it.
@@ -8855,7 +8942,7 @@ function tlIn(dt){if(TL.inT<=0||FADE.go)return;TL.inT-=dt;const k=Math.max(0,Mat
 $('tosOk').addEventListener('click',()=>{tlAgree();if(running)showMenu();});
 if(window.__NP)Object.assign(window.__NP,{TL,tlEnd,tlHit,TLB});
 
-renderer.setAnimationLoop(()=>{const vr=renderer.xr.isPresenting,raw=clock.getDelta(),dt=vr?vrDt(raw):Math.min(.05,raw);T+=dt;
+renderer.setAnimationLoop((tm,xfr)=>{const pt=performance.now(),vr=renderer.xr.isPresenting,raw=clock.getDelta(),dt=vr?vrDt(raw):Math.min(.05,raw);T+=dt;if(vr)PF.vr(raw,xfr);
  FCON=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z)<650;
  if(TL.on&&vr){netUpdate(dt,vr);if(!fbanRender())tlRender(dt,vr);return;}
  if(running&&(!paused||vr))update(dt,vr);
@@ -8864,7 +8951,7 @@ renderer.setAnimationLoop(()=>{const vr=renderer.xr.isPresenting,raw=clock.getDe
  ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  SB.tick(dt);camUpdate(dt,vr);camRender(dt);
- tlIn(dt);if(!fbanRender()){if(TL.on)tlRender(dt,vr);else renderer.render(scene,camera);}});
+ tlIn(dt);if(!fbanRender()){if(TL.on)tlRender(dt,vr);else PF.render();}PF.s.js+=performance.now()-pt;});
 }
 </script>
 </body></html>
