@@ -4753,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=110;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=111;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -7647,8 +7647,8 @@ const GRS=(()=>{const NB=6,pos=[],col=[],r=seeded(777);
  const nr=new Float32Array(pos.length);for(let i=1;i<nr.length;i+=3)nr[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(nr,3));
  const uT={value:0},m=new THREE.MeshLambertMaterial({vertexColors:true});
  m.onBeforeCompile=sh=>{sh.uniforms.gT=uT;sh.vertexShader='uniform float gT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec2 ip=vec2(instanceMatrix[3][0],instanceMatrix[3][2]);float hh=position.y*position.y;float w=sin(gT*1.7+ip.x*.35+ip.y*.25)*.6+sin(gT*2.9+ip.x*.9-ip.y*.7)*.25;transformed.x+=w*.16*hh;transformed.z+=w*.08*hh;}');};
- const N=2600,im=new THREE.InstancedMesh(g,m,N);im.count=0;im.frustumCulled=false;im.userData.sbNo=1;im.userData.nocol=true;im.raycast=()=>{};world.add(im);
- return {im,uT,N,RG:27,SP:1.05,c:null,ok:new Uint8Array(340*340),mask:null};})();
+ const N=1000,im=new THREE.InstancedMesh(g,m,N);im.count=0;im.frustumCulled=false;im.userData.sbNo=1;im.userData.nocol=true;im.raycast=()=>{};world.add(im);
+ return {im,uT,N,RG:27,SP:1.05,c:null,w:null,o:new THREE.Object3D(),next:new Float32Array(N*16),ok:new Uint8Array(340*340),mask:null};})();
 function grsMask(){const M=new Uint8Array(340*340),mark=(L)=>{for(let i=0;i<L.length;i+=9){if(Math.max(L[i+1],L[i+4],L[i+7])>2)continue;const xs=[L[i],L[i+3],L[i+6]],zs=[L[i+2],L[i+5],L[i+8]];
    const x0=Math.max(-170,Math.floor(Math.min(...xs))-1),x1=Math.min(169,Math.ceil(Math.max(...xs))+1),z0=Math.max(-170,Math.floor(Math.min(...zs))-1),z1=Math.min(169,Math.ceil(Math.max(...zs))+1);if(x1-x0>60||z1-z0>60)continue;
    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const px=x+.5,pz=z+.5;let inside=false;const d=(ax,az,bx,bz)=>(bx-ax)*(pz-az)-(bz-az)*(px-ax);const d1=d(xs[0],zs[0],xs[1],zs[1]),d2=d(xs[1],zs[1],xs[2],zs[2]),d3=d(xs[2],zs[2],xs[0],zs[0]);
@@ -7657,13 +7657,17 @@ function grsMask(){const M=new Uint8Array(340*340),mark=(L)=>{for(let i=0;i<L.le
  for(const k of['still','flow','paths','sand','foam'])if(MFX[k])mark(MFX[k]);return M;}
 function grsOk(x,z){const ix=Math.floor(x)+170,iz=Math.floor(z)+170;if(ix<0||iz<0||ix>=340||iz>=340)return false;const k=ix*340+iz,c=GRS.ok[k];if(c)return c===1;
  let ok=Math.hypot(x,z)<ISLAND-5&&!GRS.mask[k]&&Math.hypot(x-THC.x,z-THC.z)>TH.DECK+.6&&groundY(x,z,.5)<.05&&!solidAt(x,z,0,.8);GRS.ok[k]=ok?1:2;return ok;}
-function grassUpdate(dt){const G=GRS;G.uT.value+=dt;const on=!FCON&&!NPON&&Math.hypot(feet.x,feet.z)<ISLAND+G.RG&&feet.y<40&&!rlmGround(feet);G.im.visible=on;if(!on)return;
- if(!G.mask)G.mask=MFX.gmask||new Uint8Array(340*340);if(G.c&&Math.hypot(feet.x-G.c.x,feet.z-G.c.z)<2.5)return;G.c={x:feet.x,z:feet.z};
- const o=new THREE.Object3D(),SP=G.SP,R0=G.RG,i0=Math.floor((feet.x-R0)/SP),i1=Math.ceil((feet.x+R0)/SP),j0=Math.floor((feet.z-R0)/SP),j1=Math.ceil((feet.z+R0)/SP);let n=0;
- for(let i=i0;i<=i1&&n<G.N;i++)for(let j=j0;j<=j1&&n<G.N;j++){const h=Math.sin(i*127.1+j*311.7)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*269.5+j*183.3)*43758.5453,f2=h2-Math.floor(h2);
-  const x=(i+.15+f*.7)*SP,z=(j+.15+f2*.7)*SP,d=Math.hypot(x-feet.x,z-feet.z);if(d>R0||(WINTER&&(i*7+j*13)%6!==0)||!grsOk(x,z))continue;/* v99: in winter only a few frosty tufts stick out of the snow */const sc=(WINTER?.6:1)*(.75+f*.6)*Math.min(1,(R0-d)/5);
-  o.position.set(x,0,z);o.rotation.set(0,f2*PI*2,0);o.scale.set(sc,sc*(.8+f2*.5),sc);o.updateMatrix();G.im.setMatrixAt(n++,o.matrix);}
- G.im.count=n;G.im.instanceMatrix.needsUpdate=true;}
+// v111: walking used to redo all the grass in one go every 2.5 m, which froze the picture for a moment. Now it is worked out a few rows per picture and swapped in when it's done, with one tuft in three
+function grassUpdate(dt){const G=GRS;G.uT.value+=dt;const on=!FCON&&!NPON&&Math.hypot(feet.x,feet.z)<ISLAND+G.RG&&feet.y<40&&!rlmGround(feet);G.im.visible=on;if(on)grassStep(4);}
+function grassStep(rows){const G=GRS,SP=G.SP,R0=G.RG,o=G.o;if(!G.mask)G.mask=MFX.gmask||new Uint8Array(340*340);
+ if(!G.w){if(G.c&&Math.hypot(feet.x-G.c.x,feet.z-G.c.z)<2.5)return true;G.w={x:feet.x,z:feet.z,i:Math.floor((feet.x-R0)/SP),n:0};}
+ const w=G.w,i1=Math.ceil((w.x+R0)/SP),j0=Math.floor((w.z-R0)/SP),j1=Math.ceil((w.z+R0)/SP),every=WINTER?6:3;
+ for(;rows>0&&w.i<=i1;rows--,w.i++){const i=w.i;for(let j=j0;j<=j1&&w.n<G.N;j++){if((i*7+j*13)%every!==0)continue;/* v99: in winter only a few frosty tufts stick out of the snow */
+  const h=Math.sin(i*127.1+j*311.7)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*269.5+j*183.3)*43758.5453,f2=h2-Math.floor(h2);
+  const x=(i+.15+f*.7)*SP,z=(j+.15+f2*.7)*SP,d=Math.hypot(x-w.x,z-w.z);if(d>R0||!grsOk(x,z))continue;const sc=(WINTER?.6:1.15)*(.75+f*.6)*Math.min(1,(R0-d)/5);
+  o.position.set(x,0,z);o.rotation.set(0,f2*PI*2,0);o.scale.set(sc,sc*(.8+f2*.5),sc);o.updateMatrix();o.matrix.toArray(G.next,w.n++*16);}}
+ if(w.i<=i1)return false;
+ const A=G.im.instanceMatrix;A.array.set(G.next.subarray(0,w.n*16));A.clearUpdateRanges();A.addUpdateRange(0,w.n*16);A.needsUpdate=true;G.im.count=w.n;G.c=w;G.w=null;return true;}
 if(window.__NP)Object.assign(window.__NP,{GRS,grassUpdate});
 // v84: treehouse sounds: water from the fountain and waterfall, and birds chirping in the branches (quiet, made in code)
 const THS={w:null,g:null,t:3};
@@ -8841,14 +8845,15 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
   // 72 pictures a second is what Meta asks for; the browser's own pick (90) leaves less time for each one
   try{if(s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72))s.updateTargetFrameRate([...s.supportedFrameRates].find(r=>Math.round(r)===72)).catch(()=>{});}catch(e){}});
  // add ?fps to the address to see the numbers in the headset (nobody else sees them)
- PF.show=function(){if(!/[?&]fps\b/.test(location.search))return;if(!PF.lb){PF.lb=label(900,70,38);PF.lb.position.set(0,-.22,-1);PF.lb.scale.set(.64,.05,1);PF.lb.visible=true;camera.add(PF.lb);}
-  PF.lb.set(`FPS ${Math.round(PF.fps)}  lowest ${Math.round(PF.low||PF.fps)}  step ${PF.lv}.${PF.si}  draws ${renderer.info.render.calls}  code ${PF.ms.toFixed(1)} ms`,PF.fps>=70?'#7cff8a':PF.fps>=60?'#ffd23a':'#ff6a5a');};
+ PF.show=function(){if(!/[?&]fps\b/.test(location.search))return;if(!PF.lb){PF.lb=label(1080,70,38);PF.lb.position.set(0,-.22,-1);PF.lb.scale.set(.77,.05,1);PF.lb.visible=true;camera.add(PF.lb);}
+  PF.lb.set(`FPS ${Math.round(PF.fps)}  lowest ${Math.round(PF.low||PF.fps)}  longest ${Math.round(Math.max(PF.wm,...PF.wl)*1000)} ms  step ${PF.lv}.${PF.si}  draws ${renderer.info.render.calls}  code ${PF.ms.toFixed(1)}`,PF.fps>=70?'#7cff8a':PF.fps>=60?'#ffd23a':'#ff6a5a');};
  // js: how long our own code took for the last picture. Missing more than 1 in 20 pictures means one step down; a minute without trouble means one step back up
- PF.vr=function(raw,fr){const s=renderer.xr.getSession();if(!s||!PF.on)return;const S2=PF.s,p=1/(s.frameRate>30?s.frameRate:72);
+ PF.wm=0;PF.wl=[];// v111: the longest single picture of the last 10 seconds, so one freeze shows up even when the average is fine
+ PF.vr=function(raw,fr){const s=renderer.xr.getSession();if(!s||!PF.on)return;if(s.visibilityState==='visible'&&raw>PF.wm)PF.wm=raw;const S2=PF.s,p=1/(s.frameRate>30?s.frameRate:72);
   if(fr){const b=PF.S[PF.si];try{const ps=fr.getViewerPose(renderer.xr.getReferenceSpace());if(ps)for(const v of ps.views)if(v.requestViewportScale)v.requestViewportScale(b);}catch(e){}}
   if(s.visibilityState!=='visible'||raw>.25){S2.t=S2.n=S2.m=0;S2.cool=Math.max(S2.cool,2);return;}
   S2.t+=raw;S2.n++;S2.m+=Math.max(0,Math.round(raw/p)-1);if(S2.t<2)return;
-  const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();if(TL.on){S2.t=S2.n=S2.m=0;return;}if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
+  const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();PF.wl.push(PF.wm);if(PF.wl.length>4)PF.wl.shift();PF.wm=0;if(TL.on){S2.t=S2.n=S2.m=0;return;}if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
    if(miss>.05){S2.ok=0;{const m1=PF.L.length-1,m2=PF.S.length-1,code=PF.ms>p*1000*.62;/* is it our code or the picture itself that takes too long? */if(S2.up){S2.up=0;S2.fails++;}if(code&&PF.lv<m1||PF.si>=m2)PF.lv=Math.min(m1,PF.lv+1);else PF.si++;S2.cool=3;}}
    else{S2.ok+=S2.t;if(S2.ok>20&&PF.sv!==PF.lv+'.'+PF.si){PF.sv=PF.lv+'.'+PF.si;try{localStorage.setItem('peiro-pf',PF.sv);}catch(e){}}if(S2.ok>60*(1+S2.fails*4)&&(PF.si>0||PF.lv>(PF.q2?1:0))&&S2.fails<3){if(PF.si>0)PF.si--;else PF.lv--;S2.ok=0;S2.up=1;S2.cool=3;}}}
   S2.t=S2.n=S2.m=0;};}
@@ -8992,7 +8997,7 @@ function tlRender(dt,vr){TL.t+=dt;TL.f++;
 const TLW={k:0,rt:null,cam:null,join:false,rdy:false,wait:0,ui:0};
 function tlWarm(dt){if(TLW.rdy||!PF.on||TL.vrF<12)return;camera.getWorldPosition(headW);feet.set(headW.x,rig.position.y,headW.z);
  // the boss maps and the caverns used to be built in the first seconds of play, which cost the most
- rlmUpdate();if(RLM.bt!==T&&!FC.built&&fcOpen())fcBuildStep(3);const made=RLM.bt!==T&&(FC.built||!fcOpen());
+ rlmUpdate();if(RLM.bt!==T&&!FC.built&&fcOpen())fcBuildStep(3);const made=RLM.bt!==T&&(FC.built||!fcOpen());grassStep(3);/* v111: the grass around you too */
  envUpdate(dt);mfxUpdate(dt);ambUpdate(dt);petUpdate();grassUpdate(dt);nyUpdate(dt);cloudUpdate(dt);clearFix(dt);xmasUpdate(dt);ambient(dt);evUpdate(dt,true);goldUpdate();bqUpdate(dt,true);SB.tick(dt);
  if(SB.st===2&&!SB.q.length||!SB.on)TLW.join=true;
  if(!TLW.join||TL.f%5)return;
