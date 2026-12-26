@@ -430,9 +430,10 @@ function evoDef(b,e){const a=EVA[b.id]||(b.crest||b.wingBar||0xffd23a),d={...b};
 
 // ---------- three setup ----------
 // v107: frame rate helper, see "steady frame rate on Quest" further down
-const PF={on:!/[?&]nopf\b/.test(location.search),lv:0,c:[],ci:0,bi:0,lt:0,b:new WeakMap(),hid:[],near:[],q2:/Quest 2|Quest Pro|Quest\)/.test(navigator.userAgent),
- // per level: picture sharpness, how eager to skip small things, how far low scenery is drawn, clouds on
- L:[{s:1,k:1,far:170,cl:1},{s:.85,k:1.3,far:150,cl:1},{s:.72,k:1.8,far:120,cl:1},{s:.6,k:2.6,far:95,cl:0}],
+const RBK={geo:new WeakMap(),m:null,bird:null};// the shared scenery and bird materials
+const PF={on:!/[?&]nopf\b/.test(location.search),lv:0,si:0,S:[1,.85,.72,.6],up:0,upS:0,c:[],ci:0,bi:0,lt:0,b:new WeakMap(),hid:[],near:[],q2:/Quest 2|Quest Pro|Quest\)/.test(navigator.userAgent),
+ // per level: how eager to skip small things, how far low scenery is drawn, clouds on
+ L:[{k:1,far:170,cl:1},{k:1.3,far:150,cl:1},{k:1.8,far:120,cl:1},{k:2.6,far:95,cl:0}],
  s:{t:0,n:0,m:0,ok:0,cool:4,up:0,fails:0,js:0},fps:0,low:0,ms:0};// add ?nopf to the address to turn it off
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -555,7 +556,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(450,24,16),new THREE.ShaderMat
  uniforms:{top:{value:new THREE.Color(0x3d6fb4)},mid:{value:new THREE.Color(0xffb878)},bot:{value:new THREE.Color(0x7aa6cf)},sd:{value:new V3(0,.2,-1).normalize()},sk:{value:0},dk:{value:0},mk:{value:0}},
  vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform vec3 top,mid,bot,sd;uniform float sk,dk,mk;varying vec3 vP;void main(){vec3 n=normalize(vP);float h=n.y;vec3 c=h>0.?mix(mid,top,pow(min(1.,h*1.6),.7)):mix(mid,bot,min(1.,-h*4.));float d=max(dot(n,sd),0.),m=max(dot(n,-sd),0.);c=mix(c,vec3(.42,.33,.72),sk*.4*smoothstep(.15,.75,h));float hb=exp(-abs(h)*4.5)*(.3+.7*d*d);c=mix(c,mix(vec3(.96,.42,.6),vec3(1.,.58,.2),d*d*d),min(1.,hb*sk*.8));c+=vec3(1.,.66,.35)*(pow(d,6.)*.45+pow(d,70.)*.9)*sk;c+=vec3(1.,.96,.85)*pow(d,30.)*.3*dk;c+=vec3(.45,.55,1.)*pow(m,18.)*.3*mk;gl_FragColor=vec4(c,1.);}'}));// v72: sunset glow, sun halo by day, moon glow at night
-scene.add(sky);
+sky.renderOrder=5;scene.add(sky);// v108: last of the solid things, so it is only worked out where you can really see it
 scene.add(new THREE.HemisphereLight(0xfff0d8,WINTER?0x76869c:0x4d6a3e,1.6));
 const sun=new THREE.DirectionalLight(0xffe0b0,1.8);sun.position.set(-30,40,20);scene.add(sun);
 const sunBall=new THREE.Mesh(new THREE.SphereGeometry(14,16,12),new THREE.MeshBasicMaterial({color:0xfff0c0,fog:false}));sunBall.position.set(-160,60,-260);scene.add(sunBall);
@@ -1115,6 +1116,8 @@ const tutMarks=[];
 
 // ---------- birds ----------
 function pteroWing(s,m){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.25,s*1.5,0,.12,0,0,-.4, s*1.5,0,.12,s*.7,0,-.45,0,0,-.4],3));g.computeVertexNormals();const mm=m.clone();mm.side=THREE.DoubleSide;return new THREE.Mesh(g,mm);}
+// v108: birds you keep, meet or ride are one draw each (they were 3 to 6), so a whole flock at your nest stays cheap.
+function makeBirdJ(b,v=0,e=0){return bakeBird(makeBird(b,v,e));}
 function makeBird(b,v=0,e=0){if(e>0){const inner=makeBird0(evoDef(b,e),v),o=new THREE.Group();inner.scale.setScalar(e>1?1.28:1.14);o.add(inner);
  const a=EVA[b.id]||0xffd23a;for(const w of inner.userData.wings)for(const s of[-1,1])if(w.position.x*s>0)P(GS0,mat(a,new THREE.Color(a).multiplyScalar(.6).getHex()),[.09,.09,.09],[s*.78,.02,-.08],w);
  o.userData=inner.userData;o.userData.evo=e;return o;}return makeBird0(b,v);}
@@ -1366,8 +1369,8 @@ function hatch(e){chAdd('hatch',1);scene.remove(e.g);scene.remove(e.lb);nest.spl
 const pets=[];let buddy=null;
 const petScale=b=>(b.ptero?.75:.42)*(b.size||1);
 const BUDDY_SPOTS=[[2.4,1.7],[2.4,-1.7],[1.2,1.4],[1.2,-1.4],[-1.4,1.6],[-1.4,-1.6],[-1.8,0]];// where your follower bird likes to be (forward, sideways)
-function setPetVar(p,v){const pos=p.m.position.clone(),vis=p.m.visible;scene.remove(p.m);p.m=makeBird(p.b,v,evoOf(p.b.id));p.m.scale.setScalar(petScale(p.b));p.m.position.copy(pos);p.m.visible=vis;scene.add(p.m);p.v=v;}
-function addPet(b,from){const v=S.pick[b.id]||0;const m=makeBird(b,v,evoOf(b.id));m.scale.setScalar(petScale(b));m.position.copy(from);scene.add(m);
+function setPetVar(p,v){const pos=p.m.position.clone(),vis=p.m.visible;scene.remove(p.m);p.m=makeBirdJ(p.b,v,evoOf(p.b.id));p.m.scale.setScalar(petScale(p.b));p.m.position.copy(pos);p.m.visible=vis;scene.add(p.m);p.v=v;}
+function addPet(b,from){const v=S.pick[b.id]||0;const m=makeBirdJ(b,v,evoOf(b.id));m.scale.setScalar(petScale(b));m.position.copy(from);scene.add(m);
  const p={b,m,v,ang:rnd(0,PI*2),rad:rnd(4,11),h:rnd(5,8),sp:rnd(.25,.5)*(Math.random()<.5?1:-1),tgt:null,t:0};pets.push(p);return p;}
 
 // ---------- v72: hand gestures: wave or whistle to call your bird, throw seeds to feed it ----------
@@ -1765,7 +1768,14 @@ function buyCos(id){const c=COSBY[id];if(!c||c.ex)return 'no';if(!dailyShop().in
 const UIP=[];
 function uiPanel(o){const cv=document.createElement('canvas');cv.width=o.cw;cv.height=o.ch;o.cv=cv;o.tex=new THREE.CanvasTexture(cv);o.tex.colorSpace=THREE.SRGBColorSpace;
  o.pn=new THREE.Mesh(new THREE.PlaneGeometry(o.W,o.H),new THREE.MeshBasicMaterial({map:o.tex,transparent:true}));o.btns=[];o.hover=-1;o.armed=[true,true];o.trig=[false,false];o.dirty=true;UIP.push(o);return o;}
-function uiDraw(o){const x=o.cv.getContext('2d');o.btns=[];x.clearRect(0,0,o.cw,o.ch);o.draw(x,(bx,by,bw,bh,act)=>{o.btns.push({x:bx,y:by,w:bw,h:bh,act});return o.btns.length-1===o.hover;});o.tex.needsUpdate=true;o.dirty=false;}
+// v108: boards ask to be redrawn every second or faster. First run the drawing "dry" (nothing painted) and compare it with last time; if it would look the same, skip it.
+const UIIMG=new WeakMap();let uiImgN=0;
+const UIREC={h:0,x:null,fn:new Map(),mix(s){let q=this.h;s=String(s);for(let i=0;i<s.length;i++)q=(Math.imul(q,31)+s.charCodeAt(i))|0;this.h=q;}};
+UIREC.p=new Proxy({},{get(_,k){const v=UIREC.x[k];if(typeof v!=='function')return v;let f=UIREC.fn.get(k);if(!f)UIREC.fn.set(k,f=(...a)=>{UIREC.mix(k);for(const q of a)if(q&&typeof q==='object'){if(Array.isArray(q))UIREC.mix(q.join());else{if(q.getContext||q.play)UIREC.mix(Math.random());/* a canvas or video can change by itself: always paint */else if(!UIIMG.has(q))UIIMG.set(q,++uiImgN);UIREC.mix((q.width||0)+'x'+(q.complete===false?0:1)+(q.addColorStop?'g':UIIMG.get(q)));}}else UIREC.mix(q);
+  if(k==='measureText'||k.startsWith('create'))return UIREC.x[k](...a);});return f;},set(_,k,v){if(typeof v!=='object'){UIREC.mix(k);UIREC.mix(v);}else UIREC.mix(k);if(k==='font'||k==='letterSpacing')UIREC.x[k]=v;return true;}});
+function uiSame(o){if(!PF.on||!(T>o.hT))return false;UIREC.x=o.cv.getContext('2d');UIREC.h=7;const b=o.btns;o.btns=[];try{o.draw(UIREC.p,(bx,by,bw,bh,act)=>{o.btns.push({x:bx,y:by,w:bw,h:bh,act});return o.btns.length-1===o.hover;});}catch(e){o.btns=b;return false;}
+ if(o.hK===UIREC.h&&T<o.hF)return true;o.hK=UIREC.h;return false;}
+function uiDraw(o){if(o.hT===undefined)o.hT=T+12;/* always paint for the first seconds, while fonts and pictures load */if(uiSame(o)){o.dirty=false;return;}o.hF=T+30;PF.up=(PF.up|0)+1;const x=o.cv.getContext('2d');o.btns=[];x.clearRect(0,0,o.cw,o.ch);o.draw(x,(bx,by,bw,bh,act)=>{o.btns.push({x:bx,y:by,w:bw,h:bh,act});return o.btns.length-1===o.hover;});o.tex.needsUpdate=true;o.dirty=false;}
 function uiAt(o,px,py){return o.btns.findIndex(b=>b.act&&px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);}
 function uiClickHit(h){for(const o of UIP)if(h.object===o.pn){const k=uiAt(o,h.uv.x*o.cw,(1-h.uv.y)*o.ch);if(k>=0){o.press(o.btns[k].act);o.dirty=true;}return true;}return false;}
 function uiUpdate(vr){for(const o of UIP){if(!o.pn.visible)continue;o.pn.getWorldPosition(tmp3);if(camera.getWorldPosition(tmp2).distanceTo(tmp3)>25)continue;
@@ -1773,7 +1783,9 @@ function uiUpdate(vr){for(const o of UIP){if(!o.pn.visible)continue;o.pn.getWorl
     let h=-1;if(Math.abs(lp.z)<.08&&Math.abs(lp.x)<o.W/2&&Math.abs(lp.y)<o.H/2)h=uiAt(o,(lp.x+o.W/2)/o.W*o.cw,(o.H/2-lp.y)/o.H*o.ch);if(h!==-1)hov=h;if(lp.z>.12)o.armed[hi]=true;
     const trig=!!(src.gamepad&&src.gamepad.buttons[0]&&src.gamepad.buttons[0].pressed);if(h!==-1&&((o.armed[hi]&&lp.z<.03)||(trig&&!o.trig[hi]))){o.armed[hi]=false;o.press(o.btns[h].act);o.dirty=true;haptic(src,.6,40);}o.trig[hi]=trig;});
    if(hov!==o.hover){o.hover=hov;o.dirty=true;}}
-  if(o.tick)o.tick();if(o.dirty)uiDraw(o);}}
+  if(o.tick)o.tick();
+  // in VR: at most one board every few pictures, and boards behind you or far away wait. A board you are touching goes first.
+  if(o.dirty){if(vr&&PF.on&&o.hover<0){if(T<(PF.uiT||0)||o.slow&&o.hF&&T-LR.anim>2&&T<o.hP+o.slow)continue;const d=o.pn.getWorldPosition(tmp3).sub(camera.getWorldPosition(tmp2)).length();if(o.hF&&(d>14||d>2&&tmp3.dot(camera.getWorldDirection(tmp2))<d*.3))continue;PF.uiT=T+.12;o.hP=T;}uiDraw(o);}}}
 const rr=(x,a,b,w,h,r,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(a,b,w,h,r);x.fill();};
 // ---------- wardrobe at the Cosmetics hedge ----------
 const WARD={slot:'head',page:0,dirty:true};
@@ -2345,7 +2357,7 @@ function ttSlotW(sd,k){const [cx,cy,w,h]=TT_SL(k),lx=((cx+w/2)/832-.5)*TTC.W,ly=
 function ttBuild(){const hs={'-1':ttHalf(-1),'1':ttHalf(1)},key=JSON.stringify([hs['-1']&&[hs['-1'].birds,hs['-1'].pecs],hs['1']&&[hs['1'].birds,hs['1'].pecs]]);if(key===TTS.key)return;TTS.key=key;
  while(TTS.g.children.length)TTS.g.remove(TTS.g.children[0]);
  for(const sd of[-1,1]){const H=hs[sd];if(!H)continue;
-  H.birds.slice(0,5).forEach(([id,v],k)=>{const b=BY[id];if(!b)return;const m=makeBird(b,v);m.scale.setScalar(.17);m.position.copy(ttSlotW(sd,k));m.position.x+=sd*.1;m.rotation.y=-sd*PI/2;m.userData.k=k;m.userData.y0=m.position.y;m.traverse(o=>{o.raycast=()=>{};});TTS.g.add(m);
+  H.birds.slice(0,5).forEach(([id,v],k)=>{const b=BY[id];if(!b)return;const m=makeBirdJ(b,v);m.scale.setScalar(.17);m.position.copy(ttSlotW(sd,k));m.position.x+=sd*.1;m.rotation.y=-sd*PI/2;m.userData.k=k;m.userData.y0=m.position.y;m.traverse(o=>{o.raycast=()=>{};});TTS.g.add(m);
    burst(TTS.g.position.clone().add(m.position),parseInt(RAR[b.r].c.slice(1),16),4,1.2);});
   if(H.pecs>0){const c=ttSlotW(sd,5),n=Math.min(6,1+Math.floor(Math.log10(H.pecs)));for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.014,14),mat(0xffd23a,0x604000));m.position.set(c.x+(i%2)*.03,TTC.y+.01+i*.015,c.z+(i%3)*.02);m.raycast=()=>{};TTS.g.add(m);}}}}
 // which end am I standing at? tell the server when it changes (with a little wait before leaving, so small steps don't cancel)
@@ -2511,7 +2523,7 @@ function lrPress(a){if(a[0]==='claim'){if(!lrClaim())sfx(220,.08,'square',.03);}
 // pop-up panel: an HTML canvas on screen, a floating panel in VR
 const LRP=uiPanel({W:1.15,H:.72,cw:1024,ch:640,draw:(x,bt)=>lrDraw(x,bt,true),press:lrPress});LRP.pn.visible=false;LRP.pn.renderOrder=45;LRP.pn.material.fog=false;LRP.pn.userData.sbNo=true;scene.add(LRP.pn);
 // board beside the Daily Challenges board at your nest
-const LRB=uiPanel({W:1.6,H:1,cw:1024,ch:640,draw:(x,bt)=>lrDraw(x,bt,false),press:lrPress});
+const LRB=uiPanel({W:1.6,H:1,cw:1024,ch:640,draw:(x,bt)=>lrDraw(x,bt,false),press:lrPress});LRB.slow=5;/* v108: its clock and glow only need a new picture every 5 s in VR */
 {const c=HEDGE.c.clone().addScaledVector(HEDGE.v,-4.8).addScaledVector(HEDGE.u,1.4),g=new THREE.Group();g.position.copy(c);scene.add(g);HOME.push(g);LRB.g=g;
  const wd=mat(0x6a3a6a),st=mat(0x8d897f),gl=mat(0xffd23a,0x8a5a00);for(const sx of[-.9,.9])P(GB,wd,[.12,2.05,.12],[sx,1.02,0],g);P(GB,wd,[1.95,.12,.14],[0,2.1,0],g);P(GB,st,[2,.18,.5],[0,.09,0],g);
  for(const sx of[-.9,.9])P(GS0,gl,[.09,.09,.09],[sx,2.18,0],g);
@@ -2540,7 +2552,7 @@ setInterval(()=>{LRB.dirty=true;if(LR.html)uiDraw(LRP);else if(LR.vr)LRP.dirty=t
  if(S.tut<TUT.length||!$('menu').hidden||bookOpen||codesOpen||pickOpen||askOpen()||(typeof BF!=='undefined'&&BF.b)||RD.on)return;
  LR.popDay=d;lrShow();},1000);
 // in VR the floating pop-up redraws every frame while its ✓ pops in or the claim button pulses
-setInterval(()=>{if(LR.vr&&(lrCan()||T-LR.anim<1))LRP.dirty=true;if(LRB.pn.visible&&lrCan()&&LRB.pn.getWorldPosition(tmp3).distanceTo(camera.getWorldPosition(tmp2))<10)LRB.dirty=true;},100);
+setInterval(()=>{if(renderer.xr.isPresenting&&PF.on&&T-LR.anim>=1&&(LR.tk=(LR.tk|0)+1)%10)return;/* v108: once a second in VR */if(LR.vr&&(lrCan()||T-LR.anim<1))LRP.dirty=true;if(LRB.pn.visible&&lrCan()&&LRB.pn.getWorldPosition(tmp3).distanceTo(camera.getWorldPosition(tmp2))<10)LRB.dirty=true;},100);
 renderer.xr.addEventListener('sessionstart',()=>{if(LR.html)lrClose();LR.readyAt=0;});
 setTimeout(lrBadge,0);
 
@@ -2606,7 +2618,7 @@ function goldPress(a){sfx(800,.04,'square',.03);if(GOLDB.order&&T<GOLDB.orderT){
  const lb=label(520,90,60);lb.set('Pecs Store','#ffd23a');lb.position.set(0,3.6,0);lb.scale.multiplyScalar(2.6);g.add(lb);
  // the Golden King on a pedestal, and a monkey bust wearing the golden outfit
  P(new THREE.CylinderGeometry(.45,.55,.9,16),mat(0xb5afa4),[1,1,1],[-1.55,.45,-.9],g);P(new THREE.CylinderGeometry(.45,.55,.9,16),mat(0xb5afa4),[1,1,1],[1.55,.45,-.9],g);
- const gk=makeBird(BY.goldking,0);gk.scale.setScalar(1.25);gk.position.set(-1.55,1.2,-.9);g.add(gk);GOLDB.gk=gk;gk.userData.nocol=1;
+ const gk=makeBirdJ(BY.goldking,0);gk.scale.setScalar(1.25);gk.position.set(-1.55,1.2,-.9);g.add(gk);GOLDB.gk=gk;gk.userData.nocol=1;
  const mn=makeMann();mn.position.set(1.55,1.5,-.9);mn.scale.setScalar(1.5);g.add(mn);mn.userData.nocol=1;const fit=buildFit(GOLDB.ids);mn.add(fit);GOLDB.fit=fit;GOLDB.mn=mn;
  const ui=uiPanel({W:1.75,H:1.23,cw:1024,ch:720,draw:drawGold,press:goldPress});ui.pn.position.set(0,1.35,.45);ui.pn.rotation.x=-.12;g.add(ui.pn);GOLDB.ui=ui;}
 setInterval(()=>{GOLDB.ui.dirty=true;},1000);
@@ -2635,7 +2647,7 @@ function ogPress(a){sfx(800,.04,'square',.03);if(a[0]!=='og'||ogOwned()||!ogOpen
  
  const lb=label(520,90,60);lb.set('OG Bundle','#c9a0ff');lb.position.set(0,3.2,-1.1);lb.scale.multiplyScalar(2.4);g.add(lb);
  P(new THREE.CylinderGeometry(.4,.5,.7,16),pu2,[1,1,1],[-1.45,.65,-.8],g);P(new THREE.CylinderGeometry(.4,.5,.7,16),pu2,[1,1,1],[1.45,.65,-.8],g);
- const rv=makeBird(BY.ograven,0);rv.scale.setScalar(1.1);rv.position.set(-1.45,1.0,-.8);g.add(rv);OGB.rv=rv;
+ const rv=makeBirdJ(BY.ograven,0);rv.scale.setScalar(1.1);rv.position.set(-1.45,1.0,-.8);g.add(rv);OGB.rv=rv;
  const mn=makeMann();mn.position.set(1.45,1.62,-.8);mn.scale.setScalar(1.1);g.add(mn);const fit=buildFit(OGB.ids);mn.add(fit);OGB.fit=fit;OGB.mn=mn;
  const ui=uiPanel({W:1.6,H:1.0,cw:1024,ch:640,draw:drawOG,press:ogPress});ui.pn.position.set(0,1.3,.2);ui.pn.rotation.x=-.12;g.add(ui.pn);OGB.ui=ui;}
 setInterval(()=>{OGB.ui.dirty=true;},5000);
@@ -3204,7 +3216,7 @@ function peerIsland(a,ps,dt){const sl=Number.isInteger(ps.sl)&&ps.sl>=0&&ps.sl<6
  const key=sl+'|'+(a.base||'')+'|'+pb.map(q=>q[0]+':'+(q[1]|0)+':'+(q[2]|0)).join(',');
  if(a.islKey!==key){a.islKey=key;clearIsland(a);if(sl<0)return;const c=ISL[sl];
   const lb=label(520,80);lb.set(`${(a.base||'Player').slice(0,16)}'s island`,'#7fe0ff');lb.position.set(c.x,c.y+6.5,c.z);lb.scale.multiplyScalar(6);scene.add(lb);
-  const birds=pb.map(([id,v,e])=>{const b=BY[id],vv=Math.max(0,Math.min(VARS.length-1,v|0)),m=makeBird(b,vv,Math.max(0,Math.min(2,e|0)));m.scale.setScalar(petScale(b));scene.add(m);
+  const birds=pb.map(([id,v,e])=>{const b=BY[id],vv=Math.max(0,Math.min(VARS.length-1,v|0)),m=makeBirdJ(b,vv,Math.max(0,Math.min(2,e|0)));m.scale.setScalar(petScale(b));scene.add(m);
    return {b,m,ang:Math.random()*PI*2,rad:b.walk?rnd(2.5,6):rnd(4,10),h:b.walk?0:rnd(3,7),sp:rnd(.25,.5)*(Math.random()<.5?1:-1)};});
   a.isl={sl,lb,birds};}
  if(!a.isl)return;const c=ISL[a.isl.sl];
@@ -3709,7 +3721,7 @@ $('pgrid').addEventListener('click',e=>{const bt=e.target.closest('button');if(!
 const RIDE={on:false,b:null,m:null,s:1,pet:null};
 function canFly(b){return !b.walk;}
 function rideBird(b,v){if(RIDE.on)dismount();if(v===undefined)v=S.pick[b.id]||0;if(!S.owned[b.id]){toast(`You haven't hatched a ${b.name} yet!`,2.5,'#ffb3a3');return;}
- if(BREST[b.id]>T){toast(`Your ${b.name} is still resting (${Math.ceil(BREST[b.id]-T)} s).`,2.5,'#ffb3a3');return;}RIDE.on=true;RIDE.b=b;RIDE.fly=canFly(b);{camera.getWorldDirection(tmp);RIDE.yaw=Math.atan2(tmp.x,tmp.z);}RIDE.m=makeBird(b,v,evoOf(b.id));S.pick[b.id]=v;RIDE.s=(b.ptero?.72:b.longLegs?.7:1.0)*(b.size||1);RIDE.m.scale.setScalar(RIDE.s);
+ if(BREST[b.id]>T){toast(`Your ${b.name} is still resting (${Math.ceil(BREST[b.id]-T)} s).`,2.5,'#ffb3a3');return;}RIDE.on=true;RIDE.b=b;RIDE.fly=canFly(b);{camera.getWorldDirection(tmp);RIDE.yaw=Math.atan2(tmp.x,tmp.z);}RIDE.m=makeBirdJ(b,v,evoOf(b.id));S.pick[b.id]=v;RIDE.s=(b.ptero?.72:b.longLegs?.7:1.0)*(b.size||1);RIDE.m.scale.setScalar(RIDE.s);
  RIDE.back=(b.upright?1.05:.64+(b.longLegs?.9:.2))*RIDE.s;scene.add(RIDE.m);
  RIDE.pet=pets.find(p=>p.b.id===b.id);if(RIDE.pet){if(RIDE.pet.v!==v)setPetVar(RIDE.pet,v);RIDE.pet.m.visible=false;buddy=RIDE.pet;}S.buddy=b.id;save();
  PL.vel.set(0,0,0);rig.position.y+=RIDE.back+(RIDE.fly?.8:0);sfx(400,.3,'triangle',.08,2);
@@ -3886,9 +3898,16 @@ const precip=new THREE.Group();scene.add(precip);const PCAM=new V3();const wrapP
 const RN=1400,rainA=new Float32Array(RN*6);for(let i=0;i<RN;i++){const x=rnd(-25,25),y=rnd(-12,18),z=rnd(-25,25);rainA.set([x,y,z,x,y-.5,z],i*6);}
 const rainG=new THREE.BufferGeometry();rainG.setAttribute('position',new THREE.BufferAttribute(rainA,3));
 const rain=new THREE.LineSegments(rainG,new THREE.LineBasicMaterial({color:0xa8c8ff,transparent:true,opacity:0}));rain.frustumCulled=false;precip.add(rain);
+// v108: the snow and rain move on the graphics chip. Before, every flake (3,200) was moved one by one in code and sent again for each picture.
+const WXU={p:{value:new V3()},t:{value:0},y:{value:0},ry:{value:0},d:0};
+function wxMat(m,line){m.onBeforeCompile=s=>{s.uniforms.wP=WXU.p;s.uniforms.wT=WXU.t;s.uniforms.wY=line?WXU.ry:WXU.y;
+  s.vertexShader='uniform vec3 wP;uniform float wT,wY;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;${line?'float wE=float(gl_VertexID%2);transformed.y+=.5*wE;':'transformed.x+=.3*sin(wT*.7+position.z*9.);'}transformed.y-=wY;
+   {vec3 lo=wP+vec3(-25.,-12.,-25.);transformed=lo+mod(transformed-lo,vec3(50.,30.,50.));}${line?'transformed.y-=.5*wE;':''}`).replace('#include <fog_vertex>',line?'#include <fog_vertex>':'#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,40.);');};
+ m.customProgramCacheKey=()=>'peiroWx'+(line?1:0);}
+wxMat(rain.material,true);
 const SN=3200,snowA=new Float32Array(SN*3);for(let i=0;i<SN;i++)snowA.set([rnd(-25,25),rnd(-12,18),rnd(-25,25)],i*3);
 const snowG=new THREE.BufferGeometry();snowG.setAttribute('position',new THREE.BufferAttribute(snowA,3));
-const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.24,transparent:true,opacity:0,depthWrite:false}));snow.frustumCulled=false;precip.add(snow);
+const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.24,transparent:true,opacity:0,depthWrite:false}));snow.frustumCulled=false;precip.add(snow);wxMat(snow.material,false);
 const grassM=mat(0x79c45a),grassBase=new THREE.Color(0x79c45a),white=new THREE.Color(WINTER?0xccd9ec:0xf2f6fa);
 const C3=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k);
 function weatherAt(t){const n=Math.floor(t/WXLEN);return ['clear',WINTER?'snow':'rain','clear','snow'][((n%4)+4)%4];}
@@ -3909,8 +3928,8 @@ function envUpdate(dt){const t=Date.now()/1000+timeSkip,W=WORLDO.v&&WORLDO.v.unt
  if(storm){LTN.t-=dt;if(LTN.t<=0){LTN.t=3+Math.random()*7;LTN.f=.8;if(AC){const n=AC.sampleRate*2,bf=AC.createBuffer(1,n,AC.sampleRate),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const src=AC.createBufferSource();src.buffer=bf;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=180;const g=AC.createGain();g.gain.value=.9;src.connect(lp);lp.connect(g);g.connect(AC.destination);src.start(AC.currentTime+.25+Math.random()*.8);}}}
  if(LTN.f>0){LTN.f-=dt;const fl=Math.sin(Math.max(0,LTN.f)/.8*PI);hemi.intensity+=fl*.9;}/* v82: soft glow, no strobe (epilepsy-safe) */
  rain.material.opacity=isR?wxAmt*.6:Math.max(0,rain.material.opacity-dt);snow.material.opacity=isS?wxAmt*.9:Math.max(0,snow.material.opacity-dt);
- if(rain.material.opacity>0){const cx=PCAM.x,cy=PCAM.y,cz=PCAM.z;for(let i=0;i<RN;i++){const x=wrapP(rainA[i*6],cx,-25,25),z=wrapP(rainA[i*6+2],cz,-25,25),y=wrapP(rainA[i*6+1]-22*dt,cy,-12,18);rainA[i*6]=rainA[i*6+3]=x;rainA[i*6+2]=rainA[i*6+5]=z;rainA[i*6+1]=y;rainA[i*6+4]=y-.5;}rainG.attributes.position.needsUpdate=true;}
- if(snow.material.opacity>0){const cx=PCAM.x,cy=PCAM.y,cz=PCAM.z;for(let i=0;i<SN;i++){snowA[i*3]=wrapP(snowA[i*3]+Math.sin(T+i)*dt*.3,cx,-25,25);snowA[i*3+1]=wrapP(snowA[i*3+1]-1.6*dt,cy,-12,18);snowA[i*3+2]=wrapP(snowA[i*3+2],cz,-25,25);}snowG.attributes.position.needsUpdate=true;}
+ rain.visible=rain.material.opacity>.004;snow.visible=snow.material.opacity>.004;
+ if(rain.visible||snow.visible){WXU.p.value.copy(PCAM);WXU.t.value=T%1e4;WXU.y.value=(WXU.y.value+1.6*dt)%30;WXU.ry.value=(WXU.ry.value+22*dt)%30;const f=PF.on?[.75,.6,.4,.25][Math.max(PF.lv,PF.si)]:1;snowG.setDrawRange(0,Math.round(SN*f));rainG.setDrawRange(0,Math.round(RN*f)*2);}
  snowCover=WINTER?1:Math.max(0,Math.min(1,snowCover+(isS?dt/60:-dt/90)));grassM.color.copy(grassBase).lerp(white,snowCover*(WINTER?.96:.8));
  envT-=dt;if(envT<=0){envT=1;const night=e<0;$('wx').textContent=`${night?'Night':e<.25?(p<.5?'Sunrise':'Sunset'):'Day'}${curWx!=='clear'?' · '+(storm?'Thunderstorm':isR?'Rain':'Snow'):''}`;}
  if(running)placeMonkey();armsUpdate(renderer.xr.isPresenting&&running);}
@@ -3939,6 +3958,8 @@ const MFXN=new THREE.Group();scene.add(MFXN);// night sky things that follow you
 // 2) labels, signs and other see-through pictures blanked out snow, water and glass behind their empty corners (a clear box around them): skip fully empty pixels
 const DOTTEX=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,31);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const CLRSEEN=new WeakSet();let clrT=0;
+snow.material.map=DOTTEX;CLRSEEN.add(snow.material);// v108: soft dots without the cut-out test, which is slow on the headset's chip
+
 function clearFixMat(m){if(!m||CLRSEEN.has(m))return;CLRSEEN.add(m);
  if(m.isPointsMaterial){if(!m.map&&m.sizeAttenuation){m.map=DOTTEX;m.transparent=true;m.depthWrite=false;m.alphaTest=.01;m.needsUpdate=true;}return;}
  if((m.isSpriteMaterial||(m.transparent&&m.map))&&!m.alphaTest&&!m.isShaderMaterial){m.alphaTest=.02;m.needsUpdate=true;}}
@@ -4088,7 +4109,7 @@ function roomDecor(g,ri,RH,br,DH,tz2){const fr=mat(0xc8a040,0x302000),dark=mat(0
  // bird statues on gold pedestals by the entrance
  ROOM.statues=[];[['skycrown',-2.4,4.0],['modhawk',2.4,4.0],['mooncrown',-3.9,2.3],['goldking',3.9,2.3]].forEach(([id,x,z])=>{const b=BY[id];if(!b)return;
   P(GY,mat(0xeeeef4),[.34,.9,.34],[x,.45,z],g);P(GY,fr,[.4,.08,.4],[x,.94,z],g);P(GY,fr,[.4,.08,.4],[x,.04,z],g);
-  const m=makeBird(b,0);m.scale.setScalar(.5);m.position.set(x,.98,z);g.add(m);ROOM.statues.push(m);
+  const m=makeBirdJ(b,0);m.scale.setScalar(.5);m.position.set(x,.98,z);g.add(m);ROOM.statues.push(m);
   const lb=label(360,60,34);lb.material.depthTest=true;lb.set(b.name,b.r==='mod'?'#3fd0ff':'#ffd23a');lb.position.set(x,1.95,z);lb.scale.multiplyScalar(.9);g.add(lb);});}
 // take one picture of the world for a frame on the Mod Room wall (always in daylight, no fog or snow)
 const SNAPC=new THREE.PerspectiveCamera(55,512/320,.3,900);
@@ -4732,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=107;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=108;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5133,10 +5154,10 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
    {const hq=sanQ(i?ps.Rq:ps.Lq);if(hh&&hq){AV_HQ.set(hq[0],hq[1],hq[2],hq[3]).normalize();}else{AV_HQ.setFromUnitVectors(AV_FZ,L>.05?tmp2:AV_T.set(0,0,-1));}a.hands[i].quaternion.slerp(AV_HQ,a.init?k:1);}});
   // v72: another player's bird sitting on their hand or shoulder, or eating their seeds
   {const g=Array.isArray(ps.gb)&&typeof ps.gb[0]==='string'&&BY[ps.gb[0]]?ps.gb:null,gp=g&&sanV(g[3]);const key=g&&gp?g[0]+':'+Math.max(0,Math.min(VARS.length-1,g[1]|0))+':'+Math.max(0,Math.min(2,g[2]|0)):'';
-   if(key!==a.gk){if(a.gbird){scene.remove(a.gbird);a.gbird=null;}a.gk=key;if(key){const b=BY[g[0]];a.gbird=makeBird(b,Math.max(0,Math.min(VARS.length-1,g[1]|0)),Math.max(0,Math.min(2,g[2]|0)));a.gbird.position.fromArray(gp);scene.add(a.gbird);}}
+   if(key!==a.gk){if(a.gbird){scene.remove(a.gbird);a.gbird=null;}a.gk=key;if(key){const b=BY[g[0]];a.gbird=makeBirdJ(b,Math.max(0,Math.min(VARS.length-1,g[1]|0)),Math.max(0,Math.min(2,g[2]|0)));a.gbird.position.fromArray(gp);scene.add(a.gbird);}}
    if(a.gbird){AV_T.fromArray(gp);a.gbird.position.lerp(AV_T,k);a.gbird.rotation.y=sanN(g[4]);a.gbird.scale.setScalar(Math.max(.05,Math.min(1.5,sanN(g[5])||.3)));flap(a.gbird,T,.08,4);}}
   const rb=typeof ps.rb==='string'&&BY[ps.rb]?ps.rb:null,rv=Math.max(0,Math.min(VARS.length-1,sanN(ps.rv)|0)),mp=sanV(ps.mp);
-  const re=Math.max(0,Math.min(2,sanN(ps.re)|0)),key=rb&&mp?rb+':'+rv+':'+re:'';if(key!==a.bk){if(a.bird){scene.remove(a.bird);a.bird=null;}a.bk=key;if(key){const b=BY[rb];a.bird=makeBird(b,rv,re);a.bird.scale.setScalar((b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1));a.bird.userData.fly=!b.walk;a.bird.userData.b=b;scene.add(a.bird);a.mp.fromArray(mp);a.my=sanN(ps.my);}}
+  const re=Math.max(0,Math.min(2,sanN(ps.re)|0)),key=rb&&mp?rb+':'+rv+':'+re:'';if(key!==a.bk){if(a.bird){scene.remove(a.bird);a.bird=null;}a.bk=key;if(key){const b=BY[rb];a.bird=makeBirdJ(b,rv,re);a.bird.scale.setScalar((b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1));a.bird.userData.fly=!b.walk;a.bird.userData.b=b;scene.add(a.bird);a.mp.fromArray(mp);a.my=sanN(ps.my);}}
   if(a.bird&&mp){AV_T.fromArray(mp);a.mp.lerp(AV_T,k);a.bird.position.copy(a.mp);let d=sanN(ps.my)-a.my;d=Math.atan2(Math.sin(d),Math.cos(d));a.my+=d*k;a.bird.rotation.y=a.my;
    const b=a.bird.userData.b;if(b.walk)flap(a.bird,T,.15,6);else flap(a.bird,T,b.ptero?.5:.9,b.ptero?5:14);}
   npPeer(a,ps,dt,k);vcPeer(pr.peer,a,ps.vc===1);a.init=true;}
@@ -6257,12 +6278,23 @@ function miniLair(R,j,o){const {g,NI,LP,xs,mtL,tilt,ribbon,rr2,ex,ez,th}=o,E=ELC
  else{for(let q=0;q<9;q++){const a=q/9*PI*2;tilt(X,Z,-.2,rr2(6,10),a,rr2(.2,.6),[0xff7a8a,0xffb05a,0xd87aff][q%3],.6,0x200810);}NI(GS,0xfff0e0,[X-Math.cos(out)*4,.8,Z-Math.sin(out)*4],[2,1,2]);xs(X,Z,2.4,7);}}
 // v101: every small still part of a map (trees, rocks, grass...) becomes one coloured mesh per 48 m square. Squares behind you aren't drawn, and grass and pebbles are left out far away.
 // Colour and glow are stored per corner, so one material does it all.
-var RBK={geo:new WeakMap(),m:null};
+
 // v107: join all the plain parts of a boss that move together (body, head, each wing, each leg) into one mesh each: about 66 draws become 7. m.emissive on top is the red hit flash.
 function bakeParts(root,m){root.updateMatrixWorld(true);const G=new Map(),v=new V3(),mx=new THREE.Matrix4();root.traverse(o=>{const q=o.material;if(!o.isMesh||o===root||o.children.length||!o.visible||!q.isMeshLambertMaterial||q.map||q.transparent||!q.flatShading||q.vertexColors||q.side!==THREE.FrontSide)return;let L=G.get(o.parent);if(!L)G.set(o.parent,L=[]);L.push(o);});
  for(const [par,L] of G){let n=0;for(const o of L)n+=(o.geometry.index||o.geometry.attributes.position).count;const P3=new Float32Array(n*3),CO=new Float32Array(n*4),GL=new Float32Array(n*4);let k=0;
   for(const o of L){o.updateMatrix();const g=o.geometry,p=g.attributes.position,ix=g.index,c=(ix||p).count,flip=o.matrix.determinant()<0,C=o.material.color,E=o.material.emissive;for(let i=0;i<c;i++){const j=flip?i-i%3+[0,2,1][i%3]:i;v.fromBufferAttribute(p,ix?ix.getX(j):j).applyMatrix4(o.matrix);P3.set([v.x,v.y,v.z],k*3);CO.set([C.r,C.g,C.b,1],k*4);GL.set([E.r,E.g,E.b,0],k*4);k++;}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P3,3));g.setAttribute('color',new THREE.BufferAttribute(CO,4));g.setAttribute('glow',new THREE.BufferAttribute(GL,4));g.computeBoundingSphere();const M=new THREE.Mesh(g,m);M.userData.sbNo=1;par.add(M);for(const o of L)par.remove(o);}}
+// v108: a whole bird as ONE mesh. The groups that move (body, head, wings, legs) become its bones, so every animation works as before.
+function bakeBird(root){if(!PF.on)return root;root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),mx=new THREE.Matrix4(),v=new V3(),L=[],B=[],BI=[];let n=0;
+ root.traverse(o=>{const q=o.material;if(!o.isMesh||o===root||o.children.length||!o.visible||!q.isMeshLambertMaterial||q.map||q.transparent||!q.flatShading||q.vertexColors||q.side!==THREE.FrontSide)return;L.push(o);n+=(o.geometry.index||o.geometry.attributes.position).count;if(!B.includes(o.parent)){B.push(o.parent);BI.push(new THREE.Matrix4().multiplyMatrices(inv,o.parent.matrixWorld).invert());}});
+ if(L.length<2)return root;const P3=new Float32Array(n*3),CO=new Uint16Array(n*4),GL=new Uint16Array(n*4),SI=new Uint8Array(n*4),SW=new Uint8Array(n*4),q16=x=>Math.min(65535,Math.round(x*65535));let k=0;
+ for(const o of L){mx.multiplyMatrices(inv,o.matrixWorld);const p=o.geometry.attributes.position,ix=o.geometry.index,c=(ix||p).count,flip=mx.determinant()<0,C=o.material.color,E=o.material.emissive,b=B.indexOf(o.parent);
+  for(let i=0;i<c;i++){const j=flip?i-i%3+[0,2,1][i%3]:i;v.fromBufferAttribute(p,ix?ix.getX(j):j).applyMatrix4(mx);v.toArray(P3,k*3);CO[k*4]=q16(C.r);CO[k*4+1]=q16(C.g);CO[k*4+2]=q16(C.b);CO[k*4+3]=65535;GL[k*4]=q16(E.r);GL[k*4+1]=q16(E.g);GL[k*4+2]=q16(E.b);SI[k*4]=b;SW[k*4]=255;k++;}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P3,3));g.setAttribute('color',new THREE.BufferAttribute(CO,4,true));g.setAttribute('glow',new THREE.BufferAttribute(GL,4,true));g.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4,true));g.computeBoundingSphere();g.computeBoundingBox();
+ const M=new THREE.SkinnedMesh(g,RBK.bird||(RBK.bird=bakeMatNew()));M.userData.sbNo=1;M.boundingSphere=g.boundingSphere.clone();M.boundingSphere.radius*=1.35;/* room for the wings */M.boundingBox=g.boundingBox.clone();
+ for(const o of L)o.parent.remove(o);root.add(M);root.updateMatrixWorld(true);M.bind(new THREE.Skeleton(B,BI),new THREE.Matrix4());M.bindMatrixInverse.copy(M.matrixWorld).invert();
+ root.userData.joined=M;
+ root.addEventListener('removed',()=>{g.dispose();M.skeleton.dispose();});/* free its memory when it leaves (it comes back by itself if the bird is added again) */return root;}
 // v107: the hub's trees, rocks and mountains use the same material now. glow.a is how flat a surface must be to keep snow (0 = no snow), same look as snowMat.
 function bakeMat(){return RBK.m||(RBK.m=bakeMatNew());}
 function bakeMatNew(){const m=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});m.onBeforeCompile=s=>{s.vertexShader='attribute vec4 glow;varying vec4 vGlow;varying vec3 vSn;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvGlow=glow;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSn=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec4 vGlow;varying vec3 vSn;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(vGlow.a>.01){'+SNOWF('vGlow.a')+'}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vGlow.rgb;');};m.customProgramCacheKey=()=>'rlmBake2';return m;}
@@ -7251,7 +7283,7 @@ function btMsg(s,col='#ffe9a8'){BT.msg=s;BT.msgC=col;BT.msgT=T+6;BTB.dirty=true;
 function btInfo(b){return {id:b.id,v:S.pick[b.id]||0,e:evoOf(b.id),l:plvOf(b.id).l};}
 function btSend(m){if(NET.ws&&NET.room&&NET.room.raw)NET.room.raw(m);}
 // a fighter: stats + the bird model on its pad + a health bar over it
-function btFighter(side,info,nm){const b=BY[info.id];info={id:info.id,v:Math.max(0,Math.min(VARS.length-1,info.v|0)),e:Math.max(0,Math.min(2,info.e|0)),l:Math.max(1,Math.min(PLMAX,info.l|0))};const st=btStats(b.r,info.l,info.e);st.hp=st.mhp;const m=makeBird(b,info.v|0,info.e|0);const s=(b.ptero?.85:b.longLegs?.85:1.2)*(b.size||1);
+function btFighter(side,info,nm){const b=BY[info.id];info={id:info.id,v:Math.max(0,Math.min(VARS.length-1,info.v|0)),e:Math.max(0,Math.min(2,info.e|0)),l:Math.max(1,Math.min(PLMAX,info.l|0))};const st=btStats(b.r,info.l,info.e);st.hp=st.mhp;const m=makeBirdJ(b,info.v|0,info.e|0);const s=(b.ptero?.85:b.longLegs?.85:1.2)*(b.size||1);
  m.scale.setScalar(s);m.position.copy(AR.pad[side]);m.position.y=AR.c.y+.18;m.rotation.y=Math.atan2(AR.c.x-AR.pad[side].x,AR.c.z-AR.pad[side].z);scene.add(m);
  const cv=document.createElement('canvas');cv.width=512;cv.height=150;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.renderOrder=21;sp.scale.set(2.2,.64,1);
  sp.position.copy(AR.pad[side]);sp.position.y=AR.c.y+2.75;scene.add(sp);
@@ -7601,7 +7633,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
  TH.flush(root);}
 // the birds of the week on the Pet Shop perches (rebuilt when the set changes)
 function petUpdate(){if(!PETS.g)return;const si=petSetI();if(si!==PETS.set){PETS.set=si;for(const m of PETS.show)m.parent&&m.parent.remove(m);PETS.show=[];PETS.confirm=null;if(PETS.ui)PETS.ui.dirty=true;
-  petSet().forEach((id,k)=>{const b=BY[id];if(!b)return;const m=makeBird(b,0);m.scale.setScalar(.55*(b.size||1));m.position.set(0,3.35,0);m.rotation.y=0;m.traverse(o=>{o.raycast=()=>{};});PETS.perch[k].add(m);PETS.show.push(m);
+  petSet().forEach((id,k)=>{const b=BY[id];if(!b)return;const m=makeBirdJ(b,0);m.scale.setScalar(.55*(b.size||1));m.position.set(0,3.35,0);m.rotation.y=0;m.traverse(o=>{o.raycast=()=>{};});PETS.perch[k].add(m);PETS.show.push(m);
    const lb=label(420,80,44);lb.material.depthTest=true;lb.material.depthWrite=false;/* v86: not through walls */lb.set(b.name,RAR.pet.c);lb.position.set(0,4.1,0);lb.scale.multiplyScalar(.7);PETS.perch[k].add(lb);PETS.show.push(lb);});}
  for(let k=0;k<PETS.show.length;k++){const m=PETS.show[k];if(m.isSprite)continue;flap(m,T+k,.2,5);m.rotation.y=Math.sin(T*.6+k)*.5;}}
 if(window.__NP)Object.assign(window.__NP,{PETS,buyPet,petSet,petUpdate,TH,THC,AR,TTC,TTS,ARENA,EVTOP});
@@ -7660,7 +7692,7 @@ function nyDraw(left){const x=NY.cv.getContext('2d'),W=1024,H=560,p2=n=>String(n
   else{t("NEW YEAR'S COUNTDOWN",56,66,'#7fe0ff');t(`${d} ${d===1?'DAY':'DAYS'}`,205,210,'#ffd23a');t(clock,375,120,'#ffffff');t('Play on December 31 for FREE 2026 Glasses!',500,48,'#8aff9a');}}
  NY.tex.needsUpdate=true;}
 function nyUpdate(dt){const left=NY.at-srvNow(),on=left>-DAYMS&&world.visible;NY.g.visible=on;
- if(on){const s=left>0?Math.ceil(left/1000):0;if(s!==NY.sec){NY.sec=s;nyDraw(left);}
+ if(on){const s=left>0?Math.ceil(left/1000):0;if(s!==NY.sec&&(!PF.on||!renderer.xr.isPresenting||left<6e4||NY.sec<0||NY.g.getWorldPosition(tmp3).sub(camera.getWorldPosition(tmp2)).normalize().dot(camera.getWorldDirection(tmp2))>.45)){NY.sec=s;nyDraw(left);}/* v108: not while you look away */
   const c=camera.getWorldPosition(NY.v||(NY.v=new V3())),g=NY.g,dx=c.x-THC.x,dz=c.z-THC.z,h=Math.hypot(dx,dz),k=NY.on?1-Math.exp(-dt*3):1;
   if(h>4){const a=Math.atan2(dx,dz)-g.rotation.y;g.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*k;}
   g.position.set(THC.x+Math.sin(g.rotation.y)*NY.out,NY.y,THC.z+Math.cos(g.rotation.y)*NY.out);g.rotation.x+=(Math.max(-.5,Math.min(.95,Math.atan2(NY.y-c.y,Math.max(1,h-NY.out))))-g.rotation.x)*k;}
@@ -8780,6 +8812,7 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
  PF.fast=false;PF.umw=function(f){if(f||!PF.fast)skipSB.call(this,f);};
  PF.mats=function(){PF.fast=true;if(scene.matrixAutoUpdate)scene.updateMatrix();scene.matrixWorld.copy(scene.matrix);for(const c of scene.children)if(c.visible)c.updateMatrixWorld();PF.fast=false;};
  PF.pre=function(){PF.hid.length=0;if(!PF.on)return;PF.mats();scene.matrixWorldAutoUpdate=false;camera.getWorldPosition(_s);nearUpd();
+  for(const o of [redShell,stars,sunGlow])if(o.visible&&o.material.opacity<.004){o.visible=false;PF.hid.push(o);}
   if(T>PF.lt||T<PF.lt-5){PF.lt=T+1;list();}
   const C=PF.c,V=PF.L[PF.lv];let left=6;for(let i=0;i<C.length;i++){const o=C[i];if(!o.visible||!o.parent)continue;let e=PF.b.get(o);if(!e||T>e.t){if(left>0){left--;PF.b.set(o,e=bound(o));}else if(!e)continue;}if(e.no)continue;
    _c.copy(e.c).applyMatrix4(o.matrixWorld);const D=_c.distanceTo(_s),r=e.r,far=D-r;
@@ -8788,20 +8821,20 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
  PF.render=function(){PF.pre();try{renderer.render(scene,camera);}finally{PF.post();}};
  // ---- the headset side ----
  if(PF.on&&PF.q2)renderer.xr.setFramebufferScaleFactor(.85);
- renderer.xr.addEventListener('sessionstart',()=>{const s=renderer.xr.getSession();if(!s||!PF.on)return;Object.assign(PF.s,{t:0,n:0,m:0,ok:0,cool:4});if(PF.q2&&!PF.lv)PF.lv=1;
+ renderer.xr.addEventListener('sessionstart',()=>{const s=renderer.xr.getSession();if(!s||!PF.on)return;Object.assign(PF.s,{t:0,n:0,m:0,ok:0,cool:4});PF.lv=PF.lv||1;/* v108: every headset starts one step down and earns the top step after a smooth minute */
   // 72 pictures a second is what Meta asks for; the browser's own pick (90) leaves less time for each one
   try{if(s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72))s.updateTargetFrameRate([...s.supportedFrameRates].find(r=>Math.round(r)===72)).catch(()=>{});}catch(e){}});
  // add ?fps to the address to see the numbers in the headset (nobody else sees them)
- PF.show=function(){if(!/[?&]fps\b/.test(location.search))return;if(!PF.lb){PF.lb=label(700,70,40);PF.lb.position.set(0,-.22,-1);PF.lb.scale.set(.5,.05,1);PF.lb.visible=true;camera.add(PF.lb);}
-  PF.lb.set(`FPS ${Math.round(PF.fps)}  lowest ${Math.round(PF.low||PF.fps)}  step ${PF.lv}  code ${PF.ms.toFixed(1)} ms`,PF.fps>=70?'#7cff8a':PF.fps>=60?'#ffd23a':'#ff6a5a');};
+ PF.show=function(){if(!/[?&]fps\b/.test(location.search))return;if(!PF.lb){PF.lb=label(900,70,38);PF.lb.position.set(0,-.22,-1);PF.lb.scale.set(.64,.05,1);PF.lb.visible=true;camera.add(PF.lb);}
+  PF.lb.set(`FPS ${Math.round(PF.fps)}  lowest ${Math.round(PF.low||PF.fps)}  step ${PF.lv}.${PF.si}  draws ${renderer.info.render.calls}  code ${PF.ms.toFixed(1)} ms`,PF.fps>=70?'#7cff8a':PF.fps>=60?'#ffd23a':'#ff6a5a');};
  // js: how long our own code took for the last picture. Missing more than 1 in 20 pictures means one step down; a minute without trouble means one step back up
  PF.vr=function(raw,fr){const s=renderer.xr.getSession();if(!s||!PF.on)return;const S2=PF.s,p=1/(s.frameRate>30?s.frameRate:72);
-  if(fr){const V=PF.L[PF.lv].s,b=PF.q2?Math.min(1,V/.85):V;try{const ps=fr.getViewerPose(renderer.xr.getReferenceSpace());if(ps)for(const v of ps.views)if(v.requestViewportScale)v.requestViewportScale(b);}catch(e){}}
+  if(fr){const b=PF.S[PF.si];try{const ps=fr.getViewerPose(renderer.xr.getReferenceSpace());if(ps)for(const v of ps.views)if(v.requestViewportScale)v.requestViewportScale(b);}catch(e){}}
   if(s.visibilityState!=='visible'||raw>.25){S2.t=S2.n=S2.m=0;S2.cool=Math.max(S2.cool,2);return;}
   S2.t+=raw;S2.n++;S2.m+=Math.max(0,Math.round(raw/p)-1);if(S2.t<2)return;
   const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
-   if(miss>.05){S2.ok=0;if(PF.lv<PF.L.length-1){if(S2.up){S2.up=0;S2.fails++;}PF.lv++;S2.cool=3;}}
-   else{S2.ok+=S2.t;if(S2.ok>60*(1+S2.fails*4)&&PF.lv>(PF.q2?1:0)&&S2.fails<3){PF.lv--;S2.ok=0;S2.up=1;S2.cool=3;}}}
+   if(miss>.05){S2.ok=0;{const m1=PF.L.length-1,m2=PF.S.length-1,code=PF.ms>p*1000*.62;/* is it our code or the picture itself that takes too long? */if(S2.up){S2.up=0;S2.fails++;}if(code&&PF.lv<m1||PF.si>=m2)PF.lv=Math.min(m1,PF.lv+1);else PF.si++;S2.cool=3;}}
+   else{S2.ok+=S2.t;if(S2.ok>60*(1+S2.fails*4)&&(PF.si>0||PF.lv>(PF.q2?1:0))&&S2.fails<3){if(PF.si>0)PF.si--;else PF.lv--;S2.ok=0;S2.up=1;S2.cool=3;}}}
   S2.t=S2.n=S2.m=0;};}
 if(PF.on){PF.baked=PF.bake();for(const im of world.children)if(im.isInstancedMesh){if(MFX.capM.includes(im.material))PF.nearAdd(im,75);else if(im.material===MFX.lampM||XMASL.mats&&XMASL.mats.includes(im.material))PF.nearAdd(im,110);}}
 if(window.__NP)Object.assign(window.__NP,{PF});
