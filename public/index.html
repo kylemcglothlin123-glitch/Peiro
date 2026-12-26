@@ -569,7 +569,7 @@ const sunGlow=(()=>{const c=document.createElement('canvas');c.width=c.height=51
 
 // ---------- world ----------
 const world=new THREE.Group();scene.add(world);
-const MT=[],TREES=[],ISL=[];let wfTex=null,MKT=null;
+/* v110: the hub's mountain tops are plain rock now, no white caps */const MT=[],TREES=[],ISL=[];let wfTex=null,MKT=null;
 // ---------- v59: solid props (shops, stands, stones, rocks, signs, people...) so you can't walk or ride through them ----------
 // cylinders {t:'c',x,z,r,y0,y1} and turned boxes {t:'b',x,z,hw,hd,c,s,y0,y1} (sizes already include room for your body, p = that padding),
 // kept in named sets (so a set can be rebuilt, e.g. when your home island moves) and looked up through a 4 m grid so it stays fast on Quest
@@ -638,7 +638,7 @@ const RM=rlmOf({x,z},14);for(let li=0;li<(RM&&RM.mt?2:1);li++)for(const m of li?
  const FALLS=[.35,2.2,3.85,5.2];
  const nearFall=a=>FALLS.some(f=>Math.abs(Math.atan2(Math.sin(a-f),Math.cos(a-f)))<.2);
  const mountain=(x,z,Rr,h,snow)=>{const ry=rnd(0,3);addI(GC,0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);
-  addI(GC,snow?0xf6f4ff:0x9d93ad,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);MT.push({x,z,r:Rr,h});};
+  addI(GC,0x9d93ad,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);MT.push({x,z,r:Rr,h});};
  for(let i=0;i<26;i++){const a=i/26*PI*2+rnd(-.04,.04),r=ISLAND-rnd(5,14),x=Math.cos(a)*r,z=Math.sin(a)*r;if(nearFall(a)||OLDL.some(d=>Math.hypot(x-d[0],z-d[1])<32))continue;if(OLDBR.some(u=>{const q=Math.atan2(u.z,u.x);return Math.abs(Math.atan2(Math.sin(a-q),Math.cos(a-q)))<.17;})){rnd();rnd();rnd();continue;}mountain(x,z,rnd(11,19),rnd(26,50),true);}
  for(let i=0;i<9;i++){const a=i*.7+.2,r=rnd(30,80),x=Math.cos(a)*r,z=Math.sin(a)*r;if(clear(x,z,22)||nearFall(a))continue;mountain(x,z,rnd(8,13),rnd(10,22),false);}
  const onMt=(x,z,pad=1)=>MT.some(m=>Math.hypot(x-m.x,z-m.z)<m.r+pad);
@@ -704,7 +704,7 @@ const RM=rlmOf({x,z},14);for(let li=0;li<(RM&&RM.mt?2:1);li++)for(const m of li?
   const free=(x,z,r)=>Math.hypot(x,z)<ISLAND-5-r&&!clear(x,z,r)&&!ridgeAt(x,z,r)&&!onMt(x,z,r+.5)&&!inPlat(x,z,r+1)&&!(ROOM.pending&&Math.hypot(x-ROOM.pending.cx,z-ROOM.pending.cz)<ROOM.pending.br+5)&&Math.hypot(x-FCMO.x,z-FCMO.z)>10+r;
   // the gap the old bridge left in the mountain ring
   {const u=OLDBR[2],q=Math.atan2(u.z,u.x);for(const dq of[-.07,.07]){const a=q+dq,r=ISLAND-hx(8,11),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=hx(12,16),h=hx(30,44),ry=hx(0,3);
-    addI(GC,0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0xf6f4ff,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);MT.push({x,z,r:Rr,h});}
+    addI(GC,0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0x9d93ad,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);MT.push({x,z,r:Rr,h});}
    for(let i=0;i<60;i++){const al=hx(ISLAND-46,ISLAND-14),la=hx(-9,9),x=u.x*al-u.z*la,z=u.z*al+u.x*la;if(free(x,z,1.5))tree(x,z,hx(1,1.8),i%3?1:0);}}
   // little woods where the old lairs were, with a clearing of flowers and stones in the middle
   for(const [lx,lz] of OLDL){if(Math.hypot(lx,lz)>ISLAND-8)continue;
@@ -715,10 +715,10 @@ const RM=rlmOf({x,z},14);for(let li=0;li<(RM&&RM.mt?2:1);li++)for(const m of li?
   {const TA=RLM.list.map(R=>Math.atan2(R.u.z,R.u.x)),near=(a,w)=>TA.some(t=>Math.abs(Math.atan2(Math.sin(a-t),Math.cos(a-t)))<w),NM=[];
    for(let ring=0;ring<2;ring++){const n=ring?72:58;for(let i=0;i<n;i++){const a=i/n*PI*2+ring*.045+hx(-.015,.015);if(near(a,ring?.2:.22)||(ring&&nearFall(a)&&FALLS.some(f=>Math.abs(Math.atan2(Math.sin(a-f),Math.cos(a-f)))<.07)))continue;
      const r=ring?ISLAND+1-hx(0,3):ISLAND-hx(10,13),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=ring?hx(13,17):hx(9,13);if(!ring&&MT.some(m=>!m.float&&Math.hypot(x-m.x,z-m.z)<m.r*.75))continue;
-     const h=ring?hx(70,100):hx(38,58),ry=hx(0,3);/* v83: taller (Kyle) */addI(GC,ring?0x7a7286:0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0xf6f4ff,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);
+     const h=ring?hx(70,100):hx(38,58),ry=hx(0,3);/* v83: taller (Kyle) */addI(GC,ring?0x7a7286:0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0x9d93ad,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);
      MT.push({x,z,r:Rr,h});NM.push([x,z,Rr]);}}
    {const br=seeded(8383),bx=(a,b)=>a+br()*(b-a);for(let i=0;i<46;i++){const a=i/46*PI*2+bx(-.02,.02);if(near(a,.3))continue;const r=ISLAND+bx(16,24),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=bx(18,26),h=bx(110,150),ry=bx(0,3);// v83: a back row of huge snowy peaks behind the ring
-     addI(GC,0x6e6880,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0xf6f4ff,[x,h-h*.2-1+.05,z],[Rr*.42,h*.42,Rr*.42],[0,ry,0]);}}
+     addI(GC,0x6e6880,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x9d93ad,[x,h-h*.2-1+.05,z],[Rr*.42,h*.42,Rr*.42],[0,ry,0]);}}
    for(const v of IN.values())v.l=v.l.filter(e=>{const [x,y,z]=e[0];return y>3||e[1][0]>3||!NM.some(m=>Math.hypot(x-m[0],z-m[1])<m[2]*.85);});}
   // no tree growing out of the side of a mountain
   for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(t.y0)continue;if(MT.some(m=>!m.float&&!m.flat&&Math.hypot(t.x-m.x,t.z-m.z)<m.r*.85+.3*t.s)){TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>12||e[1][0]>3||Math.hypot(e[0][0]-t.x,e[0][2]-t.z)>.8*t.s+.01);}}}
