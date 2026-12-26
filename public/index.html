@@ -4753,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=111;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=112;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6890,6 +6890,11 @@ hubBoardDraw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then
 // inside a tunnel you can't rise through the roof, and you can't get into the mountain over it from outside
 function tunClamp(px,pz,lift){const R=tunIn(rig.position.x,rig.position.z);if(!R)return;const top=RLM.TH-.25,head=rig.position.y-lift+1.7;if(head<=top)return;
  if(!tunIn(px,pz)&&rig.position.y-lift>.5){rig.position.x=px;rig.position.z=pz;return;}rig.position.y=Math.max(rig.position.y-(head-top),lift);if(PL.vel.y>0)PL.vel.y=0;}
+// v112: the tall mountain tops of a boss map that you can see from the island stay up all the time, so nothing pops up behind the trees when you walk toward it
+function rlmFar(R){const F=R.fg=new THREE.Group();F.name='mapTops';F.position.copy(R.g.position);F.quaternion.copy(R.g.quaternion);F.scale.copy(R.g.scale);
+ for(const m of [...R.g.children]){if(!m.isMesh||!m.userData.sbNo||m.name==='sbBatch'||!m.geometry)continue;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;
+  if(b.max.y+m.position.y>45&&b.min.y+m.position.y>-5&&((b.min.x+b.max.x)/2+m.position.x)*R.c.x+((b.min.z+b.max.z)/2+m.position.z)*R.c.z<0)F.add(m);}
+ R.g.parent.add(F);}
 // build biomes as you get close (one per frame), show them while they're in view range
 function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;const dt=Math.min(.1,Math.max(0,T-(RLM.lt||T)));RLM.lt=T;
  // v81: floating particles and the volcano smoke in the map you're in
@@ -6902,7 +6907,7 @@ function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;con
     else{x+=(.6+s1)*sp[j]*dt;z+=(.5+s1)*.6*dt;y-=(k==='dust'?0:.35*s1)*dt;if(y<.1)y=12;}
     if(x*x+z*z>M){x*=-.92;z*=-.92;}a[j]=x;a[j+1]=y;a[j+2]=z;}P2.pts.geometry.attributes.position.needsUpdate=true;}
   const S2=R.smk;if(S2){const a=S2.pts.geometry.attributes.position.array;for(let i=0;i<S2.n;i++){let ph=(S2.ph[i]+dt*.05)%1;S2.ph[i]=ph;a[i*3]=S2.at[0]+Math.sin(i*2.3+ph*4)*(1+ph*6);a[i*3+1]=S2.at[1]+ph*34;a[i*3+2]=S2.at[2]+Math.cos(i*1.7+ph*3)*(1+ph*6)+ph*8;}S2.pts.geometry.attributes.position.needsUpdate=true;}}
- for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g)Q.g.visible=Q.built&&d<RLM.R+140&&!NPON;}}// v81: maps sit behind thick mountains now, so only draw them when you're close
+ for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g){const w=Q.g.visible;Q.g.visible=Q.built&&d<RLM.R+(w?150:140)&&!NPON;if(Q.built){if(!Q.fg)rlmFar(Q);Q.fg.visible=!NPON&&d<600&&(!R||R===Q);if(Q.g.visible!==w)PF.lt=-1;/* v112: sort out its far parts before the very first picture of it */if(!Q.g.visible)PF.ready(Q.g);}}}}// v81: maps sit behind thick mountains now, so only draw them when you're close
 if(window.__NP)Object.assign(window.__NP,{VC,CHT,KP,openKP,kpPress,kpC,chVR,NET,admDraw,admC2,admPress,ADM,MA,maC,maDraw,maOpen});
 if(window.__NP)Object.assign(window.__NP,{getT:()=>T,abCd,plvOf,plAddXP,plOnHit,SUPC,SUPER,PLQ,BHB,bhpMax,bhpDraw,callBird,PLMAX,plNeed,save,ABX,camera,scene,renderer,bosses});
 if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,monkeyParts,groundEggs,world,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
@@ -8812,8 +8817,9 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
  function bound(o){let n=0,no=false;_b.makeEmpty();o.updateWorldMatrix(true,true);_i.copy(o.matrixWorld).invert();
   o.traverse(q=>{if(q.isLight||q.isCamera)no=true;if(q.isMesh||q.isSprite){if(!q.frustumCulled||q.isReflector){no=true;return;}for(let a=q;a!==o;a=a.parent)if(!a.visible)return;if(q.isInstancedMesh){if(!q.boundingBox)q.computeBoundingBox();_b2.copy(q.boundingBox);}else{const g=q.geometry;if(!g.boundingBox)g.computeBoundingBox();_b2.copy(g.boundingBox);}
     if(q.layers.mask)n++;_b2.applyMatrix4(q.matrixWorld);_b.union(_b2);}});
-  const e={no:no||_b.isEmpty()||!n,n,t:T+20+Math.random()*10,r:0,c:new V3(),top:_b.max.y};if(!e.no){_b.getCenter(e.c);e.r=_b.getSize(_c).length()/2;e.c.applyMatrix4(_i);}return e;}
- function list(){const L=[],add=o=>{if(o!==rig&&o!==world&&o!==sky&&!o.isLight&&!o.isPoints&&!o.isLine&&o.name!=='cloud'&&!o.userData.pfNo){const e=o.isGroup&&PF.b.get(o);if(e&&e.n>10&&e.r>9&&o.children.length>3){if(o.visible)for(const q of o.children)add(q);}else L.push(o);}},maps=new Set(RLM.list.map(R=>R.g).filter(Boolean));
+  const e={h:false,no:no||_b.isEmpty()||!n,n,t:T+20+Math.random()*10,r:0,c:new V3(),top:_b.max.y};if(!e.no){_b.getCenter(e.c);e.r=_b.getSize(_c).length()/2;e.c.applyMatrix4(_i);}return e;}
+ const MG=new Set();
+ function list(){const L=[],add=o=>{if(o!==rig&&o!==world&&o!==sky&&!o.isLight&&!o.isPoints&&!o.isLine&&o.name!=='cloud'&&!o.userData.pfNo){const e=o.isGroup&&PF.b.get(o);if(e&&e.n>10&&e.r>9&&o.children.length>3){if(o.visible)for(const q of o.children)add(q);}else L.push(o);}},maps=MG;MG.clear();for(const R of RLM.list)if(R.g)MG.add(R.g);
   for(const o of scene.children)if(maps.has(o)){if(o.visible)for(const q of o.children)add(q);}else add(o);if(world.visible)for(const o of world.children)add(o);PF.c=L;}
  const skipSB=THREE.Object3D.prototype.updateMatrixWorld;
  // work out where everything is, but leave hidden groups (the closed areas) and already merged parts alone: that was thousands of needless sums a frame
@@ -8833,9 +8839,10 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
  PF.pre=function(){PF.hid.length=0;if(!PF.on)return;PF.mats();scene.matrixWorldAutoUpdate=false;camera.getWorldPosition(_s);nearUpd();
   for(const o of [redShell,stars,sunGlow])if(o.visible&&o.material.opacity<.004){o.visible=false;PF.hid.push(o);}
   if(T>PF.lt||T<PF.lt-5){PF.lt=T+1;list();}
-  const C=PF.c,V=PF.L[PF.lv];let left=6;for(let i=0;i<C.length;i++){const o=C[i];if(!o.visible||!o.parent)continue;let e=PF.b.get(o);if(!e||T>e.t){if(left>0){left--;PF.b.set(o,e=bound(o));}else if(!e)continue;}if(e.no)continue;
-   _c.copy(e.c).applyMatrix4(o.matrixWorld);const D=_c.distanceTo(_s),r=e.r,far=D-r;
-   if(o.userData.pfSm?far>46/V.k:r<(o.isSprite||o.material&&o.material.map&&!o.userData.sbNo?.013:.009+.0005*Math.min(e.n,30))*V.k*D||far>V.far&&e.top<25&&_s.y<60){o.visible=false;PF.hid.push(o);}}};
+  const C=PF.c,V=PF.L[PF.lv];let left=6;for(let i=0;i<C.length;i++){const o=C[i];if(!o.visible||!o.parent)continue;let e=PF.b.get(o);if(!e||T>e.t){if(left>0){left--;const h=e&&e.h;PF.b.set(o,e=bound(o));e.h=!!h;}else if(!e){if(MG.has(o.parent)&&RLM.cur===null){o.visible=false;PF.hid.push(o);}continue;}}if(e.no)continue;/* v112: a part of a boss map that isn't sorted out yet waits a moment instead of flashing up */
+   _c.copy(e.c).applyMatrix4(o.matrixWorld);const D=_c.distanceTo(_s),r=e.r,h=e.h?1.08:1,far=(D-r)*h;/* v112: what is hidden comes back a little closer than where it went away, so nothing flickers when you stand on the line */
+   if(o.userData.pfSm?far>46/V.k:r<(o.isSprite||o.material&&o.material.map&&!o.userData.sbNo?.013:.009+.0005*Math.min(e.n,30))*V.k*D*h||far>V.far&&e.top<25&&_s.y<60){o.visible=false;PF.hid.push(o);e.h=true;}else e.h=false;}};
+ PF.ready=function(g){let k=3;for(const o of g.children)if(!PF.b.has(o)&&!o.isLight&&!o.isPoints&&!o.isLine){PF.b.set(o,bound(o));if(--k<=0)return;}};// a boss map that isn't shown yet: measure its parts ahead of time, a few per picture
  PF.post=function(){scene.matrixWorldAutoUpdate=true;for(const o of PF.hid)o.visible=true;PF.hid.length=0;};
  PF.render=function(){PF.pre();try{renderer.render(scene,camera);}finally{PF.post();}};
  // ---- the headset side ----
