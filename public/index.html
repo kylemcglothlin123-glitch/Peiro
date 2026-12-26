@@ -233,7 +233,7 @@ const V3=THREE.Vector3, PI=Math.PI;
 const HW=new V3(),tmp=new V3(),tmp2=new V3(),tmp3=new V3(),headW=new V3(),feet=new V3(),fwd=new V3();
 const ISLAND=165, NEST=new V3(0,0,5), START=new V3(0,0,11);
 // v99: WINTER on the hub (Kyle: "I'd like snow around the map"): December, January and February the ground, trees, mountains and sky islands are covered in snow and it never rains. It melts by itself on March 1.
-const WINTER=(()=>{if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]summer\b/.test(location.search))return false;const m=new Date().getMonth();return m===11||m<2;})();
+const WINTER=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]winter\b/.test(location.search);// v110 (Kyle: "get rid of all the snow around the map"): off, so the hub is green all year. ?winter on localhost shows the old look
 const XMAS=(()=>{const d=new Date();return d.getMonth()===11&&Date.now()<Date.UTC(d.getFullYear(),11,26,6);})(),XMASL={};
 const ROOM={m:null,ok:false,g:null};
 const REP={tab:'rep',page:0,sel:null,confirm:null,msg:'',msgT:0,ui:null,goto:null,seen:0};// v61 Reports panel (bug reports + player reports) on top of the mod panel
@@ -3910,7 +3910,7 @@ const snowG=new THREE.BufferGeometry();snowG.setAttribute('position',new THREE.B
 const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.24,transparent:true,opacity:0,depthWrite:false}));snow.frustumCulled=false;precip.add(snow);wxMat(snow.material,false);
 const grassM=mat(0x79c45a),grassBase=new THREE.Color(0x79c45a),white=new THREE.Color(WINTER?0xccd9ec:0xf2f6fa);
 const C3=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k);
-function weatherAt(t){const n=Math.floor(t/WXLEN);return ['clear',WINTER?'snow':'rain','clear','snow'][((n%4)+4)%4];}
+function weatherAt(t){const n=Math.floor(t/WXLEN);return ['clear',WINTER?'snow':'rain','clear',WINTER?'snow':'clear'][((n%4)+4)%4];/* v110: no snow by itself any more. Staff can still turn it on */}
 let envT=0;
 function envUpdate(dt){const t=Date.now()/1000+timeSkip,W=WORLDO.v&&WORLDO.v.until>Date.now()?WORLDO.v:null,p=W&&W.tod?(W.tod==='day'?.5:0):(t%DAYLEN)/DAYLEN,ang=p*PI*2,e=Math.sin(ang-PI/2);BGM.e=e;
  let A,B,k;if(e>.25){A=PAL.day;B=PAL.day;k=0;}else if(e>0){A=PAL.dusk;B=PAL.day;k=e/.25;}else if(e>-.15){A=PAL.night;B=PAL.dusk;k=(e+.15)/.15;}else{A=PAL.night;B=PAL.night;k=0;}
@@ -4753,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=109;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=110;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6902,7 +6902,7 @@ function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;con
     else{x+=(.6+s1)*sp[j]*dt;z+=(.5+s1)*.6*dt;y-=(k==='dust'?0:.35*s1)*dt;if(y<.1)y=12;}
     if(x*x+z*z>M){x*=-.92;z*=-.92;}a[j]=x;a[j+1]=y;a[j+2]=z;}P2.pts.geometry.attributes.position.needsUpdate=true;}
   const S2=R.smk;if(S2){const a=S2.pts.geometry.attributes.position.array;for(let i=0;i<S2.n;i++){let ph=(S2.ph[i]+dt*.05)%1;S2.ph[i]=ph;a[i*3]=S2.at[0]+Math.sin(i*2.3+ph*4)*(1+ph*6);a[i*3+1]=S2.at[1]+ph*34;a[i*3+2]=S2.at[2]+Math.cos(i*1.7+ph*3)*(1+ph*6)+ph*8;}S2.pts.geometry.attributes.position.needsUpdate=true;}}
- for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?6:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g)Q.g.visible=Q.built&&d<RLM.R+140&&!NPON;}}// v81: maps sit behind thick mountains now, so only draw them when you're close
+ for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g)Q.g.visible=Q.built&&d<RLM.R+140&&!NPON;}}// v81: maps sit behind thick mountains now, so only draw them when you're close
 if(window.__NP)Object.assign(window.__NP,{VC,CHT,KP,openKP,kpPress,kpC,chVR,NET,admDraw,admC2,admPress,ADM,MA,maC,maDraw,maOpen});
 if(window.__NP)Object.assign(window.__NP,{getT:()=>T,abCd,plvOf,plAddXP,plOnHit,SUPC,SUPER,PLQ,BHB,bhpMax,bhpDraw,callBird,PLMAX,plNeed,save,ABX,camera,scene,renderer,bosses});
 if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,monkeyParts,groundEggs,world,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
@@ -7770,7 +7770,7 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
    let ch=groups.get(k);if(!ch)groups.set(k,ch={a,vc,bk,m,list:[],mesh:null,sig:new Map()});ch.list.push({o,a,m0:o.material,r0:new THREE.Matrix4().multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld),mask:o.layers.mask,rel:new THREE.Matrix4(),ch:null,dead:false});});
   SB.q=[...groups.values()].filter(ch=>ch.list.length>1);}
  // build the merged meshes a few at a time (about 4 ms a frame) so starting the game doesn't freeze for a moment
- function buildSome(){const t0=performance.now();while(SB.q.length&&performance.now()-t0<4){const ch=SB.q.pop();ch.list=ch.list.filter(e=>!changed0(e));if(ch.list.length<2)continue;
+ function buildSome(){const t0=performance.now();while(SB.q.length&&performance.now()-t0<(PF.on&&renderer.xr.isPresenting?2:4)){const ch=SB.q.pop();ch.list=ch.list.filter(e=>!changed0(e));if(ch.list.length<2)continue;
    if(ch.vc)for(const e of ch.list){const m=e.o.material;if(!SB.mw.has(m)){SB.mw.set(m,mSig(m));SB.mwL=null;}}build(ch);if(ch.mesh){SB.chunks.push(ch);for(const e of ch.list)SB.ent.push(e);}}}
  // before building: did this part change since we picked it (moved against its anchor, hidden or removed)?
  function changed0(e){const o=e.o,a=e.a;if(!o.parent||!chainOK(o,a)||o.material!==e.m0)return true;_r2.multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld);return !near(_r2,e.r0);}
@@ -8219,7 +8219,7 @@ function fcUpdate(dt,vr){FCU.t.value=T;
  const d=Math.hypot(rig.position.x-FCC.x,rig.position.z-FCC.z);FCON=d<650;
  if(FCON&&!FC.built)fcBuildStep(1e9);
  // v109: built in the title room as far as possible. After that only 1 ms at a time, never in the same picture as a boss map
- if(!FCON&&running&&(T>8||TL.on)&&!FC.built&&fcOpen()&&!(PF.on&&RLM.bt===T))fcBuildStep(!vr?5:TL.on?6:PF.on?1:3);
+ if(!FCON&&running&&(T>8||TL.on)&&!FC.built&&fcOpen()&&!(PF.on&&RLM.bt===T))fcBuildStep(!vr?5:TL.on?3:PF.on?1:3);
  FC.g.visible=FCON;if(FCON){world.visible=false;
   // only draw the pieces near you (rock blocks the rest anyway)
   if((FC.cf=(FC.cf||0)+1)%8===0){camera.getWorldPosition(tmp);const lx=tmp.x-FCC.x,ly=tmp.y,lz=tmp.z-FCC.z,R=FC.zone===1||FC.zone===10||FC.zone===4?110:85;
@@ -8814,7 +8814,18 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
  const skipSB=THREE.Object3D.prototype.updateMatrixWorld;
  // work out where everything is, but leave hidden groups (the closed areas) and already merged parts alone: that was thousands of needless sums a frame
  PF.fast=false;PF.umw=function(f){if(f||!PF.fast)skipSB.call(this,f);};
- PF.mats=function(){PF.fast=true;if(scene.matrixAutoUpdate)scene.updateMatrix();scene.matrixWorld.copy(scene.matrix);for(const c of scene.children)if(c.visible)c.updateMatrixWorld();PF.fast=false;};
+ // v110: most groups never move. Once one has been still for a while, and it is not near you, look at it only every 6th picture (this sum was a fifth of our time)
+ const ST=new WeakMap();let stF=0,stN=0;
+ function stSum(o,s,x,y,z){if(!o.visible||o.updateMatrixWorld===PF.umw&&o.layers.mask===0)return;const e=o.matrixWorld.elements;s.a+=e[0]+e[1]*3+e[2]*5+e[4]*7+e[5]*11+e[6]*13+e[8]*17+e[9]*19+e[10]*23+e[12]*29+e[13]*31+e[14]*37;s.n++;const d=Math.hypot(e[12]-x,e[13]-y,e[14]-z);if(d>s.r)s.r=d;const c=o.children;for(let i=0;i<c.length;i++)stSum(c[i],s,x,y,z);}
+ const _sm={a:0,n:0,r:0};
+ function stUp(c){const p=c.position;let s=ST.get(c);if(!s){ST.set(c,s={x:NaN,y:0,z:0,v:false,a:NaN,n:0,r:0,k:0,f:stN++%6});}
+  if(!c.visible){s.v=false;return;}
+  const e=c.matrixWorld.elements,mv=!s.v||s.x!==p.x||s.y!==p.y||s.z!==p.z;s.v=true;if(mv){s.x=p.x;s.y=p.y;s.z=p.z;s.k=0;}
+  const due=stF%6===s.f;if(s.k>=5&&!due&&Math.hypot(e[12]-PCAM.x,e[13]-PCAM.y,e[14]-PCAM.z)-s.r>8)return;
+  c.updateMatrixWorld();if(!due||s.k<0&&++s.k<0)return;/* a group that moves is only tested again now and then */
+  _sm.a=_sm.n=_sm.r=0;stSum(c,_sm,e[12],e[13],e[14]);if(_sm.a===s.a&&_sm.n===s.n)s.k++;else s.k=-20;s.a=_sm.a;s.n=_sm.n;s.r=_sm.r;}
+ PF.mats=function(){PF.fast=true;stF++;if(scene.matrixAutoUpdate)scene.updateMatrix();scene.matrixWorld.copy(scene.matrix);
+  for(const c of scene.children)if(c===world){if(c.visible){c.updateMatrix();c.matrixWorld.multiplyMatrices(scene.matrixWorld,c.matrix);c.matrixWorldNeedsUpdate=false;for(const d of c.children)stUp(d);}}else stUp(c);PF.fast=false;};
  PF.pre=function(){PF.hid.length=0;if(!PF.on)return;PF.mats();scene.matrixWorldAutoUpdate=false;camera.getWorldPosition(_s);nearUpd();
   for(const o of [redShell,stars,sunGlow])if(o.visible&&o.material.opacity<.004){o.visible=false;PF.hid.push(o);}
   if(T>PF.lt||T<PF.lt-5){PF.lt=T+1;list();}
@@ -8825,7 +8836,8 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
  PF.render=function(){PF.pre();try{renderer.render(scene,camera);}finally{PF.post();}};
  // ---- the headset side ----
  if(PF.on&&PF.q2)renderer.xr.setFramebufferScaleFactor(.85);
- renderer.xr.addEventListener('sessionstart',()=>{const s=renderer.xr.getSession();if(!s||!PF.on)return;Object.assign(PF.s,{t:0,n:0,m:0,ok:0,cool:4});PF.lv=PF.lv||1;/* v108: every headset starts one step down and earns the top step after a smooth minute */
+ renderer.xr.addEventListener('sessionstart',()=>{const s=renderer.xr.getSession();if(!s||!PF.on)return;Object.assign(PF.s,{t:0,n:0,m:0,ok:0,cool:4});if(!PF.st){PF.st=1;/* v110: start on the step that ran smoothly here last time. The first time, start low and earn the better steps, instead of starting high and dropping frames */
+   let v=null;try{v=/^([0-3])\.([0-3])$/.exec(localStorage.getItem('peiro-pf')||'');}catch(e){}PF.lv=v?+v[1]:PF.q2?3:2;PF.si=v?+v[2]:1;}
   // 72 pictures a second is what Meta asks for; the browser's own pick (90) leaves less time for each one
   try{if(s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72))s.updateTargetFrameRate([...s.supportedFrameRates].find(r=>Math.round(r)===72)).catch(()=>{});}catch(e){}});
  // add ?fps to the address to see the numbers in the headset (nobody else sees them)
@@ -8836,9 +8848,9 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
   if(fr){const b=PF.S[PF.si];try{const ps=fr.getViewerPose(renderer.xr.getReferenceSpace());if(ps)for(const v of ps.views)if(v.requestViewportScale)v.requestViewportScale(b);}catch(e){}}
   if(s.visibilityState!=='visible'||raw>.25){S2.t=S2.n=S2.m=0;S2.cool=Math.max(S2.cool,2);return;}
   S2.t+=raw;S2.n++;S2.m+=Math.max(0,Math.round(raw/p)-1);if(S2.t<2)return;
-  const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
+  const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();if(TL.on){S2.t=S2.n=S2.m=0;return;}if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
    if(miss>.05){S2.ok=0;{const m1=PF.L.length-1,m2=PF.S.length-1,code=PF.ms>p*1000*.62;/* is it our code or the picture itself that takes too long? */if(S2.up){S2.up=0;S2.fails++;}if(code&&PF.lv<m1||PF.si>=m2)PF.lv=Math.min(m1,PF.lv+1);else PF.si++;S2.cool=3;}}
-   else{S2.ok+=S2.t;if(S2.ok>60*(1+S2.fails*4)&&(PF.si>0||PF.lv>(PF.q2?1:0))&&S2.fails<3){if(PF.si>0)PF.si--;else PF.lv--;S2.ok=0;S2.up=1;S2.cool=3;}}}
+   else{S2.ok+=S2.t;if(S2.ok>20&&PF.sv!==PF.lv+'.'+PF.si){PF.sv=PF.lv+'.'+PF.si;try{localStorage.setItem('peiro-pf',PF.sv);}catch(e){}}if(S2.ok>60*(1+S2.fails*4)&&(PF.si>0||PF.lv>(PF.q2?1:0))&&S2.fails<3){if(PF.si>0)PF.si--;else PF.lv--;S2.ok=0;S2.up=1;S2.cool=3;}}}
   S2.t=S2.n=S2.m=0;};}
 if(PF.on){PF.baked=PF.bake();for(const im of world.children)if(im.isInstancedMesh){if(MFX.capM.includes(im.material))PF.nearAdd(im,75);else if(im.material===MFX.lampM||XMASL.mats&&XMASL.mats.includes(im.material))PF.nearAdd(im,110);}}
 if(window.__NP)Object.assign(window.__NP,{PF});
@@ -8954,7 +8966,7 @@ renderer.xr.addEventListener('sessionstart',()=>{const ss=renderer.xr.getSession
  setTimeout(()=>{const rs=renderer.xr.getReferenceSpace();if(rs)rs.addEventListener('reset',()=>{if(TL.on)TL.vrF=2;});},500);});
 renderer.xr.addEventListener('sessionend',()=>{if(TL.on){TL.root.position.set(0,0,0);TL.root.rotation.y=0;for(const h of TL.hands)h.o.visible=h.d.visible=false;TL.pn.visible=TL.cover.visible=false;}});
 // leave the title room and start the real game
-function tlEnd(vr){if(!TL.on)return;TL.on=false;TL.scene.traverse(o=>{if(o.geometry&&![GS,GS0,GB,GC,GY,GD].includes(o.geometry))o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});TL.scene.clear();
+function tlEnd(vr){if(!TL.on)return;TL.on=false;Object.assign(PF.s,{t:0,n:0,m:0,ok:0,js:0,cool:0});PF.low=0;TL.scene.traverse(o=>{if(o.geometry&&![GS,GS0,GB,GC,GY,GD].includes(o.geometry))o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});TL.scene.clear();
  if(vr){TL.inT=.6;for(const c of hands)c.userData.prev.copy(c.position);toast('Welcome to Peiro! Press the three lines button for the menu.',4);setTimeout(vcAuto,700);}}
 function tlRender(dt,vr){TL.t+=dt;TL.f++;
  // draw the real world once behind the title while the page loads, so it is ready the moment you go in
@@ -8980,16 +8992,16 @@ function tlRender(dt,vr){TL.t+=dt;TL.f++;
 const TLW={k:0,rt:null,cam:null,join:false,rdy:false,wait:0,ui:0};
 function tlWarm(dt){if(TLW.rdy||!PF.on||TL.vrF<12)return;camera.getWorldPosition(headW);feet.set(headW.x,rig.position.y,headW.z);
  // the boss maps and the caverns used to be built in the first seconds of play, which cost the most
- rlmUpdate();if(RLM.bt!==T&&!FC.built&&fcOpen())fcBuildStep(6);const made=RLM.bt!==T&&(FC.built||!fcOpen());
+ rlmUpdate();if(RLM.bt!==T&&!FC.built&&fcOpen())fcBuildStep(3);const made=RLM.bt!==T&&(FC.built||!fcOpen());
  envUpdate(dt);mfxUpdate(dt);ambUpdate(dt);petUpdate();grassUpdate(dt);nyUpdate(dt);cloudUpdate(dt);clearFix(dt);xmasUpdate(dt);ambient(dt);evUpdate(dt,true);goldUpdate();bqUpdate(dt,true);SB.tick(dt);
  if(SB.st===2&&!SB.q.length||!SB.on)TLW.join=true;
- if(!TLW.join||TL.f%3)return;
+ if(!TLW.join||TL.f%5)return;
  for(;TLW.ui<UIP.length;TLW.ui++){const o=UIP[TLW.ui];if(!o.hF&&o.pn.visible&&o.pn.getWorldPosition(tmp3).distanceTo(headW)<25){uiDraw(o);return;}}// boards near you, one at a time
- if(TLW.k<6){
-  if(!TLW.rt){TLW.rt=new THREE.WebGLRenderTarget(32,32);TLW.rt.texture.colorSpace=THREE.SRGBColorSpace;TLW.rt.isXRRenderTarget=true;/* so it uses the very same shaders as the headset */TLW.cam=new THREE.PerspectiveCamera(75,1,.05,1200);}
-  const c=TLW.cam,xr=renderer.xr.enabled,rt=renderer.getRenderTarget();c.position.copy(headW);c.rotation.set(0,TLW.k*PI/3,0);c.updateMatrixWorld(true);
+ if(TLW.k<12){
+  if(!TLW.rt){TLW.rt=new THREE.WebGLRenderTarget(32,32);TLW.rt.texture.colorSpace=THREE.SRGBColorSpace;TLW.rt.isXRRenderTarget=true;/* so it uses the very same shaders as the headset */TLW.cam=new THREE.PerspectiveCamera(75,.5,.05,1200);}
+  const c=TLW.cam,xr=renderer.xr.enabled,rt=renderer.getRenderTarget();c.position.copy(headW);c.rotation.set(0,TLW.k*PI/6,0);c.updateMatrixWorld(true);
   PF.pre();renderer.xr.enabled=false;try{renderer.setRenderTarget(TLW.rt);renderer.render(scene,c);}finally{renderer.xr.enabled=xr;renderer.setRenderTarget(rt);PF.post();}
-  if(++TLW.k>=6){TLW.rt.dispose();TLW.rt=null;}return;}
+  if(++TLW.k>=12){TLW.rt.dispose();TLW.rt=null;}return;}
  if(made)TLW.rdy=true;}
 // after the title: the world fades in from dark
 function tlIn(dt){if(TL.inT<=0||FADE.go)return;TL.inT-=dt;const k=Math.max(0,Math.min(1,TL.inT/.5));FADE.m.material.opacity=k;FADE.m.visible=k>0;}
