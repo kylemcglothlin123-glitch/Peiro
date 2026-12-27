@@ -346,7 +346,7 @@ const BEGG={};// special boss eggs: id 101+ -> {t: difficulty, boss, map, bird (
  {const m=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&location.search.match(/[?&]wk=(-?\d+)/);if(m)wk+=+m[1];}// test: look at another week's maps
  const ANG=[0,3,8,11].map(k=>k/14*PI*2+.11);// same spots as 4 of the old bridges, between the big waterfalls
  POOL.forEach((P,k)=>{const e=P[((wk-2972)%P.length+P.length)%P.length],/* week 2972 = Dec 21 2026: the 4 classic bosses open the new maps, then every pool moves on one map a week */a=ANG[k],u=new V3(Math.cos(a),0,Math.sin(a)),c=u.clone().multiplyScalar(RLM.RC),tier=k+1;
-  const R={k,a,u,c,tier,spawn:c.clone().addScaledVector(u,-(RLM.R-8))};RLM.list.push(R);
+  const R={k,a,u,c,tier,built:false,spawn:c.clone().addScaledVector(u,-(RLM.R-8))};RLM.list.push(R);
   if(typeof e==='number'){const d=BOSSES[e];d.gone=0;d.sc*=BOSS_BIG;d.realm=k;d.at=[c.x+u.x*16,c.z+u.z*16];R.name=CL[e][0];R.tk=CL[e][1];R.boss=d.name;R.b={...d.bird,id:'boss'+e,name:d.name,size:1};R.cl=1;}
   else{const b=BY[e],st=SETS[(tier-1+k)%4];R.b=b;R.tk=b.id;R.name=BN[e][0];R.boss=BN[e][1];
    BOSSES.push({name:R.boss,tier,realm:k,egg:eggOf(e),hp:[0,320,520,800,1150][tier]*(b.r==='legendary'?1.3:1),sig:st.sig,sigN:st.sigN,sp:st.sp,spN:st.spN,speed:1.7+tier*.15,color:b.body,accent:b.belly||b.beak,sc:(.62+tier*.06)*BOSS_BIG,atk:st.atk,at:[c.x+u.x*16,c.z+u.z*16],bird:{...b,size:1}});}});
@@ -4753,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=114;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=115;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6918,7 +6918,7 @@ function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;con
     else{x+=(.6+s1)*sp[j]*dt;z+=(.5+s1)*.6*dt;y-=(k==='dust'?0:.35*s1)*dt;if(y<.1)y=12;}
     if(x*x+z*z>M){x*=-.92;z*=-.92;}a[j]=x;a[j+1]=y;a[j+2]=z;}P2.pts.geometry.attributes.position.needsUpdate=true;}
   const S2=R.smk;if(S2){const a=S2.pts.geometry.attributes.position.array;for(let i=0;i<S2.n;i++){let ph=(S2.ph[i]+dt*.05)%1;S2.ph[i]=ph;a[i*3]=S2.at[0]+Math.sin(i*2.3+ph*4)*(1+ph*6);a[i*3+1]=S2.at[1]+ph*34;a[i*3+2]=S2.at[2]+Math.cos(i*1.7+ph*3)*(1+ph*6)+ph*8;}S2.pts.geometry.attributes.position.needsUpdate=true;}}
- for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g){const w=Q.g.visible;Q.g.visible=Q.built&&d<RLM.R+(w?150:140)&&!NPON;if(Q.built){if(!Q.fg){rlmFar(Q);if(TLW.q){warmAdd(Q.g);warmAdd(Q.fg);warmAdd(Q.fi);}}Q.fg.visible=!NPON&&d<600&&(!R||R===Q);Q.fi.visible=!Q.g.visible&&!R&&!NPON&&d<600&&camera.getWorldPosition(tmp3).y>(Q.fi.visible?11:13);if(Q.g.visible!==w)PF.lt=-1;/* v112: sort out its far parts before the very first picture of it */if(!Q.g.visible)PF.ready(Q.g);}}}}// v81: maps sit behind thick mountains now, so only draw them when you're close
+ for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&(d<340||TL.on&&PF.on)/* v115: all four in the title room, also the one far from where you start */&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g){const w=Q.g.visible;Q.g.visible=!!Q.built&&d<RLM.R+(w?150:140)&&!NPON;/* v115: always true or false. While a map was still being built this was undefined, and three.js only hides what is exactly false: the half-built map was drawn in the middle of the hub */if(Q.built){if(!Q.fg){rlmFar(Q);if(TLW.q){warmAdd(Q.g);warmAdd(Q.fg);warmAdd(Q.fi);}}Q.fg.visible=!NPON&&d<600&&(!R||R===Q);Q.fi.visible=!Q.g.visible&&!R&&!NPON&&d<600&&camera.getWorldPosition(tmp3).y>(Q.fi.visible?11:13);if(Q.g.visible!==w)PF.lt=-1;/* v112: sort out its far parts before the very first picture of it */if(!Q.g.visible)PF.ready(Q.g);}}}}// v81: maps sit behind thick mountains now, so only draw them when you're close
 if(window.__NP)Object.assign(window.__NP,{VC,CHT,KP,openKP,kpPress,kpC,chVR,NET,admDraw,admC2,admPress,ADM,MA,maC,maDraw,maOpen});
 if(window.__NP)Object.assign(window.__NP,{getT:()=>T,abCd,plvOf,plAddXP,plOnHit,SUPC,SUPER,PLQ,BHB,bhpMax,bhpDraw,callBird,PLMAX,plNeed,save,ABX,camera,scene,renderer,bosses});
 if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,monkeyParts,groundEggs,world,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
