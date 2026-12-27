@@ -431,9 +431,9 @@ function evoDef(b,e){const a=EVA[b.id]||(b.crest||b.wingBar||0xffd23a),d={...b};
 // ---------- three setup ----------
 // v107: frame rate helper, see "steady frame rate on Quest" further down
 const RBK={geo:new WeakMap(),m:null,bird:null};// the shared scenery and bird materials
-const PF={on:!/[?&]nopf\b/.test(location.search),lv:0,si:0,S:[1,.85,.72,.6],up:0,upS:0,c:[],ci:0,bi:0,lt:0,b:new WeakMap(),hid:[],near:[],q2:/Quest 2|Quest Pro|Quest\)/.test(navigator.userAgent),
- // per level: how eager to skip small things, how far low scenery is drawn, clouds on
- L:[{k:1,far:170,cl:1},{k:1.3,far:150,cl:1},{k:1.8,far:120,cl:1},{k:2.6,far:95,cl:0}],
+const PF={on:!/[?&]nopf\b/.test(location.search),lv:0,si:0,S:/Quest 2|Quest Pro|Quest\)/.test(navigator.userAgent)?[1,.9,.8]:[1,.92,.85],/* v114: never blurrier than this (it could go down to .6, which looked pixelated) */sE:{value:46},up:0,upS:0,c:[],ci:0,bi:0,lt:0,b:new WeakMap(),hid:[],near:[],q2:/Quest 2|Quest Pro|Quest\)/.test(navigator.userAgent),
+ // per level: how eager to skip small things, how far flowers and pebbles are drawn. v114: big things and clouds are the same at every level, so nothing big pops in and out
+ L:[{k:1,sm:52},{k:1.2,sm:46},{k:1.5,sm:40},{k:1.9,sm:34}],
  s:{t:0,n:0,m:0,ok:0,cool:4,up:0,fails:0,js:0},fps:0,low:0,ms:0};// add ?nopf to the address to turn it off
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -555,7 +555,7 @@ function grassGroundMat(){if(WINTER)return snowGroundMat();const c=document.crea
 const sky=new THREE.Mesh(new THREE.SphereGeometry(450,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
  uniforms:{top:{value:new THREE.Color(0x3d6fb4)},mid:{value:new THREE.Color(0xffb878)},bot:{value:new THREE.Color(0x7aa6cf)},sd:{value:new V3(0,.2,-1).normalize()},sk:{value:0},dk:{value:0},mk:{value:0}},
  vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'uniform vec3 top,mid,bot,sd;uniform float sk,dk,mk;varying vec3 vP;void main(){vec3 n=normalize(vP);float h=n.y;vec3 c=h>0.?mix(mid,top,pow(min(1.,h*1.6),.7)):mix(mid,bot,min(1.,-h*4.));float d=max(dot(n,sd),0.),m=max(dot(n,-sd),0.);c=mix(c,vec3(.42,.33,.72),sk*.4*smoothstep(.15,.75,h));float hb=exp(-abs(h)*4.5)*(.3+.7*d*d);c=mix(c,mix(vec3(.96,.42,.6),vec3(1.,.58,.2),d*d*d),min(1.,hb*sk*.8));c+=vec3(1.,.66,.35)*(pow(d,6.)*.45+pow(d,70.)*.9)*sk;c+=vec3(1.,.96,.85)*pow(d,30.)*.3*dk;c+=vec3(.45,.55,1.)*pow(m,18.)*.3*mk;gl_FragColor=vec4(c,1.);}'}));// v72: sunset glow, sun halo by day, moon glow at night
+ fragmentShader:'uniform vec3 top,mid,bot,sd;uniform float sk,dk,mk;varying vec3 vP;void main(){vec3 n=normalize(vP);float h=n.y;vec3 c=h>0.?mix(mid,top,pow(min(1.,h*1.6),mix(.7,1.3,dk))):mix(mid,bot,min(1.,-h*4.));float d=max(dot(n,sd),0.),m=max(dot(n,-sd),0.);c=mix(c,vec3(.42,.33,.72),sk*.4*smoothstep(.15,.75,h));float hb=exp(-abs(h)*4.5)*(.3+.7*d*d);c=mix(c,mix(vec3(.96,.42,.6),vec3(1.,.58,.2),d*d*d),min(1.,hb*sk*.8));c+=vec3(1.,.66,.35)*(pow(d,6.)*.45+pow(d,70.)*.9)*sk;c+=vec3(1.,.96,.85)*pow(d,30.)*.3*dk;c+=vec3(.45,.55,1.)*pow(m,18.)*.3*mk;gl_FragColor=vec4(c,1.);}'}));// v72: sunset glow, sun halo by day, moon glow at night
 sky.renderOrder=5;scene.add(sky);// v108: last of the solid things, so it is only worked out where you can really see it
 scene.add(new THREE.HemisphereLight(0xfff0d8,WINTER?0x76869c:0x4d6a3e,1.6));
 const sun=new THREE.DirectionalLight(0xffe0b0,1.8);sun.position.set(-30,40,20);scene.add(sun);
@@ -3980,7 +3980,7 @@ const CLD=(()=>{let sd=7611;const r=()=>{sd=(sd*16807)%2147483647;return (sd-1)/
  return {m,meshes,list,W,H,wind:new V3(1.4,0,.6),o:new THREE.Object3D(),day:new THREE.Color(0xffffff),dusk:new THREE.Color(0xffc8b0),night:new THREE.Color(0x6a76a0),em:new THREE.Color()};})();
 function cloudsUI(){const on=S.clouds!==0,b=document.getElementById('cldBtn'),t=document.getElementById('bClouds');if(b)b.textContent=on?'☁️ Clouds: ON':'☁️ Clouds: OFF';if(t)t.textContent=on?'Clouds':'Clouds off';}
 function cloudsToggle(){S.clouds=S.clouds===0?1:0;save();cloudsUI();toast(S.clouds?'☁️ Clouds ON':'☁️ Clouds OFF',2,'#7fe0ff');if(typeof drawTab==='function'&&IDX.open)drawTab();}
-function cloudUpdate(dt){const on=sky.visible&&S.clouds!==0&&(!PF.on||PF.L[PF.lv].cl>0),all=!PF.on||CAMM.on;for(const im of CLD.meshes)im.visible=on;if(!on)return;
+function cloudUpdate(dt){const on=sky.visible&&S.clouds!==0&&true,all=!PF.on||CAMM.on;for(const im of CLD.meshes)im.visible=on;if(!on)return;
  camera.getWorldPosition(tmp);const o=CLD.o,wx=CLD.wind.x*T,wz=CLD.wind.z*T,e=BGM.e===undefined?1:BGM.e,nf=Math.max(.001,Math.min(1,(e+.12)/.2));// at night most clouds melt away so the stars and northern lights show
 
  camera.getWorldDirection(tmp2);for(const im of CLD.meshes)im.count=0;/* v107: clouds behind you are not sent */
@@ -4753,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=113;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=114;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6297,6 +6297,8 @@ function bakeBird(root){if(!PF.on)return root;root.updateMatrixWorld(true);const
  root.addEventListener('removed',()=>{g.dispose();M.skeleton.dispose();});/* free its memory when it leaves (it comes back by itself if the bird is added again) */return root;}
 // v107: the hub's trees, rocks and mountains use the same material now. glow.a is how flat a surface must be to keep snow (0 = no snow), same look as snowMat.
 function bakeMat(){return RBK.m||(RBK.m=bakeMatNew());}
+// v114: for patches of flowers and pebbles. Far from you each one sinks into the ground, so a whole patch never pops up at once
+function bakeMatSm(){if(RBK.ms)return RBK.ms;const m=RBK.ms=bakeMatNew(),f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.uniforms.sE=PF.sE;s.vertexShader='uniform float sE;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y-=3.6*smoothstep(sE*.7,sE*.97,distance((modelMatrix*vec4(transformed,1.)).xyz,cameraPosition));');};m.customProgramCacheKey=()=>'rlmBake2s';return m;}
 function bakeMatNew(){const m=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});m.onBeforeCompile=s=>{s.vertexShader='attribute vec4 glow;varying vec4 vGlow;varying vec3 vSn;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvGlow=glow;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSn=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec4 vGlow;varying vec3 vSn;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(vGlow.a>.01){'+SNOWF('vGlow.a')+'}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vGlow.rgb;');};m.customProgramCacheKey=()=>'rlmBake2';return m;}
 function* rlmBake(R,L,g){bakeMat();
  const weld=geo=>{let w=RBK.geo.get(geo);if(w)return w;const p=geo.attributes.position,ix=geo.index,n=ix?ix.count:p.count,mp=new Map(),v=[],id=[];for(let i=0;i<n;i++){const k=ix?ix.getX(i):i,a=p.getX(k),b=p.getY(k),c=p.getZ(k),q=Math.round(a*1e3)+','+Math.round(b*1e3)+','+Math.round(c*1e3);let j=mp.get(q);if(j===undefined){j=v.length/3;mp.set(q,j);v.push(a,b,c);}id.push(j);}
@@ -6307,7 +6309,7 @@ function* rlmBake(R,L,g){bakeMat();
    for(let i=0;i<n;i++){const x=v[i*3],y=v[i*3+1],z=v[i*3+2],q=(a+i)*3,s=(a+i)*4;P3[q]=e[0]*x+e[4]*y+e[8]*z+e[12];P3[q+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P3[q+2]=e[2]*x+e[6]*y+e[10]*z+e[14];CO[s]=r;CO[s+1]=gg;CO[s+2]=bb;CO[s+3]=65535;GL[s]=r2;GL[s+1]=g2;GL[s+2]=b2;}
    for(const i of w.t)IX[b++]=a+i;a+=n;}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P3,3));bg.setAttribute('color',new THREE.BufferAttribute(CO,4,true));bg.setAttribute('glow',new THREE.BufferAttribute(GL,4,true));bg.setIndex(new THREE.BufferAttribute(IX,1));bg.computeBoundingSphere();
-  const me=new THREE.Mesh(bg,RBK.m);me.userData.sbNo=1;me.userData.nocol=true;me.matrixAutoUpdate=false;g.add(me);if(c.sm)R.small.push(me);}}
+  const me=new THREE.Mesh(bg,c.sm&&PF.on?bakeMatSm():RBK.m);me.userData.sbNo=1;me.userData.nocol=true;me.matrixAutoUpdate=false;g.add(me);if(c.sm)R.small.push(me);}}
 // v101: a map is built a few milliseconds at a time while you're still far away, so nothing freezes (rlmUpdate). rlmBuild finishes it at once, for when you're already there.
 function rlmStep(R,ms){if(R.built)return true;if(!R.it)R.it=rlmGen(R);const t=performance.now();do{if(R.it.next().done)return true;}while(performance.now()-t<ms);return false;}
 function rlmBuild(R){rlmStep(R,1e9);}
@@ -6890,15 +6892,24 @@ hubBoardDraw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then
 // inside a tunnel you can't rise through the roof, and you can't get into the mountain over it from outside
 function tunClamp(px,pz,lift){const R=tunIn(rig.position.x,rig.position.z);if(!R)return;const top=RLM.TH-.25,head=rig.position.y-lift+1.7;if(head<=top)return;
  if(!tunIn(px,pz)&&rig.position.y-lift>.5){rig.position.x=px;rig.position.z=pz;return;}rig.position.y=Math.max(rig.position.y-(head-top),lift);if(PL.vel.y>0)PL.vel.y=0;}
-// v112: the tall mountain tops of a boss map that you can see from the island stay up all the time, so nothing pops up behind the trees when you walk toward it
-function rlmFar(R){const F=R.fg=new THREE.Group();F.name='mapTops';F.position.copy(R.g.position);F.quaternion.copy(R.g.quaternion);F.scale.copy(R.g.scale);
- for(const m of [...R.g.children]){if(!m.isMesh||!m.userData.sbNo||m.name==='sbBatch'||!m.geometry)continue;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;
-  if(b.max.y+m.position.y>45&&b.min.y+m.position.y>-5&&((b.min.x+b.max.x)/2+m.position.x)*R.c.x+((b.min.z+b.max.z)/2+m.position.z)*R.c.z<0)F.add(m);}
- R.g.parent.add(F);}
+// v112: the tall mountain tops of a boss map that you can see from the island stay up all the time, so nothing pops up behind the trees when you walk toward it.
+// v114: joined into one mesh. And R.fi is the rest of the map seen from far away (one mesh for all its mountains and scenery, plus its ground): from the air you see over
+// the mountains, and the real map is only up when you're close
+function rlmJoin(L){let nv=0,ni=0;for(const m of L){nv+=m.geometry.attributes.position.count;ni+=m.geometry.index.count;}
+ const P3=new Float32Array(nv*3),CO=new Uint16Array(nv*4),GL=new Uint16Array(nv*4),IX=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let a=0,b=0;
+ for(const m of L){const A=m.geometry.attributes,x=m.geometry.index.array;P3.set(A.position.array,a*3);CO.set(A.color.array,a*4);GL.set(A.glow.array,a*4);for(let i=0;i<x.length;i++)IX[b++]=x[i]+a;a+=A.position.count;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P3,3));g.setAttribute('color',new THREE.BufferAttribute(CO,4,true));g.setAttribute('glow',new THREE.BufferAttribute(GL,4,true));g.setIndex(new THREE.BufferAttribute(IX,1));g.computeBoundingSphere();g.computeBoundingBox();
+ for(const at of [...Object.values(g.attributes),g.index])at.onUpload(function(){this.array=null;});
+ const M=new THREE.Mesh(g,RBK.m);M.userData.sbNo=1;M.userData.nocol=true;M.matrixAutoUpdate=false;M.raycast=()=>{};return M;}
+function rlmFar(R){const mk=n=>{const F=new THREE.Group();F.name=n;F.position.copy(R.g.position);F.quaternion.copy(R.g.quaternion);F.scale.copy(R.g.scale);F.visible=false;R.g.parent.add(F);return F;},tops=[],rest=[];R.fg=mk('mapTops');R.fi=mk('mapFar');
+ for(const m of [...R.g.children]){if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||!m.visible||m.name==='sbBatch'||!m.geometry||Array.isArray(m.material))continue;const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingBox;
+  if(m.material===RBK.m&&g.attributes.glow&&g.index){if(b.max.y>45&&b.min.y>-5&&(b.min.x+b.max.x)/2*R.c.x+(b.min.z+b.max.z)/2*R.c.z<0)tops.push(m);else rest.push(m);}
+  else if(!m.isReflector&&!m.material.transparent&&g.boundingSphere.radius*Math.max(m.scale.x,m.scale.y,m.scale.z)>12){const q=new THREE.Mesh(g,m.material);q.position.copy(m.position);q.quaternion.copy(m.quaternion);q.scale.copy(m.scale);q.userData.sbNo=1;q.userData.nocol=true;q.raycast=()=>{};R.fi.add(q);}}
+ if(rest.length)R.fi.add(rlmJoin(rest));if(tops.length){R.fg.add(rlmJoin(tops));for(const m of tops){R.g.remove(m);m.geometry.dispose();}}}
 // build biomes as you get close (one per frame), show them while they're in view range
 function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;const dt=Math.min(.1,Math.max(0,T-(RLM.lt||T)));RLM.lt=T;
  // v81: floating particles and the volcano smoke in the map you're in
- if(R&&R.small){RLM.sn=(RLM.sn|0)+1;if(RLM.sn%12===0)for(const m of R.small){const s=m.geometry.boundingSphere;m.visible=Math.hypot(rig.position.x-R.c.x-s.center.x,rig.position.z-R.c.z-s.center.z)<s.radius+46;}}// v101: grass and pebbles only near you
+ if(R&&R.small){RLM.sn=(RLM.sn|0)+1;if(RLM.sn%12===0)for(const m of R.small){const s=m.geometry.boundingSphere;m.visible=Math.hypot(rig.position.x-R.c.x-s.center.x,rig.position.z-R.c.z-s.center.z)<s.radius+PF.sE.value;}}// v101: grass and pebbles only near you
  if(RLM.fm)for(const m of RLM.fm)if(m)m.map.offset.y+=dt*m.userData.sp;
  if(R&&R.g&&R.g.visible){if(R.eggShow)R.eggShow.rotation.y+=dt*.8;if(R.anim)for(const f of R.anim)f(T);const P2=R.pt;if(P2){const a=P2.pts.geometry.attributes.position.array,sp=P2.sp,k=P2.k,M=(RLM.R-6)**2;
    for(let i=0;i<P2.n;i++){const j=i*3,s1=sp[j+1],ph=sp[j+2];let x=a[j],y=a[j+1],z=a[j+2];
@@ -6907,7 +6918,7 @@ function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;con
     else{x+=(.6+s1)*sp[j]*dt;z+=(.5+s1)*.6*dt;y-=(k==='dust'?0:.35*s1)*dt;if(y<.1)y=12;}
     if(x*x+z*z>M){x*=-.92;z*=-.92;}a[j]=x;a[j+1]=y;a[j+2]=z;}P2.pts.geometry.attributes.position.needsUpdate=true;}
   const S2=R.smk;if(S2){const a=S2.pts.geometry.attributes.position.array;for(let i=0;i<S2.n;i++){let ph=(S2.ph[i]+dt*.05)%1;S2.ph[i]=ph;a[i*3]=S2.at[0]+Math.sin(i*2.3+ph*4)*(1+ph*6);a[i*3+1]=S2.at[1]+ph*34;a[i*3+2]=S2.at[2]+Math.cos(i*1.7+ph*3)*(1+ph*6)+ph*8;}S2.pts.geometry.attributes.position.needsUpdate=true;}}
- for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g){const w=Q.g.visible;Q.g.visible=Q.built&&d<RLM.R+(w?150:140)&&!NPON;if(Q.built){if(!Q.fg){rlmFar(Q);if(TLW.q){warmAdd(Q.g);warmAdd(Q.fg);}}Q.fg.visible=!NPON&&d<600&&(!R||R===Q);if(Q.g.visible!==w)PF.lt=-1;/* v112: sort out its far parts before the very first picture of it */if(!Q.g.visible)PF.ready(Q.g);}}}}// v81: maps sit behind thick mountains now, so only draw them when you're close
+ for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g){const w=Q.g.visible;Q.g.visible=Q.built&&d<RLM.R+(w?150:140)&&!NPON;if(Q.built){if(!Q.fg){rlmFar(Q);if(TLW.q){warmAdd(Q.g);warmAdd(Q.fg);warmAdd(Q.fi);}}Q.fg.visible=!NPON&&d<600&&(!R||R===Q);Q.fi.visible=!Q.g.visible&&!R&&!NPON&&d<600&&camera.getWorldPosition(tmp3).y>(Q.fi.visible?11:13);if(Q.g.visible!==w)PF.lt=-1;/* v112: sort out its far parts before the very first picture of it */if(!Q.g.visible)PF.ready(Q.g);}}}}// v81: maps sit behind thick mountains now, so only draw them when you're close
 if(window.__NP)Object.assign(window.__NP,{VC,CHT,KP,openKP,kpPress,kpC,chVR,NET,admDraw,admC2,admPress,ADM,MA,maC,maDraw,maOpen});
 if(window.__NP)Object.assign(window.__NP,{getT:()=>T,abCd,plvOf,plAddXP,plOnHit,SUPC,SUPER,PLQ,BHB,bhpMax,bhpDraw,callBird,PLMAX,plNeed,save,ABX,camera,scene,renderer,bosses});
 if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,monkeyParts,groundEggs,world,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
@@ -8812,7 +8823,7 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
     for(const i of w.t)IX[b++]=a+i;a+=n;}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P3,3));g.setAttribute('color',new THREE.BufferAttribute(CO,4,true));g.setAttribute('glow',new THREE.BufferAttribute(GL,4,true));g.setIndex(new THREE.BufferAttribute(IX,1));g.computeBoundingSphere();g.computeBoundingBox();
    for(const at of [...Object.values(g.attributes),g.index])at.onUpload(function(){this.array=null;});// once on the GPU, free the copy in memory
-   const me=new THREE.Mesh(g,bakeMat());me.name='pfBake';me.userData.sbNo=1;me.userData.nocol=true;me.userData.pfSm=c.sm;me.matrixAutoUpdate=false;me.raycast=()=>{};c.par.add(me);}
+   const me=new THREE.Mesh(g,c.sm&&PF.on?bakeMatSm():bakeMat());me.name='pfBake';me.userData.sbNo=1;me.userData.nocol=true;me.userData.pfSm=c.sm;me.matrixAutoUpdate=false;me.raycast=()=>{};c.par.add(me);}
   for(const im of gone){im.parent.remove(im);im.dispose();}return [gone.length,cells.size];};
  // the same corner-sharing trick the boss maps use: fewer points for the headset to work out
  {const W=new WeakMap();PF.weld=geo=>{let w=W.get(geo);if(w)return w;const p=geo.attributes.position,ix=geo.index,n=ix?ix.count:p.count,mp=new Map(),v=[],id=[];for(let i=0;i<n;i++){const k=ix?ix.getX(i):i,a=p.getX(k),b=p.getY(k),c=p.getZ(k),q=Math.round(a*1e3)+','+Math.round(b*1e3)+','+Math.round(c*1e3);let j=mp.get(q);if(j===undefined){j=v.length/3;mp.set(q,j);v.push(a,b,c);}id.push(j);}
@@ -8848,16 +8859,18 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
  PF.pre=function(){PF.hid.length=0;if(!PF.on)return;PF.mats();scene.matrixWorldAutoUpdate=false;camera.getWorldPosition(_s);nearUpd();
   for(const o of [redShell,stars,sunGlow])if(o.visible&&o.material.opacity<.004){o.visible=false;PF.hid.push(o);}
   if(T>PF.lt||T<PF.lt-5){PF.lt=T+1;list();}
-  const C=PF.c,V=PF.L[PF.lv];let left=6;for(let i=0;i<C.length;i++){const o=C[i];if(!o.visible||!o.parent)continue;let e=PF.b.get(o);if(!e||T>e.t){if(left>0){left--;const h=e&&e.h;PF.b.set(o,e=bound(o));e.h=!!h;}else if(!e){if(MG.has(o.parent)&&RLM.cur===null){o.visible=false;PF.hid.push(o);}continue;}}if(e.no)continue;/* v112: a part of a boss map that isn't sorted out yet waits a moment instead of flashing up */
+  const C=PF.c,V=PF.L[PF.lv],F0=scene.fog.near,F1=Math.max(1,scene.fog.far-F0);PF.sE.value=V.sm;let left=6;for(let i=0;i<C.length;i++){const o=C[i];if(!o.visible||!o.parent)continue;let e=PF.b.get(o);if(!e||T>e.t){if(left>0){left--;const h=e&&e.h;PF.b.set(o,e=bound(o));e.h=!!h;}else if(!e){if(MG.has(o.parent)&&RLM.cur===null){o.visible=false;PF.hid.push(o);}continue;}}if(e.no)continue;/* v112: a part of a boss map that isn't sorted out yet waits a moment instead of flashing up */
    _c.copy(e.c).applyMatrix4(o.matrixWorld);const D=_c.distanceTo(_s),r=e.r,h=e.h?1.08:1,far=(D-r)*h;/* v112: what is hidden comes back a little closer than where it went away, so nothing flickers when you stand on the line */
-   if(o.userData.pfSm?far>46/V.k:r<(o.isSprite||o.material&&o.material.map&&!o.userData.sbNo?.013:.009+.0005*Math.min(e.n,30))*V.k*D*h||far>V.far&&e.top<25&&_s.y<60){o.visible=false;PF.hid.push(o);e.h=true;}else e.h=false;}};
+   /* v114: how much of its own colour is left in the mist counts too, and big things only go once the mist has nearly covered them */
+   const mist=Math.max(.15,Math.min(1,1-(far-F0)/F1));
+   if(o.userData.pfSm?far>V.sm:r*mist<(o.isSprite||o.material&&o.material.map&&!o.userData.sbNo?.013:.009+.0005*Math.min(e.n,30))*V.k*D*h||mist<.17&&e.top<25&&_s.y<60){o.visible=false;PF.hid.push(o);e.h=true;}else e.h=false;}};
  PF.ready=function(g){let k=3;for(const o of g.children)if(!PF.b.has(o)&&!o.isLight&&!o.isPoints&&!o.isLine){PF.b.set(o,bound(o));if(--k<=0)return;}};// a boss map that isn't shown yet: measure its parts ahead of time, a few per picture
  PF.post=function(){scene.matrixWorldAutoUpdate=true;for(const o of PF.hid)o.visible=true;PF.hid.length=0;};
  PF.render=function(){PF.pre();try{renderer.render(scene,camera);}finally{PF.post();}};
  // ---- the headset side ----
  if(PF.on&&PF.q2)renderer.xr.setFramebufferScaleFactor(.85);
  renderer.xr.addEventListener('sessionstart',()=>{const s=renderer.xr.getSession();if(!s||!PF.on)return;Object.assign(PF.s,{t:0,n:0,m:0,ok:0,cool:4});if(!PF.st){PF.st=1;/* v110: start on the step that ran smoothly here last time. The first time, start low and earn the better steps, instead of starting high and dropping frames */
-   let v=null;try{v=/^([0-3])\.([0-3])$/.exec(localStorage.getItem('peiro-pf')||'');}catch(e){}PF.lv=v?+v[1]:PF.q2?3:2;PF.si=v?+v[2]:1;}
+   let v=null;try{v=/^([0-3])\.([0-2])$/.exec(localStorage.getItem('peiro-pf2')||'');}catch(e){}PF.lv=v?+v[1]:PF.q2?3:1;PF.si=v?+v[2]:1;}
   // 72 pictures a second is what Meta asks for; the browser's own pick (90) leaves less time for each one
   try{if(s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72))s.updateTargetFrameRate([...s.supportedFrameRates].find(r=>Math.round(r)===72)).catch(()=>{});}catch(e){}});
  // add ?fps to the address to see the numbers in the headset (nobody else sees them)
@@ -8870,8 +8883,12 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
   if(s.visibilityState!=='visible'||raw>.25){S2.t=S2.n=S2.m=0;S2.cool=Math.max(S2.cool,2);return;}
   S2.t+=raw;S2.n++;S2.m+=Math.max(0,Math.round(raw/p)-1);if(S2.t<2)return;
   const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();PF.wl.push(PF.wm);if(PF.wl.length>4)PF.wl.shift();PF.wm=0;if(TL.on){S2.t=S2.n=S2.m=0;return;}if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
-   if(miss>.05){S2.ok=0;{const m1=PF.L.length-1,m2=PF.S.length-1,code=PF.ms>p*1000*.62;/* is it our code or the picture itself that takes too long? */if(S2.up){S2.up=0;S2.fails++;}if(code&&PF.lv<m1||PF.si>=m2)PF.lv=Math.min(m1,PF.lv+1);else PF.si++;S2.cool=3;}}
-   else{S2.ok+=S2.t;if(S2.ok>20&&PF.sv!==PF.lv+'.'+PF.si){PF.sv=PF.lv+'.'+PF.si;try{localStorage.setItem('peiro-pf',PF.sv);}catch(e){}}if(S2.ok>60*(1+S2.fails*4)&&(PF.si>0||PF.lv>(PF.q2?1:0))&&S2.fails<3){if(PF.si>0)PF.si--;else PF.lv--;S2.ok=0;S2.up=1;S2.cool=3;}}}
+   // v114: a step down only when it really drops toward 60, and a less sharp picture is taken back if it didn't make things faster
+   if(S2.tr!==undefined){const d=PF.fps-S2.tr;S2.tr=undefined;if(d<1&&PF.fps>=61&&PF.si>0){PF.si--;S2.noS=T+180;S2.cool=3;S2.t=S2.n=S2.m=0;return;}}
+   if(PF.fps<64){S2.ok=0;const m1=PF.L.length-1,m2=PF.S.length-1,code=PF.ms>p*1000*.62,can=PF.si<m2&&!(S2.noS>T&&PF.fps>=61);/* is it our code or the picture itself that takes too long? */if(S2.up){S2.up=0;S2.fails++;}
+    if(PF.lv<m1&&(code||!can)){PF.lv++;S2.cool=3;}else if(can){PF.si++;S2.tr=PF.fps;S2.cool=3;}}
+   else if(miss>.05)S2.ok=0;
+   else{S2.ok+=S2.t;if(S2.ok>20&&PF.sv!==PF.lv+'.'+PF.si){PF.sv=PF.lv+'.'+PF.si;try{localStorage.setItem('peiro-pf2',PF.sv);}catch(e){}}if(S2.ok>60*(1+S2.fails*4)&&(PF.si>0||PF.lv>(PF.q2?1:0))&&S2.fails<3){if(PF.si>0)PF.si--;else PF.lv--;S2.ok=0;S2.up=1;S2.cool=3;}}}
   S2.t=S2.n=S2.m=0;};}
 if(PF.on){PF.baked=PF.bake();for(const im of world.children)if(im.isInstancedMesh){if(MFX.capM.includes(im.material))PF.nearAdd(im,75);else if(im.material===MFX.lampM||XMASL.mats&&XMASL.mats.includes(im.material))PF.nearAdd(im,110);}}
 if(window.__NP)Object.assign(window.__NP,{PF});
