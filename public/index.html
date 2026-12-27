@@ -4753,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=115;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=118;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -7876,7 +7876,7 @@ const FCT=[
  {id:'out',p:[[0,-8,36],[0,-17,36.4]],r:3,z0:0},
  {id:'t1',p:[[0,9,36],[7,24,35],[-3,40,33.5],[5,56,31],[-2,68,28.5],[4,77,26]],r:3.4,z0:0},
  {id:'t2',p:[[-20,108,26],[-45,114,25],[-70,126,24],[-88,148,23],[-100,158,22]],r:4.6,z0:2},
- {id:'river',p:[[-24,107,24.9],[-45,114,23.8],[-70,126,22.8],[-88,148,21.8],[-101,160,21.4]],r:1.7,z0:2,low:1},
+ {id:'river',p:[[-24,107,25.4],[-45,114,24.45],[-70,126,23.45],[-88,148,22.45],[-101,160,21.5]],r:1.7,z0:2,low:1},
  {id:'t3',p:[[36,104,26],[52,108,26],[69,112,26]],r:3.8,z0:4},
  {id:'t3b',p:[[123,120,26],[139,126,26]],r:3.6,z0:5},
  {id:'t4',p:[[165,133,26],[176,145,26],[171,162,26]],r:2.3,z0:6},
@@ -7888,7 +7888,7 @@ const FCT=[
  {id:'t10',p:[[22,275,8],[22,282,6],[22,287,4]],r:4.5,z0:10},
  {id:'t12',p:[[-107,187,22],[-110,198,22.5]],r:2.2,z0:11}];
 // the pit in the Rift (fall in = back to the last lantern) and solid rock: bridges, columns, the boss's perch
-const FCP=[{x:96,z:116,a:27,b:18.6,fy:-48,top:70}];
+const FCP=[{x:96,z:116,a:25.9,b:17.6,fy:-48,top:70}/* v118: 1 m smaller, so the ledge around it is wide enough to really be there */];
 // the long shaft you fly down from the main island into the Lantern Mouth (it wobbles a little as it goes down)
 const FCV={x:2,z:-2,r:4.6,y0:40,y1:112};const fcVx=y=>FCV.x+Math.sin(y*.07)*3.2,fcVz=y=>FCV.z+Math.cos(y*.055)*2.6;
 const FCS=[
@@ -7923,23 +7923,32 @@ function fcBase(x,y,z,L){let d=1e9;
   if(p.k==='r'){const qx=(x-p.x)/p.a,qy=(y-p.cy)/p.ry,qz=(z-p.z)/p.b,k0=Math.sqrt(qx*qx+qy*qy+qz*qz),k1=Math.sqrt(qx*qx/(p.a*p.a)+qy*qy/(p.ry*p.ry)+qz*qz/(p.b*p.b))||1e-6;e=Math.max(k0*(k0-1)/k1,p.fy-y);}
   else if(p.k==='t'){const [t,lat,fy]=fcSeg(p,x,z),ay=fy+p.r*.55,dy=y-ay;e=Math.max(Math.sqrt(lat*lat+dy*dy)-p.r,fy-y);if(t<=0||t>=1){/* rounded ends */}}
   else if(p.k==='v'){e=Math.max(Math.hypot(x-fcVx(y),z-fcVz(y))-FCV.r,FCV.y0-y,y-FCV.y1);}
-  else{const ex=(x-p.x)/p.a,ez=(z-p.z)/p.b,k=Math.sqrt(ex*ex+ez*ez);e=Math.max((k-1)*Math.min(p.a,p.b),p.fy-y,y-p.top);}
+  else{const ex=(x-p.x)/(p.a-.4),ez=(z-p.z)/(p.b-.4),k=Math.sqrt(ex*ex+ez*ez);e=Math.max((k-1)*Math.min(p.a,p.b),p.fy-y,y-p.top);}
   if(e<d)d=e;}
  for(const s of L.s){if(y<s.y0-2||y>s.y1+2)continue;let h;
   if(s.k==='k'||s.k==='d'){const f=(y-s.y0)/(s.y1-s.y0),rr=s.r*(s.k==='k'?1-f:f);h=(Math.hypot(x-s.x,z-s.z)-Math.max(0,rr))*.8;}else h=fcSolD(s,x,z);
   const v=Math.max(h,s.y0-y,y-s.y1);if(-v>d)d=-v;}
  return d;}
-function fcSdf(x,y,z){const L=fcBin(x,z);let d=fcBase(x,y,z,L);if(d>4.5||d<-4.5)return d;
+function fcSdf(x,y,z){const L=fcBin(x,z);let d=fcBase(x,y,z,L);
+ if(d<0){const g=fcFloorAt(x,z,y+1.8,L)-y;if(g>0)return g;}// v118: just under a floor is always rock
+ if(d>4.5||d<-4.5)return d;
  // rough rock: big lumps + small bumps. Floors stay flat (the first 1.2 m above any floor only gets carved, never filled)
- const fl=fcFloorAt(x,z,y+.5,L),hf=fl>-900?y-fl:9,k=hf<.4?0:hf>3.2?1:(hf-.4)/2.8;
+ // v118: look a whole step (1.6 m) up for that floor. With less, the rock right under a floor was made rough too, and the drawn floor sank up to 3 m below the ground you stand on
+ const fl=fcFloorAt(x,z,y+4.6,L),hf=fl>-900?y-fl:9,k=hf<.4?0:hf>3.2?1:(hf-.4)/2.8;
  let n=(fcn(x*.11,y*.13,z*.11)*2.1+fcn(x*.37,y*.37,z*.37)*.7)*k;if(n>0)n*=.55;
  // strata ridges along the walls (the caverns' look)
  n+=Math.sin(y*1.7+fcn(x*.05,0,z*.05)*3)*.22*k;
  return d+n;}
 // highest floor under (x,z) at or below height cy (the pit cancels room floors inside it)
-function fcFloorAt(x,z,cy,L){L=L||fcBin(x,z);let best=-999,pit=false;
+// v118: where a tunnel or the river runs down through another floor, the lower one is the ground (you used to stand on nothing). A tunnel that climbs out of a
+// room, or bends upward, keeps its higher floor: that is a ramp, and fcSdf puts rock under it
+function fcFloorAt(x,z,cy,L){L=L||fcBin(x,z);let best=-999,pit=false,bp=null,bl=0;
  for(const p of L.p)if(p.k==='p'&&fcEll({x:p.x,z:p.z,fa:p.a,fb:p.b},x,z)<1){pit=true;best=Math.max(best,p.fy);}
- if(!pit)for(const p of L.p){if(p.k==='r'){if(p.fy<=cy&&p.fy>best&&fcEll(p,x,z)<1)best=p.fy;}else if(p.k==='t'){const [t,lat,fy]=fcSeg(p,x,z);if(lat<p.hw&&fy<=cy&&fy>best)best=fy;}}
+ if(!pit)for(const p of L.p){if(p.k==='r'){if(p.fy<=cy&&p.fy>best&&fcEll(p,x,z)<1){best=p.fy;bp=p;}}else if(p.k==='t'){const [t,lat,fy]=fcSeg(p,x,z);if(lat<p.hw&&fy<=cy&&(bp&&bp.id===p.id?lat<bl:fy>best)){best=fy;bp=p;bl=lat;}}}// in a bend, the piece whose middle is nearest counts, so slopes have no steps
+ if(!pit&&best>-900)for(let go=true;go;){go=false;for(const p of L.p){let f,c;if(bp.k==='t'&&(p.k==='r'||p.id===bp.id))continue;
+  if(p.k==='r'){if(p.fy>=best)continue;const e=fcEll(p,x,z);if(e>=1)continue;f=p.fy;c=p.cy+p.ry*Math.sqrt(Math.max(0,1-((x-p.x)/p.a)**2-((z-p.z)/p.b)**2));}
+  else if(p.k==='t'){const [t,lat,fy]=fcSeg(p,x,z);if(lat>=p.hw||fy>=best)continue;f=fy;c=fy+p.r*.55+Math.sqrt(p.r*p.r-lat*lat);}else continue;
+  if(f<best-.001&&c>best+.3){best=f;bp=p;go=true;}}}
  for(const s of L.s){if(s.k==='k'||s.k==='d'||s.y1>cy+.01||s.y1<=best)continue;if(fcSolD(s,x,z)<0)best=s.y1;}
  return best;}
 // lowest ceiling over (x,z)
@@ -7962,7 +7971,9 @@ function fcNearest(x,z,m){let bx=x,bz=z,bd=1e9;const L=fcBin(x,z),P=L.p.length?L
   const d=Math.hypot(qx-x,qz-z);if(d<bd){bd=d;bx=qx;bz=qz;}}
  return [bx,bz,bd];}
 // hooks used by the game's own movement code (all take world coordinates)
-function fcGround(x,z,cy){const f=fcFloorAt(x-FCC.x,z-FCC.z,cy+.7);return f>-900?f:-80;}
+function fcGround(x,z,cy){const lx=x-FCC.x,lz=z-FCC.z,f=fcFloorAt(lx,lz,cy+1.9);if(f>-900)return f;// up to .7 m is a step, a bit more is a ledge that stops you
+ // no floor under you but one just above (the side of a sloping tunnel where it enters a room): a wall, not a hole to fall through
+ const u=fcFloorAt(lx,lz,cy+5);return u>-900?u:-80;}
 function fcSolid(x,z,fy,hy){const lx=x-FCC.x,lz=z-FCC.z,L=fcBin(lx,lz);for(const s of L.s){if(s.k==='d')continue;if(s.k==='k'){if(fy<s.y0+(s.y1-s.y0)*.5&&hy>s.y0&&Math.hypot(lx-s.x,lz-s.z)<s.r*.55+.25)return true;continue;}if(hy<=s.y0||fy>=s.y1-.05)continue;if(s.st&&fy>=s.y1-.75)continue;if(fcSolD(s,lx,lz)<.25)return true;}for(const s of FC.col)if(s.on()&&hy>s.y0&&fy<s.y1&&Math.abs((lx-s.x)*s.c-(lz-s.z)*s.s)<s.hw&&Math.abs((lx-s.x)*s.s+(lz-s.z)*s.c)<s.hd)return true;return false;}
 FC.col=[];// extra box colliders (the breakable wall, the trader's counter...)
 
@@ -8643,7 +8654,7 @@ function* fcBuildDyn(){fcBatMeshes();yield;fcBossBuild();yield;
  const wm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:FCU.t},fog:false,
   vertexShader:'varying vec2 vU;varying float vD;void main(){vU=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
   fragmentShader:'uniform float t;varying vec2 vU;varying float vD;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 q=vec2(vU.x*3.,vU.y*.6-t*1.4);float a=n(q*2.)*.6+n(q*5.+3.)*.4;float s=smoothstep(.72,.95,a);vec3 c=mix(vec3(.02,.12,.16),vec3(.15,.75,.8),a*.6)+s*vec3(.6,1.,1.)*.6;float e=smoothstep(0.,.12,vU.x)*smoothstep(1.,.88,vU.x);float fog=clamp(1.-(vD-10.)/60.,0.,1.);gl_FragColor=vec4(c*fog,(.75+s*.2)*e);}'});
- {const P=FCT.find(q=>q.id==='river').p,pos=[],uv=[],idx=[];let L=0;for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],dl=Math.hypot(dx,dz),nx=-dz/dl,nz=dx/dl,y=P[i][2]+.75;if(i)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+ {const P=FCT.find(q=>q.id==='river').p,pos=[],uv=[],idx=[];let L=0;for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],dl=Math.hypot(dx,dz),nx=-dz/dl,nz=dx/dl,y=P[i][2]+.38;/* v118: ankle deep, you stand on the river bed */if(i)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
    for(const s of[-1,1]){pos.push(P[i][0]+nx*s*1.45,y,P[i][1]+nz*s*1.45);uv.push(s<0?0:1,L/3);}if(i){const b0=(i-1)*2;idx.push(b0,b0+1,b0+3,b0,b0+3,b0+2);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);const m=new THREE.Mesh(g,wm);m.renderOrder=2;FC.g.add(m);}
  // the waterfall in front of the hidden shrine (you can walk right through it)
