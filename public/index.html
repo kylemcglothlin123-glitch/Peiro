@@ -1775,7 +1775,7 @@ UIREC.p=new Proxy({},{get(_,k){const v=UIREC.x[k];if(typeof v!=='function')retur
   if(k==='measureText'||k.startsWith('create'))return UIREC.x[k](...a);});return f;},set(_,k,v){if(typeof v!=='object'){UIREC.mix(k);UIREC.mix(v);}else UIREC.mix(k);if(k==='font'||k==='letterSpacing')UIREC.x[k]=v;return true;}});
 function uiSame(o){if(!PF.on||!(T>o.hT))return false;UIREC.x=o.cv.getContext('2d');UIREC.h=7;const b=o.btns;o.btns=[];try{o.draw(UIREC.p,(bx,by,bw,bh,act)=>{o.btns.push({x:bx,y:by,w:bw,h:bh,act});return o.btns.length-1===o.hover;});}catch(e){o.btns=b;return false;}
  if(o.hK===UIREC.h&&T<o.hF)return true;o.hK=UIREC.h;return false;}
-function uiDraw(o){if(o.hT===undefined)o.hT=T+12;/* always paint for the first seconds, while fonts and pictures load */if(uiSame(o)){o.dirty=false;return;}o.hF=T+30;PF.up=(PF.up|0)+1;const x=o.cv.getContext('2d');o.btns=[];x.clearRect(0,0,o.cw,o.ch);o.draw(x,(bx,by,bw,bh,act)=>{o.btns.push({x:bx,y:by,w:bw,h:bh,act});return o.btns.length-1===o.hover;});o.tex.needsUpdate=true;o.dirty=false;}
+function uiDraw(o){if(o.hT===undefined)o.hT=T+(PF.on&&document.fonts&&document.fonts.status==='loaded'?2:12);/* always paint for the first seconds, while fonts and pictures load */if(uiSame(o)){o.dirty=false;return;}o.hF=T+(PF.on&&renderer.xr.isPresenting?240:30);/* v113: painting a board that looks the same is a small stall in the headset, so hardly ever */PF.up=(PF.up|0)+1;const x=o.cv.getContext('2d');o.btns=[];x.clearRect(0,0,o.cw,o.ch);o.draw(x,(bx,by,bw,bh,act)=>{o.btns.push({x:bx,y:by,w:bw,h:bh,act});return o.btns.length-1===o.hover;});o.tex.needsUpdate=true;o.dirty=false;}
 function uiAt(o,px,py){return o.btns.findIndex(b=>b.act&&px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);}
 function uiClickHit(h){for(const o of UIP)if(h.object===o.pn){const k=uiAt(o,h.uv.x*o.cw,(1-h.uv.y)*o.ch);if(k>=0){o.press(o.btns[k].act);o.dirty=true;}return true;}return false;}
 function uiUpdate(vr){for(const o of UIP){if(!o.pn.visible)continue;o.pn.getWorldPosition(tmp3);if(camera.getWorldPosition(tmp2).distanceTo(tmp3)>25)continue;
@@ -4102,7 +4102,7 @@ function roomDecor(g,ri,RH,br,DH,tz2){const fr=mat(0xc8a040,0x302000),dark=mat(0
  const SH=[['The Treehouse',[22,14,30],[-15,14,4]],['Christmas tree',[8,5,22],[0,4.5,11]],...RLM.list.map(R=>{const u=R.u,m=ISLAND-13;return [`Tunnel to ${R.name}`,[u.x*(m-16)+u.z*3,4,u.z*(m-16)-u.x*3],[u.x*m,4,u.z*m]];}),['Sky islands',null,null],['Peiro from the sky',[70,70,90],[0,0,0]]];
  ROOM.snaps=[];[.75,-.75,1.35,-1.35,1.95,-1.95,2.55,-2.55].forEach((th,i)=>{const [nm,cp,lk]=SH[i];const r=ri-.13,q=new THREE.Group();q.position.set(Math.sin(th)*r,2.42,Math.cos(th)*r);q.rotation.y=th+PI;g.add(q);
   P(GB,fr,[1.38,.92,.05],[0,0,-.03],q);P(GB,dark,[1.28,.82,.02],[0,0,-.005],q);
-  const rt=new THREE.WebGLRenderTarget(512,320,{samples:4});const pm=new THREE.MeshBasicMaterial({map:rt.texture,color:0x223344});P(new THREE.PlaneGeometry(1.25,.78),pm,[1,1,1],[0,0,.01],q);
+  const rt=new THREE.WebGLRenderTarget(512,320);rt.texture.colorSpace=THREE.SRGBColorSpace;rt.isXRRenderTarget=true;/* v113: the same shaders as the headset picture, so none have to be made for it */const pm=new THREE.MeshBasicMaterial({map:rt.texture,color:0x223344});pm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','{vec3 q=texture2D(map,vMapUv).rgb;diffuseColor.rgb*=mix(q/12.92,pow((q+.055)/1.055,vec3(2.4)),step(.04045,q));}');};P(new THREE.PlaneGeometry(1.25,.78),pm,[1,1,1],[0,0,.01],q);
   {const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');x.fillStyle='#1a1426';x.beginPath();x.roundRect(0,0,512,64,14);x.fill();x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd23a';x.font='800 36px Nunito,sans-serif';x.fillText(nm,256,34);
    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{x.fillStyle='#1a1426';x.beginPath();x.roundRect(0,0,512,64,14);x.fill();x.fillStyle='#ffd23a';x.fillText(nm,256,34);t.needsUpdate=true;});P(new THREE.PlaneGeometry(.96,.12),new THREE.MeshBasicMaterial({map:t}),[1,1,1],[0,-.55,.01],q);}
   let p0=cp,l0=lk;if(!cp){const I=ISL[0]||new V3(0,30,0);p0=[I.x+18,I.y+7,I.z+18];l0=[I.x,I.y+1,I.z];}ROOM.snaps.push({rt,pm,p:p0,l:l0});});
@@ -4202,7 +4202,7 @@ function roomUpdate(){if(!ROOM.m)return;const M=ROOM.m,G=ROOM.geo,staff=!!myRole
  ROOM.dl.forEach((d,i)=>d.position.x=(i?1:-1)*(.475+.82*ROOM.dk));for(const L of ROOM.gl||[])L.g.rotation.y=L.r0+L.s*1.45*ROOM.gk;ROOM.lampM.color.setHex(ROOM.dk>.05?0x33ff66:0xff3344);
  if(!ROOM.ok&&(dd<1.8||gd<2.6)&&feet.y<4&&!(ROOM.warnT>T)){ROOM.warnT=T+5;toast(staff?'🐦 Get off your bird first. Birds can\'t come into the Mod Room.':'🔒 Mod Room: only owners and mods can go in.',3,'#ffb3a3');}
  // real pictures of the game for the walls: taken once (in daylight) the first time you come near
- if(dRock<60&&ROOM.snaps&&(ROOM.snapI||0)<ROOM.snaps.length&&T>(ROOM.snapT||0)){ROOM.snapI=ROOM.snapI||0;roomSnap(ROOM.snaps[ROOM.snapI]);ROOM.snapI++;ROOM.snapT=T+.2;}
+ /* v113: only once you are inside. It used to start 60 m away, and the first one froze the picture for up to half a second while you walked around the treehouse */if(ROOM.snaps&&ROOM.m&&dRock<60&&feet.y<ROOM.RH+2&&roomIn(ROOM.m,feet.x,feet.z)&&(ROOM.snapI||0)<ROOM.snaps.length&&T>(ROOM.snapT||0)){ROOM.snapI=ROOM.snapI||0;roomSnap(ROOM.snaps[ROOM.snapI]);ROOM.snapI++;ROOM.snapT=T+.2;}
  if(dRock>M.room.len+8)return;
  const t=T;ROOM.led.forEach((m,i)=>m.color.setHSL((t*.08+i*.33)%1,1,.55));ROOM.ball.rotation.y=t*.8;for(const [i,b] of (ROOM.statues||[]).entries()){b.rotation.y=t*.45+i*1.6;if(b.userData.flapT)flap(b,t+i,.4,3);}
  if(((t*2)|0)!==ROOM.tvk){ROOM.tvk=(t*2)|0;const x=ROOM.tvC.getContext('2d');for(let k=0;k<8;k++){x.fillStyle=`hsl(${(k*45+t*60)%360},80%,${30+k%2*10}%)`;x.fillRect(k*64,0,64,288);}
@@ -4753,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=112;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=113;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6907,7 +6907,7 @@ function rlmUpdate(){const R=rlmOf(rig.position,0);RLM.cur=R;let built=false;con
     else{x+=(.6+s1)*sp[j]*dt;z+=(.5+s1)*.6*dt;y-=(k==='dust'?0:.35*s1)*dt;if(y<.1)y=12;}
     if(x*x+z*z>M){x*=-.92;z*=-.92;}a[j]=x;a[j+1]=y;a[j+2]=z;}P2.pts.geometry.attributes.position.needsUpdate=true;}
   const S2=R.smk;if(S2){const a=S2.pts.geometry.attributes.position.array;for(let i=0;i<S2.n;i++){let ph=(S2.ph[i]+dt*.05)%1;S2.ph[i]=ph;a[i*3]=S2.at[0]+Math.sin(i*2.3+ph*4)*(1+ph*6);a[i*3+1]=S2.at[1]+ph*34;a[i*3+2]=S2.at[2]+Math.cos(i*1.7+ph*3)*(1+ph*6)+ph*8;}S2.pts.geometry.attributes.position.needsUpdate=true;}}
- for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g){const w=Q.g.visible;Q.g.visible=Q.built&&d<RLM.R+(w?150:140)&&!NPON;if(Q.built){if(!Q.fg)rlmFar(Q);Q.fg.visible=!NPON&&d<600&&(!R||R===Q);if(Q.g.visible!==w)PF.lt=-1;/* v112: sort out its far parts before the very first picture of it */if(!Q.g.visible)PF.ready(Q.g);}}}}// v81: maps sit behind thick mountains now, so only draw them when you're close
+ for(const Q of RLM.list){const d=Math.hypot(rig.position.x-Q.c.x,rig.position.z-Q.c.z);if(!Q.built&&!built&&d<340&&!NPON){rlmStep(Q,d<RLM.R+30?1e9:TL.on?3:!PF.on||d<RLM.R+110?3:1);built=true;RLM.bt=T;}if(Q.g){const w=Q.g.visible;Q.g.visible=Q.built&&d<RLM.R+(w?150:140)&&!NPON;if(Q.built){if(!Q.fg){rlmFar(Q);if(TLW.q){warmAdd(Q.g);warmAdd(Q.fg);}}Q.fg.visible=!NPON&&d<600&&(!R||R===Q);if(Q.g.visible!==w)PF.lt=-1;/* v112: sort out its far parts before the very first picture of it */if(!Q.g.visible)PF.ready(Q.g);}}}}// v81: maps sit behind thick mountains now, so only draw them when you're close
 if(window.__NP)Object.assign(window.__NP,{VC,CHT,KP,openKP,kpPress,kpC,chVR,NET,admDraw,admC2,admPress,ADM,MA,maC,maDraw,maOpen});
 if(window.__NP)Object.assign(window.__NP,{getT:()=>T,abCd,plvOf,plAddXP,plOnHit,SUPC,SUPER,PLQ,BHB,bhpMax,bhpDraw,callBird,PLMAX,plNeed,save,ABX,camera,scene,renderer,bosses});
 if(window.__NP)Object.assign(window.__NP,{hitBoss,K,MFX,HBRD,hubBoardDraw,WORLDO,envUpdate,tunIn,TUN,BEGG,makeEgg,makeBoss,bossesL:bosses,monkeyParts,groundEggs,world,killBoss,MT,SOL,solidAt,RLM,rlmBuild,rlmOf,walkIn,brOf,fxStart,FX,getGift,giftC,ADM,admP,admToggle,admDraw,NET,XMS,IDX,KP,openKP,update,funGet,HEDGE,hedgeAct,drawHedge,MIR,FBAN,fbanStart,COSH,trollGet,TR,addShelf,shelf,nest});
@@ -7676,23 +7676,24 @@ function grassStep(rows){const G=GRS,SP=G.SP,R0=G.RG,o=G.o;if(!G.mask)G.mask=MFX
 if(window.__NP)Object.assign(window.__NP,{GRS,grassUpdate});
 // v84: treehouse sounds: water from the fountain and waterfall, and birds chirping in the branches (quiet, made in code)
 const THS={w:null,g:null,t:3};
-function thSound(dt){if(!AC||!world.visible)return;const d=Math.hypot(feet.x-THC.x,feet.z-THC.z);const f=TH.fount;
- if(!THS.w&&d<70){const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*.6+(Math.random()*2-1)*.4;c[i]=l;}
+function thInit(){if(THS.w||!AC)return;const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*.6+(Math.random()*2-1)*.4;c[i]=l;}
   const src=AC.createBufferSource();src.buffer=b;src.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.5;const g=AC.createGain();g.gain.value=0;src.connect(bp).connect(g).connect(AC.destination);src.start();THS.w=src;THS.g=g;}
+function thSound(dt){if(!AC||!world.visible)return;const d=Math.hypot(feet.x-THC.x,feet.z-THC.z);const f=TH.fount;
+ if(!THS.w&&d<70)thInit();
  if(THS.g){const dw=f?Math.hypot(feet.x-f[0],feet.z-f[1]):99,v=(FCON?0:Math.max(0,1-dw/22))*.05*(S.mus===0?.5:1);THS.g.gain.setTargetAtTime(v,AC.currentTime,.3);}
  THS.t-=dt;if(THS.t<0){THS.t=3+Math.random()*6;if(d<45&&!FCON&&!BT.on){const v=.035*(1-d/45),n=2+(Math.random()*3|0),f0=2000+Math.random()*1400;for(let i=0;i<n;i++)setTimeout(()=>sfx(f0*(1+Math.random()*.15),.06+Math.random()*.04,'sine',v,1.3+Math.random()*.3),i*(70+Math.random()*60));}}}
 // ---------- v106: NEW YEAR'S COUNTDOWN: a giant sign over the treehouse that turns to face you, counting down to midnight US Central (server clock).
 // On the last day of the year everyone who plays gets the free 2026 Glasses. After midnight it says Happy New Year 2027 for one day, then it's gone.
-const NY={at:Date.UTC(2027,0,1,6),sec:-1,g:null,tell:0,on:false,y:97,out:34};// out: how far it leans out from the middle of the tree toward you, so the leaves don't hide it
+const NY={px:PF.on?.5:1,at:Date.UTC(2027,0,1,6),sec:-1,g:null,tell:0,on:false,y:97,out:34};// out: how far it leans out from the middle of the tree toward you, so the leaves don't hide it
 {const W=38,H=20.8,g=NY.g=new THREE.Group();g.rotation.order='YXZ';g.position.set(THC.x,NY.y,THC.z);g.visible=false;
- const c=NY.cv=document.createElement('canvas');c.width=1024;c.height=560;NY.tex=new THREE.CanvasTexture(c);NY.tex.colorSpace=THREE.SRGBColorSpace;
+ const c=NY.cv=document.createElement('canvas');c.width=1024*NY.px;c.height=560*NY.px;NY.tex=new THREE.CanvasTexture(c);NY.tex.colorSpace=THREE.SRGBColorSpace;
  const bm=col=>new THREE.MeshBasicMaterial({color:col,fog:false}),au=bm(0xe0a21c),dk=bm(0x3a2410),bl=bm(0xfff0b0),add=(geo,m,s,p)=>{const o=P(geo,m,s,p,g);return o;};
  add(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:NY.tex,fog:false}),[1,1,1],[0,0,.36]);add(GB,dk,[W+2.2,H+2.2,.6],[0,0,0]);
  for(const e of[-1,1]){add(GB,au,[W+2.4,.9,1],[0,e*(H/2+.65),0]);add(GB,au,[.9,H+2.2,1],[e*(W/2+.75),0,0]);}
  const B=[];for(let i=0;i<=18;i++)for(const e of[-1,1])B.push([-W/2-.75+i*(W+1.5)/18,e*(H/2+.65)]);for(let i=1;i<10;i++)for(const e of[-1,1])B.push([e*(W/2+.75),-H/2-.65+i*(H+1.3)/10]);
  const im=new THREE.InstancedMesh(GS0,bl,B.length),o=new THREE.Object3D();B.forEach(([x,y],i)=>{o.position.set(x,y,.55);o.scale.setScalar(.3);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.frustumCulled=false;g.add(im);
  g.traverse(q=>{q.userData.sbNo=1;q.userData.nocol=true;q.raycast=()=>{};});world.add(g);}
-function nyDraw(left){const x=NY.cv.getContext('2d'),W=1024,H=560,p2=n=>String(n).padStart(2,'0');const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b1147');g.addColorStop(1,'#3a1257');x.fillStyle=g;x.fillRect(0,0,W,H);
+function nyDraw(left){const x=NY.cv.getContext('2d'),W=1024,H=560,p2=n=>String(n).padStart(2,'0');x.setTransform(NY.px,0,0,NY.px,0,0);const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b1147');g.addColorStop(1,'#3a1257');x.fillStyle=g;x.fillRect(0,0,W,H);
  const r=seeded(2027);for(let i=0;i<70;i++){x.fillStyle=['#ffd23a','#ff7ac0','#7fe0ff','#ffffff'][i%4];x.globalAlpha=.25+r()*.4;x.beginPath();x.arc(r()*W,r()*H,1.5+r()*3,0,7);x.fill();}x.globalAlpha=1;
  const t=(s,y,px,col)=>{x.font=`900 ${px}px Nunito,sans-serif`;const w=x.measureText(s).width;if(w>W-60)x.font=`900 ${Math.floor(px*(W-60)/w)}px Nunito,sans-serif`;x.lineWidth=px*.12;x.lineJoin='round';x.strokeStyle='#0c0624';x.strokeText(s,W/2,y);x.fillStyle=col;x.fillText(s,W/2,y);};x.textAlign='center';x.textBaseline='middle';
  if(left<=0){t('HAPPY',95,120,'#7fe0ff');t('NEW YEAR!',220,150,'#ffffff');t('2027',415,240,'#ffd23a');}
@@ -7747,7 +7748,13 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
   if(g.drawRange.count!==Infinity||g.drawRange.start)return false;if(m.vertexColors&&!(g.attributes.color&&g.attributes.color.itemSize===3))return false;/* v71: parts that already carry vertex colours (the North Pole's joined meshes) keep them */if(SB.dyn.has(o)||SB.dynM.has(m))return false;return true;}
  // its parents up to the anchor all shown?
  function chainOK(o,a){for(let n=o;n!==a;n=n.parent){if(!n||!n.visible)return false;}return true;}
- function snapAll(root=scene){SB.snap.clear();scene.updateMatrixWorld(true);root.traverse(o=>{if(o!==scene)SB.snap.set(o,o.matrixWorld.clone());});}
+ // v113: both looks at the whole scene are done one group at a time, a little per picture (each used to be one long picture)
+ function* parts(root){scene.updateMatrix();scene.matrixWorld.copy(scene.matrix);const L=root===scene?scene.children.filter(c=>c!==world):[root];
+  for(const c of L)yield c;if(root===scene){world.updateWorldMatrix(true,false);for(const c of [...world.children])yield c;}}
+ function* snapG(root){SB.snap.clear();if(root===scene){world.updateWorldMatrix(true,false);SB.snap.set(world,world.matrixWorld.clone());}
+  for(const c of parts(root)){if(!c.parent)continue;c.updateWorldMatrix(true,false);c.updateMatrixWorld(true);c.traverse(o=>{SB.snap.set(o,o.matrixWorld.clone());});yield;}}
+ function go(gen,then){SB.gen=gen;SB.gd=then;}
+ function snapAll(root,then){go(snapG(root),then);}
  const _r1=new THREE.Matrix4(),_r2=new THREE.Matrix4(),_i1=new THREE.Matrix4(),_i2=new THREE.Matrix4();
  const near=(A,B)=>{const a=A.elements,b=B.elements;for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-4)return false;return true;};
  // the highest parent (up to the top-level group) that this part kept still against while we watched; null if the part itself moves
@@ -7769,17 +7776,18 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)G.setAttribute('color',new THREE.BufferAttribute(col,3));
   if(glow)G.setAttribute('glow',new THREE.BufferAttribute(glow,4,true));G.setIndex(new THREE.BufferAttribute(idx,1));G.computeBoundingSphere();G.computeBoundingBox();
   for(const at of [...Object.values(G.attributes),G.index])at.onUpload(function(){this.array=null;});// once on the GPU, free the copy in memory
-  const M=new THREE.Mesh(G,bk?bakeMat():ch.vc?vcMat(L[0].o.material):ch.m);M.matrixAutoUpdate=false;M.userData.nocol=true;M.userData.sbNo=true;M.name='sbBatch';ch.a.add(M);M.updateMatrixWorld(true);ch.mesh=M;
+  const M=new THREE.Mesh(G,bk?bakeMat():ch.vc?vcMat(L[0].o.material):ch.m);M.matrixAutoUpdate=false;M.userData.nocol=true;M.userData.sbNo=true;M.name='sbBatch';ch.a.add(M);M.updateMatrixWorld(true);ch.mesh=M;if(TLW.q)TLW.q.push(M);
   for(const e of L){e.o.layers.mask=0;e.o.updateMatrixWorld=PF.umw;e.ch=ch;}ch.list=L;SB.n+=L.length;}
  // undo one merged mesh: its parts are drawn on their own again
  function undo(ch){if(!ch.mesh)return;ch.mesh.parent&&ch.mesh.parent.remove(ch.mesh);ch.mesh.geometry.dispose();ch.mesh=null;for(const e of ch.list){if(e.o.layers.mask===0)e.o.layers.mask=e.mask;delete e.o.updateMatrixWorld;e.ch=null;}SB.n-=ch.list.length;}
- function mergeAll(root=scene){scene.updateMatrixWorld(true);const groups=new Map();
-  root.traverse(o=>{if(!o.isMesh||!okMesh(o))return;const a=anchorFor(o);if(!a||!chainOK(o,a))return;
+ function mergeAll(root,then){go(mergeG(root),then);}
+ function* mergeG(root){const groups=new Map();
+  for(const c0 of parts(root)){if(!c0.parent)continue;c0.updateWorldMatrix(true,false);c0.updateMatrixWorld(true);c0.traverse(o=>{if(!o.isMesh||!okMesh(o))return;const a=anchorFor(o);if(!a||!chainOK(o,a))return;
    o.getWorldPosition(_v);const m=o.material,bk=isBake(m),vc=bk||isPlain(m),k=a.id+'|'+(bk?'bk':vc?'vc'+sbKeyM(m)+m.type:'m'+m.id)+'|'+Math.floor(_v.x/CELL)+','+Math.floor(_v.z/CELL);
-   let ch=groups.get(k);if(!ch)groups.set(k,ch={a,vc,bk,m,list:[],mesh:null,sig:new Map()});ch.list.push({o,a,m0:o.material,r0:new THREE.Matrix4().multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld),mask:o.layers.mask,rel:new THREE.Matrix4(),ch:null,dead:false});});
+   let ch=groups.get(k);if(!ch)groups.set(k,ch={a,vc,bk,m,list:[],mesh:null,sig:new Map()});ch.list.push({o,a,m0:o.material,r0:new THREE.Matrix4().multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld),mask:o.layers.mask,rel:new THREE.Matrix4(),ch:null,dead:false});});yield;}
   SB.q=[...groups.values()].filter(ch=>ch.list.length>1);}
  // build the merged meshes a few at a time (about 4 ms a frame) so starting the game doesn't freeze for a moment
- function buildSome(){const t0=performance.now();while(SB.q.length&&performance.now()-t0<(PF.on&&renderer.xr.isPresenting?2:4)){const ch=SB.q.pop();ch.list=ch.list.filter(e=>!changed0(e));if(ch.list.length<2)continue;
+ function buildSome(){const t0=performance.now();while(SB.q.length&&performance.now()-t0<(PF.on&&renderer.xr.isPresenting?2:4)){const ch=SB.q.pop();for(const e of ch.list)e.o.updateWorldMatrix(true,false);ch.list=ch.list.filter(e=>!changed0(e));if(ch.list.length<2)continue;
    if(ch.vc)for(const e of ch.list){const m=e.o.material;if(!SB.mw.has(m)){SB.mw.set(m,mSig(m));SB.mwL=null;}}build(ch);if(ch.mesh){SB.chunks.push(ch);for(const e of ch.list)SB.ent.push(e);}}}
  // before building: did this part change since we picked it (moved against its anchor, hidden or removed)?
  function changed0(e){const o=e.o,a=e.a;if(!o.parent||!chainOK(o,a)||o.material!==e.m0)return true;_r2.multiplyMatrices(_i2.copy(a.matrixWorld).invert(),o.matrixWorld);return !near(_r2,e.r0);}
@@ -7789,18 +7797,19 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
  // v109: take out everything in this mesh that moved, all at once. One by one meant joining the same mesh again and again (a small stall each time)
  function kick(e0){const ch=e0.ch,mv=ch.list.filter(x=>x===e0||!x.dead&&changed(x));for(const e of mv){SB.dyn.add(e.o);e.dead=true;if(e.o.layers.mask===0)e.o.layers.mask=e.mask;else e.mask=e.o.layers.mask;}undo(ch);ch.list=ch.list.filter(x=>!x.dead);SB.rb.add(ch);SB.rbT=.6;}
  SB.tick=function(dt){if(!SB.on)return;SB.t+=dt;
-  if(SB.st===0){if(running&&SB.t>(TL.on?.4:1.5)){snapAll();SB.st=1;SB.t=0;}return;}
-  if(SB.st===1){if(SB.t>2.5){mergeAll();SB.st=2;}return;}
-  if(SB.q.length){scene.updateMatrixWorld();buildSome();if(!SB.q.length){SB.snap.clear();SB.lr=null;}}
+  if(SB.gen){const t0=performance.now(),ms=!renderer.xr.isPresenting?1e9:TL.on?4:1.5;let d;do{d=SB.gen.next().done;}while(!d&&performance.now()-t0<ms);if(!d)return;SB.gen=null;SB.t=0;SB.gd();return;}
+  if(SB.st===0){if(running&&SB.t>(TL.on?.4:1.5))snapAll(scene,()=>{SB.st=1;});return;}
+  if(SB.st===1){if(SB.t>2.5)mergeAll(scene,()=>{SB.st=2;});return;}
+  if(SB.q.length){buildSome();if(!SB.q.length){SB.snap.clear();SB.lr=null;}}
   // v109: joined early in the title room, some things only started to move once you play. Look once more a moment later, so those are joined too (as part of what moves)
-  else if(PF.on&&TLW.join&&!SB.again&&!TL.on&&!SB.lr&&(SB.pt=(SB.pt||0)+dt)>2){SB.again=true;SB.t=0;SB.dyn=new WeakSet();SB.lr={g:scene};snapAll();}
+  else if(PF.on&&TLW.join&&!SB.again&&!TL.on&&!SB.lr&&(SB.pt=(SB.pt||0)+dt)>2){SB.again=true;SB.t=0;SB.dyn=new WeakSet();SB.lr={g:scene};snapAll(scene,()=>{});}
   // v107: a boss map is built later, when you walk toward it. Once it is finished its still parts are joined too (same way: watch it for 2.5 s first)
-  else if(PF.on&&SB.t>.5&&!SB.lr){SB.t=0;for(const R of RLM.list)if(R.built&&R.g&&!SB.done.has(R)){SB.done.add(R);SB.lr=R;snapAll(R.g);break;}}
-  else if(SB.lr&&SB.t>2.5){SB.t=0;mergeAll(SB.lr.g);if(!SB.q.length){SB.lr=null;SB.snap.clear();}}
+  else if(PF.on&&SB.t>.5&&!SB.lr){SB.t=0;for(const R of RLM.list)if(R.built&&R.g&&!SB.done.has(R)){SB.done.add(R);SB.lr=R;snapAll(R.g,()=>{});break;}}
+  else if(SB.lr&&SB.t>2.5){mergeAll(SB.lr.g,()=>{if(!SB.q.length){SB.lr=null;SB.snap.clear();}});}
   // watch: a slice of parts every frame (all of them about every 8 frames), plus the colours of the merged plain materials
   const E=SB.ent,n=E.length;if(n){const k=Math.min(n,Math.ceil(n/8)+20);for(let j=0;j<k;j++){SB.wi=(SB.wi+1)%n;const e=E[SB.wi];if(e.ch&&changed(e))kick(e);}}
   {const W=SB.mwL||(SB.mwL=[...SB.mw]);for(let j=0;j<Math.min(40,W.length);j++){SB.mi=((SB.mi|0)+1)%W.length;const [m,s]=W[SB.mi];if(!SB.dynM.has(m)&&mSig(m)!==s){SB.dynM.add(m);for(const e of E)if(e.ch&&e.mat===m)kick(e);}}}
-  if(SB.rb.size){SB.rbT-=dt;if(SB.rbT<=0){for(const ch of SB.rb){SB.rb.delete(ch);/* v109: one a frame */for(const e of ch.list){if(e.o.layers.mask===0)e.o.layers.mask=e.mask;}ch.list=ch.list.filter(e=>!e.dead&&okMesh(e.o)&&e.o.parent&&chainOK(e.o,ch.a));if(ch.list.length>1){scene.updateMatrixWorld();build(ch);}else{for(const e of ch.list)e.ch=null;}break;}if(!SB.rb.size)SB.ent=SB.ent.filter(e=>e.ch);}}};
+  if(SB.rb.size){SB.rbT-=dt;if(SB.rbT<=0){for(const ch of SB.rb){SB.rb.delete(ch);/* v109: one a frame */for(const e of ch.list){if(e.o.layers.mask===0)e.o.layers.mask=e.mask;}ch.list=ch.list.filter(e=>!e.dead&&okMesh(e.o)&&e.o.parent&&chainOK(e.o,ch.a));if(ch.list.length>1)build(ch);else{for(const e of ch.list)e.ch=null;}break;}if(!SB.rb.size)SB.ent=SB.ent.filter(e=>e.ch);}}};
  SB.off=function(){SB.on=false;for(const ch of SB.chunks)undo(ch);SB.chunks=[];SB.ent=[];};
 }
 // =====================================================================================================
@@ -9001,20 +9010,29 @@ function tlRender(dt,vr){TL.t+=dt;TL.f++;
  renderer.render(TL.scene,cam);}
 // v109: while you are in the title room, get the island ready: let its scenery move, join its still parts, then draw it once all around you
 // into a tiny picture nobody sees. That puts its shapes, pictures and shaders on the graphics chip, so the first seconds after Play are smooth.
-const TLW={k:0,rt:null,cam:null,join:false,rdy:false,wait:0,ui:0};
+const TLW={q:null,n:8,snd:false,rt:null,cam:null,join:false,rdy:false,wait:0,ui:0};
 function tlWarm(dt){if(TLW.rdy||!PF.on||TL.vrF<12)return;camera.getWorldPosition(headW);feet.set(headW.x,rig.position.y,headW.z);
  // the boss maps and the caverns used to be built in the first seconds of play, which cost the most
  rlmUpdate();if(RLM.bt!==T&&!FC.built&&fcOpen())fcBuildStep(3);const made=RLM.bt!==T&&(FC.built||!fcOpen());grassStep(3);/* v111: the grass around you too */
  envUpdate(dt);mfxUpdate(dt);ambUpdate(dt);petUpdate();grassUpdate(dt);nyUpdate(dt);cloudUpdate(dt);clearFix(dt);xmasUpdate(dt);ambient(dt);evUpdate(dt,true);goldUpdate();bqUpdate(dt,true);SB.tick(dt);
  if(SB.st===2&&!SB.q.length||!SB.on)TLW.join=true;
- if(!TLW.join||TL.f%5)return;
- for(;TLW.ui<UIP.length;TLW.ui++){const o=UIP[TLW.ui];if(!o.hF&&o.pn.visible&&o.pn.getWorldPosition(tmp3).distanceTo(headW)<25){uiDraw(o);return;}}// boards near you, one at a time
- if(TLW.k<12){
-  if(!TLW.rt){TLW.rt=new THREE.WebGLRenderTarget(32,32);TLW.rt.texture.colorSpace=THREE.SRGBColorSpace;TLW.rt.isXRRenderTarget=true;/* so it uses the very same shaders as the headset */TLW.cam=new THREE.PerspectiveCamera(75,.5,.05,1200);}
-  const c=TLW.cam,xr=renderer.xr.enabled,rt=renderer.getRenderTarget();c.position.copy(headW);c.rotation.set(0,TLW.k*PI/6,0);c.updateMatrixWorld(true);
-  PF.pre();renderer.xr.enabled=false;try{renderer.setRenderTarget(TLW.rt);renderer.render(scene,c);}finally{renderer.xr.enabled=xr;renderer.setRenderTarget(rt);PF.post();}
-  if(++TLW.k>=12){TLW.rt.dispose();TLW.rt=null;}return;}
- if(made)TLW.rdy=true;}
+ if(!TLW.join||TL.f%2)return;
+ if(!TLW.snd&&AC){TLW.snd=true;thInit();return;}
+ for(;TLW.ui<UIP.length;TLW.ui++){const o=UIP[TLW.ui];if(!o.hF&&o.pn.visible){uiDraw(o);TLW.ui++;return;}}// v113: every board, one at a time, not just the ones near you
+ if(!TLW.q){TLW.q=[];warmAdd(scene);}
+ warmStep(TLW.n,true);if(made&&!TLW.q.length)TLW.rdy=true;}
+// v113: everything in the world is drawn once, a few things at a time, into a tiny picture nobody sees. Before, each thing was sent to the graphics chip
+// the first time you came near it, which froze the picture for a moment while you walked. What is made later (joined scenery, late boss maps) goes through the same queue
+const WL=7;// the drawing layer only this uses
+function warmAdd(g){g.traverse(o=>{if((o.isMesh||o.isSprite||o.isPoints||o.isLine)&&o.layers.mask&&!o.isReflector&&o.material)TLW.q.push(o);});}
+function warmStep(n,adapt){const Q=TLW.q;if(!Q||!Q.length)return;const t0=performance.now(),B=[],V=[];while(Q.length&&B.length<n){const o=Q.pop();if(!o.parent||!o.layers.mask)continue;let r=o;while(r.parent)r=r.parent;if(r!==scene)continue;B.push([o,o.layers.mask,o.frustumCulled]);}
+ if(!B.length)return;
+ if(!TLW.rt){TLW.rt=new THREE.WebGLRenderTarget(32,32);TLW.rt.texture.colorSpace=THREE.SRGBColorSpace;TLW.rt.isXRRenderTarget=true;/* so it uses the very same shaders as the headset */TLW.cam=new THREE.PerspectiveCamera(75,1,.05,1200);TLW.cam.layers.set(WL);}
+ const lights=[];scene.traverseVisible(o=>{if(o.isLight){lights.push([o,o.layers.mask]);o.layers.enable(WL);}});
+ for(const [o] of B){o.layers.enable(WL);o.frustumCulled=false;for(let q=o;q&&q!==scene;q=q.parent)if(!q.visible){V.push(q);q.visible=true;}}
+ const c=TLW.cam,xr=renderer.xr.enabled,rt=renderer.getRenderTarget(),mu=scene.matrixWorldAutoUpdate;camera.getWorldPosition(c.position);c.updateMatrixWorld(true);scene.matrixWorldAutoUpdate=false;renderer.xr.enabled=false;
+ try{renderer.setRenderTarget(TLW.rt);renderer.render(scene,c);}finally{renderer.xr.enabled=xr;renderer.setRenderTarget(rt);scene.matrixWorldAutoUpdate=mu;for(const [o,m,f] of B){o.layers.mask=m;o.frustumCulled=f;}for(const [o,m] of lights)o.layers.mask=m;for(const o of V)o.visible=false;}
+ if(adapt){const ms=performance.now()-t0;if(ms>9)TLW.n=Math.max(2,TLW.n>>1);else if(ms<5)TLW.n=Math.min(80,TLW.n+4);}}
 // after the title: the world fades in from dark
 function tlIn(dt){if(TL.inT<=0||FADE.go)return;TL.inT-=dt;const k=Math.max(0,Math.min(1,TL.inT/.5));FADE.m.material.opacity=k;FADE.m.visible=k>0;}
 $('tosOk').addEventListener('click',()=>{tlAgree();if(running)showMenu();});
@@ -9028,7 +9046,7 @@ renderer.setAnimationLoop((tm,xfr)=>{const pt=performance.now(),vr=renderer.xr.i
  envUpdate(dt);mfxUpdate(dt);ambUpdate(dt);petUpdate();thSound(dt);grassUpdate(dt);nyUpdate(dt);cloudUpdate(dt);clearFix(dt);wallUpdate();xmasUpdate(dt);npUpdate(dt,vr);fcUpdate(dt,vr);fxUpdate(dt);fbanUpdate();trollUpdate(dt,vr);mirUpdate(vr);xevUpdate(dt,vr);bqUpdate(dt,vr);netUpdate(dt,vr);chatVRUpdate(dt,vr);maUpdate(dt,vr);
  ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
- SB.tick(dt);camUpdate(dt,vr);camRender(dt);
+ SB.tick(dt);if(vr&&PF.on&&TLW.q&&TLW.q.length)warmStep(3);camUpdate(dt,vr);camRender(dt);
  tlIn(dt);if(!fbanRender()){if(TL.on)tlRender(dt,vr);else PF.render();}PF.s.js+=performance.now()-pt;});
 }
 </script>
