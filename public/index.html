@@ -4753,7 +4753,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=115;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=117;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -4765,6 +4765,7 @@ const AV_HQ=new THREE.Quaternion(),AV_WQ=new THREE.Quaternion(),AV_FZ=new V3(0,0
 const sanQ=a=>Array.isArray(a)&&a.length===4&&a.every(n=>typeof n==='number'&&isFinite(n)&&Math.abs(n)<=1.01)?a:null;
 function makeAvatar(){const g=new THREE.Group();scene.add(g);const br=mat(0x6b4428),tn=mat(0xe2bf95);
  const body=new THREE.Group();g.add(body);monkeyParts(body,true);
+ g.userData.pfAt=body;// v117: g stays at the middle of the map and only the parts inside it move, so PF.pre has to measure from the body
  const hands=[0,1].map(i=>handModel(g,i===0));
  const arms=[0,1].map(()=>{const a=new THREE.Group();armModel(a,.05);g.add(a);return a;});
  const lb=label(360,80,40);lb.scale.multiplyScalar(1.3);g.add(lb);
@@ -5157,7 +5158,7 @@ function netUpdate(dt,vr){if(!NET.room)return;const room=NET.ch||NET.room;
    if(key!==a.gk){if(a.gbird){scene.remove(a.gbird);a.gbird=null;}a.gk=key;if(key){const b=BY[g[0]];a.gbird=makeBirdJ(b,Math.max(0,Math.min(VARS.length-1,g[1]|0)),Math.max(0,Math.min(2,g[2]|0)));a.gbird.position.fromArray(gp);scene.add(a.gbird);}}
    if(a.gbird){AV_T.fromArray(gp);a.gbird.position.lerp(AV_T,k);a.gbird.rotation.y=sanN(g[4]);a.gbird.scale.setScalar(Math.max(.05,Math.min(1.5,sanN(g[5])||.3)));flap(a.gbird,T,.08,4);}}
   const rb=typeof ps.rb==='string'&&BY[ps.rb]?ps.rb:null,rv=Math.max(0,Math.min(VARS.length-1,sanN(ps.rv)|0)),mp=sanV(ps.mp);
-  const re=Math.max(0,Math.min(2,sanN(ps.re)|0)),key=rb&&mp?rb+':'+rv+':'+re:'';if(key!==a.bk){if(a.bird){scene.remove(a.bird);a.bird=null;}a.bk=key;if(key){const b=BY[rb];a.bird=makeBirdJ(b,rv,re);a.bird.scale.setScalar((b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1));a.bird.userData.fly=!b.walk;a.bird.userData.b=b;scene.add(a.bird);a.mp.fromArray(mp);a.my=sanN(ps.my);}}
+  const re=Math.max(0,Math.min(2,sanN(ps.re)|0)),key=rb&&mp?rb+':'+rv+':'+re:'';if(key!==a.bk){if(a.bird){scene.remove(a.bird);a.bird=null;}a.bk=key;if(key){const b=BY[rb];a.bird=makeBirdJ(b,rv,re);a.bird.scale.setScalar((b.ptero?1.05:b.longLegs?1:1.5)*(b.size||1));a.bird.userData.fly=!b.walk;a.bird.userData.b=b;a.bird.userData.pfAt=a.bird;/* same size as its rider, so the two always come and go together */scene.add(a.bird);a.mp.fromArray(mp);a.my=sanN(ps.my);}}
   if(a.bird&&mp){AV_T.fromArray(mp);a.mp.lerp(AV_T,k);a.bird.position.copy(a.mp);let d=sanN(ps.my)-a.my;d=Math.atan2(Math.sin(d),Math.cos(d));a.my+=d*k;a.bird.rotation.y=a.my;
    const b=a.bird.userData.b;if(b.walk)flap(a.bird,T,.15,6);else flap(a.bird,T,b.ptero?.5:.9,b.ptero?5:14);}
   npPeer(a,ps,dt,k);vcPeer(pr.peer,a,ps.vc===1);a.init=true;}
@@ -8834,7 +8835,7 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
    for(let i=0;i<N.n;i++){const o=i*16,dx=A[o+12]-_s.x,dy=A[o+13]-_s.y,dz=A[o+14]-_s.z;if(dx*dx+dy*dy+dz*dz<D){for(let j=0;j<16;j++)B[k*16+j]=A[o+j];k++;}}
    N.im.count=k;N.im.visible=k>0;N.im.instanceMatrix.needsUpdate=true;}}
  // how big something is (its own space), how many draws it takes, and if it may be skipped at all
- function bound(o){let n=0,no=false;_b.makeEmpty();o.updateWorldMatrix(true,true);_i.copy(o.matrixWorld).invert();
+ function bound(o){if(o.userData.pfAt)return {h:false,no:false,n:1,t:Infinity,r:2.5,c:new V3(),top:0};/* v117: players: a fixed size around their body, wherever they fly (their place was only measured every 20 to 30 s, so a rider who flew off was left out while the bird stayed) */let n=0,no=false;_b.makeEmpty();o.updateWorldMatrix(true,true);_i.copy(o.matrixWorld).invert();
   o.traverse(q=>{if(q.isLight||q.isCamera)no=true;if(q.isMesh||q.isSprite){if(!q.frustumCulled||q.isReflector){no=true;return;}for(let a=q;a!==o;a=a.parent)if(!a.visible)return;if(q.isInstancedMesh){if(!q.boundingBox)q.computeBoundingBox();_b2.copy(q.boundingBox);}else{const g=q.geometry;if(!g.boundingBox)g.computeBoundingBox();_b2.copy(g.boundingBox);}
     if(q.layers.mask)n++;_b2.applyMatrix4(q.matrixWorld);_b.union(_b2);}});
   const e={h:false,no:no||_b.isEmpty()||!n,n,t:T+20+Math.random()*10,r:0,c:new V3(),top:_b.max.y};if(!e.no){_b.getCenter(e.c);e.r=_b.getSize(_c).length()/2;e.c.applyMatrix4(_i);}return e;}
@@ -8860,7 +8861,7 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
   for(const o of [redShell,stars,sunGlow])if(o.visible&&o.material.opacity<.004){o.visible=false;PF.hid.push(o);}
   if(T>PF.lt||T<PF.lt-5){PF.lt=T+1;list();}
   const C=PF.c,V=PF.L[PF.lv],F0=scene.fog.near,F1=Math.max(1,scene.fog.far-F0);PF.sE.value=V.sm;let left=6;for(let i=0;i<C.length;i++){const o=C[i];if(!o.visible||!o.parent)continue;let e=PF.b.get(o);if(!e||T>e.t){if(left>0){left--;const h=e&&e.h;PF.b.set(o,e=bound(o));e.h=!!h;}else if(!e){if(MG.has(o.parent)&&RLM.cur===null){o.visible=false;PF.hid.push(o);}continue;}}if(e.no)continue;/* v112: a part of a boss map that isn't sorted out yet waits a moment instead of flashing up */
-   _c.copy(e.c).applyMatrix4(o.matrixWorld);const D=_c.distanceTo(_s),r=e.r,h=e.h?1.08:1,far=(D-r)*h;/* v112: what is hidden comes back a little closer than where it went away, so nothing flickers when you stand on the line */
+   _c.copy(e.c).applyMatrix4((o.userData.pfAt||o).matrixWorld);const D=_c.distanceTo(_s),r=e.r,h=e.h?1.08:1,far=(D-r)*h;/* v112: what is hidden comes back a little closer than where it went away, so nothing flickers when you stand on the line */
    /* v114: how much of its own colour is left in the mist counts too, and big things only go once the mist has nearly covered them */
    const mist=Math.max(.15,Math.min(1,1-(far-F0)/F1));
    if(o.userData.pfSm?far>V.sm:r*mist<(o.isSprite||o.material&&o.material.map&&!o.userData.sbNo?.013:.009+.0005*Math.min(e.n,30))*V.k*D*h||mist<.17&&e.top<25&&_s.y<60){o.visible=false;PF.hid.push(o);e.h=true;}else e.h=false;}};
