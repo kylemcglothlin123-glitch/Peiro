@@ -6403,7 +6403,7 @@ function apStyles(NI,mtL,xs){const B=(geo,col,q,a,y,b,s,e=0,r)=>{const [x,z]=q.L
  M.bone={...M.dead,wall(q,i,h){for(let k=0;k<5;k++){const H=(3.4+AR3(i*5+k)*1.6)*h;B(GY,0xe8e0d0,q,.4,H/2,(k-2)*.72,[.24,H,.24],0,[0,(AR3(i+k)-.5)*.14]);for(const b of[-.16,.16])B(GS0,0xf4ecdc,q,.4,H+.05,(k-2)*.72+b,[.26,.26,.26]);}B(GB,0x3a3440,q,.9,1.4*h,0,[.4,2.8*h,3.5]);if(i%3===0){B(GS0,0xf0e8d8,q,.1,4.8*h,0,[.7,.65,.7]);for(const b of[-.26,.26])B(GS0,0xb07aff,q,-.48,4.85*h,b,[.14,.18,.18],0x5030a0);}},over:M.valley.over};
  M.shell={...M.lagoon,ball:'beach',wall(q,i,h){for(let k=0;k<5;k++)B(bld,[0xf6f0ff,0xffd8e8,0xdff0ff][(i+k)%3],q,.6+Math.abs(k-2)*.2,.1,(k-2)*.3,[1.4,(5-Math.abs(k-2)*.5)*h,.9],0,[0,0]);for(const b of[-1.5,1.5])B(bld,0xffe8d8,q,.7,.1,b,[1.3,3.4*h,.8]);B(GS,0xffffff,q,-.4,.5,1.2,[.42,.42,.42],0x302838);B(GD,0xe8d8b0,q,1,.6,0,[1.4,1.3,2]);}};
  M.wave={...M.lagoon,wall(q,i,h){for(let k=0;k<3;k++)B(GB,[0x2a84c0,0x3a9ad8,0x5ab8e8][k],q,1.1-k*k*.32,(.9+k*1.5)*h,0,[1.7-k*.3,1.7*h,3.6],[0x06203a,0x0a2a48,0x103850][k],[0,k*.2]);for(let k=0;k<4;k++)B(GS0,0xffffff,q,-.2-(k%2)*.3,(4.9+(k%2)*.2)*h,(k-1.5)*.9,[.7,.42,.62]);}};
- {const Q=apShells();for(const k in Q){M[k].sh=Q[k];M[k].n=Q[k].n;}}
+ {const Q=apShells();for(const k in Q){M[k].sh=Q[k];}}
  return M;}
 // the things that roll across a path: [radius, mesh]
 function apBall(k,c){const g=new THREE.Group(),A=(geo,col,s,p,e=0,r)=>P(geo,mat(col,e),s,p||[0,0,0],g,r);let r=1;
@@ -6831,11 +6831,11 @@ function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat 
   TR2.forEach((q,n)=>{const pts=q.map(([f,s])=>LP(f,s));ribbon(pts,2.4,.05+n*.003,pm);for(let i=3;i<pts.length-2;i+=5){const [x,z]=pts[i],[x2,z2]=pts[i+1],l=Math.hypot(x2-x,z2-z)||1,sd=i%2?1:-1,px=x-(z2-z)/l*1.8*sd,pz=z+(x2-x)/l*1.8*sd;
    NI(GY,0x3a2a1a,[px,.8,pz],[.07,1.6,.07]);NI(GD,E[0],[px,1.8,pz],[.2,.26,.2],null,E[1]);xs(px,pz,.1,2);}});}
  // v119: the path to the big boss and the short ones to the mini bosses (see apStyles)
- {const lq={},ST=apStyles(NI,mtL,xs),own=ST[k==='jungle'?R.tk:k]?(k==='jungle'?R.tk:k):'meadow',S=ST[own],o={NI,LP,W,mtL,XS,lq,g};R.apn=S.n;R.ap=null;const ap=[apBuild(R,{n:S.n,main:1,lq:[]},{...o,S,pts:MP,cx:-ex*16,cz:-ez*16,rad:20.8,hw:APH,h:1,forms:S.f,main:1})];yield;
-  const L2=APE[R.el].map((q,j,A)=>q===own?A[4]:q);for(let j=0;j<4;j++){const q=ST[L2[j]],F=[q.lq?'stones':'zig','sweep',q.lq?'raise':'jets',q.jet?'jets':'zig'],[mx,mz]=LP(...RLM.ML[j]);ap.push(apBuild(R,{n:q.n,lq:[]},{...o,S:q,pts:apCat(APM[j],7),cx:mx,cz:mz,rad:14.6,hw:4,h:.72,forms:[F[j]]}));yield;}
+ {const lq={},ST=apStyles(NI,mtL,xs),own=ST[k==='jungle'?R.tk:k]?(k==='jungle'?R.tk:k):'meadow',S=ST[own],o={NI,LP,W,mtL,XS,lq,g};R.apn=S.sh?S.sh.n:S.n;R.ap=null;const ap=[apBuild(R,{n:R.apn,main:1,lq:[]},{...o,S,pts:MP,cx:-ex*16,cz:-ez*16,rad:20.8,hw:APH,h:1,forms:S.f,main:1})];yield;
+  const L2=APE[R.el].map((q,j,A)=>q===own?A[4]:q);for(let j=0;j<4;j++){const q=ST[L2[j]],F=[q.lq?'stones':'zig','sweep',q.lq?'raise':'jets',q.jet?'jets':'zig'],[mx,mz]=LP(...RLM.ML[j]);ap.push(apBuild(R,{n:q.n,lq:[]},{...o,S:{...q,sh:null}/* the mini bosses' paths stay as they were for now */,pts:apCat(APM[j],7),cx:mx,cz:mz,rad:14.6,hw:4,h:.72,forms:[F[j]]}));yield;}
   for(const kk in lq){const A=AQL[kk],bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(lq[kk],3));bg.computeVertexNormals();const m=new THREE.Mesh(bg,waterMat(A.c,{e:A.e,lava:A.l}));m.userData.sbNo=1;m.userData.nocol=true;g.add(m);}
   // the path's name over its gate, and the start of the way to it
-  const l=label(900,110,64);l.set(S.n,'#ffd23a');{const [x,z]=LP(APF[0]+4,0);l.position.set(x,k==='canyon'||k==='parrot'||k==='toucan'||k==='night'||S.sh?15.5:9.6,z);}l.scale.multiplyScalar(5.4);g.add(l);R.ap0=ap;
+  const l=label(900,110,64);l.set(R.apn,'#ffd23a');{const [x,z]=LP(APF[0]+4,0);l.position.set(x,k==='canyon'||k==='parrot'||k==='toucan'||k==='night'||S.sh?15.5:9.6,z);}l.scale.multiplyScalar(5.4);g.add(l);R.ap0=ap;
   for(const sd of[-1,1]){const [x,z]=LP(APF[0]+2.4,sd*7.4),d=BOSSES.find(q=>q.realm===R.k)||{color:0xffd23a,accent:0xffffff};NI(GY,0x3a3236,[x,3.2,z],[.12,6.4,.12]);NI(GB,d.color,[x,4.7,z],[1.5,2.8,.06],[0,Math.atan2(ex,ez),0]);NI(GB,d.accent,[x,3.3,z],[1.5,.22,.08],[0,Math.atan2(ex,ez),0]);xs(x,z,.15,6);}}
  yield;
  // a camp half way along the path to the big boss: a fire and log seats. If the big boss knocks you out you wake up here. Anywhere else in this map: at the front (R.camp0)
