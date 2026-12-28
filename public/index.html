@@ -2924,7 +2924,7 @@ function elemKit(bird,d){const {body,hd,wings:W}=bird.userData,e=d.el,ac=d.accen
  else{const C=[mat(ac,gl(.3)),mat(0xff7a8a,0x401018),mat(0xbff4ff,0x1a4a5a)];
   back((k,z,y)=>{for(const s of[-1,0,1])P(GY,C[k%2],[.03,.3-Math.abs(s)*.06,.03],[s*.07,y+.12,z],body,[-.3,0,-s*.6]);P(GS0,C[2],[.07,.07,.07],[k%2?.2:-.2,y,z],body);});
   for(let k=0;k<5;k++)P(GY,C[1],[.025,.24,.025],[(k-2)*.06,.32,-.04],hd,[-.2,0,-(k-2)*.35]);wing((w,s,i,x)=>P(GS0,C[2],[.09,.04,.24],[x,.04,-.22],w));}}
-// ---------- v123: NEW BOSS BODIES (Kyle: "make new boss models"). Every one was sculpted in Blender and has its own shape: maps/bosses.bin holds them all.
+// ---------- v124: NEW BOSS BODIES (Kyle: "make new boss models"). Every one was sculpted in Blender and has its own shape: maps/bosses.bin holds them all.
 // A body is a handful of parts that turn on their own: body, hd (head), wings, legs. The names are the same as on makeBird's birds, so every attack and every walk works on them.
 // A boss that isn't in the file, or a file that won't load, keeps the old bird.
 const BM={m:null};
@@ -4996,7 +4996,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=123;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=124;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
