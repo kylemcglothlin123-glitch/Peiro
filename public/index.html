@@ -4759,7 +4759,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=119;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=120;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -6403,6 +6403,7 @@ function apStyles(NI,mtL,xs){const B=(geo,col,q,a,y,b,s,e=0,r)=>{const [x,z]=q.L
  M.bone={...M.dead,wall(q,i,h){for(let k=0;k<5;k++){const H=(3.4+AR3(i*5+k)*1.6)*h;B(GY,0xe8e0d0,q,.4,H/2,(k-2)*.72,[.24,H,.24],0,[0,(AR3(i+k)-.5)*.14]);for(const b of[-.16,.16])B(GS0,0xf4ecdc,q,.4,H+.05,(k-2)*.72+b,[.26,.26,.26]);}B(GB,0x3a3440,q,.9,1.4*h,0,[.4,2.8*h,3.5]);if(i%3===0){B(GS0,0xf0e8d8,q,.1,4.8*h,0,[.7,.65,.7]);for(const b of[-.26,.26])B(GS0,0xb07aff,q,-.48,4.85*h,b,[.14,.18,.18],0x5030a0);}},over:M.valley.over};
  M.shell={...M.lagoon,ball:'beach',wall(q,i,h){for(let k=0;k<5;k++)B(bld,[0xf6f0ff,0xffd8e8,0xdff0ff][(i+k)%3],q,.6+Math.abs(k-2)*.2,.1,(k-2)*.3,[1.4,(5-Math.abs(k-2)*.5)*h,.9],0,[0,0]);for(const b of[-1.5,1.5])B(bld,0xffe8d8,q,.7,.1,b,[1.3,3.4*h,.8]);B(GS,0xffffff,q,-.4,.5,1.2,[.42,.42,.42],0x302838);B(GD,0xe8d8b0,q,1,.6,0,[1.4,1.3,2]);}};
  M.wave={...M.lagoon,wall(q,i,h){for(let k=0;k<3;k++)B(GB,[0x2a84c0,0x3a9ad8,0x5ab8e8][k],q,1.1-k*k*.32,(.9+k*1.5)*h,0,[1.7-k*.3,1.7*h,3.6],[0x06203a,0x0a2a48,0x103850][k],[0,k*.2]);for(let k=0;k<4;k++)B(GS0,0xffffff,q,-.2-(k%2)*.3,(4.9+(k%2)*.2)*h,(k-1.5)*.9,[.7,.42,.62]);}};
+ {const Q=apShells();for(const k in Q){M[k].sh=Q[k];}}
  return M;}
 // the things that roll across a path: [radius, mesh]
 function apBall(k,c){const g=new THREE.Group(),A=(geo,col,s,p,e=0,r)=>P(geo,mat(col,e),s,p||[0,0,0],g,r);let r=1;
@@ -6424,6 +6425,76 @@ const APF=[88,5],APH=5.2,apS=f=>f>APF[0]||f<APF[1]?0:9*Math.sin((APF[0]-f)/(APF[
 const APM=[[[80,25],[66.2,37.1]],[[68.7,-35.6],[54.4,-47.4]],[[-31.5,-60],[-46,-52.3]],[[-24.7,41.6],[-39.7,48.4]]],
  APT=[[[99,3],[92,15],[80,25]],[[99,-3],[89,-20],[79,-27],[68.7,-35.6]],[[79,-27],[62,-25],[40,-27],[20,-36],[6,-58],[-14,-65],[-31.5,-60]],[[92,15],[74,19],[50,21],[20,27],[-6,35],[-24.7,41.6]]];
 const apCat=(P0,n)=>{const v=P0.map(p=>new V3(p[0],0,p[1]));return new THREE.CatmullRomCurve3(v,false,'centripetal').getSpacedPoints(n).map(p=>[p.x,p.z]);};
+// ---------- v120: YOU GO THROUGH THE INSIDE OF SOMETHING (Kyle's videos: closed in, big things over your head, pools of coloured light, one big room on the way) ----------
+// A style with an sh has its path inside one closed shape that is painted corner by corner (one mesh per path, no extra lights or shadows):
+// h/mh: how high it is in the narrow parts and in the big room half way, pt: the cross section (a 0 = left floor, .5 = top, 1 = right floor) as [x, y], c: the colour of a face, gl: its own glow,
+// open: true where the sky shows through, sd: how dark the plain colour is, amb: soft light everywhere, lt: the painted pools of light [metres in, sideways, up, reach, colour, strength], deco: things that stand and hang inside.
+const AP2=PI*2,apBump=(d,m,w)=>Math.exp(-(((d-m)/w)**2));
+function apShells(){const arc=(w,h,a,p=1)=>[-Math.cos(a*PI)*w,Math.pow(Math.max(0,Math.sin(a*PI)),p)*h],every=(LN,s,f,o=s/2)=>{const L=[];let i=0;for(let d=o;d<LN;d+=s)L.push(...f(d,i++));return L;};
+ return {
+ swamp:{n:'The Hollow Giant',out:0x4a3a28,h:9.4,mh:15,sd:.5,amb:[0x6a8a3a,.16],/* inside a giant fallen tree */
+  pt(a,w,h,d,i,j){const [x,y]=arc(w+.7,h,a,.75),r=j%2?.95:0,k=Math.sin(d*.33+j*1.7)*.22;return [x*(1+(k-r)/w),y*(1+(k-r)/h)];},
+  J:18,c:(a,d,i,j)=>j%2?[0x8a6236,0x9a7044,0x7c5830][(j+(i/5|0))%3]:[0x4a3220,0x5a3e26][(i/3|0)%2],open:(a,d,i,j)=>{const q=AR3((i/4|0)*5+3);return a>.28&&a<.72&&i%8>1&&i%8<5&&Math.abs(a-(.38+q*.24))<.085;},
+  fl:(i,j)=>[0x6a5030,0x5a4428,0x4e5a2c][(i+j*2)%3],
+  lt:LN=>[...every(LN,7.6,(d,i)=>[[d,i%2?-4.6:4.6,2.4,7.5,[0x7aff5a,0x4affc0,0xc8ff5a][i%3],1.05]]),...every(LN,14.5,(d,i)=>[[d,0,9,8,0xffd27a,.75]],7),[LN/2,-6,6,15,0x58ffc8,1.1]],
+  deco(A){const {B,LN,HW,top}=A;/* torn wood round the opening, and roots */if(A.main)for(let k=0;k<15;k++){const t=(k+.5)/15*PI,w=HW(0)+1.3;B(GC,k%2?0x5a3e26:0x7a5836,-.9-AR3(k)*.8,-Math.cos(t)*w,Math.sin(t)**.75*10.2,[.75,3+AR3(k+5)*3,.75],0x100a04,[-.0,t-PI/2]);if(k<3||k>11)B(GY,0x4a3220,-2.6-k%3,-Math.cos(t)*(w+2.4),.5,[.55,6.5,.55],0,[(k<3?1:-1)*.5,PI/2]);}for(let d=3,i=0;d<LN-2;d+=3.8,i++){const sd=i%2?-1:1,w=HW(d);/* shelf mushrooms up the wall */for(let k=0;k<3;k++){const y=1.6+k*1.5,c=[0x9aff6a,0x5affd0,0xd8ff7a][(i>>1)%3];B(GS,c,d+k*.8,sd*(w+.35-k*k*.12),y,[1.25-k*.22,.26,1.1-k*.2],[0x3a8a20,0x1a8a68,0x6a8a20][(i>>1)%3]);B(GS0,0xf0e6d0,d+k*.8,sd*(w+.35-k*k*.12),y-.16,[1-k*.2,.14,.9-k*.2],0x20301a);}
+    for(let k=0;k<4;k++){const o=(AR3(i*4+k)-.5)*w*1.5,l=1.2+AR3(i+k*9)*2.2;B(GY,k%2?0x9ab86a:0x6f9a4a,d+k*.7,o,top(d,o)-l/2-.2,[.06,l,.06],0x182808);if(k===1)B(GS0,0xd8ff8a,d+k*.7,o,top(d,o)-l-.3,[.2,.28,.2],0x7aa830);}
+    if(i%3===2){const o=-sd*(w-.2);for(let k=0;k<4;k++)B(GY,0x4a3420,d+k*.35,o*(1-k*.05),1.2+k*1.9,[.36-k*.05,2.5,.36-k*.05],0,[0,sd*(.05+k*.17)]);}}
+   /* the big room: a giant glowing mushroom you walk under */const m=LN/2,o=-(HW(m)-4.2);for(let k=0;k<6;k++)B(GY,0xe8dcc0,m+Math.sin(k*.5)*.4,o+Math.sin(k*.6)*.5,.9+k*1.5,[1.3-k*.09,1.7,1.3-k*.09],0x2a3a28);B(GS,0x3ae0b0,m,o,9.7,[5.4,2.5,5.4],0x127a5c);B(GY,0xb8ffe8,m,o,9.35,[5,.2,5],0x3a9a7c);for(let k=0;k<11;k++){const t=k*2.4,r=1.2+k%4*1;B(GS0,0xe8fff4,m+Math.cos(t)*r,o+Math.sin(t)*r,9.75+2.42*Math.sqrt(1-(r/5.4)**2),[.55,.2,.55],0x5a9a80);}
+   for(let k=0;k<14;k++){const t=k/14*AP2;B(GY,0x8affd0,m+Math.cos(t)*4.6,o+Math.sin(t)*4.6,8.6-(k%3)*.35,[.04,1.5+(k%3)*.7,.04],0x2a9a70);}A.solid(m,o,1.5,9);}},
+ canyon:{n:'The Slot Canyon',out:0xb86a40,h:13,mh:17,sd:.62,amb:[0xb04a20,.2],/* waves of striped stone that lean in until only a crack of sky is left */
+  pt(a,w,h,d,i,j){const sd=a<.5?-1:1,t=1-Math.abs(a-.5)*2,y=Math.pow(t,1.08)*h,k=t*t*(3-2*t),q=Math.sin(d*.16+sd*.9)*2.2*k,wv=Math.sin(y*.95+d*.3+sd)*.75+Math.sin(y*.42-d*.17)*.7;return [sd*(w+.45+(t<.12?0:Math.max(-.1,.7+wv*.8))*Math.min(1,t*3)-k*(w-1.5))+q,y];},J:18,
+  c:(a,d,i,j,y)=>[0xd8743a,0xf0a860,0xb84a30,0xe88a48,0xa03c34,0xf4bc7c][Math.floor(y*.95+Math.sin(d*.13)*1.3+Math.sin(d*.31)*.5+20)%6],open:(a,d,i)=>Math.abs(a-.5)<.055&&i%9>1,
+  fl:(i,j)=>[0xe09a5c,0xdc9254,0xe4a062][(i+j)%3],
+  lt:LN=>[...every(LN,11,(d,i)=>[[d,(i%3-1)*2,9.5,8.5,0xffa040,1.15],[d+1.5,(i%3-1)*2.4,.2,3.6,0xfff0b0,1.5]],8),...every(LN,13,(d,i)=>[[d,i%2?-5:5,1.5,7,0xb03a8a,.5]],3),[LN/2,-3,0,9,0xffe08a,1.3],[LN/2,0,13,12,0xffb050,1.1]],
+  deco(A){const {B,LN,HW}=A;for(let d=4,i=0;d<LN-2;d+=5.2,i++){const sd=i%2?-1:1,w=HW(d);for(let k=0;k<3;k++)B(GD,[0xb85a3a,0xe0a868,0xa8483a][k],d+k*.9,sd*(w-.1-k*.2),.3+k*.05,[.9-k*.2,.7-k*.12,.8]);}
+   /* stones stuck in the crack above */for(const f of[.2,.36,.7,.86]){const d=f*LN,y=A.top(d,0)*.74;B(GD,0xc86a40,d,.3,y,[2.7,1.5,1.9]);B(GD,0xe8a868,d+1.5,-.7,y+1,[1.2,.9,1.1]);}
+   /* the big room: sunlight on a lonely twisted tree */const m=LN/2,o=-(HW(m)-4);for(let k=0;k<5;k++)B(ENTG.hex,[0xb85a3a,0xe8a060,0xc86a40,0xf0b878,0xb85a3a][k],m,o,.2+k*.42,[4-k*.55,.46,4-k*.55],0,[k*.4]);for(let k=0;k<6;k++)B(GY,0x7a5236,m+Math.sin(k*.9)*.45,o+Math.cos(k*.8)*.4,2.6+k*.95,[.52-k*.06,1.15,.52-k*.06],0x180c04,[k,.25*Math.sin(k*1.4)]);for(let k=0;k<9;k++){const t=k*2.4,r=1+k%3*.9;B(GS0,[0xff8a3a,0xffb84a,0xf06a3a][k%3],m+Math.cos(t)*r,o+Math.sin(t)*r,7.8+k%4*.55,[1.5,.75,1.4],0x3a1804);}A.solid(m,o,3.3,2.1);}},
+ cinder:{n:'The Dragon Furnace',out:0x26222a,h:10.5,mh:17,sd:.5,amb:[0xff3a08,.05],/* organ pipes of black stone over a river of lava */
+  pt(a,w,h,d,i,j){const s=AR3((i>>1)*31+j*7),t=Math.sin(a*PI),e=a<.5?-1:1,o=Math.abs(a-.5)*2;if(o>.42){const y=Math.pow((1-o)/.58,1.1)*h*.72;return [e*(w+.35+s*.85+Math.max(0,y-3)*.03),y];}return [e*(o/.42)*(w+.5),h*(.8+.2*(1-(o/.42)**2))-s*2.3];},J:20,
+  c:(a,d,i,j)=>[0x2e2a34,0x3c3642,0x26232c,0x464050][(i*3+j*5+(i>>1))%4],gl:(a,d,i,j)=>AR3((i>>1)*13+j*29)>.93&&Math.abs(a-.5)>.15?0xff5a0a:0,open:(a,d,i,j)=>Math.abs(a-.5)<.13&&i%14>9,
+  fl:(i,j)=>[0x3a363e,0x2c2a30,0x443c44][(i*2+j)%3],
+  lt:LN=>[...every(LN,6.2,(d,i)=>[[d,i%2?-4.4:4.4,.2,7.4,0xff4a0a,1.35]]),...every(LN,17,(d,i)=>[[d,0,9,7,0xffb040,.55]],9),[LN/2,-7,6,15,0xff9a3a,2]],
+  deco(A){const {B,LN,HW,top}=A;/* you walk in through a dragon's jaws */if(A.main){const w=HW(0);for(let k=0;k<9;k++){const t=(k+.5)/9*PI,q=k===4?1.25:1;B(GC,0xf0e2cc,-.9,-Math.cos(t)*(w-.1),Math.sin(t)*8.6-.5,[.62*q,2.9*q,.62*q],0x4a2410,[0,t+PI/2]);}for(const s2 of[-1,1]){B(GD,0x4a4250,-.6,s2*3.4,11.3,[1.6,1.2,2.4]);B(GS0,0xffc82a,-2.2,s2*3.3,11.5,[1.1,.85,.5],0xe89a10);B(GB,0x1a161e,-2.7,s2*3.3,11.5,[.24,1.4,.24]);B(GB,0x4a4250,-1.9,s2*3.4,12.6,[3,.6,1.6],0,[0,s2*.3]);B(GC,0x9a8a90,1,s2*5.2,13.8,[1.1,6,1.1],0,[0,-s2*.6]);for(let k=0;k<3;k++)B(GC,0x3c3642,2+k*3,s2*1.2,11.6-k*.3,[.8,2.6-k*.4,.8]);}}for(let d=2.5,i=0;d<LN-2;d+=2.7,i++){const w=HW(d);for(const o of[-.62,.1,.68]){const x=o*w+(AR3(i*3+o)-.5)*1.6,l=1+AR3(i*7+o)*2.4;B(ENTG.hex,i%2?0x2c2a30:0x3a363e,d,x,top(d,x)-l/2+.3,[.62,l,.62]);if((i+(o>0))%4===0)B(ENTG.hex,0xff7a1a,d,x,top(d,x)-l+.28,[.5,.12,.5],0xd84000);}
+     if(i%3===0){const sd=i%2?-1:1;for(let k=0;k<3;k++)B(ENTG.hex,k%2?0x3a363e:0x2c2a30,d+k*.85,sd*(w-.05+k%2*.3),(1.5+k%2*.9)/2,[.62,1.5+k%2*.9,.62]);}}
+   /* the big room: a stone dragon head with lava pouring out of its mouth */const m=LN/2,w=HW(m),o=-(w-1.1);const K=(g2,c,z,x,y,s,e,r)=>B(g2,c,m+z*1.45,o+x*1.45,(y-4)*1.45+4.6,s.map(v=>v*1.45),e,r);K(GB,0x6a5a68,0,-.4,8.2,[4.4,3,5.2]);K(GB,0x7c6a78,0,1.9,7.7,[3.4,1.7,4]);K(GB,0x5c4c5a,0,1.4,4.9,[3,.8,3.6],0,[0,-.18]);for(const s of[-1,1]){K(GC,0x5a5260,s*1.9,-1.4,10.6,[.8,4.2,.8],0,[0,.75]);K(GB,0x2a2430,s*1.75,1.2,9,[2.6,.5,1.2],0,[0,-.2]);K(GS0,0xffd23a,s*1.95,1.5,8.45,[.5,.42,.5],0xe89a10);for(let k=0;k<3;k++){K(GC,0xe8d8c0,s*1.6,1.3+k*.9,6.5,[.24,.95,.24],0x301408,[0,PI]);K(GC,0xe8d8c0,s*1.4,1.2+k*.75,5.6,[.2,.7,.2],0x301408);}K(GS0,0xff8a2a,s*.7,3.6,8.1,[.24,.24,.3],0xc84000);}A.fall(2,m,o+4,6.6,3.6);A.pool('lava',m,o+4.2,3.4);}},
+ icecave:{n:'The Frozen Giant',out:0xd8ecf8,h:9.6,mh:16,sd:.42,amb:[0x1a6ad8,.3],/* inside a glacier: smooth blue scoops with the light coming through */
+  pt(a,w,h,d,i,j){const [x,y]=arc(w+.5,h,a,.7),k=.95*Math.abs(Math.sin(d*.42+Math.sin(a*9)*.9))*Math.abs(Math.sin(a*PI*4.5+d*.13))*Math.min(1,y);return [x*(1+k/w),y*(1+k/h)];},J:20,ds:1.4,
+  c:(a,d,i,j)=>[0x5ab8f0,0x3a90e0,0x88d8ff,0x4aa4ea,0xb8ecff][Math.floor(3+2.4*Math.sin(a*PI*4.5+d*.13)+Math.sin(d*.42)*1.4+20)%5],open:(a,d,i,j)=>Math.abs(a-.5)<.06&&i%22>17,
+  fl:(i,j)=>[0xcfeaff,0xb8dcf8,0xe4f4ff][(i+j*2)%3],
+  lt:LN=>[...every(LN,8,(d,i)=>[[d,(i%3-1)*3,9.5,8.5,[0x38d8ff,0x5a8aff,0x9a6aff][i%3],.95]]),...every(LN,9.5,(d,i)=>[[d,i%2?-5:5,1,5.5,[0x2affd8,0x8a6aff][i%2],.7]],3),[LN/2,-7,6,15,0x5affea,.95]],
+  deco(A){const {B,LN,HW,top}=A,{cry}=ENTG;/* big claws of ice round the opening */if(A.main)for(const s2 of[-1,1])for(let k=0;k<4;k++)B(cry,k%2?0xe8f8ff:0xa8dcff,-1-k*1.3,s2*(HW(0)+1.6+k*1.1),-.4,[1.5-k*.2,11-k*2.3,1.5-k*.2],0x143a60,[k,s2*(.12-k*.02)]);for(let d=2.5,i=0;d<LN-2;d+=2.4,i++){const w=HW(d);for(let k=0;k<3;k++){const o=(AR3(i*3+k)-.5)*w*1.7,l=.7+AR3(i+k*11)*2.3;B(GC,k%2?0xdff6ff:0x9fe0ff,d+k*.5,o,top(d,o)-l/2+.25,[.12+l*.09,l,.12+l*.09],[0x1a5a90,0x2a4aa0,0x1a7a90][k],[0,PI]);}
+     if(i%4===1){const sd=i%8===1?-1:1;for(let k=0;k<4;k++)B(GC,[0xe8f8ff,0x9fd8ff][k%2],d+(k-1.5)*.6,sd*(w-.1-k%2*.3),.8+k%2*.4,[.34,1.6+k%2,.34],0x1a4a80,[k,sd*.12]);}}
+   /* the big room: a giant bird asleep inside the ice */const m=LN/2,o=-(HW(m)-3.3);A.ice(m,o);for(let k=0;k<9;k++){const t=k/9*AP2;B(cry,k%2?0xbfe8ff:0x8accff,m+Math.cos(t)*4.4,o+Math.sin(t)*3.7,-.3,[.8,1.6+AR3(k)*1.8,.8],0x1a4a88,[k,(AR3(k+3)-.5)*.5]);}A.solid(m,o,3.6,9);}}};}
+// builds that shape round a path. at: a spot on it, HW: half its width there, LN: its length
+function apShell(R,st,o,at,HW,LN){const {S,NI,XS,W,g,main}=o,H=S.sh,k0=main?1:.72,J=H.J||14,m=Math.max(4,Math.round(LN/(H.ds||1.9))),ht=d=>(H.h+(main?(H.mh-H.h)*apBump(d,LN/2,9):0))*k0,V=(d,x)=>{const p=at(d);return [p.x+p.tz*x,p.z-p.tx*x];};
+ const hx=h=>{const c=new THREE.Color(h);return [c.r,c.g,c.b];},C=new Map(),col=h=>{let c=C.get(h);if(!c)C.set(h,c=hx(h));return c;};
+ const LT=H.lt(LN).map(l=>{const w=HW(l[0]),[x,z]=V(l[0],Math.max(-w,Math.min(w,l[1])));return [x,l[2]*k0,z,l[3],col(l[4]),l[5]];}),am=col(H.amb[0]).map(v=>v*H.amb[1]);
+ // the painted light at a point, on a surface of colour c
+ const lit=(x,y,z,c)=>{let r=am[0],gg=am[1],b=am[2];for(const l of LT){const dx=x-l[0],dy=y-l[1],dz=z-l[2],q=dx*dx+dy*dy+dz*dz,R2=l[3]*l[3];if(q>=R2)continue;const f=(1-q/R2)**2*l[5];r+=l[4][0]*f;gg+=l[4][1]*f;b+=l[4][2]*f;}return [r*(.1+c[0]*.9),gg*(.1+c[1]*.9),b*(.1+c[2]*.9)];};
+ const PO=[],CO=[],GL=[],tri=(a,b,c,cl,sh,gl)=>{for(const p of[a,b,c]){PO.push(p[0],p[1],p[2]);CO.push(cl[0]*sh,cl[1]*sh,cl[2]*sh,1);const l=gl===0?[0,0,0]:gl||lit(p[0],p[1],p[2],cl);GL.push(Math.min(1,l[0]),Math.min(1,l[1]),Math.min(1,l[2]),0);}};
+ // the corners inside and outside
+ const I=[],O=[];for(let i=0;i<=m;i++){const d=i/m*LN,w=HW(d),h=ht(d),a=[],b=[];for(let j=0;j<=J;j++){const t=j/J,[x,y]=H.pt(t,w,h,d,i,j),n=1.3*k0,q=V(d,x),q2=V(d,x-Math.cos(t*PI)*n);a.push([q[0],Math.max(-.1,y),q[1]]);b.push([q2[0],Math.max(-.1,y+Math.sin(t*PI)*n),q2[1]]);}I.push(a);O.push(b);}
+ const op=(i,j)=>i<0||i>=m||(j>=0&&j<J&&!!(H.open&&H.open((j+.5)/J,(i+.5)/m*LN,i,j))),oc=col(H.out),oc2=oc.map(v=>v*.8);
+ for(let i=0;i<m;i++)for(let j=0;j<J;j++){if(op(i,j))continue;const d=(i+.5)/m*LN,a=(j+.5)/J,A=I[i][j],B=I[i+1][j],D=I[i][j+1],E=I[i+1][j+1],y=(A[1]+E[1])/2,cl=col(H.c(a,d,i,j,y)),e=H.gl&&H.gl(a,d,i,j),ge=e?col(e):undefined;
+  if((i+j)%2){tri(A,D,B,cl,H.sd,ge);tri(B,D,E,cl,H.sd,ge);}else{tri(A,E,B,cl,H.sd,ge);tri(A,D,E,cl,H.sd,ge);}
+  const a2=O[i][j],b2=O[i+1][j],d2=O[i][j+1],e2=O[i+1][j+1],o2=(i*3+j)%4?oc:oc2;tri(a2,b2,d2,o2,1,0);tri(b2,e2,d2,o2,1,0);
+  // the thickness, where there's a hole or an end
+  for(const [no,p,q,p2,q2] of[[op(i-1,j),A,D,a2,d2],[op(i+1,j),B,E,b2,e2],[j>0&&op(i,j-1),A,B,a2,b2],[j<J-1&&op(i,j+1),D,E,d2,e2]])if(no){tri(p,q,q2,cl,.8);tri(p,q2,p2,cl,.8);tri(p,q2,q,cl,.8);tri(p,p2,q2,cl,.8);}}
+ // the floor
+ for(let i=0;i<m;i++)for(let j=0;j<6;j++){const F=(u,v)=>{const d=u/m*LN,w=HW(d)+1.5,[x,z]=V(d,(v/3-1)*w);return [x,.055,z];},A=F(i,j),B=F(i+1,j),D=F(i,j+1),E=F(i+1,j+1),cl=col(H.fl(i,j));tri(A,B,D,cl,H.sd);tri(B,E,D,cl,H.sd);}
+ {const bg=new THREE.BufferGeometry(),q=(L,n)=>{const u=new Uint16Array(L.length);for(let i=0;i<u.length;i++)u[i]=Math.round(Math.min(1,L[i])*65535);return new THREE.BufferAttribute(u,n,true);};bg.setAttribute('position',new THREE.Float32BufferAttribute(PO,3));bg.setAttribute('color',q(CO,4));bg.setAttribute('glow',q(GL,4));bg.computeBoundingSphere();
+  const me=new THREE.Mesh(bg,bakeMat());me.name='apShell';me.userData.sbNo=1;me.userData.nocol=true;me.matrixAutoUpdate=false;g.add(me);}
+ // things inside get the same painted light (in a few steps, so they still join into big meshes)
+ const top=(d,x)=>{const w=HW(d),h=ht(d);let b=0;for(let j=1;j<J;j++){const p=H.pt(j/J,w,h,d,Math.round(d/LN*m),j);if(Math.abs(p[0]-x)<w/J*2.4&&p[1]>b)b=p[1];}return b||h*.8;},st5=v=>Math.round(Math.min(1,v)*12)/12,tc=new THREE.Color(),put=(geo,c,x,y,z,s,r,e)=>{const cl=col(c),l=lit(x,y,z,cl),ec=col(e||0);tc.setRGB(cl[0]*(H.sd+.15),cl[1]*(H.sd+.15),cl[2]*(H.sd+.15));const c2=tc.getHex();tc.setRGB(...l.map((v,i)=>v*.8+ec[i]).map(v=>Math.sqrt(Math.max(0,Math.min(1,v)))).map(v=>st5(v)**2));NI(geo,c2,[x,y,z],s,r,tc.getHex());};
+ if(H.deco){const q0=d=>{const p=at(d);return apQ(p.x,p.z,Math.atan2(p.tx,p.tz));},A={LN,main,HW:d=>HW(d),top:(d,x)=>top(d,x),
+  B:(geo,c,d,x,y,s,e,r)=>{const q=q0(d),[X,Z]=q.L(x,Math.min(0,d));put(geo,c,X,y,Z,s,[0,q.ry+(r?r[0]:0),r?r[1]||0:0],e);},
+  solid:(d,x,r,h)=>{const [X,Z]=V(d,x),[wx,wz]=W(X,Z);XS.push(solCyl(wx,wz,r,0,h));},
+  fall:(t,d,x,h,w)=>{const q=q0(d),[X,Z]=q.L(x,0),me=new THREE.Mesh(new THREE.PlaneGeometry(w,h),rlmFallMat(t));{const uv=me.geometry.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*w/4,uv.getY(j)*h/8);}me.position.set(X,h/2,Z);me.rotation.y=q.ry+PI/2;me.userData.sbNo=1;me.userData.nocol=true;g.add(me);},
+  pool:(k,d,x,r)=>{const Q=AQL[k],[X,Z]=V(d,x),me=new THREE.Mesh(new THREE.CircleGeometry(r,22),waterMat(Q.c,{e:Q.e,lava:Q.l}));me.rotation.x=-PI/2;me.position.set(X,.09,Z);me.userData.sbNo=1;me.userData.nocol=true;g.add(me);},
+  ice:(d,x)=>{const q=q0(d),[X,Z]=q.L(x,0),b=makeBird(R.b,0),G2=new THREE.Group();b.scale.setScalar(6.2);b.userData.wings[0].rotation.z=1.1;b.userData.wings[1].rotation.z=-1.1;b.traverse(q=>{if(q.isMesh&&q.material.color)q.material=mat(q.material.color.clone().lerp(new THREE.Color(0x3a9af0),.55).getHex(),0x0a2a58);});G2.add(b);G2.position.set(X,1,Z);G2.rotation.y=q.ry+PI/2;g.add(G2);const me=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({color:0x8ad8ff,emissive:0x0c4a80,transparent:true,opacity:.5,flatShading:true,depthWrite:false}));me.scale.set(4.6,6.4,4.3);me.position.set(X,4.6,Z);me.userData.sbNo=1;me.userData.nocol=true;g.add(me);}};
+  if(main)H.deco(A);else{/* the short paths only get the things along the way, not the big room */const D=[];H.deco({...A,main:0,B:(geo,c,d,x,y,s,e,r)=>D.push([geo,c,d,x,y*k0,s.map(v=>v*k0),e,r]),solid(){},fall(){},pool(){},ice(){},LN:LN*2+1e-3,top:(d,x)=>A.top(Math.min(LN,d),x)/k0,HW:d=>HW(Math.min(LN,d))});for(const q of D)if(q[2]<LN-.5&&Math.abs(q[3])<HW(q[2])+.6)A.B(...q);}}
+ st.top=d=>ht(d)-1.5*k0;return put;}
 // build one path with its walls, plus the walled ring round the fight at its end
 function apBuild(R,st,o){const {NI,LP,W,mtL,XS,S,pts,cx,cz,rad,hw,h,forms,main}=o,SL=[],wp=pts.map(p=>LP(...p)),n=wp.length-1;
  // frame at u (0 start, 1 end): position, the direction along the path and across it
@@ -6432,19 +6503,20 @@ function apBuild(R,st,o){const {NI,LP,W,mtL,XS,S,pts,cx,cz,rad,hw,h,forms,main}=
   let tx=(b[0]-p[0])*(1-t)+(e[0]-a[0])*t,tz=(b[1]-p[1])*(1-t)+(e[1]-a[1])*t;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const x=a[0]+(b[0]-a[0])*t+tz*off,z=a[1]+(b[1]-a[1])*t-tx*off;return {x,z,tx,tz};};
  const qx=(p,sd=1)=>apQ(p.x,p.z,Math.atan2(-p.tx*-sd,p.tz*sd));// local x = across (toward side sd)
  // a resting spot half way on the long path: wider, no obstacles
- const HW=d=>main?hw+2.6*Math.exp(-(((d-LN*.5)/7)**2)):hw;
+ const HW=d=>main?hw+(S.sh?5:2.6)*Math.exp(-(((d-LN*.5)/7)**2)):hw,tall=S.sh?(S.sh.mh+3):4.6;
  // walls along both sides
  let wi=0;const seg=(a,b,ht)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),[wx,wz]=W((a[0]+b[0])/2,(a[1]+b[1])/2);SL.push(solBox(wx,wz,.75,l/2+.35,Math.atan2(dx,dz),-1,ht,.2));};
- for(const sd of[-1,1]){let pv=null;const m=Math.round(LN/3.2);for(let i=0;i<=m;i++){const d=i/m*LN,p=at(d,sd*(HW(d)+.7));if(Math.hypot(p.x-cx,p.z-cz)<rad-.6){pv=null;continue;}S.wall(qx(p,sd),wi++,h);const c=[p.x,p.z];if(pv)seg(pv,c,4.6*h);pv=c;}}
+ for(const sd of[-1,1]){let pv=null;const m=Math.round(LN/3.2);for(let i=0;i<=m;i++){const d=i/m*LN,p=at(d,sd*(HW(d)+.7));if(Math.hypot(p.x-cx,p.z-cz)<rad-.6){pv=null;continue;}if(!S.sh)S.wall(qx(p,sd),wi++,h);const c=[p.x,p.z];if(pv)seg(pv,c,tall*h);pv=c;}}
+ if(S.sh)apShell(R,st,{...o,XS:SL},at,HW,LN);
  // the ring round the fight
  {const e=wp[n],pe=wp[n-1],ga=Math.atan2(e[1]-cz,e[0]-cx),r=rad+.7,m=Math.round(PI*2*r/3.3),gw=Math.asin(Math.min(.95,(hw+.5)/r));let pv=null,first=null;for(let i=0;i<=m;i++){const t=i/m,a=ga+gw+t*(PI*2-gw*2),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,q=apQ(x,z,-a);S.wall(q,wi++,h*(main?1.15:1));const c=[x,z];if(pv)seg(pv,c,4.6*h);pv=c;}}
  // the floor
- for(let d=0;d<LN+2;d+=2.4){const q=qx(at(d)),w=HW(d);NI(GB,S.fl,[q.x,.02+((d/2.4|0)%2)*.012,q.z],[w*2+.6,.05,3.2],[0,q.ry,0]);}
- const arch=d=>{const q=qx(at(d));S.over(q,HW(d));};arch(.6);
+ if(!S.sh)for(let d=0;d<LN+2;d+=2.4){const q=qx(at(d)),w=HW(d);NI(GB,S.fl,[q.x,.02+((d/2.4|0)%2)*.012,q.z],[w*2+.6,.05,3.2],[0,q.ry,0]);}
+ const arch=d=>{const q=qx(at(d));S.over(q,HW(d));};if(!S.sh)arch(.6);
  // what happens along it: the path is split into parts, with a bit of calm ground between them
  const secs=main?[[.07,.27],[.31,.44],[.59,.93]]:[[.12,.9]],TR=[],keep=R.keep=R.keep||[],g=o.g;let pn=0;
  const liquid=(d0,d1)=>{if(!S.lq)return;const A=AQL[S.lq],L=o.lq[S.lq]=o.lq[S.lq]||[];let pv=null;const m=Math.ceil((d1-d0)/2);for(let i=0;i<=m;i++){const d=d0+(d1-d0)*i/m,p=at(d),w=HW(d)+.5,a=[p.x+p.tz*w,p.z-p.tx*w],b=[p.x-p.tz*w,p.z+p.tx*w];if(pv)for(const v of[pv[0],b,a,pv[0],pv[1],b])L.push(v[0],.1,v[1]);pv=[a,b];}st.lq.push([d0+.3,d1-.3,A]);};
- secs.forEach(([a,b],k)=>{const d0=a*LN,d1=b*LN,f=forms[k%forms.length],D=d1-d0;if(main&&k)arch(d0-1);
+ secs.forEach(([a,b],k)=>{const d0=a*LN,d1=b*LN,f=forms[k%forms.length],D=d1-d0;if(main&&k&&!S.sh)arch(d0-1);
   if(f==='stones'){liquid(d0,d1);const m=Math.max(2,Math.round(D/3.5));for(let i=0;i<m;i++){const p=at(d0+(i+.5)*D/m,Math.sin(i*1.9+k)*1.25);(S.plat||S.baf)(qx(p),pn++);}}
   else if(f==='raise'){/* a bridge that climbs up, crosses and comes down again */liquid(d0+3,d1-3);const m=Math.round(D/.62),top=main?2.3:1.5;let pr=null;for(let i=0;i<=m;i++){const t=i/m,y=Math.min(top,.2+Math.min(i,m-i)*.2),q=qx(at(d0+t*D));NI(GB,i%2?0x8a6a44:0x7a5a38,[q.x,y,q.z],[3.6,.14,.6],[0,q.ry,0]);mtL(q.x,q.z,1.85,y+.07,1);
     if(i%4===0)for(const sd of[-1,1]){const [x,z]=q.L(sd*1.75,0);NI(GY,0x5a4030,[x,y/2+.5,z],[.1,y+1,.1]);}if(i%4===0&&pr)for(const sd of[-1,1]){const A=pr.q.L(sd*1.75,0),C=q.L(sd*1.75,0),l=Math.hypot(C[0]-A[0],C[1]-A[1]),sl=Math.atan2(y-pr.y,l);NI(GB,0xc8b088,[(A[0]+C[0])/2,(y+pr.y)/2+.95,(A[1]+C[1])/2],[l+.1,.07,.07],[0,Math.atan2(-(C[1]-A[1]),C[0]-A[0]),sl]);}if(i%4===0)pr={q,y};}}
@@ -6462,7 +6534,9 @@ function apIn(A,x,z){const b=A.bb;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])return null;
  return bd<A.HW(bu)+.7?bu:null;}
 const APTOP=45;// up here you fly over everything
 // v119: a path (and the boss at its end) can only be entered at its start, also on a flying bird. Leaving is fine everywhere.
-function apClamp(px,pz,py){const R=RLM.cur;if(!R||!R.ap||rig.position.y>=APTOP)return;const x=rig.position.x,z=rig.position.z;for(const A of R.ap){const u=apIn(A,x,z);if(u===null||u<9)continue;const v=apIn(A,px,pz);if(v!==null&&py<APTOP)continue;
+function apClamp(px,pz,py){const R=RLM.cur;if(!R||!R.ap||rig.position.y>=APTOP)return;const x=rig.position.x,z=rig.position.z;for(const A of R.ap){const u=apIn(A,x,z);if(u===null)continue;const v=apIn(A,px,pz);
+  if(A.top&&u<900){/* v120: these paths have a roof */const m=A.top(u)-1.7;if(rig.position.y>m){if(v!==null&&v<900&&(py<m+2||py>=APTOP)){rig.position.y=m;if(PL.vel.y>0)PL.vel.y=0;}else{rig.position.x=px;rig.position.z=pz;}return;}}
+  if(u<9)continue;if(v!==null&&py<APTOP)continue;
   if(v!==null)rig.position.y=APTOP;else{rig.position.x=px;rig.position.z=pz;}if(PL.vel.y<0&&v!==null)PL.vel.y=0;if(T>(RLM.apT||0)){RLM.apT=T+5;toast(A.main?`The only way to ${R.boss} is through ${A.n}. Start at the gate!`:`Find the start of the path to get in here!`,3,'#ffd27a');}return;}}
 // moving things on the paths of the map you're in, and what the ground does to you there
 function apUpdate(R,dt){const fx=rig.position.x,fz=rig.position.z,low=rig.position.y-(RIDE.on?RIDE.back:0);for(const A of R.ap){const b=A.bb,nr=fx>b[0]-45&&fx<b[1]+45&&fz>b[2]-45&&fz<b[3]+45;if(A.nr!==nr){A.nr=nr;for(const t of A.TR)t.m.visible=nr;}if(!nr)continue;
@@ -6500,7 +6574,7 @@ function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat 
  // v101: the mini boss lairs and the trail that joins them keep their room before anything else is placed
  const nn=n=>Math.round(n*2.7);/* things per map: the ground is 4 times bigger than when these numbers were picked (v119: was 3.3, the paths take some of the room) */const TR2=APT.map(q=>apCat(q,q.length*9)),MP=[];for(let f=APF[0];f>=APF[1];f-=2)MP.push([f,apS(f)]);const oc=(f,s2,r)=>OCC.push([ex*f+ez*s2,ez*f-ex*s2,r]);
  for(const [f,s] of RLM.ML)OCC.push([ex*f+ez*s,ez*f-ex*s,17.5]);
- for(const q of TR2)for(const [f,s2] of q)oc(f,s2,2.6);for(let i=0;i<MP.length;i+=2)oc(MP[i][0],MP[i][1],9);for(const [a,b] of APM)for(let i=0;i<=5;i++)oc(a[0]+(b[0]-a[0])*i/5,a[1]+(b[1]-a[1])*i/5,7.5);for(let i=0;i<36;i++){const a=i/36*PI*2;oc(-16+Math.cos(a)*22,Math.sin(a)*22,3);}// v119: room for the paths and the walls round the boss
+ for(const q of TR2)for(const [f,s2] of q)oc(f,s2,2.6);for(let i=0;i<MP.length;i+=2)oc(MP[i][0],MP[i][1],MP[i][0]>30&&MP[i][0]<63?14:9.5);for(const [a,b] of APM)for(let i=0;i<=5;i++)oc(a[0]+(b[0]-a[0])*i/5,a[1]+(b[1]-a[1])*i/5,7.5);for(let i=0;i<36;i++){const a=i/36*PI*2;oc(-16+Math.cos(a)*22,Math.sin(a)*22,3);}// v119: room for the paths and the walls round the boss
  const spot=pad=>{for(let t=0;t<30;t++){const a=rr2(0,PI*2),d=Math.sqrt(rr2(25,(RR-15)**2)),x=Math.cos(a)*d,z=Math.sin(a)*d;if(!busy(x,z,pad))return [x,z];}return null;};
  const tree=(kind,s=rr2(1,1.8))=>{const q=spot(2);if(!q)return;const [x,z]=q,[wx,wz]=W(x,z);TREES.push({x:wx,z:wz,s});OCC.push([x,z,kind==='dead'?.8*s:1.3*s]);
   if(kind==='pine'){NI(GY,0x5a3a22,[x,.7*s,z],[.2*s,1.4*s,.2*s]);for(let k=0;k<3;k++)NI(GC,th.k==='night'?0x1f4030:k%2?0x2f7d4a:0x3a8f55,[x,(1.9+k*1.05)*s,z],[(1.5-k*.4)*s,1.8*s,(1.5-k*.4)*s],[0,k,0]);if(th.k==='pines'||th.k==='icecave')NI(GC,0xf6f9ff,[x,(2.5+2*1.05)*s,z],[.4*s,.5*s,.4*s]);}
@@ -6757,11 +6831,11 @@ function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat 
   TR2.forEach((q,n)=>{const pts=q.map(([f,s])=>LP(f,s));ribbon(pts,2.4,.05+n*.003,pm);for(let i=3;i<pts.length-2;i+=5){const [x,z]=pts[i],[x2,z2]=pts[i+1],l=Math.hypot(x2-x,z2-z)||1,sd=i%2?1:-1,px=x-(z2-z)/l*1.8*sd,pz=z+(x2-x)/l*1.8*sd;
    NI(GY,0x3a2a1a,[px,.8,pz],[.07,1.6,.07]);NI(GD,E[0],[px,1.8,pz],[.2,.26,.2],null,E[1]);xs(px,pz,.1,2);}});}
  // v119: the path to the big boss and the short ones to the mini bosses (see apStyles)
- {const lq={},ST=apStyles(NI,mtL,xs),own=ST[k==='jungle'?R.tk:k]?(k==='jungle'?R.tk:k):'meadow',S=ST[own],o={NI,LP,W,mtL,XS,lq,g};R.apn=S.n;R.ap=null;const ap=[apBuild(R,{n:S.n,main:1,lq:[]},{...o,S,pts:MP,cx:-ex*16,cz:-ez*16,rad:20.8,hw:APH,h:1,forms:S.f,main:1})];yield;
-  const L2=APE[R.el].map((q,j,A)=>q===own?A[4]:q);for(let j=0;j<4;j++){const q=ST[L2[j]],F=[q.lq?'stones':'zig','sweep',q.lq?'raise':'jets',q.jet?'jets':'zig'],[mx,mz]=LP(...RLM.ML[j]);ap.push(apBuild(R,{n:q.n,lq:[]},{...o,S:q,pts:apCat(APM[j],7),cx:mx,cz:mz,rad:14.6,hw:4,h:.72,forms:[F[j]]}));yield;}
+ {const lq={},ST=apStyles(NI,mtL,xs),own=ST[k==='jungle'?R.tk:k]?(k==='jungle'?R.tk:k):'meadow',S=ST[own],o={NI,LP,W,mtL,XS,lq,g};R.apn=S.sh?S.sh.n:S.n;R.ap=null;const ap=[apBuild(R,{n:R.apn,main:1,lq:[]},{...o,S,pts:MP,cx:-ex*16,cz:-ez*16,rad:20.8,hw:APH,h:1,forms:S.f,main:1})];yield;
+  const L2=APE[R.el].map((q,j,A)=>q===own?A[4]:q);for(let j=0;j<4;j++){const q=ST[L2[j]],F=[q.lq?'stones':'zig','sweep',q.lq?'raise':'jets',q.jet?'jets':'zig'],[mx,mz]=LP(...RLM.ML[j]);ap.push(apBuild(R,{n:q.n,lq:[]},{...o,S:{...q,sh:null}/* the mini bosses' paths stay as they were for now */,pts:apCat(APM[j],7),cx:mx,cz:mz,rad:14.6,hw:4,h:.72,forms:[F[j]]}));yield;}
   for(const kk in lq){const A=AQL[kk],bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(lq[kk],3));bg.computeVertexNormals();const m=new THREE.Mesh(bg,waterMat(A.c,{e:A.e,lava:A.l}));m.userData.sbNo=1;m.userData.nocol=true;g.add(m);}
   // the path's name over its gate, and the start of the way to it
-  const l=label(900,110,64);l.set(S.n,'#ffd23a');{const [x,z]=LP(APF[0]+4,0);l.position.set(x,k==='canyon'||k==='parrot'||k==='toucan'||k==='night'?11.6:9.6,z);}l.scale.multiplyScalar(5.4);g.add(l);R.ap0=ap;
+  const l=label(900,110,64);l.set(R.apn,'#ffd23a');{const [x,z]=LP(APF[0]+4,0);l.position.set(x,k==='canyon'||k==='parrot'||k==='toucan'||k==='night'||S.sh?15.5:9.6,z);}l.scale.multiplyScalar(5.4);g.add(l);R.ap0=ap;
   for(const sd of[-1,1]){const [x,z]=LP(APF[0]+2.4,sd*7.4),d=BOSSES.find(q=>q.realm===R.k)||{color:0xffd23a,accent:0xffffff};NI(GY,0x3a3236,[x,3.2,z],[.12,6.4,.12]);NI(GB,d.color,[x,4.7,z],[1.5,2.8,.06],[0,Math.atan2(ex,ez),0]);NI(GB,d.accent,[x,3.3,z],[1.5,.22,.08],[0,Math.atan2(ex,ez),0]);xs(x,z,.15,6);}}
  yield;
  // a camp half way along the path to the big boss: a fire and log seats. If the big boss knocks you out you wake up here. Anywhere else in this map: at the front (R.camp0)
