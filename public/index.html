@@ -725,7 +725,7 @@ const RM=rlmOf({x,z},14);for(let li=0;li<(RM&&RM.mt?2:1);li++)for(const m of li?
    for(const v of IN.values())v.l=v.l.filter(e=>{const [x,y,z]=e[0];return y>3||e[1][0]>3||!inR(x,z,0);});}
   const free=(x,z,r)=>Math.hypot(x,z)<ISLAND-5-r&&!clear(x,z,r)&&!ridgeAt(x,z,r)&&!onMt(x,z,r+.5)&&!inPlat(x,z,r+1)&&!(ROOM.pending&&Math.hypot(x-ROOM.pending.cx,z-ROOM.pending.cz)<ROOM.pending.br+5)&&Math.hypot(x-FCMO.x,z-FCMO.z)>10+r;
   // the gap the old bridge left in the mountain ring
-  {const u=OLDBR[2],q=Math.atan2(u.z,u.x);for(const dq of[-.07,.07]){const a=q+dq,r=ISLAND-hx(8,11),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=hx(12,16),h=hx(30,44),ry=hx(0,3);
+  {const u=OLDBR[2],q=Math.atan2(u.z,u.x);for(const dq of[-.07,.07]){const a=q+dq,r=ISLAND-hx(8,11),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=hx(12,16),h=hx(30,44),ry=hx(0,3);if(RLM.list.some(R=>R.u.x*u.x+R.u.z*u.z>.99))continue;/* v123: the fifth tunnel comes out here now, so the gap stays open */
     addI(GC,0x857c90,[x,h/2-1,z],[Rr,h,Rr],[0,ry,0]);addI(GC,0x6fae55,[x,h*.12-1,z],[Rr*1.12,h*.25,Rr*1.12],[0,ry+.4,0]);addI(GC,0x9d93ad,[x,h-h*.18-1+.05,z],[Rr*.37,h*.37,Rr*.37],[0,ry,0]);MT.push({x,z,r:Rr,h});}
    for(let i=0;i<60;i++){const al=hx(ISLAND-46,ISLAND-14),la=hx(-9,9),x=u.x*al-u.z*la,z=u.z*al+u.x*la;if(free(x,z,1.5))tree(x,z,hx(1,1.8),i%3?1:0);}}
   // little woods where the old lairs were, with a clearing of flowers and stones in the middle
@@ -733,7 +733,7 @@ const RM=rlmOf({x,z},14);for(let li=0;li<(RM&&RM.mt?2:1);li++)for(const m of li?
    for(let i=0;i<70;i++){const a=hx(0,PI*2),d=hx(4,17),x=lx+Math.cos(a)*d,z=lz+Math.sin(a)*d;if(free(x,z,1.5))tree(x,z,hx(.95,1.9),[0,0,1,2][i%4]);}
    for(let i=0;i<90;i++){const a=hx(0,PI*2),d=hx(0,13),x=lx+Math.cos(a)*d,z=lz+Math.sin(a)*d;if(!free(x,z,.2)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<.45*t.s+.3))continue;addI(GC,TC[i%5],[x,.2,z],[.18,.4,.18]);}
    for(let i=0;i<6;i++){const a=hx(0,PI*2),d=hx(2,12),x=lx+Math.cos(a)*d,z=lz+Math.sin(a)*d,sc=hx(.5,1.2);if(!free(x,z,sc)||TREES.some(t=>Math.hypot(t.x-x,t.z-z)<.5*t.s+sc))continue;addI(GD,i%2?0x9a9a92:0x7f7c78,[x,.3,z],[sc,sc*.7,sc],[hx(0,3),hx(0,3),0]);}}
-  // v82: a full wall of big mountains all the way around the hub, like the boss maps (Kyle's ask), instead of the glowing barrier. Gaps only at the 4 tunnel entrances
+  // v82: a full wall of big mountains all the way around the hub, like the boss maps (Kyle's ask), instead of the glowing barrier. Gaps only at the tunnel entrances
   {const TA=RLM.list.map(R=>Math.atan2(R.u.z,R.u.x)),near=(a,w)=>TA.some(t=>Math.abs(Math.atan2(Math.sin(a-t),Math.cos(a-t)))<w),NM=[];
    for(let ring=0;ring<2;ring++){const n=ring?72:58;for(let i=0;i<n;i++){const a=i/n*PI*2+ring*.045+hx(-.015,.015);if(near(a,ring?.2:.22)||(ring&&nearFall(a)&&FALLS.some(f=>Math.abs(Math.atan2(Math.sin(a-f),Math.cos(a-f)))<.07)))continue;
      const r=ring?ISLAND+1-hx(0,3):ISLAND-hx(10,13),x=Math.cos(a)*r,z=Math.sin(a)*r,Rr=ring?hx(13,17):hx(9,13);if(!ring&&MT.some(m=>!m.float&&Math.hypot(x-m.x,z-m.z)<m.r*.75))continue;
