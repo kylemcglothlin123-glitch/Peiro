@@ -6693,7 +6693,9 @@ function* rlmBake(R,L,g){bakeMat();
 // v101: a map is built a few milliseconds at a time while you're still far away, so nothing freezes (rlmUpdate). rlmBuild finishes it at once, for when you're already there.
 function rlmStep(R,ms){if(R.built)return true;if(!R.it)R.it=rlmGen(R);const t=performance.now();do{if(R.it.next().done)return true;}while(performance.now()-t<ms);return false;}
 function rlmBuild(R){rlmStep(R,1e9);}
-function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat tops, only checked while you're in it (see groundY) */const th=RTH[R.tk]||RTH.sparrow,c=R.c,RR=RLM.R,rnd2=seeded(5150+R.k*97),rr2=(a,b)=>a+rnd2()*(b-a),g=new THREE.Group();g.position.copy(c);g.visible=false;scene.add(g);R.g=g;
+// v122: rock and hill-top colours seen from the hub, by map (not by this week's boss)
+const RTM={drop:{mt:0x5f7a5a,top:0x5f9e45,k:'jungle'},sky:{mt:0xa88ab0,top:0x6fae55,k:'meadow'},wave:{mt:0x7a94b8,top:0xf0f6ff,k:'icecave'},bones:{mt:0xc87a4a,top:0xd8945a,k:'canyon'}};
+function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat tops, only checked while you're in it (see groundY) */const th=RTM[R.shape],c=R.c,RR=RLM.R,rnd2=seeded(5150+R.k*97),rr2=(a,b)=>a+rnd2()*(b-a),g=new THREE.Group();g.position.copy(c);g.visible=false;scene.add(g);R.g=g;
  const L=new Map(),NI=(geo,col,p,s,r,e=0)=>{const k=geo.uuid+'_'+col+'_'+e;if(!L.has(k))L.set(k,{geo,m:mat(col,e),l:[]});L.get(k).l.push([p,s,r]);};
  const W=(x,z)=>[c.x+x,c.z+z];const ex=-R.u.x,ez=-R.u.z;// e: from the biome centre toward the main island (the entrance side)
  // ground: a big island like the North Pole, coloured for this bird
@@ -6705,11 +6707,11 @@ function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat 
  const ocHit=(x,z,pad)=>{const q=Math.max(0,pad);for(let i=ocR(x-q);i<=ocR(x+q);i++)for(let j=ocR(z-q);j<=ocR(z+q);j++){const L=OG.get(ocK(i,j));if(L)for(const o of L)if(Math.hypot(x-o[0],z-o[1])<o[2]+pad)return true;}return false;};
  const busy=(x,z,pad=0)=>{const al=x*ex+z*ez,la=Math.abs(x*ez-z*ex);return Math.hypot(x+ex*16,z+ez*16)<APR+3+pad||(al>APF[0]-2&&la<4.5+pad)||ocHit(x,z,pad);};
  // mountains around the edge (solid)
- const ea=Math.atan2(ez,ex);for(let i=0;i<116;i++){const ring=i%2,a=(i>>1)/58*PI*2+ring*.054+rr2(-.016,.016),r=ring?RR-rr2(2,4):RR-rr2(8,11),x=Math.cos(a)*r,z=Math.sin(a)*r,R0=ring?rr2(9,14):rr2(7,10),H=ring?rr2(38,64):rr2(20,36);if(Math.abs(Math.atan2(Math.sin(a-ea),Math.cos(a-ea)))<(ring?.155:.2))continue;/* v81: a thick ring of tall mountains is the map's wall now (no glowing barrier) */
-  NI(GC,th.mt,[x,H/2-1,z],[R0,H,R0],[0,rr2(0,3),0]);if(th.k==='ice'||th.k==='pines'||th.k==='night'||th.k==='icecave')NI(GC,0xf6f9ff,[x,H*.8-1,z],[R0*.38,H*.4,R0*.38]);if(th.k==='volcano'||th.k==='cinder')NI(GC,0xff5a1a,[x,H-1.2,z],[R0*.15,1.5,R0*.15],null,0xff3000);
+ const ea=Math.atan2(ez,ex);for(let i=0;i<116;i++){const ring=i%2,a=(i>>1)/58*PI*2+ring*.054+rr2(-.016,.016),r=ring?RR-rr2(2,4):RR-rr2(8,11),x=Math.cos(a)*r,z=Math.sin(a)*r,R0=ring?rr2(9,14):rr2(7,10),H=ring?rr2(15,23):rr2(9,15);if(Math.abs(Math.atan2(Math.sin(a-ea),Math.cos(a-ea)))<(ring?.155:.2))continue;/* v122: low round hills, no pointed peaks sticking up behind the entrances */
+  NI(GS,th.mt,[x,-1,z],[R0,H,R0],[0,rr2(0,3),0]);NI(GS,th.top,[x,H*.4-1,z],[R0*.82,H*.66,R0*.82],[0,rr2(0,3),0]);
   const [wx,wz]=W(x,z);MT.push({x:wx,z:wz,r:R0,h:H});OCC.push([x,z,R0*.9]);}
- // v122: that ring of mountains is all you see of a map from outside. The map itself is a new world of its own (mwBuild), shown once you're in its tunnel
- {const cap=/^(ice|pines|night|icecave)$/.test(th.k);for(let i=0;i<13;i++){const a=i*2.4,q=Math.sqrt(i/13)*78,H=rr2(44,72),R0=rr2(26,38);NI(GC,th.mt,[Math.cos(a)*q-ex*10,H/2-1,Math.sin(a)*q-ez*10],[R0,H,R0],[0,rr2(0,3),0]);NI(GC,cap?0xf6f9ff:th.top,[Math.cos(a)*q-ex*10,H*.12,Math.sin(a)*q-ez*10],[R0*1.06,H*.26,R0*1.06],[0,rr2(0,3),0]);}}
+ // v122: that ring of hills is all you see of a map from outside. The map itself is a new world of its own (mwBuild), shown once you're in its tunnel
+ for(let i=0;i<13;i++){const a=i*2.4,q=Math.sqrt(i/13)*78,H=rr2(17,27),R0=rr2(26,38),x=Math.cos(a)*q-ex*10,z=Math.sin(a)*q-ez*10;NI(GS,th.mt,[x,-1,z],[R0,H,R0],[0,rr2(0,3),0]);NI(GS,th.top,[x,H*.35-1,z],[R0*.86,H*.7,R0*.86],[0,rr2(0,3),0]);}
  yield;yield* rlmBake(R,L,g);yield;npMergeParts(g,[]);R.built=true;R.it=null;return;
  // v101: the mini boss lairs and the trail that joins them keep their room before anything else is placed
  const nn=n=>Math.round(n*2.7);/* things per map: the ground is 4 times bigger than when these numbers were picked (v119: was 3.3, the paths take some of the room) */const oc=(f,s2,r)=>OCC.push([ex*f+ez*s2,ez*f-ex*s2,r]);
@@ -7294,7 +7296,7 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
  for(const R of RLM.list){const a0=TUN.a0,a1=TUN.a1,len=a1-a0,mid=(a0+a1)/2,u=R.u,ry=Math.atan2(u.x,u.z),sd=new V3(u.z,0,-u.x);
   const W=(al,la)=>[u.x*al+sd.x*la,u.z*al+sd.z*la];const rock=[0x5a5258,0x4e474d,0x665c62][R.k%3],dark=0x3a3438,wood=0x6a4a2c,wd2=0x553a22;
   // v81: the mountain over each tunnel looks like the map it leads to (Kyle: like the lava picture, but in every map's own style)
-  const th=/* v122: by map, not by boss */{drop:{mt:0x5f7a5a,k:'jungle'},sky:{mt:0xa88ab0,k:'meadow'},wave:{mt:0x7a94b8,k:'icecave'},bones:{mt:0xc87a4a,k:'canyon'}}[R.shape],tk=th.k,cold=/^(ice|icecave|pines|night)$/.test(tk),hot=/^(cinder|volcano)$/.test(tk),wet=/^(swamp|marsh|jungle|thicket|lagoon)$/.test(tk),
+  const th=RTM[R.shape],tk=th.k,cold=/^(ice|icecave|pines|night)$/.test(tk),hot=/^(cinder|volcano)$/.test(tk),wet=/^(swamp|marsh|jungle|thicket|lagoon)$/.test(tk),
    rk=[th.mt,new THREE.Color(th.mt).multiplyScalar(.82).getHex(),new THREE.Color(th.mt).lerp(new THREE.Color(0x8a8490),.3).getHex()],cap=cold?0xf6f9ff:hot?0xff5a1a:tk==='canyon'?0xd8945a:0x6fae55;if(hot)for(const c of rk)HOTC.add(c);
   // floor, rails and sleepers
   {const [x,z]=W(mid,0);NI(GB,0x6e5a44,[x,-.2,z],[RLM.BW+.4,.5,len+.6],[0,ry,0]);}
