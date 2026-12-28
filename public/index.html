@@ -2924,14 +2924,14 @@ function elemKit(bird,d){const {body,hd,wings:W}=bird.userData,e=d.el,ac=d.accen
  else{const C=[mat(ac,gl(.3)),mat(0xff7a8a,0x401018),mat(0xbff4ff,0x1a4a5a)];
   back((k,z,y)=>{for(const s of[-1,0,1])P(GY,C[k%2],[.03,.3-Math.abs(s)*.06,.03],[s*.07,y+.12,z],body,[-.3,0,-s*.6]);P(GS0,C[2],[.07,.07,.07],[k%2?.2:-.2,y,z],body);});
   for(let k=0;k<5;k++)P(GY,C[1],[.025,.24,.025],[(k-2)*.06,.32,-.04],hd,[-.2,0,-(k-2)*.35]);wing((w,s,i,x)=>P(GS0,C[2],[.09,.04,.24],[x,.04,-.22],w));}}
-// ---------- v122: NEW BOSS BODIES (Kyle: "make new boss models"). Every one was sculpted in Blender and has its own shape: maps/bosses.bin holds them all.
+// ---------- v123: NEW BOSS BODIES (Kyle: "make new boss models"). Every one was sculpted in Blender and has its own shape: maps/bosses.bin holds them all.
 // A body is a handful of parts that turn on their own: body, hd (head), wings, legs. The names are the same as on makeBird's birds, so every attack and every walk works on them.
 // A boss that isn't in the file, or a file that won't load, keeps the old bird.
 const BM={m:null};
 const bmR=d=>d.mb?null:d.bmr??d.realm,bmTk=d=>{const R=RLM.list[bmR(d)];return R?R.tk:null;};// bmr: a chick or a fake copy, of the boss of that map
 function bmRead(buf){const n=new DataView(buf).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));let tot=0;for(const m of J.m)for(const g of m.g)tot+=g[2];
  const V=new Int16Array(buf,4+n,tot*9),C=new Uint8Array(buf,4+n+tot*18,tot),pal=J.p.map(([h,e])=>[new THREE.Color(h),e]);let k=0;BM.m=new Map();
- const now=new Set(RLM.list.map(R=>R.tk));// only this week's four are made
+ const now=new Set(RLM.list.map(R=>R.tk));// only this week's bosses are made
  for(const m of J.m){const parts=[];if(!now.has(m.t)){for(const g of m.g)k+=g[2];continue;}for(const [name,at,c] of m.g){let ge=null;if(c){const P3=new Float32Array(c*9),CO=new Float32Array(c*12),GL=new Float32Array(c*12);
    for(let i=0;i<c*9;i++)P3[i]=V[k*9+i]/1400;for(let i=0;i<c;i++){const [q,e]=pal[C[k+i]],s=.15+e*.8;for(let j=0;j<3;j++){const o=(i*3+j)*4;CO[o]=q.r;CO[o+1]=q.g;CO[o+2]=q.b;CO[o+3]=1;GL[o]=q.r*s;GL[o+1]=q.g*s;GL[o+2]=q.b*s;}}
    ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(P3,3));ge.setAttribute('color',new THREE.BufferAttribute(CO,4));ge.setAttribute('glow',new THREE.BufferAttribute(GL,4));ge.computeBoundingSphere();k+=c;}
@@ -2939,9 +2939,9 @@ function bmRead(buf){const n=new DataView(buf).getUint32(0,true),J=JSON.parse(ne
 function bmMake(d,mt){const M=BM.m&&BM.m.get(bmTk(d));if(!M)return null;const root=new THREE.Group(),up=new THREE.Group(),G={};up.position.set(...M.hip);root.add(up);// up: all that leans over when it pecks. The legs stay where they stand
  for(const p of M.parts){const g=G[p.name]=new THREE.Group(),low=p.name[0]==='g'||M.quad&&p.name[0]==='w';g.position.set(...p.at);if(!low)g.position.sub(up.position);if(p.ge){const m=new THREE.Mesh(p.ge,mt);m.userData.sbNo=1;g.add(m);}(low?root:up).add(g);}
  const D=BOSSES.find(q=>q.realm===bmR(d)&&!q.mb);root.scale.setScalar(1/D.sc);/* the model is in real metres; a chick or a copy is the same body, smaller */
- root.userData={wings:[G.wL,G.wR],legs:M.quad?[G.wL,G.wR,G.gL,G.gR]:[G.gL,G.gR],body:G.body,hd:G.hd,b:d.bird,fk:M.fk,fold:M.fold,tip:M.tip,quad:M.quad,up,bm:1};return root;}
+ root.userData={wings:[G.wL,G.wR],legs:M.quad?[G.wL,G.wR,G.gL,G.gR]:[G.gL,G.gR],body:G.body,hd:G.hd,b:d.bird,fk:M.fk,fold:M.fold,tip:M.tip,quad:M.quad,fly:M.fly?M.hip[1]:0,up,bm:1};return root;}
 // a small look around. It leans over from the hips, and the beak stops at the floor when it pecks
-function bmPose(b){const u=b.bird.userData;if(!u.bm)return;const r=b.inner.rotation;if(r.x>0){u.up.rotation.x=Math.min(r.x,u.tip);r.x=0;}else u.up.rotation.x=0;const t=T+b.i*1.7;u.hd.rotation.set(Math.sin(t*1.3)*.05,Math.sin(t*.6)*.1,0);}
+function bmPose(b){const u=b.bird.userData;if(!u.bm)return;const r=b.inner.rotation;if(r.x>0){u.up.rotation.x=Math.min(r.x*Math.max(1,u.tip/1.05),u.tip);/* tall ones have to lean further to get the beak down */r.x=0;}else u.up.rotation.x=0;const t=T+b.i*1.7;if(u.fly)u.up.position.y=u.fly+(.7+Math.sin(t*1.9)*.3)*Math.max(0,1-u.up.rotation.x*1.5);/* the phoenix has no legs, it floats */u.hd.rotation.set(Math.sin(t*1.3)*.05,Math.sin(t*.6)*.1,0);}
 Promise.resolve().then(()=>mwFetch('bosses')).then(buf=>{bmRead(buf);for(const b of [...bosses,...BFA]){if(!b.inner||!b.bird||b.bird.userData.bm)continue;const n=bmMake(b.d,b.mats[0]);if(!n)continue;b.inner.remove(b.bird);b.inner.add(n);b.bird=n;b.mats.length=1;}}).catch(e=>console.warn('boss models:',e&&e.message));
 function makeBoss(d){
  const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
@@ -4809,7 +4809,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=122;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=123;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
