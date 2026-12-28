@@ -9,6 +9,16 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).pathname === '/ws') return;
   const same = new URL(req.url).origin === self.location.origin;
+  // v122: the big map files never change for a game version (?v=), so a saved one is used right away. Older versions are thrown out
+  if (same && new URL(req.url).pathname.startsWith('/maps/')) {
+    e.respondWith(caches.open(CACHE).then(async c => {
+      const old = await c.match(req); if (old) return old;
+      const res = await fetch(req);
+      if (res.ok) { const copy = res.clone(); e.waitUntil(c.keys().then(ks => Promise.all(ks.filter(k => new URL(k.url).pathname === new URL(req.url).pathname).map(k => c.delete(k)))).then(() => c.put(req, copy))); }
+      return res;
+    }));
+    return;
+  }
   const net = fetch(req, { cache: 'no-store' }).then(res => {
     if (res.ok && same) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy))); }
     return res;
