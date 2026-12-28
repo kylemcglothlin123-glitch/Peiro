@@ -6693,7 +6693,9 @@ function* rlmBake(R,L,g){bakeMat();
 // v101: a map is built a few milliseconds at a time while you're still far away, so nothing freezes (rlmUpdate). rlmBuild finishes it at once, for when you're already there.
 function rlmStep(R,ms){if(R.built)return true;if(!R.it)R.it=rlmGen(R);const t=performance.now();do{if(R.it.next().done)return true;}while(performance.now()-t<ms);return false;}
 function rlmBuild(R){rlmStep(R,1e9);}
-function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat tops, only checked while you're in it (see groundY) */const th=RTH[R.tk]||RTH.sparrow,c=R.c,RR=RLM.R,rnd2=seeded(5150+R.k*97),rr2=(a,b)=>a+rnd2()*(b-a),g=new THREE.Group();g.position.copy(c);g.visible=false;scene.add(g);R.g=g;
+// v122: rock and hill-top colours seen from the hub, by map (not by this week's boss)
+const RTM={drop:{mt:0x5f7a5a,top:0x5f9e45,k:'jungle'},sky:{mt:0xa88ab0,top:0x6fae55,k:'meadow'},wave:{mt:0x7a94b8,top:0xf0f6ff,k:'icecave'},bones:{mt:0xc87a4a,top:0xd8945a,k:'canyon'}};
+function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat tops, only checked while you're in it (see groundY) */const th=RTM[R.shape],c=R.c,RR=RLM.R,rnd2=seeded(5150+R.k*97),rr2=(a,b)=>a+rnd2()*(b-a),g=new THREE.Group();g.position.copy(c);g.visible=false;scene.add(g);R.g=g;
  const L=new Map(),NI=(geo,col,p,s,r,e=0)=>{const k=geo.uuid+'_'+col+'_'+e;if(!L.has(k))L.set(k,{geo,m:mat(col,e),l:[]});L.get(k).l.push([p,s,r]);};
  const W=(x,z)=>[c.x+x,c.z+z];const ex=-R.u.x,ez=-R.u.z;// e: from the biome centre toward the main island (the entrance side)
  // ground: a big island like the North Pole, coloured for this bird
@@ -6705,11 +6707,11 @@ function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat 
  const ocHit=(x,z,pad)=>{const q=Math.max(0,pad);for(let i=ocR(x-q);i<=ocR(x+q);i++)for(let j=ocR(z-q);j<=ocR(z+q);j++){const L=OG.get(ocK(i,j));if(L)for(const o of L)if(Math.hypot(x-o[0],z-o[1])<o[2]+pad)return true;}return false;};
  const busy=(x,z,pad=0)=>{const al=x*ex+z*ez,la=Math.abs(x*ez-z*ex);return Math.hypot(x+ex*16,z+ez*16)<APR+3+pad||(al>APF[0]-2&&la<4.5+pad)||ocHit(x,z,pad);};
  // mountains around the edge (solid)
- const ea=Math.atan2(ez,ex);for(let i=0;i<116;i++){const ring=i%2,a=(i>>1)/58*PI*2+ring*.054+rr2(-.016,.016),r=ring?RR-rr2(2,4):RR-rr2(8,11),x=Math.cos(a)*r,z=Math.sin(a)*r,R0=ring?rr2(9,14):rr2(7,10),H=ring?rr2(38,64):rr2(20,36);if(Math.abs(Math.atan2(Math.sin(a-ea),Math.cos(a-ea)))<(ring?.155:.2))continue;/* v81: a thick ring of tall mountains is the map's wall now (no glowing barrier) */
-  NI(GC,th.mt,[x,H/2-1,z],[R0,H,R0],[0,rr2(0,3),0]);if(th.k==='ice'||th.k==='pines'||th.k==='night'||th.k==='icecave')NI(GC,0xf6f9ff,[x,H*.8-1,z],[R0*.38,H*.4,R0*.38]);if(th.k==='volcano'||th.k==='cinder')NI(GC,0xff5a1a,[x,H-1.2,z],[R0*.15,1.5,R0*.15],null,0xff3000);
+ const ea=Math.atan2(ez,ex);for(let i=0;i<116;i++){const ring=i%2,a=(i>>1)/58*PI*2+ring*.054+rr2(-.016,.016),r=ring?RR-rr2(2,4):RR-rr2(8,11),x=Math.cos(a)*r,z=Math.sin(a)*r,R0=ring?rr2(9,14):rr2(7,10),H=ring?rr2(15,23):rr2(9,15);if(Math.abs(Math.atan2(Math.sin(a-ea),Math.cos(a-ea)))<(ring?.155:.2))continue;/* v122: low round hills, no pointed peaks sticking up behind the entrances */
+  NI(GS,th.mt,[x,-1,z],[R0,H,R0],[0,rr2(0,3),0]);NI(GS,th.top,[x,H*.4-1,z],[R0*.82,H*.66,R0*.82],[0,rr2(0,3),0]);
   const [wx,wz]=W(x,z);MT.push({x:wx,z:wz,r:R0,h:H});OCC.push([x,z,R0*.9]);}
- // v122: that ring of mountains is all you see of a map from outside. The map itself is a new world of its own (mwBuild), shown once you're in its tunnel
- {const cap=/^(ice|pines|night|icecave)$/.test(th.k);for(let i=0;i<13;i++){const a=i*2.4,q=Math.sqrt(i/13)*78,H=rr2(44,72),R0=rr2(26,38);NI(GC,th.mt,[Math.cos(a)*q-ex*10,H/2-1,Math.sin(a)*q-ez*10],[R0,H,R0],[0,rr2(0,3),0]);NI(GC,cap?0xf6f9ff:th.top,[Math.cos(a)*q-ex*10,H*.12,Math.sin(a)*q-ez*10],[R0*1.06,H*.26,R0*1.06],[0,rr2(0,3),0]);}}
+ // v122: that ring of hills is all you see of a map from outside. The map itself is a new world of its own (mwBuild), shown once you're in its tunnel
+ for(let i=0;i<13;i++){const a=i*2.4,q=Math.sqrt(i/13)*78,H=rr2(17,27),R0=rr2(26,38),x=Math.cos(a)*q-ex*10,z=Math.sin(a)*q-ez*10;NI(GS,th.mt,[x,-1,z],[R0,H,R0],[0,rr2(0,3),0]);NI(GS,th.top,[x,H*.35-1,z],[R0*.86,H*.7,R0*.86],[0,rr2(0,3),0]);}
  yield;yield* rlmBake(R,L,g);yield;npMergeParts(g,[]);R.built=true;R.it=null;return;
  // v101: the mini boss lairs and the trail that joins them keep their room before anything else is placed
  const nn=n=>Math.round(n*2.7);/* things per map: the ground is 4 times bigger than when these numbers were picked (v119: was 3.3, the paths take some of the room) */const oc=(f,s2,r)=>OCC.push([ex*f+ez*s2,ez*f-ex*s2,r]);
@@ -7298,7 +7300,7 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
  for(const R of RLM.list){const a0=TUN.a0,a1=TUN.a1,len=a1-a0,mid=(a0+a1)/2,u=R.u,ry=Math.atan2(u.x,u.z),sd=new V3(u.z,0,-u.x);
   const W=(al,la)=>[u.x*al+sd.x*la,u.z*al+sd.z*la];const rock=[0x5a5258,0x4e474d,0x665c62][R.k%3],dark=0x3a3438,wood=0x6a4a2c,wd2=0x553a22;
   // v81: the mountain over each tunnel looks like the map it leads to (Kyle: like the lava picture, but in every map's own style)
-  const th=/* v122: by map, not by boss */{drop:{mt:0x5f7a5a,k:'jungle'},sky:{mt:0xa88ab0,k:'meadow'},wave:{mt:0x7a94b8,k:'icecave'},bones:{mt:0xc87a4a,k:'canyon'}}[R.shape],tk=th.k,cold=/^(ice|icecave|pines|night)$/.test(tk),hot=/^(cinder|volcano)$/.test(tk),wet=/^(swamp|marsh|jungle|thicket|lagoon)$/.test(tk),
+  const th=RTM[R.shape],tk=th.k,cold=/^(ice|icecave|pines|night)$/.test(tk),hot=/^(cinder|volcano)$/.test(tk),wet=/^(swamp|marsh|jungle|thicket|lagoon)$/.test(tk),
    rk=[th.mt,new THREE.Color(th.mt).multiplyScalar(.82).getHex(),new THREE.Color(th.mt).lerp(new THREE.Color(0x8a8490),.3).getHex()],cap=cold?0xf6f9ff:hot?0xff5a1a:tk==='canyon'?0xd8945a:0x6fae55;if(hot)for(const c of rk)HOTC.add(c);
   // floor, rails and sleepers
   {const [x,z]=W(mid,0);NI(GB,0x6e5a44,[x,-.2,z],[RLM.BW+.4,.5,len+.6],[0,ry,0]);}
@@ -7318,15 +7320,12 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
   for(let i=0;i<4;i++){const al=a0+4+i*(len-8)/3,sx=i%2?1:-1,[x,z]=W(al,sx*(hw-1.1));if(i===2){NI(GB,0x7a6a5a,[x,.6,z],[1.2,.8,1.8],[0,ry,0]);NI(GB,0x3a3a40,[x,1.05,z],[1.3,.12,1.9],[0,ry,0]);for(const k of[-1,1])NI(GS0,0x6a5a4a,[x+sd.x*k*.2,1.15,z+sd.z*k*.2],[.35,.25,.35]);}
    else{NI(GB,0x8a6a40,[x,.45,z],[.9,.9,.9],[0,ry+tx(-.3,.3),0]);NI(GY,0x7a5a3a,[x+u.x*1.1,.5,z+u.z*1.1],[.38,1,.38]);}
    SL.push(solCyl(x,z,.7,0,1.2));}
-  // the ridge: big rock cones along both sides and on top, snowy peaks on the tallest
-  for(let i=-4;i<=len+6;i+=5){const al=a0+i;for(const sx of[-1,1]){const R0=tx(7,11),la=sx*(i<3?14.5+R0:hw+3+R0*1.02),/* v99: further out by the gate, so it doesn't cover it */[x,z]=W(al+tx(-1,1),la),H=tx(16,30),ro=tx(0,3);
-    const rc=rk[(i/5+sx+2)%3|0];NI(GC,rc,[x,H/2-1,z],[R0,H,R0],[0,ro,0]);NI(GC,hot?0x1c1416:cold?0xeaf4ff:tk==='canyon'?0xa8483a:0x6fae55,[x,H*.1-1,z],[R0*1.08,H*.2,R0*1.08],[0,ro+.4,0]);
-    if(H>22||cold)NI(GC,cap,[x,H*.86-1,z],[R0*.3,H*.28,R0*.3],[0,ro,0],hot?0xff3000:0);
-    if(hot&&i<10)for(let q=0;q<3;q++){const a=ro+q*2.1,top=new V3(x+Math.cos(a)*R0*.12,H*.88-1,z+Math.sin(a)*R0*.12),bot=new V3(x+Math.cos(a)*R0*.92,0,z+Math.sin(a)*R0*.92),dir=bot.clone().sub(top),L2=dir.length(),o=new THREE.Object3D();o.position.copy(top).addScaledVector(dir,.5);o.quaternion.setFromUnitVectors(new V3(0,1,0),dir.normalize());o.translateZ(.15);NI(GB,0xff6a1a,[o.position.x,o.position.y,o.position.z],[.5,L2,.2],[o.rotation.x,o.rotation.y,o.rotation.z],0xff3a00);}
-    if(cold&&i<10)for(let q=0;q<5;q++){const a=ro+q*1.25;NI(GC,0xdff6ff,[x+Math.cos(a)*R0*.55,H*.5-1,z+Math.sin(a)*R0*.55],[.5,2.4,.5],[PI,0,0],0x183048);}
-    if(wet&&i<10)for(let q=0;q<6;q++){const a=ro+q*1.05,hh=H*(.3+q%3*.12);NI(GY,0x5a8a3a,[x+Math.cos(a)*R0*(1-hh/H)*1.02,hh-1.5,z+Math.sin(a)*R0*(1-hh/H)*1.02],[.08,3,.08]);}
-    const off=al>ISLAND-2&&al<RLM.RC-RLM.R+2;if(off)NI(GC,0x5a4a3a,[x,-14,z],[R0*.85,26,R0*.85],[PI,ro,0]);else MT.push({x,z,r:R0*.92,h:H});}
-   if(i>=6&&i<=len){const [x,z]=W(al,0),H=tx(9,15),R0=tx(7,9);if(i>=16&&(R.shape!=='wave'||i>=26))/* v99: the first two stuck out over the gates */NI(GC,rk[0],[x,TH+3+H/2-.5,z],[R0,H,R0],[0,tx(0,3),0]);}}
+  // v122: the ridge is low round hills along both sides and over the roof (it used to be tall pointed peaks). The hub's own mountains close the gap on either side.
+  for(let i=-4;i<=len+6;i+=5){const al=a0+i;for(const sx of[-1,1]){const R0=tx(8,11),la=sx*(i<3?15.5+R0:hw+3+R0*.95),/* further out by the gate, so it doesn't cover it */[x,z]=W(al+tx(-1,1),la),H=tx(9,14),ro=tx(0,3),rc=rk[(i/5+sx+2)%3|0];
+    NI(GS,rc,[x,-1,z],[R0,H,R0],[0,ro,0]);NI(GS,cap,[x-sd.x*sx*R0*.1,H*.42-1,z-sd.z*sx*R0*.1],[R0*.8,H*.64,R0*.8],[0,ro+.7,0]);
+    for(let q=0;q<2;q++){const a=ro+q*2.6+tx(0,1),s=tx(1.6,3);NI(GD,rk[(q+2)%3],[x+Math.cos(a)*R0*.95,s*.3,z+Math.sin(a)*R0*.95],[s,s*tx(.7,1.2),s],[tx(0,3),ro,0]);}
+    const off=al>ISLAND-2&&al<RLM.RC-RLM.R+2;if(off)NI(GC,0x5a4a3a,[x,-14,z],[R0*.85,26,R0*.85],[PI,ro,0]);else MT.push({x,z,r:R0*.96,h:H+1});}
+   if(i>=6&&i<=len){/* they stay above the tunnel's ceiling */const [x,z]=W(al,tx(-1,1)),H=tx(3.6,4.6);NI(GS,i%2?rk[0]:rk[1],[x,TH+5,z],[9.6,H,5.6],[0,ry+tx(-.2,.2),0]);NI(GS,cap,[x,TH+5+H*.3,z],[7.8,H*.76,4.8],[0,ry+tx(-.2,.2),0]);}}
   // rock under the tunnel where it crosses the gap
   for(let al=ISLAND+2;al<RLM.RC-RLM.R;al+=7){const [x,z]=W(al,0);NI(GC,0x5a4a3a,[x,-16,z],[10,30,10],[PI,tx(0,3),0]);}
   // the mouths: a big timber frame, torches and the map's name over the hub-side entrance
@@ -7335,33 +7334,12 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
    P(GB,wm,[RLM.BW+2.2,.8,.8],[0,TH+.2,0],g);
    {const fm2=mat(rk[1]),fm3=mat(rk[2]);for(const sx of[-1,1]){P(GD,fm2,[2.6,TH*.75,2.4],[sx*(hw+2.6),TH*.38,face<0?.8:-.8],g,[.3,sx,0]);P(GD,fm3,[2,2.2,2],[sx*(hw+1.2),TH+1.2,face<0?.6:-.6],g,[sx,.5,0]);}P(GD,fm2,[hw+2.5,2.4,2.6],[0,TH+2.2,-.4],g,[.2,0,.1]);}}// the map side keeps the plain mine frame
    if(face<0){// v99: this map's own gate (see entBuild), with its name in front of it where nothing covers it
-    // v81c: the entrance is a HUGE themed mountain rising behind the mouth (Kyle: "big cool"): lava cracks and falls, ice falls, waterfalls and moss, or striped rock with spires,
-    // and a little village in front of it (huts, a dolmen, boulders, trees). The tunnel runs through the mountain's base.
-    if(R.shape!=='wave'){/* v122: the whale is its own mountain */const n0=g.children.length;const MR=30,MH=hot?76:64,mc=new THREE.Vector3(0,0,-MR-1);let gm=new THREE.ConeGeometry(MR,MH,12,5),pp=gm.attributes.position;for(let i=0;i<pp.count;i++){const y=pp.getY(i);if(y<MH/2-.5&&y>-MH/2+.5){const k=1+Math.sin(i*7.7)*.09;pp.setX(i,pp.getX(i)*k);pp.setZ(i,pp.getZ(i)*k);pp.setY(i,y+Math.sin(i*3.1)*1.6);}}gm.computeVertexNormals();
-     {/* v83: cut the tunnel's hole through the mountain (it used to cover the mouth) */const ng=gm.toNonIndexed(),P3=ng.attributes.position,N3=ng.attributes.normal,keep=[],kn=[];for(let i=0;i<P3.count;i+=3){/* v99: big triangles are cut into small ones round the hole (one used to stick out across the tunnel) */const T0=[0,1,2].map(j=>new V3(P3.getX(i+j),P3.getY(i+j),P3.getZ(i+j))),nn=[N3.getX(i),N3.getY(i),N3.getZ(i)],oy=MH/2-.2,cut=(A,B,C,dp)=>{const x0=Math.min(A.x,B.x,C.x),x1=Math.max(A.x,B.x,C.x),y0=Math.min(A.y,B.y,C.y)+oy;if(x0<hw+2&&x1>-hw-2&&y0<TH+2.4){if(dp>=5||(x0>-hw-2&&x1<hw+2&&Math.max(A.y,B.y,C.y)+oy<TH+2.4))return;const p=A.clone().lerp(B,.5),q=B.clone().lerp(C,.5),r=C.clone().lerp(A,.5);cut(A,p,r,dp+1);cut(p,B,q,dp+1);cut(r,q,C,dp+1);cut(p,q,r,dp+1);return;}for(const v of[A,B,C]){keep.push(v.x,v.y,v.z);kn.push(...nn);}};cut(T0[0],T0[1],T0[2],0);}
-      gm.dispose();gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.Float32BufferAttribute(keep,3));gm.setAttribute('normal',new THREE.Float32BufferAttribute(kn,3));}
-     P(gm,mat(rk[0]),[1,1,1],[mc.x,MH/2-.2,mc.z],g);P(new THREE.ConeGeometry(MR*.34,MH*.34,12),mat(hot?0x2a1e1c:cold?0xf6f9ff:wet?0x4f8a3a:rk[2]),[1,1,1],[mc.x,MH*.83,mc.z],g);
-     const surf=(q,y,o=.5)=>{const r=MR*(1-y/MH)+o;return new V3(mc.x+Math.sin(q)*r,y,mc.z+Math.cos(q)*r);};// q=0 faces the hub
-     const ec=hot?[0xff7a1a,0xff3a00]:cold?[0x9ff0ff,0x2a9ac0]:wet?[0x7aff9a,0x1a8a40]:[0xffc860,0x8a5a10];
-     // glowing cracks zig-zagging down the face
-     for(let j=0;j<(hot?9:6);j++){let q=-.95+j*(1.9/((hot?9:6)-1))+tx(-.1,.1),y=MH*tx(.55,.85);let A=surf(q,y,.25);while(y>1.5){y-=tx(3,6);q+=tx(-.14,.14);const B=surf(q,Math.max(.6,y),.25),dv=B.clone().sub(A),ms=new THREE.Mesh(GB,mat(ec[0],ec[1]));ms.scale.set(hot?1:.5,dv.length(),.25);ms.position.copy(A).addScaledVector(dv,.5);ms.quaternion.setFromUnitVectors(new V3(0,1,0),dv.normalize());g.add(ms);A=B;}}
-     // falls pouring down the face (lava / ice / water), each into a glowing pool at the foot
-     if(hot||cold||wet){const fm=rlmFallMat(hot?2:cold?1:0);for(const q of[-.55,.5]){const top=surf(q,MH*.55,.6),bot=surf(q,.2,.6),dv=top.clone().sub(bot),L2=dv.length(),yv=dv.clone().normalize(),xv=new V3(Math.cos(q),0,-Math.sin(q)),zv=new V3().crossVectors(xv,yv);
-       const ge=new THREE.PlaneGeometry(3.4,L2,1,1),uv=ge.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.8,uv.getY(i)*L2/8);const m=new THREE.Mesh(ge,fm);m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xv,yv,zv));m.position.copy(bot).add(top).multiplyScalar(.5);m.userData.nocol=1;g.add(m);
-       const pl=surf(q,0,3.4);P(new THREE.CylinderGeometry(3,3,.14,16),hot?mat(0xff5a1a,0xff3000):cold?mat(0xcdeeff,0x203a50):mat(0x3a9ad0,0x0a2a40),[1,1,1],[pl.x,.07,pl.z],g).userData.nocol=1;}}
-     if(hot){P(new THREE.CylinderGeometry(MR*.13,MR*.17,3,10),mat(0x1c1416),[1,1,1],[mc.x,MH-.8,mc.z],g);P(new THREE.CylinderGeometry(MR*.12,MR*.12,.3,10),mat(0xff6a1a,0xff3a00),[1,1,1],[mc.x,MH+.6,mc.z],g).userData.nocol=1;}
-     if(wet)for(let j=0;j<40;j++){const q=tx(-1.3,1.3),y=tx(2,MH*.7),A=surf(q,y,.3);P(GY,mat(0x5a8a3a),[.1,tx(2,5),.1],[A.x,y-1.5,A.z],g).userData.nocol=1;if(j%3===0)P(GS0,mat(0x3f7a32),[tx(1.5,3),tx(1,1.6),tx(1.5,3)],[A.x,y,A.z],g);}
-     if(!hot&&!cold&&!wet){for(let j=0;j<5;j++){const y=MH*(j+1)/6;P(new THREE.CylinderGeometry(MR*(1-y/MH)+.4,MR*(1-y/MH)+.5,.7,12),mat(j%2?0xd27c4c:0xa8483a),[1,1,1],[mc.x,y,mc.z],g).userData.nocol=1;}
-      for(const sx of[-1,1])for(let j=0;j<3;j++){const p0=surf(sx*(.9+j*.18),0,4+j*2);P(GC,mat(rk[j%3]),[2.4-j*.4,16-j*3,2.4-j*.4],[p0.x,(16-j*3)/2,p0.z],g);}}
-     if(cold)for(let j=0;j<12;j++){const q=tx(-1.2,1.2),p0=surf(q,0,tx(1,4));if(Math.abs(p0.x)<13){tx(0,1);tx(0,1);tx(0,1);tx(0,1);tx(0,1);continue;}/* v99: not in front of the gate */P(GC,mat(0xbfe8ff,0x1a4a70),[tx(.8,1.6),tx(4,9),tx(.8,1.6)],[p0.x,2.5,p0.z],g,[tx(-.2,.2),0,tx(-.2,.2)]);}
-     // collision for the mountain's sides (not over the tunnel itself)
-     g.updateMatrixWorld(true);for(const sx of[-1,1]){const w0=g.localToWorld(new V3(sx*MR*.62,0,mc.z+4));MT.push({x:w0.x,z:w0.z,r:MR*.42,h:MH*.5});}
+    {// v122: no big mountain behind the gates any more (Kyle: "get rid of the volcano behind it"), only the low round hills over the tunnel
      // a few trees of the map out front
      for(const [x,z] of[[-25,22],[27,24],[-23,30]]){if(hot||wet&&tk!=='swamp'){for(let j=0;j<5;j++)P(GY,mat(0x8a6a3a),[.18,.8,.18],[x+j*.1,.4+j*.75,z],g,[0,0,-.1]);for(let j=0;j<7;j++){const q2=j/7*PI*2;P(GS0,mat(j%2?0x2f9a3a:0x3fb84a),[1.5,.14,.48],[x+.5+Math.cos(q2)*1.3,3.9,z+Math.sin(q2)*1.3],g,[0,-q2,-.3]);}}
       else if(cold){P(GY,mat(0x5a3a22),[.22,1.4,.22],[x,.7,z],g);for(let j=0;j<3;j++)P(GC,mat(j%2?0x2f7d4a:0x3a8f55),[1.6-j*.4,1.9,1.6-j*.4],[x,1.9+j*1.1,z],g);P(GC,mat(0xf6f9ff),[.45,.5,.45],[x,4.4,z],g);}
       else if(!wet){P(GY,mat(0x3f8a3a),[.35,3,.35],[x,1.5,z],g);P(GY,mat(0x3f8a3a),[.22,1,.22],[x+.5,1.8,z],g);}
-      else{P(GY,mat(0x5a4a32),[.3,3.2,.3],[x,1.6,z],g);P(GS0,mat(0x3f6a2a),[2.3,.9,2.3],[x,3.6,z],g);}const w=g.localToWorld(new V3(x,0,z));SL.push(solCyl(w.x,w.z,.4,0,4));}
-     for(const o of g.children.slice(n0+2))if(o.isMesh&&Math.abs(o.position.x)<hw+2.4&&o.position.y<TH+3&&o.position.z<.6)o.visible=false;}// v83: nothing (cracks, vines, rocks) hangs across the tunnel mouth
+      else{P(GY,mat(0x5a4a32),[.3,3.2,.3],[x,1.6,z],g);P(GS0,mat(0x3f6a2a),[2.3,.9,2.3],[x,3.6,z],g);}const w=g.localToWorld(new V3(x,0,z));SL.push(solCyl(w.x,w.z,.4,0,4));}}
     {const wl=(x,z)=>{g.updateMatrixWorld(true);return g.localToWorld(new V3(x,0,z));},solid=(x,z,r,y0,y1)=>{const w=wl(x,z);SL.push(solCyl(w.x,w.z,r,y0,y1));};solid.st=(x,z,r,y)=>{const w=wl(x,z);SL.push({t:'c',x:w.x,z:w.z,r,y0:y-.4,y1:y,p:0,st:1});};const sg=entBuild(R,g,solid);
      const l=label(900,120,64);l.set(R.name,'#ffd23a');l.position.set(0,sg.y+.6,sg.z+1);l.scale.multiplyScalar(7.4);g.add(l);
      const l2=label(900,80,44);l2.set(`Boss: ${R.boss} ${'★'.repeat(R.tier)}`,'#ffb08a');l2.position.set(0,sg.y-.75,sg.z+1);l2.scale.multiplyScalar(6);g.add(l2);}
