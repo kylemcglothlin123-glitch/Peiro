@@ -6715,7 +6715,7 @@ function* rlmBake(R,L,g){bakeMat();
 function rlmStep(R,ms){if(R.built)return true;if(!R.it)R.it=rlmGen(R);const t=performance.now();do{if(R.it.next().done)return true;}while(performance.now()-t<ms);return false;}
 function rlmBuild(R){rlmStep(R,1e9);}
 // v122: rock and hill-top colours seen from the hub, by map (not by this week's boss)
-const RTM={drop:{mt:0x5f7a5a,top:0x5f9e45,k:'jungle'},sky:{mt:0xa88ab0,top:0x6fae55,k:'meadow'},wave:{mt:0x7a94b8,top:0xf0f6ff,k:'icecave'},bones:{mt:0xc87a4a,top:0xd8945a,k:'canyon'}};
+const RTM={drop:{mt:0x5f7a5a,top:0x5f9e45,k:'jungle'},sky:{mt:0xa88ab0,top:0x6fae55,k:'meadow'},wave:{mt:0x7a94b8,top:0xf0f6ff,k:'icecave'},bones:{mt:0xc87a4a,top:0xd8945a,k:'canyon'},lava:{mt:0x4e4048,top:0x5e4c50,k:'cinder'}};
 function* rlmGen(R){const MT=R.mt=[];/* v101: this map's own mountains and flat tops, only checked while you're in it (see groundY) */const th=RTM[R.shape],c=R.c,RR=RLM.R,rnd2=seeded(5150+R.k*97),rr2=(a,b)=>a+rnd2()*(b-a),g=new THREE.Group();g.position.copy(c);g.visible=false;scene.add(g);R.g=g;
  const L=new Map(),NI=(geo,col,p,s,r,e=0)=>{const k=geo.uuid+'_'+col+'_'+e;if(!L.has(k))L.set(k,{geo,m:mat(col,e),l:[]});L.get(k).l.push([p,s,r]);};
  const W=(x,z)=>[c.x+x,c.z+z];const ex=-R.u.x,ez=-R.u.z;// e: from the biome centre toward the main island (the entrance side)
@@ -7194,6 +7194,7 @@ const LG=pts=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),6
 // drop: the Big Swirl. Walk in under the waterfall bowl, or climb the ramp, jump in and slide down the whirlpool to the tunnel (entStep moves you).
 // sky: Feather Stairs. Walk in between two giant wings, or climb the feathers up to the hole in the clouds, which takes you up to the map.
 // wave: the Frozen Whale. In over its tongue. bones: the Star Egg. In through the crack, with outer space inside.
+// lava: the Crying Phoenix. In through its beak, between two streams of lava tears.
 // entBuild(R, group, solids) builds it in front of the tunnel mouth: +z faces the hub, the opening is 10 m wide and 7 m high, and the floor in the middle is always flat at height 0.
 // Everything is one coloured mesh (bakeMat), plus the moving water. Nothing in here blinks or flashes (Kyle's rule). Returns where the name sign goes.
 const ENTS={swirl:null,sky:null,top:9.2,r0:1.8,r1:9.7};
@@ -7212,8 +7213,8 @@ function entBuild(R,g,solid){const HW=RLM.BW/2,TH=RLM.TH,rs=seeded(6100+R.shape.
  // a part that starts at a point and grows along a direction
  const grow=(geo,c,q,d,len,w,t=w,e=0)=>{const y=d.clone().normalize(),z=V(0,0,1).addScaledVector(y,-y.z);if(z.lengthSq()<.01)z.set(1,0,0);z.normalize();put(geo,c,[w,len,t],[q.x,q.y,q.z],null,e,new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(y,z),y,z)));};
  // a bent tube through points; rad(t) is its thickness
- const tube=(pts,rad,seg,n,k,o={})=>{const cv=new THREE.CatmullRomCurve3(pts),Q=cv.getPoints(n),up=V(0,0,1),F=Q.map((q,i)=>{const t=Q[Math.min(n,i+1)].clone().sub(Q[Math.max(0,i-1)]).normalize(),a=new V3().crossVectors(Math.abs(t.z)>.9?V(0,1,0):up,t).normalize();return [q,a,new V3().crossVectors(t,a)];});
-  surf(seg,n,(u,v)=>{const [q,a,b]=F[Math.round(v*n)],w=-u*PI*2,r=rad(v);return q.clone().addScaledVector(a,Math.cos(w)*r).addScaledVector(b,Math.sin(w)*r*(o.flat||1));},typeof k==='function'?k:()=>k,{two:o.two});};
+ const tube=(pts,rad,seg,n,k,o={})=>{const cv=new THREE.CatmullRomCurve3(pts),Q=cv.getPoints(n),up=V(0,0,1),F=Q.map((q,i)=>{const t=Q[Math.min(n,i+1)].clone().sub(Q[Math.max(0,i-1)]).normalize(),a=new V3().crossVectors(o.up||(Math.abs(t.z)>.9?V(0,1,0):up),t).normalize();return [q,a,new V3().crossVectors(t,a)];});
+  surf(seg,n,(u,v)=>{const [q,a,b]=F[Math.round(v*n)],w=u*PI*2,r=rad(v);return q.clone().addScaledVector(a,Math.cos(w)*r).addScaledVector(b,Math.sin(w)*r*(o.flat||1));},typeof k==='function'?k:()=>k,{two:o.two});};
  // one giant feather: from q along d, lying flat towards s; it bends up (bend) at the tip
  const feather=(q,d,s,L,W,c,e=0,bend=.12)=>{const y=d.clone().normalize(),x=s.clone().addScaledVector(y,-y.dot(s)).normalize(),n=new V3().crossVectors(x,y),c2=mixc(c,0xffffff,.45),e2=e?mixc(e,c,.2):0;
   surf(4,9,(u,v)=>{const a=u*2-1,w=W*Math.pow(Math.sin(Math.min(1,v*1.08+.03)*PI),.4)*(1-.12*v)*(v<.12?.4:1);return q.clone().addScaledVector(y,v*L-Math.abs(a)*W*.5*(v<.97&&v>.05?-1:0)*-.6).addScaledVector(x,a*w).addScaledVector(n,(1-a*a)*W*.13+v*v*L*bend);},()=>[c,e2],{two:1});
@@ -7314,7 +7315,42 @@ function entBuild(R,g,solid){const HW=RLM.BW/2,TH=RLM.TH,rs=seeded(6100+R.shape.
   surf(20,3,(u,v)=>{const t=(1-u)*PI,c=Math.cos(t),q=Math.sin(t),k=v;return V(Math.sign(c)*Math.pow(Math.abs(c),.45)*(5.2+k*2.2),Math.pow(Math.max(0,q),.45)*(7.1+k*2.6)-.1,-.3+k*4.6);},p=>[0x0a0820,mixc(0x3a1a90,0xc060e8,.5+.5*nz(p.x*.6,p.y*.6,p.z))],{two:1});
   // purple star dust on the floor
   put(ENTG.dsk,0x2a1a6a,[9,.06,9],[0,.03,cz],null,0x140a40);for(let i=0;i<40;i++){const a=rr(0,7),r=rr(.5,8.6);put(ENTG.dsk,0xffffff,[.07,.04,.07],[Math.sin(a)*r,.075,cz+Math.cos(a)*r],null,i%3?0xb0a8ff:0xffc850);}
-  sign={y:22.6,z:cz+13.5};}
+  sign={y:22.6,z:cz+13.5};},
+ lava(){// the Crying Phoenix: a giant bird of black rock with lava tears. In through its beak
+  const cz=4.5,cy=12.5,RK=[0x54464e,0x463a42,0x64545a],BK=[0xd09048,0xb87838],EM=[[0xff7a1a,0xd84800],[0xffa42a,0xc86a00],[0xff5414,0xc03000],[0xffcc4a,0xb88000]],LP=[],LU=[];
+  const at=(a,t,k=1)=>{const y=Math.cos(t),q=Math.sin(t);return V(Math.sin(a)*q*13.2*k,cy+y*13*k,cz+Math.cos(a)*q*11*k);},mouth=p=>p.z>cz?Math.abs(p.x)<6.7&&p.y<9.6:Math.abs(p.x)<6.1&&p.y<8.5;
+  // the head
+  surf(48,30,(u,v)=>{const p=at(u*PI*2,.02+v*2.75),n=.7*nz(p.x*.45,p.y*.45,p.z*.45);return p.add(V(p.x*.05*n,n*.5,n));},p=>{const n=nz(p.x*.5,p.y*.5,p.z*.5+3);return [mixc(RK[n>.2?2:n<-.25?1:0],0x7a3a22,Math.max(0,.5-p.y*.07)),mixc(0x0e0808,0x5a1800,Math.max(0,.75-p.y*.09))];},{flip:1,cut:mouth});
+  // glowing cracks over its face and cheeks
+  for(let k=0;k<20;k++){let a=(k%2?1:-1)*rr(.3,1.5),t=rr(.5,1.5);for(let i=0;i<4;i++){const p=at(a,t,1.045),a2=a+rr(-.16,.16),t2=t+rr(.08,.17),q=at(a2,t2,1.045),d=q.clone().sub(p);if(!mouth(p)&&!mouth(q))grow(GB,EM[2][0],p.clone().addScaledVector(d,.5),d,d.length()*1.08,.26-i*.04,.3,EM[2][1]);a=a2;t=t2;}}
+  // its throat: hot rock all the way to the tunnel
+  surf(24,7,(u,v)=>{const a=PI*(1-u),c=Math.cos(a),q=Math.max(0,Math.sin(a)),w=6.9-v*1.5,h=9.7-v*2.4,n=.35*nz(c*5,v*8,q*5);return V(Math.sign(c)*Math.pow(Math.abs(c),.5)*(w+n*.5),Math.pow(q,.5)*(h+n)-.1,13.6-v*14);},p=>nz(p.x*1.3,p.y*1.3,p.z*1.3)>.36?EM[0]:[0x3a2428,mixc(0x4a1400,0x8a2c00,nz(p.x,p.y,p.z)*.5+.5)],{flip:1});
+  surf(24,3,(u,v)=>{const a=PI*(1-u),c=Math.cos(a),q=Math.max(0,Math.sin(a)),k=1+v*.42,n=.5*nz(c*6,v*5,q*6);return V(Math.sign(c)*Math.pow(Math.abs(c),.5)*(6.9*k+n),Math.pow(q,.5)*(9.7*(1+v*.3)+n)-.1,13.7+Math.sin(v*2.2)*1.1-v*v*3.2);},p=>[RK[nz(p.x,p.y,p.z)>0?0:1],0x1c0a06],{two:1});
+  // the beak: the top hangs over you and hooks down, the bottom lies flat on the ground
+  tube([V(0,11.6,10),V(0,13.2,15),V(0,12.4,20),V(0,9.8,23.6),V(0,7,24.6)],v=>3.1*Math.pow(1-v,.62)+.08,14,16,p=>[BK[nz(p.x*.6,p.y*.6,p.z*.6)>0?0:1],0x2c1606],{flat:2.25,up:V(1,0,0)});
+  for(const s of SD){put(GS,0x24161a,[.6,.35,1],[s*2.6,14.8,17.6],[.3,0,0]);tube([V(s*6.6,.3,12.4),V(s*6.3,.35,17),V(s*4.6,.2,21),V(s*2.6,.05,23.4)],v=>1.05-v*.7,7,9,()=>[BK[1],0x2c1606]);
+   // eyes, stone brows and cheek rocks
+   const e=V(s*7.6,17.6,cz+7.7);put(GS,0x2a1c20,[3,3.1,2.2],[e.x,e.y,e.z],[0,s*.5,0]);put(GS,0xffc23a,[2.2,2.3,1.7],[e.x+s*.05,e.y,e.z+.95],[0,s*.35,0],0xb87400);put(GS,0x180a06,[.62,1.35,.6],[e.x-s*.35,e.y-.05,e.z+2.35],[0,s*.2,0]);put(GS0,0xffffff,[.3,.3,.2],[e.x+s*.25,e.y+.75,e.z+2.6],null,0x909090);
+   tube([V(s*2.6,17.6,cz+10.8),V(s*6,20.3,cz+10.2),V(s*10.2,22.4,cz+6.4),V(s*14.5,26,cz+1.5)],v=>1.5-v*1.25,7,9,()=>[RK[1],0x120a0a]);
+   for(let i=0;i<7;i++)rock(s*(7.7+i%2*.9),.6+i*1.5,cz+8.6-i*.35,1.35,RK[i%3]);
+   // lava tears run down its face into a pool, and a stream runs off past the path
+   const T0=[[8.2,15.6,14.5],[9,12,15.4],[9.6,7,15.4],[10,2.6,15.5],[10.2,.12,16.2]];for(let i=0;i<4;i++){const A=T0[i],C=T0[i+1],w0=.75+i*.16,w1=.91+i*.16,L=i*.5,q=[[s*A[0]-w0,A[1],A[2]],[s*A[0]+w0,A[1],A[2]],[s*C[0]+w1,C[1],C[2]],[s*C[0]-w1,C[1],C[2]]];for(const k of[0,3,2,0,2,1]){LP.push(...q[k]);LU.push(k===1||k===2?.5:0,-(k>1?L+.5:L));}}
+   // folded wings of black stone feathers with burning edges
+   for(let r=0;r<3;r++)for(let k=0;k<7;k++){const t=k/6,q=V(s*(12.2+t*5.6),13.2-t*4.4-r*2.6,cz+3.4+r*1.1-t*1.5),d=V(s*(.3+t*.35),-1,.12);if(q.y<4.5)continue;feather(q,d,V(1,s*.2,0),Math.min(q.y+.6,9.4-r*1.4),1.5,k%2?RK[1]:RK[2],0x140a0a,.02);if(k%2===r%2)feather(q.clone().add(V(0,-.2,-.3)),d,V(1,s*.2,0),Math.min(q.y+.9,10.2-r*1.4),1.7,EM[r][0],mixc(0,EM[r][1],.6),.02);}
+   tube([V(s*10.4,16.4,cz+2.5),V(s*14.6,15.6,cz+3.4),V(s*18.6,10.6,cz+2.4),V(s*19.6,5.6,cz+1.6)],v=>2-v*1.5,8,9,()=>[RK[0],0x120a0a]);
+   // six-sided rock pillars
+   for(let j=0;j<11;j++){const x=s*(12.6+(j%4)*1.75+(j>>2)*.5),z=cz+13+(j>>2)*3+(j%2)*1.1,h=[3.8,2.6,1.9,1.1][j%4]*(1.15-(j>>2)*.22);put(ENTG.hex,RK[j%3],[1,h,1],[x,h/2-.1,z]);if(j%3===0)put(ENTG.hex,EM[0][0],[.8,.14,.8],[x,h-.03,z],null,EM[0][1]);solid(x,z,.9,0,h);}
+   for(let z=0;z<=15;z+=1.6)solid(s*(7.7+(z>9?.5:0)),z,1.2,0,9);for(let k=0;k<5;k++)solid(s*(10+k*2.2),cz+4.4-k*.7,1.5,0,13-k*1.6);}
+  // a crest of burning feathers
+  for(let r=0;r<2;r++)for(let k=0;k<9;k++){const a=(k-4)*.25,c=EM[(k+r)%2?0:r?3:2],q=V(Math.sin(a)*8.4,cy+10.6*Math.cos(a)-.4,cz+1.6-r*1.6);feather(q,V(Math.sin(a)*1.05,Math.cos(a),-.12-r*.12),V(Math.cos(a),-Math.sin(a),0),(r?13.5:9.5)*(1-Math.abs(k-4)*.07),1.5,k%3===1&&!r?RK[2]:c[0],k%3===1&&!r?0x140a0a:c[1],-.06);}
+  // the lava pools and streams, and embers resting in the air
+  {const P=[],quad=(a,b,c,d)=>P.push(...a,...b,...c,...a,...c,...d);for(const s of SD){for(let k=0;k<16;k++){const a=k/16*PI*2,b=(k+1)/16*PI*2,X=s*10.3,Z=17.2;P.push(X,.08,Z,X+Math.sin(a)*2.1,.08,Z+Math.cos(a)*1.9,X+Math.sin(b)*2.1,.08,Z+Math.cos(b)*1.9);}
+    const L=[];for(let i=0;i<=14;i++){const u=i/14,x=s*(10.3+Math.sin(u*5)*1.1-u*.6),z=18+u*17,w=(1.15+.25*Math.sin(u*9))*(1-u*u*.9);L.push([[x-w,.07,z],[x+w,.07,z]]);if(i%2&&i<14)for(const q of SD)rock(x+q*(w+.55),.1,z+rr(-.4,.4),rr(.45,.85),RK[i%3]);}
+    for(let i=0;i<14;i++)quad(L[i][0],L[i+1][0],L[i+1][1],L[i][1]);}
+   const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3));ge.computeVertexNormals();wm(ge,waterMat(0xff5a1a,{e:0xff3000,lava:1}));
+   const lf=new THREE.BufferGeometry();lf.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));lf.setAttribute('uv',new THREE.Float32BufferAttribute(LU,2));lf.computeVertexNormals();wm(lf,rlmFallMat(2));}
+  for(let i=0;i<40;i++){const a=rr(-1.6,1.6),q=rr(13,20);put(GS0,EM[i%4][0],[.12,.16,.12],[Math.sin(a)*q,rr(2,26),cz+Math.cos(a)*q],null,EM[i%4][1]);}
+  put(ENTG.dsk,0x3a2a2c,[6.4,.05,8.4],[0,.02,6.2],null,0x2a0c00);sign={y:27.4,z:cz+12.5};}
  };B[R.shape]();
  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(PO,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(CO,4));bg.setAttribute('glow',new THREE.Float32BufferAttribute(GL,4));bg.computeBoundingSphere();wm(bg,bakeMat()).name='ent-'+R.shape;
  if(FP.length){const f=new THREE.BufferGeometry();f.setAttribute('position',new THREE.Float32BufferAttribute(FP,3));f.setAttribute('uv',new THREE.Float32BufferAttribute(FU,2));f.computeVertexNormals();wm(f,rlmFallMat(0));}
@@ -7334,7 +7370,7 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
   const W=(al,la)=>[u.x*al+sd.x*la,u.z*al+sd.z*la];const rock=[0x5a5258,0x4e474d,0x665c62][R.k%3],dark=0x3a3438,wood=0x6a4a2c,wd2=0x553a22;
   // v81: the mountain over each tunnel looks like the map it leads to (Kyle: like the lava picture, but in every map's own style)
   const th=RTM[R.shape],tk=th.k,cold=/^(ice|icecave|pines|night)$/.test(tk),hot=/^(cinder|volcano)$/.test(tk),wet=/^(swamp|marsh|jungle|thicket|lagoon)$/.test(tk),
-   rk=[th.mt,new THREE.Color(th.mt).multiplyScalar(.82).getHex(),new THREE.Color(th.mt).lerp(new THREE.Color(0x8a8490),.3).getHex()],cap=cold?0xf6f9ff:hot?0xff5a1a:tk==='canyon'?0xd8945a:0x6fae55;if(hot)for(const c of rk)HOTC.add(c);
+   rk=[th.mt,new THREE.Color(th.mt).multiplyScalar(.82).getHex(),new THREE.Color(th.mt).lerp(new THREE.Color(0x8a8490),.3).getHex()],cap=th.top;if(hot)for(const c of rk)HOTC.add(c);
   // floor, rails and sleepers
   {const [x,z]=W(mid,0);NI(GB,0x6e5a44,[x,-.2,z],[RLM.BW+.4,.5,len+.6],[0,ry,0]);}
   for(let i=1;i<len;i+=1.2){const [x,z]=W(a0+i,0);NI(GB,wd2,[x,.09,z],[2.2,.08,.3],[0,ry,0]);}
