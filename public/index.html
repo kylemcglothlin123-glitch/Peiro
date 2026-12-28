@@ -127,7 +127,7 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
 #xcoin{font-weight:800;color:#bfe8ff;text-shadow:0 2px 4px rgba(0,0,0,.6);font-size:15px;margin-top:4px}#rcHud{position:fixed;left:50%;top:118px;transform:translateX(-50%);font-weight:800;font-size:20px;color:#ffd23a;background:rgba(18,30,58,.82);padding:6px 16px;border-radius:12px;pointer-events:none;white-space:nowrap}
 
 /* v65: phones held sideways: touch buttons in two columns so they all fit on screen */
-@media (max-height:500px) and (min-width:701px){body.touch #tbtns{display:grid;grid-template-columns:repeat(2,auto);bottom:10px;gap:6px}#tbtns button{min-height:36px;padding:5px 12px;font-size:14px}}
+@media (max-height:500px) and (min-width:701px){body.touch #tbtns{display:grid;grid-template-columns:repeat(3,auto);bottom:10px;gap:6px}#tbtns button{min-height:36px;padding:5px 12px;font-size:14px}}
 /* v59: phones and narrow windows: the HUD boxes and touch buttons no longer sit on top of each other */
 @media (max-width:700px){
  #topL{left:8px;top:8px;width:40vw;padding:6px 9px;border-radius:12px}#topL .lbl{font-size:12px}#pecs{font-size:13px;margin-top:3px}
@@ -166,8 +166,8 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
   <div id="toast"></div>
   <div id="micAsk" hidden><b id="maT">🎤 Turn on your mic?</b><p id="maS"></p><div><button id="maYes" type="button">🎤 Turn mic on</button><button id="maNo" type="button">Not now</button></div><i>Y = yes · N = not now</i></div>
   <div id="chatLog"></div><div id="chatBox" hidden><div id="chatHd">💬 Server chat · everyone in Peiro sees this</div><div id="chatRow"><input id="chatIn" placeholder="Type a message, Enter to send" maxlength="120" autocomplete="off" spellcheck="false"><button id="chatSend" type="button">Send</button></div><div id="chatOwn" hidden><button id="gvBtn" type="button">📢 Voice to everyone: OFF</button><span>Start a message with ! for a big banner</span></div></div>
-  <div id="hint">WASD move · mouse look · click to punch · Space jump · R bird attack · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · Y clouds on/off · O camera (U record) · Enter chat · H whistle for your bird · J throw seeds · T skip time · Esc menu</div>
-  <div id="tbtns"><button id="bPunch">Punch</button><button id="bDodge">Dodge</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bDaily">Daily</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bClouds">Clouds</button><button id="bCam">Camera</button><button id="bWhis">Whistle</button><button id="bSeed">Seeds</button></div>
+  <div id="hint">WASD move · mouse look · click to punch · Space jump · 1 2 3 bird attacks · X dash · hold E at the nest to warm eggs · F ride your bird (Space up, Q down) · North Pole portal by the market: E or click to use things, F rides a reindeer (W/S speed, A/D turn, Space/Q up/down) · I pick a bird to ride · C bird index · K enter a code · V mute/unmute mic · M music on/off · Y clouds on/off · O camera (U record) · Enter chat · H whistle for your bird · J throw seeds · T skip time · Esc menu</div>
+  <div id="tbtns"><button id="bPunch">Punch</button><button id="bDodge">Dash</button><button id="bJump">Jump</button><button id="bWarm">Warm</button><button id="bPow">Power</button><button id="bPow2">Power 2</button><button id="bPow3">Power 3</button><button id="bRide">Ride</button><button id="bBook">Book</button><button id="bCode">Code</button><button id="bName">Name</button><button id="bDaily">Daily</button><button id="bVoice">Voice</button><button id="bChat">Chat</button><button id="bMusic">Music</button><button id="bClouds">Clouds</button><button id="bCam">Camera</button><button id="bWhis">Whistle</button><button id="bSeed">Seeds</button></div>
   <div id="recB" hidden></div>
 </div>
 <div id="camDock" hidden><div id="camHd">📷 Camera <button id="camX" type="button">✕</button></div>
@@ -194,9 +194,9 @@ button.go{background:linear-gradient(180deg,#ff7a4d,#e8452b);box-shadow:0 5px 0 
       <li>New players start with a pigeon on a small tutorial island that shows you how to play, ending with a mini boss. Then you're sent to the main island.</li>
       <li>Each boss lives in its own map, reached through a tunnel from the hub. The maps change every week. A boss drops its own special egg 10% of the time.</li>
       <li>Eggs hatch on their own, even while you are not playing. Common eggs take 20 seconds, a Royal egg takes 5 minutes and the rarest eggs take 1 hour. Stand at the nest and hold E, or rub the egg with your hands in VR, to hatch it six times faster.</li>
-      <li>Bosses wait in their arenas and only fight when you come close. Jump over their shockwave rings, punch fireballs back, press X to dodge (dodge right as something hits you for a Perfect Dodge), and keep hitting for a combo: every 10 hits sets off a finisher shockwave.</li>
-      <li>Every bird has its own attack. Press R to use your buddy's. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
-      <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height , press the three lines button on your left controller to open and close the menu, X to hop on or off your bird, B for your bird's attack, Y to dodge (dodge right as something hits you for a Perfect Dodge), type codes and lobby codes on its Codes page.</li>
+      <li>Bosses wait in their arenas and only fight when you come close. Jump over their shockwave rings, punch fireballs back, press X to dash (dash right as something hits you for a Perfect Dodge), and keep hitting for a combo: every 10 hits sets off a finisher shockwave.</li>
+      <li>Every bird has three attacks of its own. Press 1, 2 and 3 to use your bird's. Some bring back health or stop a hit, and dashing into a boss hurts it too. Press I for the bird picker and choose any bird (and color) to ride. Flying birds fly, walking birds run fast.</li>
+      <li>In VR: swing your fists to punch, left stick to walk, right stick to turn, hold a grip near an egg to pick it up and let go to drop or throw it, when flying push the left stick to fly where you look and use the right stick up or down for height , press the three lines button on your left controller to open and close the menu, X to hop on or off your bird, right trigger, left trigger and Y for your bird's three attacks, B (the top button on your right controller) to dash (dash right as something hits you for a Perfect Dodge), type codes and lobby codes on its Codes page.</li>
       <li>🎁 Daily Rewards: play every day to claim a reward (Pecs, eggs, and on Day 7 a piece of the Sunrise Set you can only get here). It pops up after you start playing, or tap 🎁 Daily in the menu, or use the Daily Rewards board beside Daily Challenges at your nest. Miss a day and the calendar starts again at Day 1, but you keep your Sunrise Set pieces. New rewards unlock at midnight US Central time.</li>
       <li>👋 Call and feed your bird: in VR, raise a hand by your head and wave and your bird lands on your hand (flick your hand to send it flying, lower your arm and it moves to your shoulder, pet it with your other hand). Whistle into your mic (voice chat on) and it hops on your shoulder. Squeeze a grip on the seed pouch on your right hip to grab seeds, let go to throw them and your bird flies over to eat. Hold the seeds still and it eats from your hand. Feeding heals your bird, wakes a worn-out bird and gives a little XP. On a computer press H to whistle and J to throw seeds.</li>
       <li>📷 Camera: in VR open the menu (three lines button) and tap the camera button. A camera floats next to you with a screen like a streamer's camera: pick Selfie, First person, Third person or Tripod, change FOV, distance and smoothness, then press RECORD. When you press STOP the video is saved straight to your headset (Files app, Downloads) and plays back on the camera's screen. On a computer press O for the camera (U starts or stops recording); on a phone tap Camera.</li>
@@ -1323,7 +1323,7 @@ function burst(p,color,n,spd=4){for(let i=0;i<n&&parts.length<260;i++){const m=n
 let toastT=0;
 const QUIET=/woke up!|appeared!|joined (the game|your lobby)|Covered in mud|Frozen solid|^Welcome|Bosses wait in lairs|^⚠|Squeeze a grip|is with you now|Sky Boss Island is arriving|Get closer to kick|^[A-Z][a-z]+ [A-Z][a-z]+: /;
 // pop-ups: only warnings and important messages (kicks, bans, updates, trades, mic, purchases, owner gifts) still show; game events don't
-const TKEEP=/Daily reward|on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music|clip|camera|Recording|seed|whistle|your hand|shoulder/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
+const TKEEP=/Left trigger:|Power 2:|  2: |Daily reward|on Meta|reported|bug report|bird battle|Quest done|kicked|banned|timed out|updated|reload|wants to trade|Trading with|Trade |is full|mic\b|microphone|Voice chat|Sound is not|owner (gave|made|took|stopped)|order|Thanks!|You bought|Code redeemed|unlocked!|Movement settings|Muted|Unmuted|Skipped|Music|clip|camera|Recording|seed|whistle|your hand|shoulder/i,THIDE=/is down|flew away|flying away|^⚡|^🎅|^🎁|^⚠|woke up|is with you now|You hatched|You were #|VICTORY|is arriving|Welcome to Sky Boss/;
 function toast(msg,sec=3.5,col='#fff'){if(!msg||QUIET.test(msg)||THIDE.test(msg))return;if(!TKEEP.test(msg)&&col!=='#ffb3a3'&&col!=='#ff9a9a')return;$('toast').textContent=msg;$('toast').style.color=col;$('toast').classList.add('on');vrToast.set(msg,col);vrToast.visible=renderer.xr.isPresenting;toastT=sec;}
 
 // ---------- eggs ----------
@@ -2961,14 +2961,14 @@ function killBoss(b){b.alive=false;if(b.add){const p=b.g.position.clone().add(ne
 const BLV_LO=.6;
 function bossLvMul(b,ride){const l=b?plvOf(b.id).l-1:0,m=(1+.06*l)*(BLV_LO+(1-BLV_LO)*l/(PLMAX-1));return ride?m:Math.min(1,m);}
 function bossHurt(n){hurt(Math.max(1,Math.round(n*bossLvMul(plBird(),RIDE.on&&!!RIDE.b))));}
-function hurt(n){if(PL.inv>0){if(CMB.dodgeT>T)cmbPerfect();return;}if(RIDE.on&&RIDE.b&&bhpHurt(n))return;PL.hp-=n;PL.inv=.7;PL.lastHurt=T;hurtA=1;sfx(110,.3,'sawtooth',.12,.5);for(const c of hands)haptic(c.userData.src,.9,150);
+function hurt(n){if(PL.inv>0){if(CMB.dodgeT>T)cmbPerfect();return;}if(MVSH.t>T&&RIDE.on){MVSH.t=0;PL.inv=.7;floatText(plPos(RIDE.b),'Blocked!','#9fd8ff',1,1.2);burst(headW,0xbfe8ff,8,3);sfx(900,.2,'triangle',.08,.6);return;}/* v123: a feather shield stops one hit */if(RIDE.on&&RIDE.b&&bhpHurt(n))return;PL.hp-=n;PL.inv=.7;PL.lastHurt=T;hurtA=1;sfx(110,.3,'sawtooth',.12,.5);for(const c of hands)haptic(c.userData.src,.9,150);
  if(PL.hp<=0)respawn(FCON?'You got knocked out! Back to the last lantern.':'You got knocked out. Back to the nest!');}
 function respawn(msg){if(BF.b){const bb=BF.b;bfEnd(false);if(bb.alive)msg=`${bb.d.name} knocked you out and healed back up. Level up your birds and try again!`;}dismount();if(RD.on){RD.on=false;RD.landing=false;RD.d.busy=false;RD.d.back=1;}rig.position.copy(FCON?fcSpawnPos():S.tut<TUT.length?TSTART:RLM.cur?mwWake(RLM.cur):NPON?NPSPAWN:START);PL.vel.set(0,0,0);PL.hp=100;PL.inv=2;toast(msg,3.5,'#ffb3a3');}
 
 // ---------- input ----------
 const K={};let locked=false,paused=true,running=false,bookOpen=false;
 const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
-addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyY'&&running&&!e.repeat){cloudsToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if(e.code==='KeyR'&&running&&!paused){useAbility();return;}if(e.code==='KeyX'&&running&&!paused&&!e.repeat){dodge();return;}if(e.code==='KeyH'&&running&&!paused&&!e.repeat){initAudio();whistleSfx();gesCall('shoulder');return;}if(e.code==='KeyJ'&&running&&!paused&&!e.repeat){seedKey();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
+addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyY'&&running&&!e.repeat){cloudsToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if((e.code==='KeyR'||e.code==='Digit1'&&!BT.on)&&running&&!paused){useAbility();return;}if((e.code==='Digit2'||e.code==='Digit3')&&!BT.on&&running&&!paused&&!e.repeat){useMove(e.code==='Digit2'?0:1);return;}if(e.code==='KeyX'&&running&&!paused&&!e.repeat){dodge();return;}if(e.code==='KeyH'&&running&&!paused&&!e.repeat){initAudio();whistleSfx();gesCall('shoulder');return;}if(e.code==='KeyJ'&&running&&!paused&&!e.repeat){seedKey();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!CAMM.dock&&!pickOpen&&!codesOpen&&!askOpen()&&!lrOpen()&&!renderer.xr.isPresenting)showMenu();});
@@ -2986,7 +2986,7 @@ cvs.addEventListener('touchend',tEnd);cvs.addEventListener('touchcancel',tEnd);
 const hold=(id,code)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();K[code]=true;});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>K[code]=false);};
 hold('bJump','Space');hold('bWarm','KeyE');
 $('bPunch').addEventListener('pointerdown',e=>{e.preventDefault();punch();});$('bDodge').addEventListener('pointerdown',e=>{e.preventDefault();dodge();});
-$('bBook').addEventListener('click',()=>toggleBook());$('bCode').addEventListener('click',()=>toggleCodes(true));$('bName').addEventListener('click',()=>askName());$('bRide').addEventListener('click',()=>{if(RD.on)rdDismount();else togglePicker();});$('bPow').addEventListener('pointerdown',e=>{e.preventDefault();useAbility();});
+$('bBook').addEventListener('click',()=>toggleBook());$('bCode').addEventListener('click',()=>toggleCodes(true));$('bName').addEventListener('click',()=>askName());$('bRide').addEventListener('click',()=>{if(RD.on)rdDismount();else togglePicker();});$('bPow').addEventListener('pointerdown',e=>{e.preventDefault();useAbility();});$('bPow2').addEventListener('pointerdown',e=>{e.preventDefault();useMove(0);});$('bPow3').addEventListener('pointerdown',e=>{e.preventDefault();useMove(1);});
 
 function punch(){if(hedgeClick())return;if(npClick())return;if(fcClick())return;if(PL.punchCd>0)return;PL.punchCd=.32;PL.punchT=.18;sfx(150,.06,'triangle',.05);
  camera.getWorldPosition(headW);camera.getWorldDirection(fwd);xevPunch();
@@ -3002,55 +3002,55 @@ const shots=[],fxs=[];
 // Rough damage per second before level bonuses: common ~22, uncommon ~27, rare ~33, epic ~38, legendary ~45, golden/OG ~50.
 // All the shots from one attack count as ONE hit for the boss's anti-spam counter, so multi-shot birds don't get punished.
 const ABIL={
- pigeon:{n:'Peck shot',d:'Fast pecks that chase the boss',cd:1.3,f:o=>shoot(o,{dmg:9,c:0xb7c0c8,sp:24,home:1})},
- sparrow:{n:'Quick darts',d:'3 quick darts that chase',cd:1.6,f:o=>{for(const k of[-1,0,1])shoot(o,{dmg:4,c:0xc89a6a,sp:26,spread:k*.08,s:.12,home:1});}},
- crow:{n:'Shadow swarm',d:'5 shadow birds swarm the boss',cd:4.5,f:o=>{for(let k=0;k<5;k++)shoot(o,{dmg:6,c:0x2a2d35,sp:13,home:1,spread:(k-2)*.35,up:.35,s:.18});}},
+ pigeon:{n:'Peck shot',d:'Fast pecks that chase the boss',cd:1.3,f:o=>shoot(o,{sh:'feather',dmg:9,c:0xb7c0c8,sp:24,home:1})},
+ sparrow:{n:'Quick darts',d:'3 quick darts that chase',cd:1.6,f:o=>{for(const k of[-1,0,1])shoot(o,{sh:'feather',dmg:4,c:0xc89a6a,sp:26,spread:k*.08,s:.12,home:1});}},
+ crow:{n:'Shadow swarm',d:'5 shadow birds swarm the boss',cd:4.5,f:o=>{for(let k=0;k<5;k++)shoot(o,{sh:'bird',dmg:6,c:0x2a2d35,sp:13,home:1,spread:(k-2)*.35,up:.35,s:.18});}},
  duck:{n:'Bubble blast',d:'Popping bubble that slows',cd:2.4,f:o=>shoot(o,{dmg:16,c:0x9fe6ff,sp:11,s:.5,op:.55,aoe:3,slow:2})},
- mockingbird:{n:'Copycat fireball',d:'Fireball that bursts',cd:1.7,f:o=>shoot(o,{dmg:14,c:0xffa030,sp:18,s:.3,glow:1,aoe:2})},
- bluejay:{n:'Ice dart (slows)',d:'Fast dart that slows the boss',cd:1.3,f:o=>shoot(o,{dmg:10,c:0xbfe8ff,sp:26,slow:3,s:.2,glow:1,home:1})},
+ mockingbird:{n:'Copycat fireball',d:'Fireball that bursts',cd:1.7,f:o=>shoot(o,{sh:'flame',dmg:14,c:0xffa030,sp:18,s:.3,glow:1,aoe:2})},
+ bluejay:{n:'Ice dart (slows)',d:'Fast dart that slows the boss',cd:1.3,f:o=>shoot(o,{sh:'shard',dmg:10,c:0xbfe8ff,sp:26,slow:3,s:.2,glow:1,home:1})},
  parrot:{n:'Big squawk',d:'Loud ring around you, short stun',cd:2.8,f:o=>ring(10,22,0x2fbf4a,.5)},
- owl:{n:'Night bolt',d:'Chasing bolt, 1 in 4 is a critical (x2)',cd:2.3,f:o=>shoot(o,{dmg:18,c:0xfff3c4,sp:22,home:1,s:.24,glow:1,crit:.25})},
+ owl:{n:'Night bolt',d:'Chasing bolt, 1 in 4 is a critical (x2)',cd:2.3,f:o=>shoot(o,{sh:'feather',dmg:18,c:0xfff3c4,sp:22,home:1,s:.24,glow:1,crit:.25})},
  penguin:{n:'Belly slide',d:'Slide forward and smash through',cd:2.6,f:o=>slide()},
  flamingo:{n:'Pink kick',d:'Leap to the boss and kick it back',cd:3,f:o=>kick()},
- toucan:{n:'Fruit bomb',d:'Lobbed bomb, big blast',cd:2.6,f:o=>shoot(o,{dmg:30,c:0xff8a1a,sp:14,arc:1,aoe:4.5,s:.34})},
- peacock:{n:'Fan of eyes',d:'7 chasing eyes',cd:3,f:o=>{for(let k=-3;k<=3;k++)shoot(o,{dmg:5,c:0x2a9d6b,sp:19,spread:k*.1,s:.16,home:1});}},
- pterodactyl:{n:'Ancient roar (stuns)',d:'Roar that stuns, plus a bone spike',cd:4.5,f:o=>{ring(12,28,0xb5552f,1.2);shoot(o,{dmg:32,c:0xe8dcc0,sp:24,home:1,s:.3});}},
- phoenix:{n:'Firestorm',d:'8 chasing fireballs',cd:4,f:o=>{for(let k=0;k<8;k++)shoot(o,{dmg:7,c:0xff5a1f,sp:15,home:1,spread:(k-3.5)*.25,up:.5,s:.26,glow:1});}},
- ograven:{n:'OG shadow bolts',d:'5 fast chasing bolts',cd:3.3,f:o=>{for(let k=0;k<5;k++)shoot(o,{dmg:10,c:0x9a6cff,sp:23,home:1,spread:(k-2)*.15,up:.15,s:.22});}},
+ toucan:{n:'Fruit bomb',d:'Lobbed bomb, big blast',cd:2.6,f:o=>shoot(o,{sh:'fruit',dmg:30,c:0xff8a1a,sp:14,arc:1,aoe:4.5,s:.34})},
+ peacock:{n:'Fan of eyes',d:'7 chasing eyes',cd:3,f:o=>{for(let k=-3;k<=3;k++)shoot(o,{sh:'eye',dmg:5,c:0x2a9d6b,sp:19,spread:k*.1,s:.16,home:1});}},
+ pterodactyl:{n:'Ancient roar (stuns)',d:'Roar that stuns, plus a bone spike',cd:4.5,f:o=>{ring(12,28,0xb5552f,1.2);shoot(o,{sh:'bone',dmg:32,c:0xe8dcc0,sp:24,home:1,s:.3});}},
+ phoenix:{n:'Firestorm',d:'8 chasing fireballs',cd:4,f:o=>{for(let k=0;k<8;k++)shoot(o,{sh:'flame',dmg:7,c:0xff5a1f,sp:15,home:1,spread:(k-3.5)*.25,up:.5,s:.26,glow:1});}},
+ ograven:{n:'OG shadow bolts',d:'5 fast chasing bolts',cd:3.3,f:o=>{for(let k=0;k<5;k++)shoot(o,{sh:'feather',dmg:10,c:0x9a6cff,sp:23,home:1,spread:(k-2)*.15,up:.15,s:.22});}},
  // v84: Pet Shop birds
- blossomfinch:{n:'Petal storm',d:'6 chasing petals',cd:2.8,f:o=>{for(let k=0;k<6;k++)shoot(o,{dmg:8,c:0xff7fb0,sp:18,home:1,spread:(k-2.5)*.2,up:.3,s:.18});}},
- thunderhawk:{n:'Thunder bolt',d:'Fast bolt that stuns for a moment',cd:2.6,f:o=>{shoot(o,{dmg:26,c:0xffe04a,sp:30,home:1,s:.26,glow:1});ring(6,8,0xffe04a,.4);}},
- frostwren:{n:'Frost needles',d:'3 icy needles that slow',cd:2,f:o=>{for(let k=-1;k<=1;k++)shoot(o,{dmg:9,c:0xbfe8ff,sp:26,slow:2,spread:k*.12,s:.16,glow:1,home:1});}},
- lavaparrot:{n:'Lava glob',d:'Lobbed glob, big burning blast',cd:2.8,f:o=>shoot(o,{dmg:32,c:0xff5a1a,sp:14,arc:1,aoe:4.5,s:.36,glow:1})},
+ blossomfinch:{n:'Petal storm',d:'6 chasing petals',cd:2.8,f:o=>{for(let k=0;k<6;k++)shoot(o,{sh:'petal',dmg:8,c:0xff7fb0,sp:18,home:1,spread:(k-2.5)*.2,up:.3,s:.18});}},
+ thunderhawk:{n:'Thunder bolt',d:'Fast bolt that stuns for a moment',cd:2.6,f:o=>{shoot(o,{sh:'bolt',dmg:26,c:0xffe04a,sp:30,home:1,s:.26,glow:1});ring(6,8,0xffe04a,.4);}},
+ frostwren:{n:'Frost needles',d:'3 icy needles that slow',cd:2,f:o=>{for(let k=-1;k<=1;k++)shoot(o,{sh:'shard',dmg:9,c:0xbfe8ff,sp:26,slow:2,spread:k*.12,s:.16,glow:1,home:1});}},
+ lavaparrot:{n:'Lava glob',d:'Lobbed glob, big burning blast',cd:2.8,f:o=>shoot(o,{sh:'rock',dmg:32,c:0xff5a1a,sp:14,arc:1,aoe:4.5,s:.36,glow:1})},
  jadecrane:{n:'Jade strike',d:'Leap to the boss and strike',cd:3,f:o=>kick()},
- starnight:{n:'Shooting stars',d:'5 chasing stars',cd:3,f:o=>{for(let k=0;k<5;k++)shoot(o,{dmg:10,c:0xfff2a0,sp:21,home:1,spread:(k-2)*.22,up:.5,s:.2,glow:1});}},
- cottonpuff:{n:'Fluff bomb',d:'Soft bomb that slows everything near it',cd:2.4,f:o=>shoot(o,{dmg:18,c:0xfff6d8,sp:12,s:.5,aoe:4,slow:2})},
+ starnight:{n:'Shooting stars',d:'5 chasing stars',cd:3,f:o=>{for(let k=0;k<5;k++)shoot(o,{sh:'star',dmg:10,c:0xfff2a0,sp:21,home:1,spread:(k-2)*.22,up:.5,s:.2,glow:1});}},
+ cottonpuff:{n:'Fluff bomb',d:'Soft bomb that slows everything near it',cd:2.4,f:o=>shoot(o,{sh:'puff',dmg:18,c:0xfff6d8,sp:12,s:.5,aoe:4,slow:2})},
  royalswan:{n:'Royal wave',d:'Ring of water round you, short stun',cd:3,f:o=>ring(11,26,0xbfe8ff,.6)},
- rainbowlory:{n:'Rainbow burst',d:'7 rainbow bolts',cd:3.2,f:o=>{[0xff4a4a,0xffb02a,0xfff23a,0x6aff4a,0x3ad0ff,0xa86aff,0xff5ad0].forEach((c,k)=>shoot(o,{dmg:6,c,sp:20,home:1,spread:(k-3)*.14,s:.17}));}},
- goldking:{n:'Golden storm',d:'7 chasing golden bolts',cd:3.7,f:o=>{for(let k=0;k<7;k++)shoot(o,{dmg:8,c:0xffd23a,sp:21,home:1,spread:(k-3)*.18,up:.2,s:.2});}},
+ rainbowlory:{n:'Rainbow burst',d:'7 rainbow bolts',cd:3.2,f:o=>{[0xff4a4a,0xffb02a,0xfff23a,0x6aff4a,0x3ad0ff,0xa86aff,0xff5ad0].forEach((c,k)=>shoot(o,{sh:'feather',dmg:6,c,sp:20,home:1,spread:(k-3)*.14,s:.17}));}},
+ goldking:{n:'Golden storm',d:'7 chasing golden bolts',cd:3.7,f:o=>{for(let k=0;k<7;k++)shoot(o,{sh:'star',dmg:8,c:0xffd23a,sp:21,home:1,spread:(k-3)*.18,up:.2,s:.2});}},
  skycrown:{n:'Starfall',cd:6,f:o=>starfall()},
- mooncrown:{n:'Moonbeam',cd:5,f:o=>{for(let k=0;k<6;k++)shoot(o,{dmg:12,c:0xbfe8ff,sp:18,home:1,slow:2,spread:(k-2.5)*.3,up:.4,s:.24,glow:1});}},
+ mooncrown:{n:'Moonbeam',cd:5,f:o=>{for(let k=0;k<6;k++)shoot(o,{sh:'moon',dmg:12,c:0xbfe8ff,sp:18,home:1,slow:2,spread:(k-2.5)*.3,up:.4,s:.24,glow:1});}},
  modhawk:{n:'Ban hammer (stuns)',cd:7,f:o=>{ring(11,30,0x3fd0ff,3);}},
 };
 let ABV=0,HITV=0;// v58: volley ids, so all shots of one attack count as one hit for the anti-spam counter
 const abCd={},ABX={m:1,home:false,v:0};const abCdOf=A=>Math.max(.35,A.cd*.3);// attacks recharge ~3x faster so you can spam them (Kyle's ask, v39)
-function aimTarget(){camera.getWorldDirection(fwd);let best=null,bs=-1;for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);tmp.sub(headW);const d=tmp.length();if(d>55)continue;const dot=tmp.normalize().dot(fwd);const sc=dot-d/120;if(dot>.15&&sc>bs){bs=sc;best=b;}}return best;}
+function aimTarget(){camera.getWorldDirection(fwd);let best=null,bs=-1;for(const b of bosses){if(!b.alive||b.state==='rise'||b.ghost)continue;bossCenter(b,tmp);tmp.sub(headW);const d=tmp.length();if(d>55)continue;const dot=tmp.normalize().dot(fwd);const sc=dot-d/120;if(dot>.15&&sc>bs){bs=sc;best=b;}}return best;}
 function shoot(o,op){const tg=aimTarget();const dir=new V3();if(tg)bossCenter(tg,dir).sub(o).normalize();else camera.getWorldDirection(dir);
  if(op.spread)dir.applyAxisAngle(new V3(0,1,0),op.spread);if(op.up)dir.y+=op.up;dir.normalize();
- const m=new THREE.Mesh(GS0,op.op?new THREE.MeshLambertMaterial({color:op.c,transparent:true,opacity:op.op}):mat(op.c,op.glow?op.c:0));m.scale.setScalar(op.s||.2);m.position.copy(o);scene.add(m);
+ const m=op.sh?shMesh(op.sh,op.c,(op.s||.2)*1.6,op.glow):new THREE.Mesh(GS0,op.op?new THREE.MeshLambertMaterial({color:op.c,transparent:true,opacity:op.op}):mat(op.c,op.glow?op.c:0));if(!op.sh)m.scale.setScalar(op.s||.2);m.position.copy(o);scene.add(m);/* v123: shots look like feathers, stars, ice... */
  const v=dir.multiplyScalar(op.sp);if(op.arc&&tg){bossCenter(tg,tmp);const dx=tmp.x-o.x,dz=tmp.z-o.z,dh=Math.hypot(dx,dz),t=Math.max(.5,dh/op.sp);v.set(dx/t,(tmp.y-o.y+6*t*t)/t,dz/t);}
- shots.push({m,v,dmg:op.dmg*ABX.m,life:4,home:(op.home||(ABX.home&&!op.arc))?tg:null,slow:op.slow,arc:op.arc,aoe:op.aoe,r:op.s||.2,c:op.c,vol:ABX.v||++ABV,crit:op.crit});}
-function explode(p,r,dmg,c,slow){burst(p,c,18,5);addFx(p,r,c);for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(p)<r+b.rad){hitBoss(b,dmg,p.clone());if(slow&&b.alive)b.slow=T+slow;}}sfx(90,.4,'sawtooth',.1,.4);}
+ shots.push({m,v,dmg:op.dmg*ABX.m,life:4,home:(op.home||(ABX.home&&!op.arc))?tg:null,slow:op.slow,arc:op.arc,aoe:op.aoe,r:op.s||.2,c:op.c,vol:ABX.v||++ABV,crit:op.crit,ori:op.sh&&SHORI.has(op.sh)});}
+function explode(p,r,dmg,c,slow){burst(p,c,18,5);addFx(p,r,c);for(const b of bosses){if(!b.alive||b.ghost||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(p)<r+b.rad){hitBoss(b,dmg,p.clone());if(slow&&b.alive)b.slow=T+slow;}}sfx(90,.4,'sawtooth',.1,.4);}
 function addFx(p,r,c){const m=new THREE.Mesh(new THREE.RingGeometry(.85,1,40),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-PI/2;m.position.set(p.x,Math.max(.1,p.y-1),p.z);m.material.opacity=.6;scene.add(m);fxs.push({m,t:0,r});}
-function ring(r,dmg,c,stun){dmg*=ABX.m;addFx(feet.clone().add(new V3(0,1,0)),r,c);for(const b of bosses){if(!b.alive||b.state==='rise')continue;if(Math.hypot(b.g.position.x-feet.x,b.g.position.z-feet.z)<r+b.rad){bossCenter(b,tmp);hitBoss(b,dmg,tmp.clone());if(stun)b.stun=T+stun;}}}
+function ring(r,dmg,c,stun){dmg*=ABX.m;addFx(feet.clone().add(new V3(0,1,0)),r,c);for(const b of bosses){if(!b.alive||b.ghost||b.state==='rise')continue;if(Math.hypot(b.g.position.x-feet.x,b.g.position.z-feet.z)<r+b.rad){bossCenter(b,tmp);hitBoss(b,dmg,tmp.clone());if(stun)b.stun=T+stun;}}}
 // v58: penguin slide and flamingo kick no longer knock you off your bird: the bird dashes (DASH runs in plUpdate)
 const DASH={t:0,v:new V3(),hit:new Set(),dmg:0,c:0,tg:null,end:null};
-function dashStart(dir,sp,dur,dmg,c,tg,end){DASH.t=T+dur;DASH.v.copy(dir).setY(0).normalize().multiplyScalar(sp);DASH.hit.clear();DASH.dmg=dmg;DASH.c=c;DASH.tg=tg;DASH.end=end;DASH.vol=ABX.v||++ABV;}
+function dashStart(dir,sp,dur,dmg,c,tg,end){DASH.t=T+dur;DASH.v.copy(dir).setY(0).normalize().multiplyScalar(sp);DASH.hit.clear();DASH.dmg=dmg;DASH.c=c;DASH.tg=tg;DASH.end=end;DASH.vol=ABX.v||++ABV;DASH.np=0;}
 function dashUpdate(dt){if(!DASH.t)return;if(!RIDE.on||T>DASH.t){const e=DASH.end;DASH.t=0;DASH.end=null;if(e&&RIDE.on){ABX.v=DASH.vol;try{e();}finally{ABX.v=0;}}return;}
  if(DASH.tg){const b=DASH.tg;if(!b.alive){DASH.t=T;}else{const dx=b.g.position.x-rig.position.x,dz=b.g.position.z-rig.position.z,d=Math.hypot(dx,dz);if(d<b.rad+2.2){DASH.t=T;return;}const sp=DASH.v.length();DASH.v.set(dx/d*sp,0,dz/d*sp);}}
  const nx=rig.position.x+DASH.v.x*dt,nz=rig.position.z+DASH.v.z*dt,fy=RIDE.on?rig.position.y-(RIDE.back||0):rig.position.y;
  if(solidAt(nx,nz,fy+.2,1.4)){DASH.t=T;return;}rig.position.x=nx;rig.position.z=nz;if(Math.random()<.5)burst(rig.position.clone().add(new V3(0,.4,0)),DASH.c,2,2);
- if(DASH.dmg)for(const b of bosses){if(!b.alive||b.state==='rise'||DASH.hit.has(b))continue;const dx=b.g.position.x-rig.position.x,dz=b.g.position.z-rig.position.z;if(Math.hypot(dx,dz)<b.rad+1.4){DASH.hit.add(b);bossCenter(b,tmp2);HITV=DASH.vol;try{hitBoss(b,DASH.dmg,tmp2.clone());}finally{HITV=0;}if(b.alive){const d=Math.hypot(dx,dz)||1;b.g.position.x+=dx/d*1.5;b.g.position.z+=dz/d*1.5;}}}}
+ if(DASH.dmg)for(const b of bosses){if(!b.alive||b.ghost||b.state==='rise'||DASH.hit.has(b))continue;const dx=b.g.position.x-rig.position.x,dz=b.g.position.z-rig.position.z;if(Math.hypot(dx,dz)<b.rad+1.4){DASH.hit.add(b);bossCenter(b,tmp2);HITV=DASH.vol;try{hitBoss(b,DASH.dmg,tmp2.clone());}finally{HITV=0;}if(b.alive&&!DASH.np&&b.state!=='own'){const d=Math.hypot(dx,dz)||1;b.g.position.x+=dx/d*1.5;b.g.position.z+=dz/d*1.5;}}}}
 function slide(){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();sfx(240,.3,'triangle',.06,.5);dashStart(fwd,38,.38,26*ABX.m,0xdff6ff,null,null);}
 function kick(){const m=ABX.m,tg=aimTarget();camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
  const go=()=>{plKick(4.2,30*m);sfx(180,.15,'square',.07,.6);};
@@ -3066,12 +3066,198 @@ function useAbility(){const b=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(!b){
 function updateShots(dt){
  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;
   if(s.home&&s.home.alive){bossCenter(s.home,tmp);const sp=s.v.length();tmp.sub(s.m.position).normalize().multiplyScalar(sp);s.v.lerp(tmp,Math.min(1,dt*4)).setLength(sp);}
-  if(s.arc)s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.y+=dt*8;
+  if(s.arc)s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt);if(s.ori)s.m.lookAt(tmp2.copy(s.m.position).add(s.v));else s.m.rotation.y+=dt*8;
   let gone=s.life<=0||s.m.position.y<groundY(s.m.position.x,s.m.position.z,s.m.position.y)+.05;
-  if(!gone)for(const b of bosses){if(!b.alive||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(s.m.position)<b.rad+s.r+.2){if(!s.aoe){let dm=s.dmg;if(s.crit&&Math.random()<s.crit){dm*=2;floatText(s.m.position.clone().add(new V3(0,.6,0)),'CRITICAL!','#fff3c4',1,1.2);}HITV=s.vol;try{hitBoss(b,dm,s.m.position.clone());}finally{HITV=0;}if(s.slow&&b.alive)b.slow=T+s.slow;}gone=true;break;}}
+  if(!gone)for(const b of bosses){if(!b.alive||b.ghost||b.state==='rise')continue;bossCenter(b,tmp);if(tmp.distanceTo(s.m.position)<b.rad+s.r+.2){if(!s.aoe){let dm=s.dmg;if(s.crit&&Math.random()<s.crit){dm*=2;floatText(s.m.position.clone().add(new V3(0,.6,0)),'CRITICAL!','#fff3c4',1,1.2);}HITV=s.vol;try{hitBoss(b,dm,s.m.position.clone());}finally{HITV=0;}if(s.slow&&b.alive)b.slow=T+s.slow;}gone=true;break;}}
   if(!gone&&xevShot(s))gone=true;
   if(gone){HITV=s.vol;try{if(s.aoe)explode(s.m.position.clone(),s.aoe,s.dmg,s.c,s.slow);else burst(s.m.position,s.c,6,2.5);}finally{HITV=0;}scene.remove(s.m);shots.splice(i,1);}}
  for(let i=fxs.length-1;i>=0;i--){const f=fxs[i];f.t+=dt;const k=Math.min(1,f.t/.35);f.m.scale.set(f.r*k+.01,f.r*k+.01,1);f.m.material.opacity=.6*(1-k);if(k>=1){scene.remove(f.m);fxs.splice(i,1);}}}
+
+// ---------- v123: two more attacks for every bird (Kyle's ask) ----------
+// Right trigger (or 1 / R): the bird's own attack from ABIL. Left trigger (or 2): MOVES[id][0]. Y (or 3): MOVES[id][1], the big one.
+// Everything here uses two shared materials and small cached shapes, one draw per thing, and nothing flashes.
+const SHM={l:new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,flatShading:true}),g:new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true})},SHC=new Map();
+const shLt=(c,k)=>new THREE.Color(c).lerp(new THREE.Color(k<0?0x000000:0xffffff),Math.abs(k)).getHex();
+const shStar=(n,a,b)=>{const p=[];for(let i=0;i<n*2;i++){const q=i/n*PI+PI/2,r=i%2?b:a;p.push([Math.cos(q)*r,Math.sin(q)*r]);}return mnSlabGeo(p,.3,.05);};
+const shHeart=()=>{const p=[];for(let i=0;i<18;i++){const t=i/18*PI*2;p.push([Math.sin(t)**3,(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16]);}return mnSlabGeo(p.reverse(),.45,.1);};
+const shTor=(r,t,a=PI*2,n=14)=>new THREE.TorusGeometry(r,t,5,n,a),shCone=(r,h,n=6)=>new THREE.ConeGeometry(r,h,n),shCyl=(a,b,h,n=9)=>new THREE.CylinderGeometry(a,b,h,n),shOct=()=>new THREE.OctahedronGeometry(1);
+// a shape is a list of parts: [geometry, colour, scale, place, turn]. +z is the front of anything that flies
+const SHP={
+ feather:c=>[[shOct(),c,[.36,.09,1.25]],[GB,shLt(c,.55),[.05,.12,2.7],[0,0,-.15]]],
+ petal:c=>[[shOct(),c,[.55,.12,.95]],[shOct(),shLt(c,.5),[.2,.15,.45],[0,.03,-.3]]],
+ shard:c=>[[shOct(),c,[.36,.36,1.45]],[shOct(),shLt(c,.7),[.2,.42,.7],[0,0,.1]]],
+ star:c=>[[shStar(5,1,.48),c],[shStar(5,.55,.27),shLt(c,.6),[1,1,1.25],[0,0,-.04]]],
+ heart:c=>[[shHeart(),c],[GS0,shLt(c,.6),[.22,.16,.1],[-.42,.38,.45]]],
+ note:c=>[[GS,c,[.42,.32,.3],[-.25,-.6,0]],[GB,c,[.12,1.5,.14],[.1,.1,0]],[GB,shLt(c,.35),[.6,.22,.14],[.36,.72,0],[0,0,-.5]]],
+ bird:c=>[[shOct(),c,[.36,.32,.9]],[GS0,shLt(c,.12),[.3,.3,.3],[0,.2,.75]],[shCone(.13,.4,4),0xf0a020,[1,1,1],[0,.16,1.15],[PI/2,0,0]],[shOct(),shLt(c,-.2),[1,.07,.42],[-.85,.22,.05],[0,.25,-.35]],[shOct(),shLt(c,-.2),[1,.07,.42],[.85,.22,.05],[0,-.25,.35]],[shOct(),shLt(c,-.2),[.3,.06,.5],[0,.05,-.95]]],
+ duck:c=>[[GS,c,[.8,.62,1]],[GS,c,[.48,.48,.48],[0,.75,.45]],[GB,0xff8a1a,[.36,.12,.4],[0,.68,.98]],[shCone(.35,.6,5),c,[1,1,1],[0,.35,-.95],[-.9,0,0]],[GS0,0x14161c,[.08,.08,.08],[-.24,.9,.82]],[GS0,0x14161c,[.08,.08,.08],[.24,.9,.82]]],
+ bone:c=>[[shCyl(.18,.18,1.7,7),c,[1,1,1],[0,0,0],[0,0,PI/2]],...[[-.9,.2],[-.9,-.2],[.9,.2],[.9,-.2]].map(([x,y])=>[GS,shLt(c,.25),[.28,.28,.28],[x,y,0]])],
+ flame:c=>[[GS,shLt(c,.45),[.5,.5,.6],[0,0,.3]],[shCone(.55,1.9,7),c,[1,1,1],[0,0,-.7],[-PI/2,0,0]]],
+ nest:c=>[[shTor(.8,.32),c,[1,1,1],[0,0,0],[PI/2,0,0]],[shTor(.62,.2),shLt(c,.2),[1,1,1],[0,-.18,0],[PI/2,0,0]],[GS,0xf3ead6,[.28,.38,.28],[-.25,.18,.1]],[GS,0xbfe8ff,[.28,.38,.28],[.28,.18,-.08]]],
+ coin:c=>[[shCyl(1,1,.22,14),c,[1,1,1],[0,0,0],[PI/2,0,0]],[shStar(5,.55,.26),shLt(c,.55),[1,1,1.3],[0,0,-.17]]],
+ bolt:c=>[[mnSlabGeo([[.1,1.3],[-.5,-.05],[-.08,-.05],[-.3,-1.3],[.5,.25],[.08,.25],[.42,1.3]],.24,.03),c,[1,1,1],[0,0,0],[PI/2,0,0]]],
+ banana:c=>[[shTor(.8,.24,PI*1.05,10),c],[GS0,0x5a3a1a,[.16,.16,.16],[.8,-.04,0]],[GS0,0x5a3a1a,[.16,.16,.16],[-.8,-.14,0]]],
+ pine:c=>[[GS,c,[.72,.95,.72],[0,-.1,0]],[shCyl(.6,.74,.22,8),shLt(c,-.25),[1,1,1],[0,.1,0]],[shCyl(.74,.62,.2,8),shLt(c,-.25),[1,1,1],[0,-.4,0]],...[0,1,2,3,4].map(i=>[shCone(.2,.95,4),i%2?0x3a9a4a:0x58b85a,[1,1,1],[Math.cos(i*1.26)*.2,1.15,Math.sin(i*1.26)*.2],[Math.sin(i*1.26)*.4,0,-Math.cos(i*1.26)*.4]])],
+ fish:c=>[[shOct(),c,[.3,.5,1]],[shOct(),shLt(c,-.25),[.08,.5,.4],[0,0,-1.05]],[GS0,0x14161c,[.4,.09,.09],[0,.12,.6]]],
+ crown:c=>[[shCyl(.95,.85,.6,10),c],[shTor(.9,.12),shLt(c,.4),[1,1,1],[0,-.28,0],[PI/2,0,0]],...[0,1,2,3,4].map(i=>[shCone(.24,.75,4),c,[1,1,1],[Math.cos(i*1.257)*.78,.6,Math.sin(i*1.257)*.78]]),...[0,1,2,3,4].map(i=>[GS0,[0xff4a6a,0x4ab8ff,0x6ae07a,0xb46aff,0xff9a3a][i],[.15,.15,.15],[Math.cos(i*1.257)*.78,1.02,Math.sin(i*1.257)*.78]])],
+ hammer:c=>[[GB,c,[1.1,.95,2],[0,-.3,0]],[GB,shLt(c,.45),[1.2,1.02,.25],[0,-.3,.88]],[GB,shLt(c,.45),[1.2,1.02,.25],[0,-.3,-.88]],[shCyl(.16,.16,2.4,7),0x8a5a30,[1,1,1],[0,1.3,0]]],
+ moon:c=>[[GS,c],[GS0,shLt(c,-.18),[.3,.3,.3],[.5,.35,.62]],[GS0,shLt(c,-.18),[.22,.22,.22],[-.4,-.2,.8]],[GS0,shLt(c,-.18),[.26,.26,.26],[-.55,.5,-.5]],[GS0,shLt(c,-.18),[.28,.28,.28],[.5,-.5,-.55]]],
+ flake:c=>[0,1,2].flatMap(i=>[[GB,c,[2,.16,.16],[0,0,0],[0,0,i*PI/3]],[shOct(),shLt(c,.5),[.22,.22,.22],[Math.cos(i*PI/3)*.95,Math.sin(i*PI/3)*.95,0]],[shOct(),shLt(c,.5),[.22,.22,.22],[-Math.cos(i*PI/3)*.95,-Math.sin(i*PI/3)*.95,0]]]),
+ ball:c=>[[GS,c],[shTor(.98,.1),shLt(c,-.18)],[shTor(.98,.1),shLt(c,-.18),[1,1,1],[0,0,0],[0,PI/2,0]]],
+ puff:c=>[[GS,c,[.8,.8,.8]],[GS,shLt(c,.3),[.5,.5,.5],[.55,.25,.2]],[GS,shLt(c,.3),[.5,.5,.5],[-.5,.3,-.2]],[GS,c,[.5,.5,.5],[.1,-.4,.5]],[GS,c,[.45,.45,.45],[-.1,.2,-.6]]],
+ cloud:c=>[[GS,c,[1.1,.6,.9]],[GS,shLt(c,.25),[.75,.55,.7],[.95,-.06,.1]],[GS,shLt(c,.25),[.8,.5,.7],[-.95,-.05,-.1]],[GS,shLt(c,.15),[.6,.55,.6],[.25,.4,0]],[GS,shLt(c,-.2),[1.4,.25,.8],[0,-.35,0]]],
+ rock:c=>[[GD,0x3a2a28],[shOct(),c,[1.12,.3,.3]],[shOct(),c,[.3,1.12,.3]],[shOct(),shLt(c,.3),[.3,.3,1.12]]],
+ fruit:c=>[[GS,c],[shCyl(.07,.07,.6,5),0x6a4424,[1,1,1],[0,1.05,0]],[shOct(),0x4aa84a,[.45,.06,.2],[.35,1.2,0],[0,0,.3]]],
+ eye:c=>[[shOct(),c,[.5,.1,1]],[shOct(),0x2a7ad6,[.34,.15,.42],[0,.02,.2]],[shOct(),0xffd23a,[.16,.19,.2],[0,.03,.24]]],
+ seed:c=>[[shOct(),c,[.4,.3,1]]],
+ // these stand on the ground
+ spike:c=>[[shCone(.5,2.6,5),c,[1,1,1],[0,1.2,0]],[shCone(.3,1.5,5),shLt(c,.4),[1,1,1],[.45,.7,.1],[0,0,-.3]],[shCone(.28,1.3,5),shLt(c,-.15),[1,1,1],[-.42,.6,-.1],[0,0,.32]]],
+ bones:c=>[[shCone(.32,2.8,5),c,[1,1,1],[-.55,1.3,0],[0,0,-.38]],[shCone(.32,2.8,5),c,[1,1,1],[.55,1.3,0],[0,0,.38]],[shCone(.22,1.6,5),shLt(c,-.15),[1,1,1],[0,.7,.35],[.3,0,0]]],
+ flower:c=>[[shCyl(.09,.13,1.9,5),0x4aa84a,[1,1,1],[0,.9,0]],[shOct(),0x58b85a,[.5,.07,.2],[.4,.6,0],[0,0,.4]],...[0,1,2,3,4].map(i=>[shOct(),i%2?c:shLt(c,.25),[.5,.12,.3],[Math.cos(i*1.257)*.55,1.95,Math.sin(i*1.257)*.55],[0,-i*1.257,.2]]),[GS0,0xffd23a,[.28,.2,.28],[0,2.02,0]]],
+ volcano:c=>[[shCyl(.55,1.9,2.2,9),0x4a3430,[1,1,1],[0,1.05,0]],[shCyl(.5,.5,.3,9),c,[1,1,1],[0,2.1,0]],[GB,c,[.25,1.6,.12],[.95,1.2,.55],[-.2,1,.5]],[GB,shLt(c,.25),[.22,1.3,.12],[-.75,1.4,.75],[-.5,-.6,-.35]]],
+ twist:c=>[0,1,2,3,4,5,6,7,8].map(i=>[shTor(.25+i*.2,.15+i*.012,PI*1.8,12),[c,shLt(c,.5),shLt(c,.2)][i%3],[1,1,1.5],[Math.sin(i*1.1)*.18,.2+i*.46,Math.cos(i*1.1)*.18],[PI/2+.12*Math.sin(i),0,i*1.1]]),
+ rtwist:()=>[0xff4a4a,0xffa02a,0xfff23a,0x6aff4a,0x3ad0ff,0xa86aff,0xff5ad0].map((c,i)=>[shTor(.3+i*.24,.17+i*.012,PI*1.8,12),c,[1,1,1.6],[Math.sin(i*1.3)*.16,.2+i*.56,Math.cos(i*1.3)*.16],[PI/2+.12*Math.sin(i),0,i*1.1]]),
+ crest:c=>[[shTor(1.5,.42,PI*.8,12),c,[1,1,.55],[0,.35,-1],[PI/2,0,-PI*.4+PI/2-PI/2]],[shTor(1.55,.2,PI*.7,12),shLt(c,.65),[1,1,1],[0,.85,-.95],[PI/2,0,-PI*.35]]],
+ hole:c=>[[GS,0x0c0a18],[shTor(1.35,.12),c,[1,1,1],[0,0,0],[1.2,0,0]],[shTor(1.7,.08),shLt(c,.35),[1,1,1],[0,0,0],[1.45,.35,0]]],
+};
+const SHORI=new Set(['feather','petal','shard','bird','bolt','fish','flame','eye','seed','duck']);
+function shGeo(sh,c){const k=sh+'_'+c;let g=SHC.get(k);if(g)return g;const P=[],N=[],C=[],col=new THREE.Color(),o=new THREE.Object3D();
+ for(const [q,cc,s,p,r] of SHP[sh](c)){o.scale.set(...(s||[1,1,1]));o.position.set(...(p||[0,0,0]));o.rotation.set(...(r||[0,0,0]));o.updateMatrix();const e=(q.index?q.toNonIndexed():q.clone()).applyMatrix4(o.matrix),n=e.attributes.position.count;col.set(cc);for(const v of e.attributes.position.array)P.push(v);for(const v of e.attributes.normal.array)N.push(v);for(let i=0;i<n;i++)C.push(col.r,col.g,col.b);}
+ g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));SHC.set(k,g);return g;}
+function shMesh(sh,c,s,glow){const m=new THREE.Mesh(shGeo(sh,c),glow?SHM.g:SHM.l);m.scale.setScalar(s);m.userData.pfNo=1;return m;}
+// ---- things that live for a moment: f(age,dt) runs every step, end() once ----
+const MVO=[],MVCD={},MVSH={t:0};
+function mvAdd(ms,dur,f,end){for(const m of ms)scene.add(m);MVO.push({ms,dur,f,end,t:0});}
+const mvAfter=(s,fn)=>mvAdd([],s,null,fn);
+const mvGY=(x,z,y)=>{const g=groundY(x,z,y+1);return g<-900?y:g;};
+// where a move goes: the boss you look at, or a spot in front of you
+function mvAim(d=13){const b=aimTarget(),p=new V3();if(b)p.copy(b.g.position);else{camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();p.copy(feet).addScaledVector(fwd,d);p.y=mvGY(p.x,p.z,feet.y);}return {b,p};}
+const mvAt=(a,v)=>a.b&&a.b.alive?v.copy(a.b.g.position):v.copy(a.p);
+const mvMid=(a,v)=>a.b&&a.b.alive?bossCenter(a.b,v):v.copy(a.p).setY(a.p.y+1.4);
+// bosses are giants, so things grow with them (mvK) and stay in front of them where you can see them (mvFr), not inside
+const mvK=a=>a.b?Math.max(1,Math.min(2.4,a.b.rad/2.4)):1;
+const mvFr=(a,v,ex)=>{mvAt(a,v);if(a.b){tmp3.copy(feet).sub(v).setY(0);if(tmp3.lengthSq()<.01)tmp3.set(0,0,1);v.addScaledVector(tmp3.normalize(),a.b.rad+ex);v.y=mvGY(v.x,v.z,v.y);}return v;};
+const mvTop=a=>a.b?1.5*a.b.d.sc+a.b.rad*.95:0;
+// hurt everything within r of p. once = a Set, so one swing hits the same enemy only once
+function mvHit(p,r,dmg,v,o={}){let n=0;for(const b of bosses){if(!b.alive||b.state==='rise'||b.ghost||o.once&&o.once.has(b))continue;const c=bossCenter(b,new V3()),d=o.flat?Math.hypot(c.x-p.x,c.z-p.z)+(Math.abs(c.y-p.y)>9+b.rad*2?999:0):c.distanceTo(p);if(d>r+b.rad)continue;
+  if(o.once)o.once.add(b);const pt=c.clone().lerp(p,Math.min(.6,b.rad/Math.max(.1,d)));HITV=v;try{hitBoss(b,dmg,pt);}finally{HITV=0;}n++;if(b.alive){if(o.slow)b.slow=Math.max(b.slow||0,T+o.slow);if(o.stun)b.stun=Math.max(b.stun||0,T+o.stun);}}
+ if(!(o.once&&o.once.has('x'))&&xevShot({m:{position:p},r,dmg})){n++;if(o.once)o.once.add('x');}return n;}
+function mvShot(p,v,op,m,vol,tg){const q=shMesh(op.sh,op.c,(op.s||.2)*1.9,op.glow);q.position.copy(p);scene.add(q);shots.push({m:q,v,dmg:op.dmg*m,life:op.life||4,home:op.home?tg:null,slow:op.slow,arc:op.arc,aoe:op.aoe,r:op.s||.2,c:op.c,vol,ori:SHORI.has(op.sh)});return q;}
+const mvSnd=(f,d=.3,k='triangle',v=.07,s=.6)=>sfx(f,d,k,v,s);
+// flies out to the boss, curves round and comes back to you: hits on the way there and on the way back
+function mvBoomer(o,op){const m=ABX.m,v=ABX.v,a=mvAim(17),K=mvK(a),W=a.b?a.b.rad+1.5:3,q=shMesh(op.sh,op.c,(op.s||.7)*(.6+K*.4)),s=o.clone(),once=new Set(),e=new V3(),sd=new V3();let back=false;mvSnd(520,.5,'sine',.06,1.5);
+ mvAdd([q],1.5,t=>{const k=t/1.5;mvMid(a,e);if(k>.5&&!back){back=true;once.clear();mvSnd(420,.5,'sine',.05,1.6);}const h=back?abOrigin():s,u=back?(1-k)*2:k*2;sd.set(e.z-h.z,0,h.x-e.x).normalize();
+  q.position.copy(h).lerp(e,1-(1-u)*(1-u)).addScaledVector(sd,Math.sin(Math.pow(u,1.6)*PI*.86)*(back?-W:W));q.rotation.set(PI/2-.35,0,0);q.rotateZ(t*16);mvHit(q.position,op.s||.7,op.dmg*m,v,{once,slow:op.slow});});}
+// a whirlwind that runs over the ground to the boss and stays on it
+function mvTwist(op){const m=ABX.m,v=ABX.v,a=mvAim(16),S=(op.s||1.5)*(.45+mvK(a)*.55),q=shMesh(op.sh||'twist',op.c,.2),p=mvAt(a,new V3()).sub(feet).setY(0).normalize().multiplyScalar(4).add(feet),e=new V3();p.y=mvGY(p.x,p.z,feet.y);let nx=.2;mvSnd(180,1.4,'sawtooth',.05,1.8);
+ mvAdd([q],3.6,(t,dt)=>{mvFr(a,e,.2);if(a.b){const q0=Math.max(0,t-.9)*1.5,c=a.b.g.position,x=e.x-c.x,z=e.z-c.z;e.x=c.x+x*Math.cos(q0)-z*Math.sin(q0);e.z=c.z+x*Math.sin(q0)+z*Math.cos(q0);}const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>.4){const st=Math.min(d,14*dt);p.x+=(e.x-p.x)/d*st;p.z+=(e.z-p.z)/d*st;p.y+=(mvGY(p.x,p.z,Math.max(p.y,e.y))-p.y)*Math.min(1,dt*8);}
+  const g=Math.min(1,t*2.5)*Math.min(1,(3.6-t)*2.5)*S*(.4+.6*Math.min(1,t))+.01;q.scale.set(g,g*1.15,g);q.position.copy(p);q.rotation.y=t*11;q.rotation.z=Math.sin(t*5)*.08;
+  if(t>nx){nx+=.45;mvHit(e.copy(p).setY(p.y+2),S*1.6,op.dmg*m,v,{flat:1,slow:op.slow});}});}
+// things circle round you, hurt what comes close, then fly at the boss. shield: they also stop one hit
+function mvOrbit(op){const m=ABX.m,v=ABX.v,n=op.n||6,ms=[],e=new V3();for(let i=0;i<n;i++)ms.push(shMesh(op.sh,Array.isArray(op.c)?op.c[i%op.c.length]:op.c,(op.s||.3)*1.5,op.glow));let nx=.5;const D=op.dur||3.2,c0=Array.isArray(op.c)?op.c[0]:op.c;mvSnd(660,.4,'sine',.06,1.3);if(op.shield)MVSH.t=T+D+1;
+ mvAdd(ms,D,(t,dt)=>{const r=2.7*Math.min(1,t*3);for(let i=0;i<n;i++){const an=t*3.4+i/n*PI*2,q=ms[i];q.position.set(headW.x+Math.cos(an)*r,headW.y-.55+Math.sin(t*3+i)*.2,headW.z+Math.sin(an)*r);if(SHORI.has(op.sh))q.rotation.set(0,-an,0);else q.rotation.y=t*4+i;}
+  if(t>nx){nx+=.5;mvHit(e.copy(headW),3.3,op.dmg*.5*m,v);}},
+  ()=>{const tg=aimTarget();mvSnd(520,.2,'square',.05,1.8);for(const q of ms){const d=tg?bossCenter(tg,new V3()).sub(q.position):camera.getWorldDirection(new V3());d.normalize();d.y+=.15;const s=shMesh(op.sh,Array.isArray(op.c)?op.c[ms.indexOf(q)%op.c.length]:op.c,q.scale.x,op.glow);s.position.copy(q.position);scene.add(s);shots.push({m:s,v:d.multiplyScalar(21),dmg:op.dmg*m,life:3,home:tg,slow:op.slow,r:.3,c:c0,vol:v,ori:SHORI.has(op.sh)});}});}
+// a steady beam from your bird's beak
+const mvBM=new Map();function mvBMat(c,o){const k=c+'_'+o;let m=mvBM.get(k);if(!m){m=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false});mvBM.set(k,m);}return m;}
+const mvCG=new THREE.CylinderGeometry(.55,1,1,10,1,true);mvCG.translate(0,.5,0);
+function mvBeam(op){const m=ABX.m,v=ABX.v,L=op.cs||[op.c],D=1.5,ms=[],e=new V3(),d=new V3(),up=new V3(0,1,0);const tg=aimTarget();
+ L.forEach((c,i)=>{const q=new THREE.Mesh(mvCG,mvBMat(c,.55));q.userData.pfNo=1;q.userData.i=i;ms.push(q);});if(L.length<2){const q=new THREE.Mesh(mvCG,mvBMat(shLt(op.c,.7),.8));q.userData.pfNo=1;q.userData.i=-1;ms.push(q);}let nx=.15;mvSnd(op.f||240,1.4,'sawtooth',.06,1.25);
+ mvAdd(ms,D,t=>{const o=abOrigin();o.y-=.25;if(tg&&tg.alive)bossCenter(tg,e);else camera.getWorldDirection(e).multiplyScalar(24).add(o);d.copy(e).sub(o);const len=d.length()*Math.min(1,t*4),w=Math.min(1,t*5)*Math.min(1,(D-t)*4);d.normalize();
+  for(const q of ms){const i=q.userData.i,r=(i<0?.16:L.length>1?.13:.34)*w+.001;q.position.copy(o);if(L.length>1){const a=i/L.length*PI*2+t*3;q.position.x+=Math.cos(a)*.24*w;q.position.y+=Math.sin(a)*.24*w;}q.quaternion.setFromUnitVectors(up,d);q.scale.set(r,len,r);}
+  if(t>nx){nx+=.25;if(tg&&tg.alive&&len<46)mvHit(e,.1,op.dmg*m,v,{slow:op.slow});else for(let k=4;k<24;k+=4)if(mvHit(o.clone().addScaledVector(d,k),1.6,op.dmg*m,v))break;}});}
+// a dark hole that pulls bits in, then pops
+function mvHole(op){const m=ABX.m,v=ABX.v,a=mvAim(14),S=(op.s||1.3)*(.4+mvK(a)*.6),e=mvFr(a,new V3(),S*.7);e.y+=1.2+S;const q=shMesh('hole',op.c,.1,true),bits=[0,1,2,3,4,5].map(()=>shMesh('feather',op.c,.3));let nx=.4;mvSnd(90,2.4,'sawtooth',.07,.6);
+ mvAdd([q,...bits],3,t=>{const g=Math.min(1,t*2)*(1+t*.12)*S;q.scale.setScalar(g);q.position.copy(e);q.rotation.y=t*3;bits.forEach((b,i)=>{const k=(t*.8+i/6)%1,r=(1-k)*S*3.6+.4,an=i*1.05+t*4+k*3;b.position.set(e.x+Math.cos(an)*r,e.y+Math.sin(i*2+k*4)*1.3*(1-k),e.z+Math.sin(an)*r);b.rotation.set(0,-an,0);b.scale.setScalar(.35*S*(1-k*.7));});
+  if(t>nx){nx+=.5;mvHit(e,S*2,op.dmg*m,v,{slow:1.2});}},()=>{burst(e,op.c,14,5);addFx(e.clone(),S*3.6,op.c);mvSnd(70,.5,'sawtooth',.11,.4);mvHit(e,5,op.dmg*2*m,v,{stun:op.stun||.6});});}
+// a wave (or a rolling ball that grows) along the ground
+function mvWave(op){const m=ABX.m,v=ABX.v,a=mvAim(18),q=shMesh(op.sh||'crest',op.c,.3),p=feet.clone(),d=mvAt(a,new V3()).sub(p).setY(0).normalize(),once=new Set(),e=new V3();if(!d.lengthSq())d.set(0,0,1);p.addScaledVector(d,1.5);p.y=mvGY(p.x,p.z,feet.y);const D=2,roll=op.sh==='ball';mvSnd(roll?110:300,1.2,roll?'triangle':'sine',.09,roll?1.5:.5);
+ mvAdd([q],D,(t,dt)=>{if(a.b&&a.b.alive&&!once.has(a.b)){mvAt(a,e).sub(p).setY(0);if(e.lengthSq()>1)d.lerp(e.normalize(),Math.min(1,dt*3)).normalize();}p.addScaledVector(d,15*dt);p.y+=(mvGY(p.x,p.z,p.y)-p.y)*Math.min(1,dt*9);
+  const g=(op.s||1.2)*(.6+mvK(a)*.7)*(.35+t*.8)*Math.min(1,(D-t)*5)+.01;if(roll){q.scale.setScalar(g);q.position.copy(p).setY(p.y+g);q.rotation.set(0,Math.atan2(d.x,d.z),0);q.rotateX(t*9);}else{q.scale.set(g*1.35,g,g);q.position.copy(p);q.rotation.y=Math.atan2(d.x,d.z);}
+  mvHit(e.copy(p).setY(p.y+1.2),g*1.3,op.dmg*m,v,{once,flat:1,slow:op.slow,stun:op.stun});});}
+// spikes come up out of the ground in a line, then a ring of big ones under the boss
+function mvSpikes(op){const m=ABX.m,v=ABX.v,a=mvAim(14),s=feet.clone(),e=mvAt(a,new V3()),n=7,L=[],once=new Set();const d=e.clone().sub(s).setY(0),len=Math.max(4,d.length());d.normalize();for(let i=0;i<n;i++){const k=(i+1)/(n+1);L.push([s.x+d.x*len*k+Math.sin(i*2.4)*.6,s.z+d.z*len*k+Math.cos(i*2.4)*.6,.55+k*.35,i*.07]);}
+ const R=a.b?a.b.rad+.4:1.6;for(let i=0;i<6;i++){const an=i/6*PI*2;L.push([e.x+Math.cos(an)*R,e.z+Math.sin(an)*R,1.25*(op.s||1),n*.07+.05]);}const K=mvK(a);for(let i=n;i<L.length;i++)L[i][2]*=.5+K*.6;
+ const ms=L.map((q,i)=>{const b=shMesh(op.sh||'spike',Array.isArray(op.c)?op.c[i%op.c.length]:op.c,.01);b.position.set(q[0],mvGY(q[0],q[1],e.y),q[1]);b.rotation.y=i*1.7;return b;});let hit=0;mvSnd(140,.7,'square',.06,2);
+ mvAdd(ms,2.2,t=>{ms.forEach((b,i)=>{const u=t-L[i][3],g=u<0?0:Math.min(1,u*7)*(1+.12*Math.max(0,1-Math.abs(u-.16)*9))*Math.min(1,(2.2-t)*4);b.scale.setScalar(L[i][2]*g+.001);b.visible=g>0;});
+  if(!hit&&t>n*.07+.1){hit=1;mvSnd(70,.4,'sawtooth',.12,.4);burst(e.clone().setY(e.y+.6),Array.isArray(op.c)?op.c[0]:op.c,10,5);mvHit(e.clone().setY(e.y+1),R+1,op.dmg*m,v,{flat:1,stun:op.stun||.5,slow:op.slow});}
+  else if(!hit){const i=Math.min(n-1,(t/.07)|0);mvHit(new V3(L[i][0],e.y+1,L[i][1]),1.2,op.dmg*.35*m,v,{once,flat:1});}});}
+// one giant thing falls out of the sky
+function mvDrop(op){const m=ABX.m,v=ABX.v,a=mvAim(13),q=shMesh(op.sh,op.c,op.s||2),sh=new THREE.Mesh(new THREE.CircleGeometry(1,24),mvBMat(0x101018,.35)),e=mvAt(a,new V3()),S=(op.s||2)*(.55+mvK(a)*.45),F=.8,H=mvTop(a),fd=new V3();sh.userData.pfNo=1;sh.rotation.x=-PI/2;let hit=0;mvSnd(900,.8,'sine',.06,.25);
+ mvAdd([q,sh],2,t=>{if(t<F){mvAt(a,e);const k=t/F;q.position.set(e.x,e.y+H+S*.6+18*(1-k*k),e.z);q.rotation.y=t*2;sh.position.set(e.x,mvGY(e.x,e.z,e.y)+.12,e.z);sh.scale.setScalar(S*1.4*(.3+k*.7));q.scale.setScalar(S);}
+  else{if(!hit){hit=1;sh.visible=false;addFx(e.clone().setY(e.y+H+1.3),S*2.2,op.c);burst(e.clone().setY(e.y+H+.8),op.c,18,6);fd.copy(feet).sub(e).setY(0).normalize();mvSnd(55,.7,'sawtooth',.16,.35);for(const c of hands)haptic(c.userData.src,.9,160);mvHit(e.clone().setY(e.y+1.5),S*1.6,op.dmg*m,v,{flat:1,stun:op.stun||.9,slow:op.slow});}
+   const u=t-F,sq=1+Math.sin(Math.min(1,u*4)*PI)*.22,g=Math.min(1,(2-t)*3.5)*S+.001;q.scale.set(g*sq,g/sq,g*sq);q.position.y=e.y+H+S*.6/sq;if(H){const w=Math.max(0,u-.3);q.position.x=e.x+fd.x*w*(a.b?a.b.rad*1.7:0);q.position.z=e.z+fd.z*w*(a.b?a.b.rad*1.7:0);q.position.y=Math.max(e.y+S*.6,q.position.y+w*4-w*w*22);q.rotation.x=w*5;}}},()=>sh.geometry.dispose());}
+// bounces three times, each bounce hits
+function mvBounce(op){const m=ABX.m,v=ABX.v,a=mvAim(12),S=(op.s||.8)*(.4+mvK(a)*.6),q=shMesh(op.sh,op.c,S),f=abOrigin(),to=new V3(),d=new V3();let hop=0;mvFr(a,to,S*.4);mvSnd(300,.2,'sine',.08,1.6);
+ mvAdd([q],1.95,t=>{const h=Math.min(2,(t/.65)|0),k=t/.65-h;if(h>hop){hop=h;land();}if(a.b&&a.b.alive)mvFr(a,to,S*.4);q.position.copy(f).lerp(to,k).setY(f.y+(to.y+S*.8-f.y)*k+Math.sin(k*PI)*(4.6-h*.6));q.rotation.x=t*7;q.rotation.y=t*2;const s=S*(1+.2*Math.max(0,1-k*7));q.scale.set(s,S*S/s,s);},()=>land());
+ function land(){d.copy(to).sub(f).setY(0);f.copy(to).setY(to.y+S*.8);if(!(a.b&&a.b.alive)&&d.lengthSq()>.1){to.addScaledVector(d.normalize(),5);to.y=mvGY(to.x,to.z,to.y);}addFx(f.clone().setY(f.y+.6),2.4+S*1.4,op.c);burst(f,op.c,7,4);mvSnd(170,.22,'sine',.12,1.7);mvHit(f,3+S,op.dmg*m,v,{flat:1,slow:op.slow});}}
+function mvRain(op){const m=ABX.m,v=ABX.v,a=mvAim(13),e=new V3(),n=op.n||10;for(let k=0;k<n;k++)mvAfter(.05+k*.11,()=>{mvAt(a,e);const w=a.b?1.6+a.b.rad:3.5;mvShot(new V3(e.x+rnd(-w,w),e.y+12+mvTop(a),e.z+rnd(-w,w)),new V3(rnd(-1,1),-24,rnd(-1,1)),op,m,v,null);});mvSnd(800,.6,'sine',.05,.4);}
+// your bird calls its friends: they come from behind you and dive on the boss
+function mvCall(op){const m=ABX.m,v=ABX.v,n=op.n||6;[880,1100,880].forEach((f,i)=>setTimeout(()=>sfx(f,.1,'square',.05,1.3),i*90));for(let k=0;k<n;k++)mvAfter(.1+k*.14,()=>{const tg=aimTarget(),f=camera.getWorldDirection(new V3()).setY(0).normalize(),sd=(k%2?1:-1)*(1.5+k*.5),p=headW.clone().addScaledVector(f,-4).add(new V3(-f.z*sd,3+k%3,f.x*sd));mvShot(p,f.multiplyScalar(19).setY(1),{sh:'bird',s:op.s||.42,home:1,...op,sp:19},m,v,tg);});}
+// a cloud parks over the boss and drops things on it
+function mvCloud(op){const m=ABX.m,v=ABX.v,a=mvAim(13),q=shMesh('cloud',op.cc,.1),e=mvAt(a,new V3()),H=a.b?mvTop(a)+4.5:7;let nx=.6;mvSnd(120,1.6,'triangle',.07,.8);
+ mvAdd([q],3.6,(t,dt)=>{e.lerp(mvAt(a,new V3()),Math.min(1,dt*4));q.position.set(e.x,e.y+H+Math.sin(t*2)*.2,e.z);const g=2.4*(.5+mvK(a)*.5)*Math.min(1,t*2)*Math.min(1,(3.6-t)*2.5)+.01;q.scale.setScalar(g);
+  if(t>nx&&t<3.2){nx+=op.gap||.3;mvShot(q.position.clone().add(new V3(rnd(-1.8,1.8),-.8,rnd(-1.2,1.2))),new V3(0,-19,0),{home:1,...op},m,v,a.b);}});}
+function mvVolcano(op){const m=ABX.m,v=ABX.v,a=mvAim(13),e=mvAt(a,new V3()),d=feet.clone().sub(e).setY(0).normalize(),R=(a.b?a.b.rad:0)+3.2,p=e.clone().addScaledVector(d,R),q=shMesh('volcano',op.c,1);p.y=mvGY(p.x,p.z,e.y);let nx=.55;mvSnd(50,1.8,'sawtooth',.13,1.3);
+ mvAdd([q],2.6,t=>{const g=Math.min(1,t*2.4)*Math.min(1,(2.6-t)*3);q.position.set(p.x+Math.sin(t*30)*.03,p.y-2.4*(1-g),p.z);q.scale.setScalar(1.1);
+  if(t>nx&&t<2.1){nx+=.2;const f=p.clone().setY(p.y+2.4),to=mvMid(a,new V3()),w=1.1;mvShot(f,new V3((to.x-f.x)/w+rnd(-.8,.8),(to.y-f.y+6*w*w)/w,(to.z-f.z)/w+rnd(-.8,.8)),{sh:'rock',s:.3,arc:1,aoe:3,...op},m,v,null);}});}
+// your bird dives at the boss, hits, and hops back to where it is safe
+function mvSwoop(op){const m=ABX.m,v=ABX.v,tg=aimTarget();let left=op.n||1;mvSnd(700,.4,'sawtooth',.05,.4);
+ const go=()=>{if(!tg||!tg.alive||Math.hypot(tg.g.position.x-rig.position.x,tg.g.position.z-rig.position.z)>26+tg.rad){camera.getWorldDirection(fwd);fwd.y=0;const f=fwd.clone().normalize();ABX.v=v;dashStart(f,34,.3,op.dmg*m,op.c,null,null);ABX.v=0;return;}
+  tmp.copy(tg.g.position).sub(rig.position);ABX.v=v;dashStart(tmp,36,.8,0,op.c,tg,()=>{const p=bossCenter(tg,new V3());mvHit(p,2.5,op.dmg*m,v,{stun:op.stun||.6,slow:op.slow});for(let i=0;i<6;i++){const q=shMesh(op.sh||'feather',op.c,.5),s=p.clone(),d=new V3(rnd(-1,1),rnd(.2,1),rnd(-1,1)).multiplyScalar(6);mvAdd([q],.7,t=>{q.position.copy(s).addScaledVector(d,t).setY(s.y+d.y*t-5*t*t);q.rotation.set(t*6,i,t*4);q.scale.setScalar(.5*(1-t/.7)+.01);});}
+   addFx(p.clone(),4.5,op.c);mvSnd(150,.2,'square',.1,.5);for(const c of hands)haptic(c.userData.src,.8,90);const bk=rig.position.clone().sub(tg.g.position);dashStart(bk,26,.26,0,op.c,null,--left>0&&tg.alive?()=>go():null);});ABX.v=0;};go();}
+function mvHeal(fr,c){const b=RIDE.b;if(b){BHP[b.id]=Math.min(bhpMax(b),bhpGet(b)+bhpMax(b)*fr);BHB.last='';}PL.hp=Math.min(100,PL.hp+100*fr);[660,880,1100].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'sine',.06),i*110));
+ for(let i=0;i<6;i++){const q=shMesh('heart',c,.01),an=i/6*PI*2;mvAdd([q],1.5,t=>{q.position.set(headW.x+Math.cos(an+t)*1.7,headW.y-1+t*1.3,headW.z+Math.sin(an+t)*1.7);q.rotation.y=-an-t+PI/2;q.scale.setScalar(.2*Math.min(1,t*4)*Math.min(1,(1.5-t)*3)+.001);});}}
+const RBW=[0xff4a4a,0xffb02a,0xfff23a,0x6aff4a,0x3ad0ff,0xa86aff,0xff5ad0];
+// [left trigger, Y]. Damage grows with rarity like the first attack does. cd = seconds
+const MOVES={
+ pigeon:[{n:'Feather boomerang',cd:5,f:o=>mvBoomer(o,{sh:'feather',c:0xb7c0c8,dmg:26,s:1.5})},{n:'Pigeon party',cd:10,f:()=>mvCall({n:7,dmg:13,c:0x8d96a3})}],
+ sparrow:[{n:'Seed scatter',cd:4.5,f:o=>{const v=ABX.v,m=ABX.m,tg=aimTarget(),d=new V3();for(let k=0;k<9;k++){if(tg)bossCenter(tg,d).sub(o).normalize();else camera.getWorldDirection(d);mvShot(o,d.clone().add(new V3(rnd(-.12,.12),rnd(-.05,.12),rnd(-.12,.12))).normalize().multiplyScalar(rnd(24,31)),{sh:'seed',c:k%2?0xe0b86a:0x8a5a30,s:.13,dmg:6,home:k%3===0},m,v,tg);}}},{n:'Nest drop',cd:10,f:()=>mvDrop({sh:'nest',c:0x8a6236,dmg:90,s:2.3,stun:1})}],
+ crow:[{n:'Night dive',cd:5.5,f:()=>mvSwoop({c:0x4a3a6a,dmg:50})},{n:'Crow tornado',cd:10,f:()=>mvTwist({c:0x3a3448,dmg:14})}],
+ duck:[{n:'Splash wave',cd:5,f:()=>mvWave({c:0x4ab8f0,dmg:50,slow:2})},{n:'Giant rubber ducky',cd:10,f:()=>mvBounce({sh:'duck',c:0xffd83a,dmg:31,s:1.2})}],
+ mockingbird:[{n:'Song circle',cd:6,f:()=>mvOrbit({sh:'note',c:[0xffa030,0xff6a8a,0x5ac8ff],n:6,dmg:9,s:.28})},{n:'Loud song',cd:10,f:()=>mvBeam({c:0xffa030,dmg:20,f:330})}],
+ bluejay:[{n:'Ice spikes',cd:5.5,f:()=>mvSpikes({c:0x9fdcff,dmg:46,slow:2})},{n:'Giant snowball',cd:10,f:()=>mvDrop({sh:'ball',c:0xeaf6ff,dmg:112,s:2.2,slow:3})}],
+ parrot:[{n:'Cracker toss',cd:5,f:o=>mvBoomer(o,{sh:'coin',c:0xe8b45a,dmg:31,s:.75})},{n:'Color cyclone',cd:10,f:()=>mvTwist({sh:'rtwist',c:0x2fbf4a,dmg:17})}],
+ owl:[{n:'Silent swoop',cd:5.5,f:()=>mvSwoop({c:0xb89468,dmg:72})},{n:'Moon drop',cd:10.5,f:()=>mvDrop({sh:'moon',c:0xfff3c4,dmg:138,s:2.2})}],
+ penguin:[{n:'Snowball roll',cd:5.5,f:()=>mvWave({sh:'ball',c:0xeaf6ff,dmg:72,slow:2,s:1})},{n:'Fish rain',cd:10,f:()=>mvRain({sh:'fish',c:0x6ab0e8,n:12,dmg:19,aoe:2.4,s:.42})}],
+ flamingo:[{n:'Bouncy heart',cd:5.5,f:()=>mvBounce({sh:'heart',c:0xff5f9a,dmg:25,s:.9})},{n:'Pink tornado',cd:10,f:()=>mvTwist({c:0xff8fc0,dmg:20})}],
+ toucan:[{n:'Banana boomerang',cd:5,f:o=>mvBoomer(o,{sh:'banana',c:0xffe03a,dmg:43,s:.95})},{n:'Pineapple drop',cd:10.5,f:()=>mvDrop({sh:'pine',c:0xf0a82a,dmg:165,s:2.3})}],
+ peacock:[{n:'Feather shield',cd:8,f:()=>mvOrbit({sh:'eye',c:0x2a9d6b,n:8,dmg:10,s:.42,shield:1})},{n:'Dazzle beam',cd:10.5,f:()=>mvBeam({c:0x2ad0a0,dmg:28,slow:2,f:280})}],
+ pterodactyl:[{n:'Bone boomerang',cd:5,f:o=>mvBoomer(o,{sh:'bone',c:0xe8dcc0,dmg:50,s:1.05})},{n:'Fossil jaws',cd:11,f:()=>mvSpikes({sh:'bones',c:0xe8dcc0,dmg:175,s:1.25,stun:1})}],
+ phoenix:[{n:'Fire breath',cd:6,f:()=>mvBeam({c:0xff6a1f,dmg:17,f:140})},{n:'Fire tornado',cd:11,f:()=>mvTwist({c:0xff5a1f,dmg:29,s:1.7})}],
+ ograven:[{n:'Shadow flock',cd:6,f:()=>mvCall({n:6,dmg:18,c:0x7d5cff})},{n:'Black hole',cd:11,f:()=>mvHole({c:0x9a6cff,dmg:28})}],
+ blossomfinch:[{n:'Petal shield',cd:8,f:()=>mvOrbit({sh:'petal',c:0xff7fb0,n:8,dmg:9,s:.38,shield:1})},{n:'Flower garden',cd:10.5,f:()=>{mvSpikes({sh:'flower',c:[0xff7fb0,0xffd23a,0xb48cff],dmg:125,slow:3});mvHeal(.12,0xff7fb0);}}],
+ thunderhawk:[{n:'Sky dive',cd:5.5,f:()=>mvSwoop({c:0xffe04a,dmg:80,sh:'bolt'})},{n:'Storm cloud',cd:11,f:()=>mvCloud({cc:0x5a6480,sh:'bolt',c:0xffe04a,dmg:17,s:.45,glow:1})}],
+ frostwren:[{n:'Snowflake boomerang',cd:5,f:o=>mvBoomer(o,{sh:'flake',c:0xbfe8ff,dmg:40,s:.9,slow:2})},{n:'Blizzard cloud',cd:11,f:()=>mvCloud({cc:0xdcecf8,sh:'shard',c:0x9fdcff,dmg:17,s:.32,slow:2})}],
+ lavaparrot:[{n:'Lava wave',cd:5.5,f:()=>mvWave({c:0xff5a1a,dmg:80})},{n:'Volcano',cd:11,f:()=>mvVolcano({c:0xff6a1a,dmg:20})}],
+ jadecrane:[{n:'Jade spikes',cd:5.5,f:()=>mvSpikes({c:0x2fae7a,dmg:62})},{n:'Crane dance',cd:11,f:()=>mvSwoop({c:0x5fd0a0,dmg:52,n:3,stun:.3})}],
+ starnight:[{n:'Star circle',cd:6.5,f:()=>mvOrbit({sh:'star',c:0xfff2a0,n:7,dmg:11,s:.3,glow:1})},{n:'Giant star',cd:10.5,f:()=>mvDrop({sh:'star',c:0xffe066,dmg:155,s:2.4})}],
+ cottonpuff:[{n:'Bouncy puff',cd:5,f:()=>mvBounce({sh:'puff',c:0xffe9c8,dmg:27,s:.95,slow:2})},{n:'Big cuddle',cd:14,f:()=>{mvHeal(.35,0xff9ac0);ring(8,60,0xffd0e0,.8);}}],
+ royalswan:[{n:'Swan wave',cd:5.5,f:()=>mvWave({c:0xbfe8ff,dmg:78,slow:2,s:1.35})},{n:'Healing song',cd:14,f:()=>{mvHeal(.3,0xffe07a);mvOrbit({sh:'note',c:[0xffffff,0xffd23a],n:8,dmg:10,s:.3,shield:1});}}],
+ rainbowlory:[{n:'Rainbow beam',cd:6,f:()=>mvBeam({cs:RBW,c:0xffffff,dmg:14,f:392})},{n:'Rainbow tornado',cd:11,f:()=>mvTwist({sh:'rtwist',c:0xff5ad0,dmg:24,s:1.7})}],
+ goldking:[{n:'Coin shower',cd:6,f:()=>mvRain({sh:'coin',c:0xffd23a,n:10,dmg:16,aoe:2.2,s:.36})},{n:'Giant crown',cd:11,f:()=>mvDrop({sh:'crown',c:0xffc21a,dmg:220,s:2.4,stun:1.2})}],
+ skycrown:[{n:'Sunbeam',cd:6,f:()=>mvBeam({c:0xffd23a,dmg:22,f:440})},{n:'Meteor',cd:11,f:()=>mvDrop({sh:'rock',c:0xff7a2a,dmg:220,s:2.8,stun:1.2})}],
+ mooncrown:[{n:'Moon boomerang',cd:5,f:o=>mvBoomer(o,{sh:'moon',c:0xdfe8ff,dmg:55,s:.7,slow:2})},{n:'Moon tide',cd:11,f:()=>mvWave({c:0x7fa0ff,dmg:200,slow:3,s:1.7})}],
+ modhawk:[{n:'Ban wave',cd:6,f:()=>mvWave({c:0x3fd0ff,dmg:110,stun:1,s:1.4})},{n:'Giant ban hammer',cd:11,f:()=>mvDrop({sh:'hammer',c:0x3fd0ff,dmg:220,s:2.4,stun:1.8})}],
+};
+const mvLeft=(b,i)=>(MVCD[b.id+i]||0)-T;
+function useMove(i,quiet){const b=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(!RIDE.on){if(!quiet||BF.b)useAbility();return;}const r=RIDE.b||b,M=r&&MOVES[r.id]&&MOVES[r.id][i];if(!M||mvLeft(r,i)>0||DASH.t)return;
+ const L=plvOf(r.id).l,o=abOrigin();MVCD[r.id+i]=T+M.cd*plStat(r).cd;TUTF.ab=true;
+ floatText(o.clone().addScaledVector(camera.getWorldDirection(fwd),3.2).add(new V3(0,.9,0)),`${M.n}!`,i?'#ffb3f0':'#ffe0a0',.8,1);
+ ABX.m=L>=15?1.5:L>=5?1.25:1;ABX.v=++ABV+.5;/* the .5 marks a move, see bfGate */try{M.f(o);}finally{ABX.m=1;ABX.v=0;}
+ for(const c of hands)if(c.userData.src)haptic(c.userData.src,i?.8:.55,i?110:70);}
+// is this trigger busy with a menu, a panel or the camera?
+const mvBusy=c=>IDX.open||KP.open||MVP.open||BT.on||CAMM.held===c||CAMM.pheld===c||CAMM.panel&&CAMM.hov!==-1;
+// little lights over your hands: full size and bright = ready, small and dark = recharging
+const MVL={b:null,seen:{},L:[]};
+function mvLights(vr){const on=vr&&RIDE.on&&RIDE.b;if(!MVL.L.length){if(!on)return;const g=new THREE.OctahedronGeometry(.011);for(const [h,x,c,f] of [['right',-.013,0xffd23a,b=>[(abCd[b.id]||0)-T,abCdOf(ABIL[b.id])]],['right',.013,0x7fd8ff,()=>[CMB.dodgeCd-T,.85]],['left',-.013,0xff9a3a,b=>[mvLeft(b,0),MOVES[b.id][0].cd]],['left',.013,0xff7fe0,b=>[mvLeft(b,1),MOVES[b.id][1].cd]]]){
+   const m=new THREE.Mesh(g,mat(c,c));m.userData.h=h;m.userData.on=mat(c,c);m.userData.off=mat(shLt(c,-.65));m.position.set(x,.055,-.03);m.userData.f=f;m.userData.r=true;MVL.L.push(m);}}
+ for(const m of MVL.L){const u=m.userData,c=on?hands.find(q=>q.userData.src&&q.userData.src.handedness===u.h):null;if(!c){m.visible=false;continue;}if(m.parent!==c)c.add(m);m.visible=true;const [l,cd]=u.f(RIDE.b),k=l<=0?1:.3+.5*(1-Math.min(1,l/cd));m.scale.setScalar(k);m.rotation.y=T*2;const r=l<=0;if(r!==u.r){u.r=r;m.material=r?u.on:u.off;if(r&&cd>3)haptic(c.userData.src,.25,30);}}}
+function mvUpd(dt){for(let i=MVO.length-1;i>=0;i--){const q=MVO[i];q.t+=dt;if(q.t<q.dur){if(q.f)q.f(q.t,dt);continue;}MVO.splice(i,1);for(const m of q.ms)scene.remove(m);if(q.end)q.end();}
+ const vr=renderer.xr.isPresenting;mvLights(vr);
+ if(!RIDE.on)MVL.b=null;else if(MVL.b!==RIDE.b){const b=MVL.b=RIDE.b,M=MOVES[b.id];if(M&&S.tut>=TUT.length&&!MVL.seen[b.id]&&(S.mvh|0)<4){MVL.seen[b.id]=1;S.mvh=(S.mvh|0)+1;/* only the first few times */const n=[ABIL[b.id].n,M[0].n,M[1].n];
+   toast(vr?`Right trigger: ${n[0]}  ·  Left trigger: ${n[1]}  ·  Y: ${n[2]}  ·  B: dash`:document.body.classList.contains('touch')?`Power 2: ${n[1]}  ·  Power 3: ${n[2]}`:`1: ${n[0]}  ·  2: ${n[1]}  ·  3: ${n[2]}  ·  X: dash`,6);}}}
+if(window.__NP)Object.assign(window.__NP,{MOVES,useMove,MVO,MVCD,shots,SHC});
 
 // ---------- v104: the birdhouse menu (the three lines button on the left controller opens and closes it) ----------
 // A wooden birdhouse hangs in front of you with your own bird sitting on the roof. Eggs are the switches (white = off), eggs on a branch are the
@@ -3114,7 +3300,7 @@ const MNSL=[
  {id:'sfx',t:'Sounds',c:MNSUN,get:()=>+S.sfxv,set:v=>{S.sfxv=v;sfxVolume(v);}},
  {id:'reach',t:'Arm reach',c:MNSKY,get:()=>((+S.reach||0)-REACH.min)/(REACH.max-REACH.min),set:v=>{S.reach=Math.round((REACH.min+v*(REACH.max-REACH.min))/REACH.step)*REACH.step;},lab:()=>reachTxt()}];
 const MNTAB=[['set','Settings',MNCORAL],['pl','Players',MNSKY],['kp','Codes',MNSUN],['tut','Help',MNLEAF]];
-const MNTUT=['Three lines button: open or close this menu','Push the ground with your hands to walk and jump','Right stick: turn  ·  Left stick: fly your bird','X: hop on or off your bird  ·  B: bird attack','Y: dodge  ·  Swing your fists to punch bosses','Squeeze a grip to grab eggs, seeds and the camera','Rub eggs in your nest to hatch them faster','Raise a hand by your head and wave to call your bird'];
+const MNTUT=['Three lines button: open or close this menu','Push the ground with your hands to walk and jump','Right stick: turn  ·  Left stick: fly your bird','X: hop on or off your bird  ·  B: dash','Bird attacks: right trigger, left trigger and Y','Swing your fists to punch bosses','Squeeze a grip to grab eggs, seeds and the camera','Raise a hand by your head and wave to call your bird'];
 function mnPeers(){const P=[{id:'',nm:(S.name||'You').slice(0,16),me:1}];for(const [id,a] of NET.peers){if(P.length>5)break;P.push({id,nm:(a.base||'Player').slice(0,16),ro:a.ro||(a.co?'Co-Owner':a.cc?'CC':'')});}return P;}
 const mnRow=i=>105+i*132;
 function mnBuild(){const g=MN.g=new THREE.Group();g.visible=false;const sl=MN.slab=new THREE.Group();g.add(sl);const add=(geo,c,x,y,z,rz=0,par=sl)=>{const m=new THREE.Mesh(geo,mnMat(c));m.position.set(x,y,z);m.rotation.z=rz;par.add(m);return m;};
@@ -3795,41 +3981,41 @@ function plFan(o,n,w,op){for(let k=0;k<n;k++)shoot(o,Object.assign({},op,{spread
 function plWaves(b,n,gap,fn){fn(abOrigin());const v=ABX.v;for(let k=1;k<n;k++)PLQ.push({t:T+gap*k,b,f:()=>{ABX.v=v;try{fn(abOrigin());}finally{ABX.v=0;}}});}
 function plRain(n,dmg,aoe,c){const tg=aimTarget();const p=new V3();if(tg)p.copy(tg.g.position);else{camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();p.copy(feet).addScaledVector(fwd,14);}
  for(let k=0;k<n;k++){const m=new THREE.Mesh(GS0,mat(c,c));m.scale.setScalar(.38);m.position.set(p.x+rnd(-5,5),feet.y+22+k*2,p.z+rnd(-5,5));scene.add(m);shots.push({m,v:new V3(rnd(-1,1),-28,rnd(-1,1)),dmg,life:4,aoe,r:.38,c});}}
-function plSlow(r,sec){for(const b of bosses){if(!b.alive||b.state==='rise')continue;if(Math.hypot(b.g.position.x-feet.x,b.g.position.z-feet.z)<r+b.rad)b.slow=T+sec;}}
-function plKick(r,dmg){for(const b of bosses){if(!b.alive||b.state==='rise')continue;const dx=b.g.position.x-feet.x,dz=b.g.position.z-feet.z,d=Math.hypot(dx,dz)||1;if(d<b.rad+r){bossCenter(b,tmp);hitBoss(b,dmg,tmp.clone());if(b.alive){b.g.position.x+=dx/d*3;b.g.position.z+=dz/d*3;b.stun=T+.8;}}}addFx(feet.clone().add(new V3(0,1,0)),r,0xff8fc8);}
+function plSlow(r,sec){for(const b of bosses){if(!b.alive||b.ghost||b.state==='rise')continue;if(Math.hypot(b.g.position.x-feet.x,b.g.position.z-feet.z)<r+b.rad)b.slow=T+sec;}}
+function plKick(r,dmg){for(const b of bosses){if(!b.alive||b.ghost||b.state==='rise')continue;const dx=b.g.position.x-feet.x,dz=b.g.position.z-feet.z,d=Math.hypot(dx,dz)||1;if(d<b.rad+r){bossCenter(b,tmp);hitBoss(b,dmg,tmp.clone());if(b.alive){if(b.state!=='own'){b.g.position.x+=dx/d*3;b.g.position.z+=dz/d*3;}b.stun=T+.8;}}}addFx(feet.clone().add(new V3(0,1,0)),r,0xff8fc8);}
 const SUPER={
- pigeon:{n:'Pigeon Barrage',f:o=>plFan(o,12,.12,{dmg:11,c:0xb7c0c8,sp:24,home:1,s:.22})},
- sparrow:{n:'Sparrow Storm',f:(o,b)=>plWaves(b,3,.22,q=>plFan(q,6,.1,{dmg:8,c:0xc89a6a,sp:26,s:.14,home:1}))},
- crow:{n:'Murder of Crows',f:o=>plFan(o,14,.22,{dmg:9,c:0x2a2d35,sp:13,home:1,up:.4,s:.2})},
+ pigeon:{n:'Pigeon Barrage',f:o=>plFan(o,12,.12,{sh:'feather',dmg:11,c:0xb7c0c8,sp:24,home:1,s:.22})},
+ sparrow:{n:'Sparrow Storm',f:(o,b)=>plWaves(b,3,.22,q=>plFan(q,6,.1,{sh:'feather',dmg:8,c:0xc89a6a,sp:26,s:.14,home:1}))},
+ crow:{n:'Murder of Crows',f:o=>plFan(o,14,.22,{sh:'bird',dmg:9,c:0x2a2d35,sp:13,home:1,up:.4,s:.2})},
  duck:{n:'Tidal Bubble',f:o=>shoot(o,{dmg:55,c:0x9fe6ff,sp:10,s:1.1,op:.55,aoe:7})},
- mockingbird:{n:'Fire Medley',f:o=>plFan(o,7,.14,{dmg:18,c:0xffa030,sp:17,s:.32,glow:1,home:1})},
- bluejay:{n:'Blizzard',f:o=>{ring(13,22,0xbfe8ff,0);plSlow(13,5);plFan(o,8,.2,{dmg:10,c:0xbfe8ff,sp:22,slow:3,s:.2,glow:1,home:1});}},
+ mockingbird:{n:'Fire Medley',f:o=>plFan(o,7,.14,{sh:'flame',dmg:18,c:0xffa030,sp:17,s:.32,glow:1,home:1})},
+ bluejay:{n:'Blizzard',f:o=>{ring(13,22,0xbfe8ff,0);plSlow(13,5);plFan(o,8,.2,{sh:'shard',dmg:10,c:0xbfe8ff,sp:22,slow:3,s:.2,glow:1,home:1});}},
  parrot:{n:'Rainbow Screech',f:o=>{ring(15,40,0x2fbf4a,1.5);for(const [r,c] of [[11,0xff4040],[12.5,0xffd23a],[14,0x3fa0ff]])addFx(feet.clone().add(new V3(0,1,0)),r,c);}},
- owl:{n:'Full Moon',f:o=>plFan(o,5,.25,{dmg:34,c:0xfff3c4,sp:20,home:1,s:.34,glow:1,up:.2})},
+ owl:{n:'Full Moon',f:o=>plFan(o,5,.25,{sh:'feather',dmg:34,c:0xfff3c4,sp:20,home:1,s:.34,glow:1,up:.2})},
  penguin:{n:'Avalanche',f:o=>plRain(14,14,3,0xdff6ff)},
  flamingo:{n:'Flamingo Flurry',f:(o,b)=>plWaves(b,3,.3,()=>plKick(7,30))},
- toucan:{n:'Fruit Salad',f:(o,b)=>plWaves(b,5,.18,q=>shoot(q,{dmg:26,c:[0xff8a1a,0xff3a6a,0xffe04a,0x7ad13a,0xb060ff][(Math.random()*5)|0],sp:14,arc:1,aoe:4.5,s:.34}))},
- peacock:{n:'Thousand Eyes',f:(o,b)=>plWaves(b,3,.25,q=>plFan(q,9,.09,{dmg:7,c:0x2a9d6b,sp:19,s:.17,home:1}))},
+ toucan:{n:'Fruit Salad',f:(o,b)=>plWaves(b,5,.18,q=>shoot(q,{sh:'fruit',dmg:26,c:[0xff8a1a,0xff3a6a,0xffe04a,0x7ad13a,0xb060ff][(Math.random()*5)|0],sp:14,arc:1,aoe:4.5,s:.34}))},
+ peacock:{n:'Thousand Eyes',f:(o,b)=>plWaves(b,3,.25,q=>plFan(q,9,.09,{sh:'eye',dmg:7,c:0x2a9d6b,sp:19,s:.17,home:1}))},
  pterodactyl:{n:'Meteor Roar',f:o=>{plRain(10,16,3.2,0xff6a2a);ring(14,26,0xb5552f,3);}},
- phoenix:{n:'Rebirth Blaze',f:(o,b)=>{plFan(o,14,.22,{dmg:10,c:0xff5a1f,sp:15,home:1,up:.5,s:.28,glow:1});BHP[b.id]=bhpMax(b);addFx(feet.clone().add(new V3(0,1,0)),9,0xff7a2a);}},
+ phoenix:{n:'Rebirth Blaze',f:(o,b)=>{plFan(o,14,.22,{sh:'flame',dmg:10,c:0xff5a1f,sp:15,home:1,up:.5,s:.28,glow:1});BHP[b.id]=bhpMax(b);addFx(feet.clone().add(new V3(0,1,0)),9,0xff7a2a);}},
  goldking:{n:'Midas Rain',f:o=>plRain(16,13,3,0xffd23a)},
- blossomfinch:{n:'Spring Bloom',f:o=>{plFan(o,12,.16,{dmg:10,c:0xff7fb0,sp:19,home:1,up:.3,s:.2});ring(9,14,0xff7fb0,.5);}},
- thunderhawk:{n:'Thunderstorm',f:o=>{plFan(o,6,.2,{dmg:22,c:0xffe04a,sp:30,home:1,s:.28,glow:1});ring(12,20,0xffe04a,1);}},
- frostwren:{n:'Snow Squall',f:o=>{ring(12,18,0xbfe8ff,0);plSlow(12,5);plFan(o,8,.16,{dmg:10,c:0xbfe8ff,sp:24,slow:3,s:.18,glow:1,home:1});}},
- lavaparrot:{n:'Eruption',f:o=>{for(let k=0;k<4;k++)shoot(o,{dmg:26,c:0xff5a1a,sp:13+k*2,arc:1,aoe:5,s:.4,glow:1,spread:(k-1.5)*.25});}},
+ blossomfinch:{n:'Spring Bloom',f:o=>{plFan(o,12,.16,{sh:'petal',dmg:10,c:0xff7fb0,sp:19,home:1,up:.3,s:.2});ring(9,14,0xff7fb0,.5);}},
+ thunderhawk:{n:'Thunderstorm',f:o=>{plFan(o,6,.2,{sh:'bolt',dmg:22,c:0xffe04a,sp:30,home:1,s:.28,glow:1});ring(12,20,0xffe04a,1);}},
+ frostwren:{n:'Snow Squall',f:o=>{ring(12,18,0xbfe8ff,0);plSlow(12,5);plFan(o,8,.16,{sh:'shard',dmg:10,c:0xbfe8ff,sp:24,slow:3,s:.18,glow:1,home:1});}},
+ lavaparrot:{n:'Eruption',f:o=>{for(let k=0;k<4;k++)shoot(o,{sh:'rock',dmg:26,c:0xff5a1a,sp:13+k*2,arc:1,aoe:5,s:.4,glow:1,spread:(k-1.5)*.25});}},
  jadecrane:{n:'Jade Dance',f:o=>{kick();ring(10,24,0x2fae7a,.8);}},
- starnight:{n:'Starfall Song',f:o=>{plFan(o,10,.2,{dmg:11,c:0xfff2a0,sp:20,home:1,up:.6,s:.22,glow:1});}},
- cottonpuff:{n:'Pillow Fight',f:o=>{for(let k=0;k<3;k++)shoot(o,{dmg:30,c:0xfff6d8,sp:11,s:.7,aoe:6,slow:3,spread:(k-1)*.3});}},
+ starnight:{n:'Starfall Song',f:o=>{plFan(o,10,.2,{sh:'star',dmg:11,c:0xfff2a0,sp:20,home:1,up:.6,s:.22,glow:1});}},
+ cottonpuff:{n:'Pillow Fight',f:o=>{for(let k=0;k<3;k++)shoot(o,{sh:'puff',dmg:30,c:0xfff6d8,sp:11,s:.7,aoe:6,slow:3,spread:(k-1)*.3});}},
  royalswan:{n:'Royal Tide',f:o=>{ring(14,40,0xbfe8ff,1.2);plFan(o,6,.2,{dmg:12,c:0xffffff,sp:20,home:1,s:.22});}},
- rainbowlory:{n:'Rainbow Road',f:o=>{for(let w=0;w<2;w++)[0xff4a4a,0xffb02a,0xfff23a,0x6aff4a,0x3ad0ff,0xa86aff,0xff5ad0].forEach((c,k)=>shoot(o,{dmg:8,c,sp:18+w*4,home:1,spread:(k-3)*.12,up:w*.3,s:.2}));}},
- ograven:{n:'OG Eclipse',f:o=>{plFan(o,10,.16,{dmg:16,c:0x9a6cff,sp:23,home:1,up:.15,s:.24});ring(10,20,0x9a6cff,1);}},
+ rainbowlory:{n:'Rainbow Road',f:o=>{for(let w=0;w<2;w++)[0xff4a4a,0xffb02a,0xfff23a,0x6aff4a,0x3ad0ff,0xa86aff,0xff5ad0].forEach((c,k)=>shoot(o,{sh:'feather',dmg:8,c,sp:18+w*4,home:1,spread:(k-3)*.12,up:w*.3,s:.2}));}},
+ ograven:{n:'OG Eclipse',f:o=>{plFan(o,10,.16,{sh:'feather',dmg:16,c:0x9a6cff,sp:23,home:1,up:.15,s:.24});ring(10,20,0x9a6cff,1);}},
  skycrown:{n:'Supernova',f:(o,b)=>{starfall();PLQ.push({t:T+.5,b,f:()=>starfall()});ring(12,30,0xfff07a,1.5);}},
- mooncrown:{n:'Lunar Tide',f:o=>plFan(o,12,.22,{dmg:12,c:0xbfe8ff,sp:18,home:1,slow:3,up:.4,s:.24,glow:1})},
+ mooncrown:{n:'Lunar Tide',f:o=>plFan(o,12,.22,{sh:'moon',dmg:12,c:0xbfe8ff,sp:18,home:1,slow:3,up:.4,s:.24,glow:1})},
  modhawk:{n:'Mega Ban',f:o=>ring(16,60,0x3fd0ff,5)},
 };
 function plSuper(b,o){const S2=SUPER[b.id];floatText(plPos(b),`⚡ ${S2.n}!`,'#ff7fe0',1.8,2.4);[220,330,440,660].forEach((f,i)=>setTimeout(()=>sfx(f,.25,'sawtooth',.07,1.6),i*60));
  for(const c of hands)haptic(c.userData.src,1,250);burst(o,0xff5fd2,26,5);ABX.m=1.5;ABX.home=plvOf(b.id).l>=15;ABX.v=++ABV;try{S2.f(o,b);}finally{ABX.m=1;ABX.home=false;ABX.v=0;}BHB.last='';}
-function plUpdate(dt){dashUpdate(dt);for(let i=PLQ.length-1;i>=0;i--){const q=PLQ[i];if(T<q.t)continue;PLQ.splice(i,1);if(RIDE.on&&RIDE.b===q.b)q.f();}
+function plUpdate(dt){dashUpdate(dt);mvUpd(dt);for(let i=PLQ.length-1;i>=0;i--){const q=PLQ[i];if(T<q.t)continue;PLQ.splice(i,1);if(RIDE.on&&RIDE.b===q.b)q.f();}
  if(PLDIRTY&&T-PLSV>5){PLDIRTY=false;PLSV=T;save();hedgeDirty=true;}
  // max-level birds sparkle gold
  if(T>PLSP){PLSP=T+.18;const b=plBird();if(b&&plvOf(b.id).l>=PLMAX){const p=RIDE.on&&RIDE.m?RIDE.m.position:(buddy&&buddy.b.id===b.id&&buddy.m.visible?buddy.m.position:null);if(p)burst(tmp.copy(p).add(tmp2.set(rnd(-.5,.5),rnd(.3,1.2),rnd(-.5,.5))),0xffe27a,1,.8);}}}
@@ -3908,7 +4094,7 @@ function drawWrist(){const x=wx;x.clearRect(0,0,512,256);x.fillStyle='rgba(29,42
  x.font='800 30px Nunito,sans-serif';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('You',20,34);x.fillStyle='#000';x.fillRect(110,22,380,24);x.fillStyle='#7cc95b';x.fillRect(110,22,380*Math.max(0,PL.hp)/100,24);
  x.fillStyle='#fff';x.fillText(focus?(focusD<40?focus.d.name:`${focus.d.name}: ${Math.round(focusD)} m`):'No bosses awake',20,84);if(focus&&focusD<40){x.fillStyle='#000';x.fillRect(260,72,230,24);x.fillStyle='#ff5d3b';x.fillRect(260,72,230*Math.max(0,focus.hp)/focus.max,24);}
  x.fillStyle='#ffd27a';x.font='800 26px Nunito,sans-serif';const ns=[0,1,2].map(i=>{const e=nest.find(n=>n.slot===i);return e?fmt((e.readyAt-Date.now())/1000):'—';});x.fillText('Nest: '+ns.join('   '),20,140);
- x.fillStyle='#fff';x.fillText(`Birds: ${BIRDS.filter(b=>S.owned[b.id]).length} / ${BIRDS.length}`,20,190);x.font='600 20px Nunito,sans-serif';x.fillStyle='#c9d3e8';x.fillText('☰ Menu  ·  '+(RIDE.on?'X: off':'X: ride')+'  ·  B: '+(S.buddy&&ABIL[S.buddy]?ABIL[S.buddy].n:'bird attack'),20,232);wristT.needsUpdate=true;}
+ x.fillStyle='#fff';x.fillText(`Birds: ${BIRDS.filter(b=>S.owned[b.id]).length} / ${BIRDS.length}`,20,190);x.font='600 20px Nunito,sans-serif';x.fillStyle='#c9d3e8';x.fillText('☰ Menu  ·  '+(RIDE.on?'X: off':'X: ride')+'  ·  B: dash  ·  Triggers + Y: attacks',20,232);wristT.needsUpdate=true;}
 const fmt=s=>s<=0?'ready':`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
 // ---------- day, night and weather ----------
@@ -4054,8 +4240,8 @@ const TUT=[
  {t:'Walk to the glowing circle: WASD to move, mouse to look.',v:'Walk to the glowing circle with the left stick.',ok:()=>Math.hypot(feet.x-TM1.x,feet.z-TM1.z)<2.5},
  {t:'Hop on your bird: press F.',v:'Hop on your bird: press X.',ok:()=>RIDE.on},
  {t:'Fly through the golden ring. Look where you want to go and hold W. Space goes up, Q goes down.',v:'Fly through the golden ring: push the left stick and look where you want to go. Right stick up and down changes height.',ok:()=>headW.distanceTo(TRING)<2.6},
- {t:"Use your bird's attack: press R. Every bird has a different one.",v:"Use your bird's attack: press B. Every bird has a different one.",ok:()=>TUTF.ab},
- {t:'Mini boss! Beat the Training Chick. Click to punch, R for your bird attack, and jump over its rings.',v:'Mini boss! Beat the Training Chick. Swing your fists, B for your bird attack.',ok:()=>TUTF.kill},
+ {t:"Use your bird's attack: press 1. Every bird has 3 different ones (1, 2 and 3).",v:"Use your bird's attack: squeeze your right trigger. Left trigger and Y are two more attacks!",ok:()=>TUTF.ab},
+ {t:'Mini boss! Beat the Training Chick. Click to punch, 1, 2 and 3 for your bird attacks, and jump over its rings.',v:'Mini boss! Beat the Training Chick. Swing your fists, or squeeze your triggers for bird attacks.',ok:()=>TUTF.kill},
  {t:'Grab the egg it dropped. Walk or fly over it to send it to your nest.',v:'Grab the egg it dropped. Walk or fly over it to send it to your nest.',ok:()=>TUTF.egg},
  {t:'Great job! Sending you to the main island now...',v:'Great job! Sending you to the main island now...',ok:()=>false},
 ];
@@ -4374,8 +4560,9 @@ function update(dt,vr){
   for(const c of hands){const u=c.userData,lp=c.position;
    tmp.copy(lp).sub(u.prev).applyQuaternion(rig.quaternion);u.vel.copy(tmp).divideScalar(Math.max(dt,1e-3));
    u.prev.copy(lp);u.cd=Math.max(0,u.cd-dt);
-   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;const yb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(yb&&!PL.yb&&!IDX.open&&!KP.open)dodge(mx,mz);PL.yb=yb;/* v104 (Kyle): only the three lines button opens and closes the menu. The left grip, the left stick click and the double click on the right stick no longer open anything */const mb=mnDown(gp);if(mb&&!PL.mb)menuBtn(u.src);PL.mb=mb;}else{turn=x;ry=y;const ab=!!((gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[0]&&gp.buttons[0].pressed));PL.ab=ab;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&(!PL.bb||RIDE.on))useAbility();PL.bb=bb;
+   const gp=u.src&&u.src.gamepad;if(gp){const a=gp.axes,x=a[2]||0,y=a[3]||0;if(u.src.handedness==='left'){mx=x;mz=y;const xb=!!(gp.buttons[4]&&gp.buttons[4].pressed);if(xb&&!PL.xb&&!IDX.open&&!KP.open)toggleRide();PL.xb=xb;/* v123: left trigger and Y = your bird's two extra attacks (dodge moved to B on the right) */const yb=!!(gp.buttons[5]&&gp.buttons[5].pressed),lt=!!(gp.buttons[0]&&gp.buttons[0].pressed);if(yb&&!PL.yb&&!mvBusy(c))useMove(1,1);PL.yb=yb;if(lt&&!PL.lt&&!mvBusy(c))useMove(0,1);PL.lt=lt;/* v104 (Kyle): only the three lines button opens and closes the menu. The left grip, the left stick click and the double click on the right stick no longer open anything */const mb=mnDown(gp);if(mb&&!PL.mb)menuBtn(u.src);PL.mb=mb;}else{turn=x;ry=y;if(gp.buttons[4]&&gp.buttons[4].pressed)jump=true;/* v123 (Kyle): B, the top button on the right, is the dash. Your bird's attack is on the right trigger now (hold it to keep going) */const bb=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bb&&!PL.bb&&!IDX.open&&!KP.open)PL.dash=1;PL.bb=bb;const rt=!!(gp.buttons[0]&&gp.buttons[0].pressed);if(!rt||PL.rt||mvBusy(c)){if(!rt)PL.rt=0;}else PL.rt=1;if(rt&&PL.rt===1&&(RIDE.on||BF.b)&&!mvBusy(c)){useAbility();if(!RIDE.on)PL.rt=2;}
     /* v105: owners and mods: click the right stick twice to show or hide the staff cards */const rs=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(rs&&!PL.rs){if(NET.admin&&T-(PL.rsT||-9)<.45){PL.rsT=-9;staffCards();}else PL.rsT=T;}PL.rs=rs;}}}
+  if(PL.dash){PL.dash=0;if(!RD.on)dodge(mx,mz);}
   // v54: arm walking like the video Kyle sent: push your hands against the ground (or trees, walls) to move, jump and climb. The joystick still works too.
   if(MV.arm&&!RIDE.on&&!RD.on&&!SK.on){mx=mz=0;jump=false;}
   if(MV.arm&&!RIDE.on&&!RD.on&&!MVP.open&&!IDX.open&&!KP.open&&!SK.on)PL.holding=gtStep(dt);
@@ -4548,7 +4735,7 @@ if(Math.abs(turn)>.2&&S.turn)MN.turnT=T+.2;mnUpdate(dt);
   else{$('bossF').style.width='0%';if(nb){camera.getWorldDirection(tmp);const ang=Math.atan2(nb.g.position.x-feet.x,nb.g.position.z-feet.z)-Math.atan2(tmp.x,tmp.z);const a=Math.atan2(Math.sin(ang),Math.cos(ang));$('bossN').textContent=`Nearest boss: ${nb.d.name}, ${Math.round(focusD)} m ${Math.abs(a)<.4?'ahead':a>0?'to your left':'to your right'}`;}
    else{const nx=Math.min(...bosses.map(b=>b.respawnAt));$('bossN').textContent=`All bosses beaten! Next one returns in ${Math.max(0,Math.ceil(nx-T))}s`;}}
   if(S.tut<TUT.length&&!(focus&&focusD<40))$('bossN').textContent='Tutorial island';
-  {const bb=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(bb){const left=(abCd[bb.id]||0)-T,L=plvOf(bb.id).l,sr=L>=10&&SUPER[bb.id]&&(SUPC[bb.id]||0)>=PLSC;$('abil').textContent=`${bb.name} Lv ${L}: ${sr?'⚡ '+SUPER[bb.id].n+' READY':ABIL[bb.id].n}  ·  ${left>0?left.toFixed(1)+'s':(document.body.classList.contains('touch')?'tap Power':'press R')}`;}else $('abil').textContent='';}
+  {const bb=S.buddy&&S.owned[S.buddy]?BY[S.buddy]:null;if(bb){const left=(abCd[bb.id]||0)-T,L=plvOf(bb.id).l,sr=L>=10&&SUPER[bb.id]&&(SUPC[bb.id]||0)>=PLSC;$('abil').textContent=`${bb.name} Lv ${L}: ${sr?'⚡ '+SUPER[bb.id].n+' READY':ABIL[bb.id].n}  ·  ${left>0?left.toFixed(1)+'s':(document.body.classList.contains('touch')?'tap Power':'press 1')}`+(RIDE.on&&MOVES[bb.id]&&!document.body.classList.contains('touch')?MOVES[bb.id].map((m,i)=>{const l=mvLeft(bb,i);return `  ·  ${m.n}: ${l>0?l.toFixed(1)+'s':'press '+(i+2)}`;}).join(''):'');if(document.body.classList.contains('touch'))[$('bPow2'),$('bPow3')].forEach((e,i)=>{const l=RIDE.on&&RIDE.b?mvLeft(RIDE.b,i):0,t=l>0?Math.ceil(l)+' s':'Power '+(i+2);if(e.textContent!==t){e.textContent=t;e.style.opacity=l>0?.55:1;}});}else $('abil').textContent='';}
   $('cnt').textContent=`${BIRDS.filter(b=>S.owned[b.id]).length}/${BIRDS.length}`;
   $('nestH').innerHTML=[0,1,2].map(i=>{const e=nest.find(n=>n.slot===i);return `<span>${e?`Egg ${'★'.repeat(BEGG[e.tier]?Math.min(5,BEGG[e.tier].t+1):e.tier)} ${fmt((e.readyAt-Date.now())/1000)}`:'Empty nest spot'}</span>`;}).join('');
   if(vr){wrist.visible=!!S.wcard;if(S.wcard)drawWrist();}}
@@ -4790,7 +4977,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=122;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=123;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -7527,8 +7714,8 @@ function bfGate(b,n,pt){if(b.add)return n;if(b.ghost)return 0;/* v122: hidden (u
   else{if(!(b.farMsg>T)){b.farMsg=T+5;toast(`Too far! Go into ${b.d.name}'s lair to fight it.`,3,'#ffb3a3');}return 0;}}
  if(b.shield>T){if(!(b.shMsg>T)){b.shMsg=T+1.5;floatText(pt.clone().add(new V3(0,.4,0)),b.flock?'🛡 Beat its chicks!':'🛡 Blocked!','#9fd8ff',1,1.2);}sfx(1400,.05,'square',.04);return 0;}
  // too many hits too fast: hits get weaker (spamming doesn't work)
- b.rw=(b.rw||0)*Math.exp(-(T-(b.rwT||T))*1.2);b.rwT=T;const cap=Math.max(30,b.max*.07);let m=n;// v58: cap doubled so normal attacking never gets cut, only real spam
- if(b.rw>cap){m=Math.max(1,Math.round(n*Math.max(.2,cap/b.rw)));if(!(b.spMsg>T)){b.spMsg=T+6;floatText(pt.clone().add(new V3(0,.5,0)),'Too fast! Weaker hits','#ffb3a3',1,1.6);}}b.rw+=n;
+ b.rw=(b.rw||0)*Math.exp(-(T-(b.rwT||T))*1.2);b.rwT=T;const cap=Math.max(30,b.max*.07);let m=n;const mv=(HITV||ABX.v||0)%1!==0;/* v123: the extra attacks have their own recharge, so they don't count as spam */// v58: cap doubled so normal attacking never gets cut, only real spam
+ if(!mv&&b.rw>cap){m=Math.max(1,Math.round(n*Math.max(.2,cap/b.rw)));if(!(b.spMsg>T)){b.spMsg=T+6;floatText(pt.clone().add(new V3(0,.5,0)),'Too fast! Weaker hits','#ffb3a3',1,1.6);}}if(!mv)b.rw+=n;
  // ...and a pile of hits in a row makes it counter attack
  b.hq=(b.hq||0)*Math.exp(-(T-(b.hqT||T))*.9);b.hqT=T;const vol=HITV||ABX.v||0;if(!vol||b.lastV!==vol)b.hq++;b.lastV=vol;if(b.hq>10&&!(b.ctrT>T)){b.ctrT=T+6;b.hq=0;bfCounter(b);}// v58: one attack = one hit here, even with many shots
  if(b.vuln>T){m*=2;if(!(b.vxT>T)){b.vxT=T+.5;floatText(pt.clone().add(new V3(0,.6,0)),'x2!','#ffd23a',1.2,1);}}// v81: Power Feather stun = double damage
@@ -7961,11 +8148,11 @@ function cmbUpdate(dt){for(const d of CMB.dn){if(d.t<=0)continue;d.t-=dt;d.v.y-=
  if(CMB.fx)for(let i=CMB.fx.length-1;i>=0;i--){const f=CMB.fx[i];f.t+=dt;const k=f.t/.4;f.m.scale.setScalar(.3+k*f.s);f.m.material.opacity=.5*(1-k);if(k>=1){scene.remove(f.m);f.m.geometry.dispose();CMB.fx.splice(i,1);}}
  for(const b of bosses){if(!b.kick||!b.g)continue;const a=T-b.kick;if(a>.18){b.g.scale.setScalar(b.ks||b.g.scale.x);b.kick=0;continue;}if(!b.ks)b.ks=b.g.scale.x;const s=1+Math.sin(a/.18*PI)*.08;b.g.scale.set(b.ks*s,b.ks/s,b.ks*s);}
  cmbHud();if(CMB.ph&&CMB.ph.visible){const a=T-CMB.phT;CMB.ph.material.opacity=Math.min(1,(1.6-a)*2);if(a>1.6)CMB.ph.visible=false;}if(CMB.dodgeT>T&&Math.random()<.6)burst(feet.clone().add(new V3(0,.6,0)),0xbfe8ff,2,1.5);}
-// dodge: X on a keyboard, Y on the left VR controller, the Dodge button on a phone. Short dash with no damage taken; dodge right as something hits you for a PERFECT DODGE
+// dodge (the dash): X on a keyboard, B (top button) on the right VR controller, the Dash button on a phone. Short dash with no damage taken; dodge right as something hits you for a PERFECT DODGE
 function dodge(mx=0,mz=0){if(paused||CMB.dodgeCd>T)return;CMB.dodgeCd=T+.85;CMB.dodgeT=T+.4;PL.inv=Math.max(PL.inv,.4);PL.dodge=1;
  camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();const rt=new V3(-fwd.z,0,fwd.x);let ix=mx,iz=-mz;if(!ix&&!iz){ix=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);iz=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0);}
  const dir=new V3();if(ix||iz)dir.addScaledVector(rt,ix).addScaledVector(fwd,iz);else dir.copy(fwd).multiplyScalar(-1);dir.normalize();
- if(RIDE.on)dashStart(dir,34,.24,0,0xbfe8ff,null,null);else{PL.vel.x=dir.x*20;PL.vel.z=dir.z*20;PL.vel.y=Math.max(PL.vel.y,2.5);}
+ if(RIDE.on){dashStart(dir,34,.24,14,0xbfe8ff,null,null);DASH.vol+=.5;DASH.np=1;/* v123: dash into a boss and your bird hits it */}else{PL.vel.x=dir.x*20;PL.vel.z=dir.z*20;PL.vel.y=Math.max(PL.vel.y,2.5);}
  sfx(700,.12,'sine',.05,.4);for(const c of hands)if(c.userData.src)haptic(c.userData.src,.4,40);}
 function cmbPerfect(){if(CMB.perfT>T)return;CMB.perfT=T+.6;CMB.pw=T+3;CMB.n+=3;CMB.t=T;CMB.hT=T;if(!CMB.ph){CMB.ph=label(700,110,72);CMB.ph.userData.head=1;camera.add(CMB.ph);CMB.ph.position.set(0,.12,-1);CMB.ph.scale.set(.6*700/110*.25,.6*.25,1);}CMB.ph.set('PERFECT DODGE! +50% damage','#9ff0ff');CMB.ph.visible=true;CMB.phT=T;
  sfx(1200,.25,'sine',.07,2.2);setTimeout(()=>sfx(1600,.2,'sine',.05,2),80);for(const c of hands)if(c.userData.src)haptic(c.userData.src,.8,120);}
@@ -9875,7 +10062,7 @@ function tlWarm(dt){if(TLW.rdy||!PF.on||TL.vrF<12)return;camera.getWorldPosition
  if(!TLW.join||TL.f%2)return;
  if(!TLW.snd&&AC){TLW.snd=true;thInit();return;}
  for(;TLW.ui<UIP.length;TLW.ui++){const o=UIP[TLW.ui];if(!o.hF&&o.pn.visible){uiDraw(o);TLW.ui++;return;}}// v113: every board, one at a time, not just the ones near you
- if(!TLW.q){TLW.q=[];warmAdd(scene);}
+ if(!TLW.q){TLW.q=[];{const g=new THREE.Group();g.visible=false;g.userData.sbNo=1;g.add(shMesh('seed',0xffffff,1),shMesh('seed',0xffffff,1,true),new THREE.Mesh(mvCG,mvBMat(0xffffff,.55)));scene.add(g);}/* v123: the attack materials */warmAdd(scene);}
  warmStep(TLW.n,true);if(made&&!TLW.q.length)TLW.rdy=true;}
 // v113: everything in the world is drawn once, a few things at a time, into a tiny picture nobody sees. Before, each thing was sent to the graphics chip
 // the first time you came near it, which froze the picture for a moment while you walked. What is made later (joined scenery, late boss maps) goes through the same queue
