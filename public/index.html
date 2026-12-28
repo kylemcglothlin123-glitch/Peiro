@@ -316,6 +316,10 @@ const THC=new V3(-15,0,4),TH={a0:.2,RT0:7.6,RIN:5.4,TOP:66,HOL:27.5,L1:8,L2:16,L
 TH.th0=TH.a0+.95;TH.doors=[{a:TH.a0-.6,y0:0,y1:3.4,w:.18},{a:TH.th0-.15,y0:TH.L1,y1:TH.L1+3,w:.2},{a:TH.th0-.15,y0:TH.L2,y1:TH.L2+3,w:.2},{a:TH.th0-.15,y0:TH.L3,y1:TH.L3+3,w:.2}];
 TH.used=[[PI/4,.3],[PI*.75,.28],[3.95,.28],[TH.aP,.3],[PI*.75+.64,.42],[TH.a0-.6,.25],[TH.a0,.3]];
 TH.busy=(a,w)=>TH.used.some(([q,h])=>Math.abs(Math.atan2(Math.sin(a-q),Math.cos(a-q)))<h+w);
+// v122: the big new maps. Numbers are [x, toward the tunnel, up] from the middle of the map. boss, mini = where they stand; el = the mini boss's element; bev = the look of the fight's events
+const MWD={drop:{name:'The Great Drop',boss:[0,-12,-57.8],mini:[37,-12,-28.95],mr:8.5,el:'grass',bev:'wild'},sky:{name:'Sky Nest',boss:[-2,-59,38],mini:[-13,12,22],mr:12,el:'rock',bev:'wild'},
+ wave:{name:'The Frozen Wave',boss:[0,-61,0],mini:[4.76,28,0],mr:12,el:'ice',bev:'cold'},bones:{name:'Bone Dunes',boss:[0,-61,0],mini:[0,20,0],mr:12,el:'rock',bev:'rock'}};
+const mwXZ=(R,x,y)=>[R.c.x-R.u.x*y+R.u.z*x,R.c.z-R.u.z*y-R.u.x*x];// map numbers -> the world
 const RLM={cur:null,R:116,RC:310,BW:10,TH:7,list:[]};// v101: twice as wide (Kyle: a lot bigger; was R 58, RC 252)
 // v121: ONE long way in per map (Kyle: "go through a cool entrance, the mini boss is halfway through it, then you get into the boss battle"). All on [toward the tunnel, sideways].
 // APL: its middle line, a point every 2 m from the entrance to the edge of the boss arena. The mini boss lives in the big room exactly half way.
@@ -356,6 +360,12 @@ const BEGG={};// special boss eggs: id 101+ -> {t: difficulty, boss, map, bird (
   if(typeof e==='number'){const d=BOSSES[e];d.gone=0;d.sc*=BOSS_BIG;d.realm=k;d.at=[c.x+u.x*16,c.z+u.z*16];R.name=CL[e][0];R.tk=CL[e][1];R.boss=d.name;R.b={...d.bird,id:'boss'+e,name:d.name,size:1};R.cl=1;}
   else{const b=BY[e],st=SETS[(tier-1+k)%4];R.b=b;R.tk=b.id;R.name=BN[e][0];R.boss=BN[e][1];
    BOSSES.push({name:R.boss,tier,realm:k,egg:eggOf(e),hp:[0,320,520,800,1150][tier]*(b.r==='legendary'?1.3:1),sig:st.sig,sigN:st.sigN,sp:st.sp,spN:st.spN,speed:1.7+tier*.15,color:b.body,accent:b.belly||b.beak,sc:(.62+tier*.06)*BOSS_BIG,atk:st.atk,at:[c.x+u.x*16,c.z+u.z*16],bird:{...b,size:1}});}});
+ // v122: the four new maps (Kyle picked them from pictures). R.shape says which one this tunnel leads to. All four are always open; the bosses in them still swap every week.
+ // Each week every boss gets the map that suits it best (SHF: how well a boss fits, 0 to 3).
+ {const SHF={drop:{swamp:3,duck:3,mockingbird:3,parrot:3,toucan:3,peacock:2,crow:1,pterodactyl:2,owl:1},sky:{sparrow:3,pigeon:2.5,mockingbird:2,bluejay:2,peacock:2.5,flamingo:2.5,phoenix:2,toucan:1,owl:1},
+   wave:{icecave:3,penguin:3,bluejay:2.5,owl:2,duck:1,flamingo:1,peacock:.5},bones:{canyon:3,cinder:3,pterodactyl:3,crow:2.5,phoenix:2.5,pigeon:1.5,owl:1.5,sparrow:.5}},SN=Object.keys(SHF);
+  let best=-1,pick=SN;const go=(a,left)=>{if(!left.length){const v=a.reduce((q,s,i)=>q+(SHF[s][RLM.list[i].tk]||0),0);if(v>best){best=v;pick=a;}return;}for(const s of left)go([...a,s],left.filter(q=>q!==s));};go([],SN);
+  RLM.list.forEach((R,i)=>{const D=MWD[R.shape=pick[i]];R.name=D.name;const d=BOSSES.find(b=>b.realm===R.k),q=mwXZ(R,...D.boss);d.at=[q[0],q[1]];d.ay=D.boss[2];});}
  // v101: MINI BOSSES (Kyle: different birds in every area that match it: fire, ice, grass...). See elemKit for what they wear.
  {const MB={
   fire:{sig:'firering',sigN:'Ring of fire',sp:'dive',spN:'Fire dive',l:[
@@ -396,8 +406,8 @@ const BEGG={};// special boss eggs: id 101+ -> {t: difficulty, boss, map, bird (
  const EK={swamp:'swamp',duck:'swamp',canyon:'rock',pigeon:'rock',pterodactyl:'rock',cinder:'fire',phoenix:'fire',icecave:'ice',penguin:'ice',bluejay:'ice',crow:'shadow',owl:'shadow',flamingo:'water'};
  // v121: one mini boss per map (was 4), bigger and tougher. MJ: which of its element's four it is, so two maps never share one
  const MJ={swamp:3,duck:1,canyon:1,pigeon:0,pterodactyl:3,cinder:2,phoenix:3,icecave:3,penguin:0,bluejay:1,crow:3,owl:1,flamingo:0,sparrow:3,mockingbird:1,parrot:0,toucan:0,peacock:2};
- for(const R of RLM.list){const e=R.el=EK[R.tk]||'grass',M=MB[e],ex=-R.u.x,ez=-R.u.z,j=MJ[R.tk]||0,[name,color,accent,atk,bird]=M.l[j],[f,s]=APM,t=R.tier;
-  const d={name,tier:t,mb:1,mini:1,el:e,realm:R.k,nk:R.k+4*(j+1),hp:[0,480,660,860,1100][t],sig:M.sig,sigN:M.sigN,sp:M.sp,spN:M.spN,speed:2+t*.12,color,accent,sc:1.3+t*.06,atk,at:[R.c.x+ex*f+ez*s,R.c.z+ez*f-ex*s],bird:{body:color,head:bird.head||color,...bird}};BOSSES.push(d);R.mini=d;}
+ for(const R of RLM.list){const D=MWD[R.shape],e=R.el=D.el,M=MB[e],j=MJ[R.tk]||0,[name,color,accent,atk,bird]=M.l[j],t=R.tier;
+  const d={name,tier:t,mb:1,mini:1,el:e,realm:R.k,nk:R.k+4*(j+1),hp:[0,480,660,860,1100][t],sig:M.sig,sigN:M.sigN,sp:M.sp,spN:M.spN,speed:2+t*.12,color,accent,sc:1.3+t*.06,atk,at:mwXZ(R,...D.mini),ay:D.mini[2],bird:{body:color,head:bird.head||color,...bird}};BOSSES.push(d);R.mini=d;}
  for(const d of BOSSES)if(d.realm!=null&&!d.mb)d.nk=d.realm;}}
 function rlmOf(p,pad=10){for(const R of RLM.list)if(Math.hypot(p.x-R.c.x,p.z-R.c.z)<RLM.R+pad)return R;return null;}
 // bridges: a straight strip from the main island edge to each biome. on = which bridge (or null); lat pad widens it
@@ -4776,7 +4786,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=121;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=122;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
