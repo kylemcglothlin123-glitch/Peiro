@@ -7033,13 +7033,14 @@ function mwAt(x,z){const R=MW.R;if(!R||FCON)return null;const dx=x-R.c.x,dz=z-R.
 const mwL=(R,x,z,o)=>{const dx=x-R.c.x,dz=z-R.c.z,ex=-R.u.x,ez=-R.u.z;o[0]=-ez*dx+ex*dz;o[1]=-ex*dx-ez*dz;return o;},MWQ=[0,0];// the world -> the file's own x and z
 // ---- loading: one file at a time, unpacked and built a few milliseconds at a time ----
 async function mwFetch(n){const r=await fetch(`maps/${n}.bin?v=${GAME_VER}`);if(!r.ok)throw new Error('map '+r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}
-function mwTex(){if(MW.tex)return MW.tex;// red = small cracks and spots for rock and grass, green = the white lines in ice and water. Both repeat without a seam
+function mwTex(){if(!MW.tex){const g=mwTexGen();while(!g.next().done);}return MW.tex;}
+function* mwTexGen(){// red = small cracks and spots for rock and grass, green = the white lines in ice and water. Both repeat without a seam
  const N=256,G=9,r=seeded(8181),P2=[],P3=[];for(let i=0;i<G*G;i++)P2.push([(i%G+r())/G,((i/G|0)+r())/G]);const H=5;for(let i=0;i<H*H;i++)P3.push([(i%H+r())/H,((i/H|0)+r())/H]);
  const F=(P,g,u,v)=>{let a=9,b=9;const cx=Math.floor(u*g),cy=Math.floor(v*g);for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const X=cx+i,Y=cy+j,p=P[((Y%g+g)%g)*g+(X%g+g)%g],dx=p[0]+Math.floor(X/g)-u,dy=p[1]+Math.floor(Y/g)-v,d=Math.sqrt(dx*dx+dy*dy);if(d<a){b=a;a=d;}else if(d<b)b=d;}return [(b-a)*g,a*g];};
  const RV=[4,9,19].reduce((o,g)=>(o[g]=Float32Array.from({length:g*g},()=>r()*2-1),o),{}),NZ=(u,v,g)=>{const x=u*g,y=v*g,i=x|0,j=y|0,a=x-i,b=y-j,s=a*a*(3-2*a),t=b*b*(3-2*b),V=RV[g],q=(p,w)=>V[w%g*g+p%g];return (q(i,j)*(1-s)+q(i+1,j)*s)*(1-t)+(q(i,j+1)*(1-s)+q(i+1,j+1)*s)*t;};// blue = soft clouds, for wind, storms and mist
- const D=new Uint8Array(N*N*4),W=(u,k)=>u+Math.sin(k*PI*2)*.018;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N,v=y/N,a=F(P2,G,(W(u,v*3)+1)%1,(W(v,u*2)+1)%1),b=F(P3,H,(W(u,v*2)+1)%1,(W(v,u*3)+1)%1),k=(y*N+x)*4;
-  const cr=Math.min(1,a[0]/.16);D[k]=255*(.36+.2*cr+.05*r()-.05*a[1]);D[k+1]=255*Math.pow(Math.max(0,1-b[0]/.2),1.6);D[k+2]=255*Math.max(0,Math.min(1,.5+.62*(NZ(u,v,4)*.5+NZ(u,v,9)*.3+NZ(u,v,19)*.2)));D[k+3]=255;}
- const t=new THREE.DataTexture(D,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;return MW.tex=t;}
+ const D=new Uint8Array(N*N*4),W=(u,k)=>u+Math.sin(k*PI*2)*.018;for(let y=0;y<N;y++){if(y%12===11)yield;for(let x=0;x<N;x++){const u=x/N,v=y/N,a=F(P2,G,(W(u,v*3)+1)%1,(W(v,u*2)+1)%1),b=F(P3,H,(W(u,v*2)+1)%1,(W(v,u*3)+1)%1),k=(y*N+x)*4;
+  const cr=Math.min(1,a[0]/.16);D[k]=255*(.36+.2*cr+.05*r()-.05*a[1]);D[k+1]=255*Math.pow(Math.max(0,1-b[0]/.2),1.6);D[k+2]=255*Math.max(0,Math.min(1,.5+.62*(NZ(u,v,4)*.5+NZ(u,v,9)*.3+NZ(u,v,19)*.2)));D[k+3]=255;}}
+ const t=new THREE.DataTexture(D,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;MW.tex=t;}
 const MWU={uT:null,fc:{value:new THREE.Color()},fk:{value:new THREE.Vector4()},fd:{value:new THREE.Color()},map:{value:null},ck:{value:.2}};
 const MWFOG='uniform vec3 fc,fd;uniform vec4 fk;vec3 mwf(vec3 c,float d,float y){float k=clamp((y-fk.y)/(fk.z-fk.y),0.,1.),f=1.-exp(-d*fk.x*(1.+k));return mix(mix(c,fd,k*fk.w*min(1.,d*.02)),mix(fc,fd,k*.8),f);}\nvec3 mwl(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}';
 function mwMat(){if(MW.mat)return MW.mat;MWU.uT=MFX.t;MWU.map.value=mwTex();const m=new THREE.ShaderMaterial({uniforms:MWU,fog:false,side:THREE.FrontSide,
@@ -7050,6 +7051,7 @@ function* mwGeo(buf,out){const dv=new DataView(buf),hl=dv.getUint32(0,true),M=JS
  out.M=M;const g=out.g=new THREE.Group();let t0=performance.now();
  for(let i=0;i<n;i+=3){const a=i*4,ux=P4[a+4]-P4[a],uy=P4[a+5]-P4[a+1],uz=P4[a+6]-P4[a+2],vx=P4[a+8]-P4[a],vy=P4[a+9]-P4[a+1],vz=P4[a+10]-P4[a+2],nx=Math.abs(uy*vz-uz*vy),ny=Math.abs(uz*vx-ux*vz),nz=Math.abs(ux*vy-uy*vx),k=ny*1.3>=nx&&ny*1.3>=nz?0:nx>nz?4:8;if(k){P4[a+3]+=k;P4[a+7]+=k;P4[a+11]+=k;}
   if((i&8190)===0&&performance.now()-t0>2.5){yield;t0=performance.now();}}
+ {/* the ground keeps below the tunnel's own floor */const k=1/M.sc,zz=(TUN.a1-RLM.RC+.4)*k,xx=(RLM.BW/2+2)*k,lo=-.3*k,hi=.9*k;for(let i=0;i<n;i++){const a=i*4;if(P4[a+2]<zz&&Math.abs(P4[a])<xx&&P4[a+1]>lo&&P4[a+1]<hi)P4[a+1]=lo;}}
  let sn=0;for(const c of M.ch)sn+=c[2];const S9=new Int16Array(sn*9+M.ni*9);let q=0;
  for(const [s,c,sl] of M.ch){for(let i=s*3;i<(s+sl)*3;i++){S9[q++]=P4[i*4];S9[q++]=P4[i*4+1];S9[q++]=P4[i*4+2];}
   const ge=new THREE.BufferGeometry(),pa=new THREE.BufferAttribute(P4.slice(s*12,(s+c)*12),4),ca=new THREE.BufferAttribute(C4.slice(s*12,(s+c)*12),4,true);ge.setAttribute('pos',pa);ge.setAttribute('position',pa);ge.setAttribute('col',ca);ge.setDrawRange(0,c*3);
@@ -7072,7 +7074,7 @@ function mwCell(x,z){const N=MWC.N,i=Math.floor((x-MWC.O)/MWC.C),j=Math.floor((z
 function mwTri(V,a,x,z){const x0=V[a],z0=V[a+2],x1=V[a+3]-x0,z1=V[a+5]-z0,x2=V[a+6]-x0,z2=V[a+8]-z0,d=x1*z2-x2*z1;if(d>-1e-7&&d<1e-7)return NaN;const px=x-x0,pz=z-z0,u=(px*z2-x2*pz)/d,v=(x1*pz-px*z1)/d;return u<-1e-4||v<-1e-4||u+v>1.0002?NaN:V[a+1]+u*(V[a+4]-V[a+1])+v*(V[a+7]-V[a+1]);}
 // the highest ground at or a step (.75 m) above cy. -999 = nothing under you
 function mwGround(R,x,z,cy){const W=R.mw,l=mwL(R,x,z,MWQ),lx=l[0],lz=l[1],c=mwCell(lx,lz),top=cy+.75;let y=-999;if(c<0)return y;const V=W.V,L=W.cl;for(let i=W.cs[c];i<W.cs[c+1];i++){const t=L[i];if(!W.ny[t])continue;const h=mwTri(V,t*9,lx,lz);if(h>y&&h<=top)y=h;}
- for(const s of W.M.sol){const h=s[2]+s[4];if(h<=top&&h>y&&cy>=h-.3&&(lx-s[0])**2+(lz+s[1])**2<s[3]*s[3])y=h;}return y;}
+ for(const s of W.M.sol){const h=s[2]+s[4];if(h<=top&&h>y&&cy>=h-.3&&(lx-s[0])**2+(lz+s[1])**2<s[3]*s[3])y=h;}return lz<-108.5&&Math.abs(lx)<RLM.BW/2&&y<-.02&&top>=0?-.02:y;}// by the tunnel there is always a floor
 // is there a wall (or a ceiling) where a body from fy to hy would be?
 function mwSolid(R,x,z,fy,hy){const W=R.mw,l=mwL(R,x,z,MWQ),lx=l[0],lz=l[1],c=mwCell(lx,lz);if(c<0)return false;const V=W.V,L=W.cl,pad=.32;for(const s of W.M.sol)if(hy>s[2]&&fy<s[2]+s[4]-.3&&(lx-s[0])**2+(lz+s[1])**2<(s[3]+.28)**2)return true;
  for(let i=W.cs[c];i<W.cs[c+1];i++){const t=L[i],a=t*9,y0=V[a+1],y1=V[a+4],y2=V[a+7];if(Math.max(y0,y1,y2)<fy+.75||Math.min(y0,y1,y2)>hy)continue;if(W.ny[t]){const h=mwTri(V,a,lx,lz);if(h>fy+.85&&h<hy)return true;continue;}
@@ -7103,6 +7105,7 @@ function mwExtra(R,W){const M=W.M,g=W.g,B=(x,y,z)=>new V3(x,z,-y),nc=m=>{m.userD
  else if(M.name==='wave'){const ge=new THREE.PlaneGeometry(46,26,1,1);G.m=add(ge,mwSh('float q=texture2D(map,vP.xy*.04).g,q2=texture2D(map,vP.xy*.02+.3).b;vec3 c=mix(vec3(.16,.5,.84),vec3(.5,.86,1.),vU.y*.7+q2*.5);c=mix(c,vec3(.96,1.,1.),q*.6);gl_FragColor=vec4(mwf(mwl(c),vD,0.),.94*gk);',gu));G.m.position.copy(B(s.x,s.y,12));G.sink=1;}
  else{const ge=new THREE.PlaneGeometry(190,44,1,1);G.m=add(ge,mwSh('float q=texture2D(map,vec2(vP.x*.011-uT*.05,vP.y*.024+uT*.012)).b,q2=texture2D(map,vec2(vP.x*.03-uT*.12,vP.y*.05-uT*.01)).b;float w=q*.65+q2*.4,e=smoothstep(1.,.3,vU.y+.35*(q-.5))*smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x);gl_FragColor=vec4(mwl(mix(vec3(.74,.46,.24),vec3(1.,.86,.62),smoothstep(.3,.75,w))),clamp(e*(.55+.6*w),0.,.97)*gk);',gu));G.m.position.copy(B(s.x,s.y,20));}
  G.m.renderOrder=3;
+ if(R.shape==='sky')for(let i=0;i<8;i++){const o=P(GB,mat(i%2?0x7a5236:0x8a6040),[RLM.BW+.4,.3,.96],[0,-.16,-109-i],g);nc(o);}// a wooden deck from the tunnel onto the first island
  // its name over the start, and the special egg of this week's boss on a stand
  {const l=label(900,120,64);l.set(R.name,'#ffd23a');l.position.copy(B(0,96,R.shape==='bones'?20:13));l.scale.multiplyScalar(6);g.add(l);const l2=label(700,70,40);l2.set(`Boss: ${R.boss}`,'#ffcf8a');l2.position.copy(B(0,96,R.shape==='bones'?18.6:11.6));l2.scale.multiplyScalar(4);g.add(l2);for(const q of[l,l2]){q.material.depthTest=true;q.material.depthWrite=false;}
   const d=BOSSES.find(q=>q.realm===R.k);if(d&&d.egg){const x=R.shape==='bones'?-6.5:-5,y=103,sg=new THREE.Group(),w=mwP(R,[x,y,0]);sg.position.copy(B(x,y,Math.max(-1,mwGround(R,w.x,w.z,6))));g.add(sg);P(GY,mat(0x8f8a7e),[.6,1,.6],[0,.5,0],sg);P(GY,mat(0x6f6a60),[.75,.12,.75],[0,1.02,0],sg);const eg=makeEgg(d.egg);eg.position.y=1.05;eg.scale.setScalar(1.5);sg.add(eg);W.egg=eg;const e=label(560,110,40);e.set(`${EGGN[d.egg]} · 10% drop`,'#ffe9a8');e.position.set(0,2.35,0);e.scale.multiplyScalar(2.4);sg.add(e);W.M.sol.push([x,y,sg.position.y,.5,1.2]);}}
@@ -7113,7 +7116,7 @@ function mwExtra(R,W){const M=W.M,g=W.g,B=(x,y,z)=>new V3(x,z,-y),nc=m=>{m.userD
 function mwDome(W,n){const NU=48,NV=14,p=[],uv=[],ix=[];for(let j=0;j<=NV+1;j++){const t=Math.min(1,j/NV),E=j>NV?-PI/2:(90-112.5*t)*PI/180;for(let i=0;i<=NU;i++){const u=i/NU,a=(u-.5)*PI*2;p.push(Math.sin(a)*Math.cos(E)*440,Math.sin(E)*440,-Math.cos(a)*Math.cos(E)*440);uv.push(u,1-t);if(j<=NV&&i<NU){const b=j*(NU+1)+i;ix.push(b,b+1,b+NU+2,b,b+NU+2,b+NU+1);}}}
  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(p,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(ix);const tx=new THREE.TextureLoader().load(`maps/${n}.jpg?v=${GAME_VER}`,()=>{W.skyOk=true;});tx.colorSpace=THREE.SRGBColorSpace;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;
  const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({map:tx,fog:false,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=-3;m.frustumCulled=false;m.userData.sbNo=1;m.userData.nocol=true;m.userData.pfNo=1;m.raycast=()=>{};return W.dome=m;}
-function* mwBuild(R,buf){const W={};yield* mwGeo(buf,W);W.buf=null;yield;yield* mwGrid(W);yield;const g=W.g;g.position.copy(R.c);g.rotation.y=Math.atan2(-(-R.u.x),-(-R.u.z));g.name='mw_'+R.shape;g.userData.pfNo=1;R.mw=W;mwExtra(R,W);yield;g.add(mwDome(W,R.shape));g.visible=false;scene.add(g);g.updateMatrixWorld(true);if(TLW.q)warmAdd(g);W.ready=true;
+function* mwBuild(R,buf){const W={};if(!MW.tex)yield* mwTexGen();yield* mwGeo(buf,W);W.buf=null;yield;yield* mwGrid(W);yield;const g=W.g;g.position.copy(R.c);g.rotation.y=Math.atan2(-(-R.u.x),-(-R.u.z));g.name='mw_'+R.shape;g.userData.pfNo=1;R.mw=W;mwExtra(R,W);yield;g.add(mwDome(W,R.shape));g.visible=false;scene.add(g);g.updateMatrixWorld(true);if(TLW.q)warmAdd(g);W.ready=true;
  const M=W.M,f=a=>{const p=mwP(R,a),y=mwGround(R,p.x,p.z,p.y+1.5);if(y>-900)p.y=y+.05;return p;};W.camp0=f(M.camp0);W.camp1=f(M.camp1);W.camp=f(M.camp);W.safe=W.camp0.clone();R.spawn.copy(W.camp0);}
 // called every frame (also in the title room): fetch and build the maps, nearest first
 function mwStream(ms){if(MW.it){const t=performance.now();do{if(MW.it.next().done){MW.it=null;break;}}while(performance.now()-t<ms);return true;}
@@ -7137,7 +7140,8 @@ function mwGate(R,dt){const G=R.mw.gate,b=bosses.find(q=>q.d===R.mini);if(!b)ret
 // ---- every frame, after the sky was set (envUpdate) ----
 function mwEnv(dt){const x=rig.position.x,z=rig.position.z;let near=null;for(const R of RLM.list)if(R.mw&&R.mw.ready&&Math.hypot(x-R.c.x,z-R.c.z)<RLM.R+30){near=R;break;}MW.R=near;
  // half way through the tunnel the map takes over from the hub
- let on=null;if(near&&!FCON&&!NPON){if(mwAt(x,z))on=near;else{const t=tunIn(x,z);if(t===near&&rig.position.y<RLM.TH+1&&x*near.u.x+z*near.u.z>(TUN.a0+TUN.a1)/2)on=near;}}
+ let on=null;if(near&&!FCON&&!NPON){if(mwAt(x,z))on=near;else{const t=tunIn(x,z);if(t===near&&rig.position.y<RLM.TH+1&&camera.getWorldPosition(tmp).dot(near.u)>(TUN.a0+TUN.a1)/2)on=near;}}
+ if(MW.mist)for(const m of MW.mist)m.visible=!!(near||tunIn(x,z,60));
  if(on!==MW.on){if(MW.on)MW.on.mw.g.visible=false;MW.on=on;PF.lt=-1;}
  if(!on){if(MW.was){hemi.color.setHex(MW.hc);hemi.groundColor.setHex(MW.hg);sky.visible=stars.visible=MFXN.visible=true;MW.was=null;}return;}
  if(!MW.was){MW.hc=hemi.color.getHex();MW.hg=hemi.groundColor.getHex();}MW.was=on;const W=on.mw,E=MWE[on.shape];W.g.visible=true;
@@ -7145,7 +7149,7 @@ function mwEnv(dt){const x=rig.position.x,z=rig.position.z;let near=null;for(con
  hemi.color.setHex(E.h[0]);hemi.groundColor.setHex(E.h[1]);hemi.intensity=E.h[2];sun.color.setHex(E.s[0]);sun.intensity=E.s[1];const q=mwP(on,on.shape==='sky'?[20,-30,22]:on.shape==='wave'?[28,18,26]:on.shape==='bones'?[-26,-18,24]:[14,-10,36]);sun.position.set(q.x-on.c.x,q.y,q.z-on.c.z);
  MWU.ck.value=E.ck||.16;MWU.fc.value.setHex(E.fog);MWU.fd.value.setHex(E.deep);MWU.fk.value.set(E.d,E.dy[0],E.dy[1],E.dy[2]);
  camera.getWorldPosition(tmp);const l=mwL(on,tmp.x,tmp.z,[0,0]);W.dome.position.set(l[0],tmp.y,l[1]);W.pt.material.uniforms.uC.value.copy(tmp);if(W.egg)W.egg.rotation.y+=dt*.8;
- if(running)mwGate(on,dt);
+ if(running&&mwAt(x,z))mwGate(on,dt);
  // remember the last safe spot: on the ground, with ground all round
  if(T>MW.safeT&&PL.grounded&&!RIDE.on&&mwAt(feet.x,feet.z)){MW.safeT=T+.4;let ok=true;const y=PL.gy;for(let i=0;i<4;i++){const h=mwGround(on,feet.x+[1.3,-1.3,0,0][i],feet.z+[0,0,1.3,-1.3][i],y+.4);if(Math.abs(h-y)>1)ok=false;}if(ok)W.safe.set(feet.x,y+.05,feet.z);}}
 // v81: tunnels through the mountains from the hub to every boss map (Kyle: "go through some tunnels or mountains to get to the map"). Built at load.
@@ -7304,6 +7308,9 @@ function tunIn(x,z,pad=0){for(const R of RLM.list){const al=x*R.u.x+z*R.u.z;if(a
   for(let i=0;i<len;i+=6){const l=Math.min(6,len-i),c=a0+i+l/2;
    for(const sx of[-1,1]){const [x,z]=W(c,sx*(hw+1.5));NI(GB,i%12?rock:dark,[x,(TH+1)/2-.5,z],[3,TH+1,l],[0,ry,0]);SL.push(solBox(x,z,1.5,l/2,ry,-1,TH+3,.1));}
    const [x,z]=W(c,0);NI(GB,dark,[x,TH+1.5,z],[RLM.BW+6,3,l],[0,ry,0]);}
+  // v122: a sheet of glowing mist half way, in the map's own colour. It hides the moment the map takes over from the hub
+  {const [x,z]=W(mid,0),c=new THREE.Color(MWE[R.shape].fog),e=new THREE.Color(MWE[R.shape].fog).multiplyScalar(.55),ge=new THREE.PlaneGeometry(RLM.BW,TH+.4,8,6),p=ge.attributes.position,C=[];for(let i=0;i<p.count;i++){const q=new THREE.Color(0xffffff).lerp(c,Math.min(1,.25+Math.hypot(p.getX(i)/5,p.getY(i)/4)*.9)).lerp(e,Math.max(0,Math.hypot(p.getX(i)/5,p.getY(i)/3.7)-.75)*1.1);C.push(q.r,q.g,q.b);}ge.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+   const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false}));m.position.set(x,TH/2,z);m.rotation.y=ry;m.userData.sbNo=1;m.userData.nocol=true;m.userData.pfNo=1;m.visible=true;scene.add(m);(MW.mist=MW.mist||[]).push(m);}
   // timber frames with a lantern every 6 m
   for(let i=1.5;i<len;i+=6){for(const sx of[-1,1]){const [x,z]=W(a0+i,sx*(hw-.25));NI(GB,wood,[x,TH/2,z],[.4,TH,.4],[0,ry,0]);}
    {const [x,z]=W(a0+i,0);NI(GB,wood,[x,TH-.25,z],[RLM.BW,.45,.45],[0,ry,0]);NI(GY,0x2a2a2a,[x,TH-.8,z],[.02,.7,.02]);NI(GS0,0xffc85a,[x,TH-1.25,z],[.22,.28,.22],null,0xffa020);NI(GC,0x2a2a2a,[x,TH-1.02,z],[.26,.16,.26]);}}
