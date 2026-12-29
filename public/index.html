@@ -4309,10 +4309,14 @@ const DOTTEX=(()=>{const c=document.createElement('canvas');c.width=c.height=64;
 const CLRSEEN=new WeakSet();let clrT=0;
 snow.material.map=DOTTEX;CLRSEEN.add(snow.material);// v108: soft dots without the cut-out test, which is slow on the headset's chip
 
-function clearFixMat(m){if(!m||CLRSEEN.has(m))return;CLRSEEN.add(m);if(m.transparent&&m.side===THREE.DoubleSide&&!m.depthWrite)m.forceSinglePass=true;/* v128: was drawn twice, and its shader looked up again both times, for the same picture */
+function clearFixMat(m){if(!m||CLRSEEN.has(m))return;CLRSEEN.add(m);if(m.transparent&&m.side===THREE.DoubleSide)m.forceSinglePass=true;/* v128: was drawn twice, and its shader looked up again both times, for the same picture */
  if(m.isPointsMaterial){if(!m.map&&m.sizeAttenuation){m.map=DOTTEX;m.transparent=true;m.depthWrite=false;m.alphaTest=.01;m.needsUpdate=true;}return;}
  if((m.isSpriteMaterial||(m.transparent&&m.map))&&!m.alphaTest&&!m.isShaderMaterial){m.alphaTest=.02;m.needsUpdate=true;}}
-function clearFix(dt){if((clrT-=dt)>0)return;clrT=2;scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(clearFixMat);else clearFixMat(m);});}
+// v130: a few groups each picture (all of them within about 2 seconds) instead of the whole world at once every 2 seconds, which made that picture late
+let clrI=0,clrL=[];const clrOne=o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(clearFixMat);else clearFixMat(m);};
+function clearFix(dt){if(clrI>=clrL.length){if((clrT-=dt)>0)return;clrT=.5;clrI=0;clrL=scene.children.filter(o=>o!==world).concat(world.children);clrOne(world);
+  for(const p of renderer.info.programs)if(!p.kept){p.kept=1;p.usedTimes++;}/* keep every shader once it is made: when the last thing using one went away it was thrown out, and making it again stops the picture */}
+ for(let n=Math.ceil(clrL.length/110);n>0&&clrI<clrL.length;n--)clrL[clrI++].traverse(clrOne);}
 // ---------- v76: fluffy clouds (soft white puffs with flat bottoms), drifting slowly; they wrap around you so the sky is never empty ----------
 const CLD=(()=>{let sd=7611;const r=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;},rr=(a,b)=>a+r()*(b-a);
  const shape=n=>{const parts=[];const base=new THREE.SphereGeometry(1,10,6);
@@ -5116,7 +5120,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=129;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=130;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -8988,7 +8992,9 @@ const SB={q:[],mi:0,mwL:null,st:0,t:0,ent:[],chunks:[],dyn:new WeakSet(),dynM:ne
     _v.fromBufferAttribute(N,i).applyMatrix3(_m3).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z;if(c&&C){col[(vo+i)*3]=c.r*C.getX(i);col[(vo+i)*3+1]=c.g*C.getY(i);col[(vo+i)*3+2]=c.b*C.getZ(i);}else if(c){col[(vo+i)*3]=c.r;col[(vo+i)*3+1]=c.g;col[(vo+i)*3+2]=c.b;}else if(C){col[(vo+i)*3]=C.getX(i);col[(vo+i)*3+1]=C.getY(i);col[(vo+i)*3+2]=C.getZ(i);}}
    const I=g.index,cnt=I?I.count:n;for(let i=0;i<cnt;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,d=I?I.getX(i+2):i+2;idx[io++]=vo+a;if(flip){idx[io++]=vo+d;idx[io++]=vo+b;}else{idx[io++]=vo+b;idx[io++]=vo+d;}}
    vo+=n;e.ver=P.version;e.mat=o.material;e.geo=g;}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)G.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  if(bk){/* v130: the same colour layout (4 numbers) as everything else that uses bakeMat. With 3 numbers here and 4 there, three.js looked the shader up again about 25 times a picture. Flat shading needs no normals */const c4=new Float32Array(nv*4).fill(1);for(let i=0;i<nv;i++){c4[i*4]=col[i*3];c4[i*4+1]=col[i*3+1];c4[i*4+2]=col[i*3+2];}G.setAttribute('color',new THREE.BufferAttribute(c4,4));}
+  else{G.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)G.setAttribute('color',new THREE.BufferAttribute(col,3));}
   if(glow)G.setAttribute('glow',new THREE.BufferAttribute(glow,4,true));G.setIndex(new THREE.BufferAttribute(idx,1));G.computeBoundingSphere();G.computeBoundingBox();
   for(const at of [...Object.values(G.attributes),G.index])at.onUpload(function(){this.array=null;});// once on the GPU, free the copy in memory
   const M=new THREE.Mesh(G,bk?bakeMat():ch.vc?vcMat(L[0].o.material):ch.m);M.matrixAutoUpdate=false;M.userData.nocol=true;M.userData.sbNo=true;M.name='sbBatch';ch.a.add(M);M.updateMatrixWorld(true);ch.mesh=M;if(TLW.q)TLW.q.push(M);
@@ -10078,14 +10084,14 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
  // work out where everything is, but leave hidden groups (the closed areas) and already merged parts alone: that was thousands of needless sums a frame
  PF.fast=false;PF.umw=function(f){if(f||!PF.fast)skipSB.call(this,f);};
  // v110: most groups never move. Once one has been still for a while, and it is not near you, look at it only every 6th picture (this sum was a fifth of our time)
- const ST=new WeakMap();let stF=0,stN=0;
+ const ST=new WeakMap(),PFW=new V3(0,0,-1);let stF=0,stN=0;
  function stSum(o,s,x,y,z){if(!o.visible||o.updateMatrixWorld===PF.umw&&o.layers.mask===0)return;const e=o.matrixWorld.elements;s.a+=e[0]+e[1]*3+e[2]*5+e[4]*7+e[5]*11+e[6]*13+e[8]*17+e[9]*19+e[10]*23+e[12]*29+e[13]*31+e[14]*37;s.n++;const d=Math.hypot(e[12]-x,e[13]-y,e[14]-z);if(d>s.r)s.r=d;const c=o.children;for(let i=0;i<c.length;i++)stSum(c[i],s,x,y,z);}
  const _sm={a:0,n:0,r:0},_w=new Float64Array(16);
  function stUp(c){const p=c.position;let s=ST.get(c);if(!s){ST.set(c,s={x:NaN,y:0,z:0,v:false,a:NaN,n:0,r:0,k:0,f:stN++%6});}
   if(!c.visible){s.v=false;return;}
   const e=c.matrixWorld.elements,mv=!s.v||s.x!==p.x||s.y!==p.y||s.z!==p.z;s.v=true;if(mv){s.x=p.x;s.y=p.y;s.z=p.z;s.k=0;}
   const due=stF%6===s.f,cb=PF.b.get(c);if(!mv&&!due&&cb&&cb.cv)return;/* v128: covered by the treehouse last time, so nobody sees it move */
-  if(s.k>=5&&!due&&Math.hypot(e[12]-PCAM.x,e[13]-PCAM.y,e[14]-PCAM.z)-s.r>8)return;
+  if(!due&&s.n>0){const x=e[12]-PCAM.x,y=e[13]-PCAM.y,z=e[14]-PCAM.z,d=Math.hypot(x,y,z)-s.r;if(s.k>=5?d>8:s.r>0&&d>14&&x*PFW.x+y*PFW.y+z*PFW.z<-s.r)return;/* v130: and something that moves, well behind you, only every 6th picture too */}
   // v128: something in this group moves (a shopkeeper's arm), but the group itself stands still: look at its parts one by one, so only what moves is worked out again
   if(s.sp&&!mv){for(let i=0;i<16;i++)_w[i]=e[i];if(c.matrixAutoUpdate)c.updateMatrix();c.matrixWorld.multiplyMatrices(c.parent.matrixWorld,c.matrix);let same=true;for(let i=0;i<16;i++)if(_w[i]!==e[i]){same=false;break;}c.matrixWorldNeedsUpdate=false;
    if(same){const L=c.children;for(let i=0;i<L.length;i++){const q=L[i];if(!(q.updateMatrixWorld===PF.umw&&q.layers.mask===0))stUp(q);}return;}
@@ -10094,11 +10100,12 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
   _sm.a=_sm.n=_sm.r=0;stSum(c,_sm,e[12],e[13],e[14]);if(_sm.a===s.a&&_sm.n===s.n)s.k++;else{s.k=-20;let own=0;for(let i=0;i<16;i++)own+=e[i]*(i+1);if(s.own===own&&_sm.n>8&&c.children.length>1&&!c.userData.pfAt)s.sp=1;s.own=own;}s.a=_sm.a;s.n=_sm.n;s.r=_sm.r;}
  PF.mats=function(){PF.fast=true;stF++;if(scene.matrixAutoUpdate)scene.updateMatrix();scene.matrixWorld.copy(scene.matrix);
   for(const c of scene.children)if(c===world){if(c.visible){c.updateMatrix();c.matrixWorld.multiplyMatrices(scene.matrixWorld,c.matrix);c.matrixWorldNeedsUpdate=false;for(const d of c.children)stUp(d);}}else stUp(c);PF.fast=false;};
- PF.pre=function(){PF.hid.length=0;if(!PF.on)return;PF.mats();scene.matrixWorldAutoUpdate=false;camera.getWorldPosition(_s);nearUpd();
+ PF.pre=function(){PF.hid.length=0;if(!PF.on)return;{const m=camera.matrixWorld.elements,l=Math.hypot(m[8],m[9],m[10])||1;PFW.set(-m[8]/l,-m[9]/l,-m[10]/l);}PF.mats();scene.matrixWorldAutoUpdate=false;camera.getWorldPosition(_s);nearUpd();
   for(const o of [redShell,stars,sunGlow])if(o.visible&&o.material.opacity<.004){o.visible=false;PF.hid.push(o);}
   if(T>PF.lt||T<PF.lt-5){PF.lt=T+1;list();}
   const C=PF.c,V=PF.L[PF.lv],F0=scene.fog.near,F1=Math.max(1,scene.fog.far-F0);PF.sE.value=V.sm;let left=6;for(let i=0;i<C.length;i++){const o=C[i];if(!o.visible||!o.parent)continue;let e=PF.b.get(o);if(!e||T>e.t){if(left>0){left--;const h=e&&e.h;PF.b.set(o,e=bound(o));e.h=!!h;}else if(!e){if(MG.has(o.parent)&&RLM.cur===null){o.visible=false;PF.hid.push(o);}continue;}}if(e.no)continue;/* v112: a part of a boss map that isn't sorted out yet waits a moment instead of flashing up */
-   _c.copy(e.c).applyMatrix4((o.userData.pfAt||o).matrixWorld);const D=_c.distanceTo(_s),r=e.r,h=e.h?1.08:1,far=(D-r)*h;/* v112: what is hidden comes back a little closer than where it went away, so nothing flickers when you stand on the line */
+   _c.copy(e.c).applyMatrix4((o.userData.pfAt||o).matrixWorld);const D=_c.distanceTo(_s),r=e.r;/* v130: all of it is behind your head: leave it out right away, so three.js doesn't have to look through all its parts */if((_c.x-_s.x)*PFW.x+(_c.y-_s.y)*PFW.y+(_c.z-_s.z)*PFW.z<-r*1.15-1.5&&!PF.bhOff){o.visible=false;PF.hid.push(o);continue;}
+   const h=e.h?1.08:1,far=(D-r)*h;/* v112: what is hidden comes back a little closer than where it went away, so nothing flickers when you stand on the line */
    /* v114: how much of its own colour is left in the mist counts too, and big things only go once the mist has nearly covered them */
    const mist=Math.max(.15,Math.min(1,1-(far-F0)/F1));
    if(o.userData.pfSm?far>V.sm:r*mist<(o.isSprite||o.material&&o.material.map&&!o.userData.sbNo?.013:.009+.0005*Math.min(e.n,30))*V.k*D*h||mist<.17&&e.top<25&&_s.y<60){o.visible=false;PF.hid.push(o);e.h=true;}else{e.h=false;if(e.oc&&!PF.cvOff){e.cv=covered(e.oc,o);if(e.cv){o.visible=false;PF.hid.push(o);}else if(e.ock)for(let j=0;j<e.ock.length;j++){const k=e.ock[j];if(k[0].visible&&k[0].parent===o&&covered(k[1],k[0])){k[0].visible=false;PF.hid.push(k[0]);}}}}}
@@ -10114,14 +10121,23 @@ if(window.__NP)Object.assign(window.__NP,{vrDt,FT});
   try{if(s.updateTargetFrameRate&&s.supportedFrameRates&&[...s.supportedFrameRates].some(r=>Math.round(r)===72))s.updateTargetFrameRate([...s.supportedFrameRates].find(r=>Math.round(r)===72)).catch(()=>{});}catch(e){}});
  // add ?fps to the address to see the numbers in the headset (nobody else sees them)
  PF.show=function(){if(!/[?&]fps\b/.test(location.search))return;if(!PF.lb){PF.lb=label(1080,70,38);PF.lb.position.set(0,-.22,-1);PF.lb.scale.set(.77,.05,1);PF.lb.visible=true;camera.add(PF.lb);}
-  PF.lb.set(`FPS ${Math.round(PF.fps)}  lowest ${Math.round(PF.low||PF.fps)}  longest ${Math.round(Math.max(PF.wm,...PF.wl)*1000)} ms  step ${PF.lv}.${PF.si}  draws ${renderer.info.render.calls}  code ${PF.ms.toFixed(1)}`,PF.fps>=70?'#7cff8a':PF.fps>=60?'#ffd23a':'#ff6a5a');};
+  PF.lb.set(`FPS ${Math.round(PF.fps)}  lowest ${Math.round(PF.low||PF.fps)}  longest ${Math.round(Math.max(PF.wm,...PF.wl)*1000)} ms  step ${PF.lv}.${PF.si}  draws ${renderer.info.render.calls}  code ${PF.ms.toFixed(1)}`,PF.fps>=70?'#7cff8a':PF.fps>=60?'#ffd23a':'#ff6a5a');
+  if(!PF.lb2){PF.lb2=label(1080,70,34);PF.lb2.position.set(0,-.275,-1);PF.lb2.scale.set(.77,.05,1);PF.lb2.visible=true;camera.add(PF.lb2);}const F=PF.fz;PF.lb2.set(F&&F.n?`freezes ${F.n}  last ${F.tx}`:'freezes 0','#ffffff');};
+ // v130: with ?fps on, every freeze is written down with what took the time: working out the game, drawing it, sending pictures or shapes to the graphics chip,
+ // something else on the page (messages, sound, cleaning up memory), or none of ours (the headset or the graphics chip itself)
+ if(/[?&]fps\b/.test(location.search)){const F=PF.fz={n:0,tx:'',u:0,d:0,g:0,L:null,
+   hit(ms){F.n++;const t=performance.now();F.L={ms,g:F.g,d:F.d,u:F.u,p:0,a:t-ms-20,b:t+5};F.say();},
+   say(){const L=F.L,pg=Math.max(0,Math.min(L.p,L.ms)-L.g),r=Math.round;F.tx=`${r(L.ms)} ms (game ${r(Math.max(0,L.g-L.d))} draw ${r(Math.max(0,L.d-L.u))} send ${r(L.u)} page ${r(pg)} headset ${r(Math.max(0,L.ms-L.g-pg))})`;},
+   next(){F.u=F.d=F.g=0;}};
+  const G=renderer.getContext();for(const k of ['texImage2D','texSubImage2D','bufferData','bufferSubData','linkProgram','getProgramParameter','generateMipmap']){const f=G[k];if(typeof f==='function')G[k]=function(){const t=performance.now(),r=f.apply(G,arguments);F.u+=performance.now()-t;return r;};}
+  try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(F.L&&e.startTime<F.L.b&&e.startTime+e.duration>F.L.a&&e.duration>F.L.p){F.L.p=e.duration;F.say();}/* these arrive a little late */}).observe({entryTypes:['longtask']});}catch(e){}}
  // js: how long our own code took for the last picture. Missing more than 1 in 20 pictures means one step down; a minute without trouble means one step back up
  PF.wm=0;PF.wl=[];// v111: the longest single picture of the last 10 seconds, so one freeze shows up even when the average is fine
- PF.vr=function(raw,fr){const s=renderer.xr.getSession();if(!s||!PF.on)return;if(s.visibilityState==='visible'&&raw>PF.wm)PF.wm=raw;const S2=PF.s,p=1/(s.frameRate>30?s.frameRate:72);
+ PF.vr=function(raw,fr){const s=renderer.xr.getSession();if(!s||!PF.on)return;{const v=s.visibilityState==='visible';if(v&&PF.wasV){if(raw>PF.wm)PF.wm=raw;if(raw>.12&&PF.fz)PF.fz.hit(raw*1000);}PF.wasV=v;if(PF.fz)PF.fz.next();}/* v130: coming back from the headset's own menu is not a freeze */const S2=PF.s,p=1/(s.frameRate>30?s.frameRate:72);
   if(fr){const b=PF.S[PF.si];try{const ps=fr.getViewerPose(renderer.xr.getReferenceSpace());if(ps)for(const v of ps.views)if(v.requestViewportScale)v.requestViewportScale(b);}catch(e){}}
-  if(s.visibilityState!=='visible'||raw>.25){S2.t=S2.n=S2.m=0;S2.cool=Math.max(S2.cool,2);return;}
+  if(s.visibilityState!=='visible'||raw>.25){S2.t=S2.n=S2.m=0;S2.js=0;/* v130: this kept adding up, so after a pause 'code' read far too high and the detail went down for no reason */S2.cool=Math.max(S2.cool,2);return;}
   S2.t+=raw;S2.n++;S2.m+=Math.max(0,Math.round(raw/p)-1);if(S2.t<2)return;
-  const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();PF.wl.push(PF.wm);if(PF.wl.length>4)PF.wl.shift();PF.wm=0;if(TL.on){S2.t=S2.n=S2.m=0;return;}if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
+  const miss=S2.m/(S2.n+S2.m);PF.fps=S2.n/S2.t;PF.ms=S2.js/S2.n;S2.js=0;S2.cool-=S2.t;PF.show();PF.wl.push(PF.wm);if(PF.wl.length>4)PF.wl.shift();PF.wm=0;if(TL.on){S2.t=S2.n=S2.m=0;PF.wm=0;PF.wl.length=0;return;}if(S2.cool<=0){PF.low=PF.low?Math.min(PF.low,PF.fps):PF.fps;
    // v114: a step down only when it really drops toward 60, and a less sharp picture is taken back if it didn't make things faster
    if(S2.tr!==undefined){const d=PF.fps-S2.tr;S2.tr=undefined;if(d<1&&PF.fps>=61&&PF.si>0){PF.si--;S2.noS=T+180;S2.cool=3;S2.t=S2.n=S2.m=0;return;}}
    if(PF.fps<64){S2.ok=0;const m1=PF.L.length-1,m2=PF.S.length-1,code=PF.ms>p*1000*.62,can=PF.si<m2&&!(S2.noS>T&&PF.fps>=61);/* is it our code or the picture itself that takes too long? */if(S2.up){S2.up=0;S2.fails++;}
@@ -10303,7 +10319,7 @@ renderer.setAnimationLoop((tm,xfr)=>{const pt=performance.now(),vr=renderer.xr.i
  ambient(dt);gesUpdate(dt,vr);
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').classList.remove('on');vrToast.visible=false;}}
  SB.tick(dt);if(vr&&PF.on&&TLW.q&&TLW.q.length)warmStep(3);camUpdate(dt,vr);camRender(dt);
- tlIn(dt);if(!fbanRender()){if(TL.on)tlRender(dt,vr);else PF.render();}PF.s.js+=performance.now()-pt;});
+ const p1=performance.now();tlIn(dt);if(!fbanRender()){if(TL.on)tlRender(dt,vr);else PF.render();}const p2=performance.now();PF.s.js+=p2-pt;if(PF.fz){PF.fz.d=p2-p1;PF.fz.g=p2-pt;}});
 }
 </script>
 </body></html>
