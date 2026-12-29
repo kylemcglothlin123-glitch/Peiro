@@ -430,7 +430,7 @@ if(typeof S.vc==='number'){S.voice=S.vc;S.vc={};}if(!S.vc||typeof S.vc!=='object
 // device id for multiplayer bans: made once and saved right away
 if(!S.did){S.did=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{const o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};o.did=S.did;localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 const shelf=[];let CARRY=null;const LOOSE=[];
-function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,ogl:S.ogl||null,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',co:S.co||'',nc:S.nc||null,pr:S.pr||null,gw:S.gw||null,mus:+S.mus,musLast:S.musLast,clouds:S.clouds===0?0:1,cam:S.cam,lr:S.lr,fc:S.fc||{},turn:S.turn,sfxv:S.sfxv,vvol:S.vvol}));}catch(e){}}
+function save(){try{if(S.vc)vcFix();localStorage.setItem(KEY,JSON.stringify({owned:S.owned,nest:nest.map(e=>({tier:e.tier,readyAt:e.readyAt,slot:e.slot})),pending:groundEggs.map(e=>e.tier),lv:S.lv,buddy:S.buddy,vars:S.vars,pick:S.pick,tut:S.tut,tutV:S.tutV,redeemed:S.redeemed||[],home:S.home,lobby:S.lobby||'',name:S.name||'',adm:S.adm||'',infP:S.infP||0,vc:S.vc||{},voice:S.voice||0,pecs:S.pecs|0,cosOwn:S.cosOwn||[],cosEq:S.cosEq||{},lastDaily:S.lastDaily,did:S.did,noMod:S.noMod||0,noOwner:S.noOwner||0,cos:S.cos||'none',shelf:[...shelf.map(e=>e.tier),...(CARRY?[CARRY.tier]:[])],loose:LOOSE.map(e=>e.tier),gold:S.gold|0,ch:S.ch,mv:S.mv||{},gft:S.gft,orders:S.orders||[],ordDone:S.ordDone||[],og:S.og||0,ogl:S.ogl||null,xm:S.xm||{},ebox:S.ebox||[],plv:S.plv||{},pipe:S.pipe||0,evo:S.evo||{},qs:S.qs||{},bt:S.bt||{},fur:S.fur|0,wcard:S.wcard|0,reach:+S.reach||0,meta:S.meta||'',cc:S.cc||'',co:S.co||'',nc:S.nc||null,rk:S.rk||null,bans:S.bans||null,pr:S.pr||null,gw:S.gw||null,mus:+S.mus,musLast:S.musLast,clouds:S.clouds===0?0:1,cam:S.cam,lr:S.lr,fc:S.fc||{},turn:S.turn,sfxv:S.sfxv,vvol:S.vvol}));}catch(e){}}
 // ---------- pets that level up (v49): every bird earns XP while you ride and fight with it, up to Lv 25 ----------
 if(!S.plv||typeof S.plv!=='object')S.plv={};
 const PLMAX=25,PLSC=40;// max level, super meter size
@@ -3588,15 +3588,16 @@ const admC5=document.createElement('canvas');admC5.width=1024;admC5.height=800;c
 const admP5=new THREE.Mesh(new THREE.PlaneGeometry(ADMW,ADMH),new THREE.MeshBasicMaterial({map:admT5,transparent:true,depthTest:false}));admP5.renderOrder=21;admP5.visible=false;admP5.position.set((ADMW+.01)*2,0,0);admP.add(admP5);
 const GWP={sel:null,ov:null,page:0};
 function revokeRole(what){const ids=what==='mod'?['modhawk']:what==='owner'?['skycrown','mooncrown']:[];if(!ids.length)return;
- if(what==='mod')S.noMod=1;else{S.noOwner=1;S.adm='';}
+ if(S.rk)delete S.rk[what];if(what==='mod')S.noMod=1;else{S.noOwner=1;S.adm='';}
  for(const id of ids){if(!S.owned[id])continue;delete S.owned[id];delete S.vars[id];if(RIDE.on&&RIDE.b&&RIDE.b.id===id)dismount();const k=pets.findIndex(p=>p.b.id===id);if(k>=0){scene.remove(pets[k].m);if(buddy===pets[k])buddy=null;pets.splice(k,1);}if(S.buddy===id)S.buddy=null;}
  hedgeDirty=true;save();toast(what==='mod'?'The owner took away your Mod status.':'The owner took away your Owner status.',5,'#ff9a9a');}
 function giveBird(id,v=0){if(!BY[id])return false;birdAdd(id,v);save();return true;}
+function rolePass(w,m){const k=String(m&&m.k||'').replace(/[^0-9a-f]/g,'').slice(0,32);if(k){S.rk=Object.assign({},S.rk,{[w]:k});NET.sentRole=null;}}// v128: signed proof of your role, the server checks it when you connect
 function grantRole(what,m){if(what==='coowner'){const tok=String(m&&m.tok||'').replace(/[^0-9a-f]/g,'').slice(0,32);if(!tok)return;const had=S.co;S.co=tok;save();if(m.quiet||had)return;announce('🔱 You are a Peiro Co-Owner!','You get the mod panel, and everyone sees the CO-OWNER tag above your name and the badge on your chest.','#ff8c2a');fxStart('fireworks');}
  else if(what==='nc'){const c=String(m&&m.c||''),tok=String(m&&m.tok||'').replace(/[^0-9a-f]/g,'').slice(0,32);if(!NCOL[c]||!tok)return;S.nc={c,t:tok};save();toast(`🎨 The owner gave you a special ${c} name!`,5,c==='rainbow'?'#ff9aff':NCOL[c]);}
  else if(what==='cc'){const tok=String(m&&m.tok||'').replace(/[^0-9a-f]/g,'').slice(0,32);if(!tok)return;const had=S.cc;S.cc=tok;save();if(m.quiet||had)return;announce('🎬 You are a Peiro Content Creator!','Thanks for making videos about the game. Everyone sees the CC tag on your name now.');fxStart('fireworks');}
- else if(what==='mod'){S.noMod=0;giveBird('modhawk');toast('The owner made you a Mod! Mod Hawk is in your stone hedge.',5,'#3fd0ff');}
- else if(what==='owner'){S.noOwner=0;giveBird('mooncrown');toast('The owner made you an Owner! Moon Crown is in your stone hedge.',5,'#ffd23a');}chime();}
+ else if(what==='mod'){S.noMod=0;rolePass('mod',m);giveBird('modhawk');toast('The owner made you a Mod! Mod Hawk is in your stone hedge.',5,'#3fd0ff');}
+ else if(what==='owner'){S.noOwner=0;rolePass('owner',m);giveBird('mooncrown');toast('The owner made you an Owner! Moon Crown is in your stone hedge.',5,'#ffd23a');}chime();}
 // ---------- owner surprises: give cosmetics, mystery boxes, random eggs; snow coin rain, fireworks, snow party ----------
 const giftC=()=>COS.filter(c=>!c.free&&!c.gw&&(!c.ex||String(c.ok).includes('cosOwn')));
 function giveCos(id){const c=COSBY[id];if(!c||!(c.gw||giftC().includes(c)))return null;if(!S.cosOwn.includes(id))S.cosOwn.push(id);save();for(const q of NPUI.panels)q.dirty=true;return c;}
@@ -4192,6 +4193,7 @@ function tryCode(inp){let out={t:'',c:'#fff',ok:false};const v=String(inp).toUpp
  if(c&&((c.bird==='modhawk'&&S.noMod)||((c.bird==='skycrown'||c.bird==='mooncrown')&&S.noOwner))){say('The owner turned this code off for you.','#ffb3a3');return out;}
  if(c&&c.bird==='skycrown'){S.adm=v.replace(/[^A-Z0-9]/g,'').replace(/^CROWN/,'CROWN-');admLogin();}
  S.redeemed=S.redeemed||[];
+ if(!c&&/^KING[A-Z0-9]{10}$/.test(raw)&&NET.ws&&NET.room&&NET.room.admin){ADM.tryK=raw;NET.room.raw({t:'admin',key:raw,typed:1});say('Checking your code...','#ffd27a');out.ok=true;return out;}
  if(!c){say("That code doesn't work.",'#ffb3a3');return out;}
  if(c.pipe){S.pipe=1;save();pipeHit(true);admDraw();say('🔩 Metal pipe unlocked! It is on your owner panel (and the P key).','#c9d3e8');out.ok=true;return out;}
  if(c.once&&S.redeemed.includes(h)){say('You already used this code.','#ffb3a3');return out;}
@@ -5114,7 +5116,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=127;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=128;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5159,12 +5161,15 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
  const fire=(j,l)=>{rebuild();const ch={peers:snap,joined:j,left:l,updated:[]};for(const f of pcb)try{f(ch);}catch(e){}};
  const sendRaw=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function open(){try{ws=new WebSocket(url);}catch(e){setTimeout(open,3000);return;}
-  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home,og:S.og?1:0,ogl:S.ogl||undefined,cct:S.cc||undefined,cot:S.co||undefined,nc:S.nc&&S.nc.c?S.nc:undefined,pr:S.pr||undefined});NET.sentPecs=null;sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});setTimeout(()=>{if(S.orders&&S.orders.length)sendRaw({t:'orders',list:S.orders.map(o=>({c:o.c,i:o.i,paid:o.paid?1:undefined}))});},4000);for(const f of ccb)f(true);};
+  ws.binaryType='arraybuffer';ws.onopen=()=>{con=true;sendRaw({t:'hi',v:GAME_VER,did:S.did,home:S.home,og:S.og?1:0,ogl:S.ogl||undefined,cct:S.cc||undefined,cot:S.co||undefined,nc:S.nc&&S.nc.c?S.nc:undefined,rk:S.rk||undefined,pr:S.pr||undefined});NET.sentPecs=null;sendRaw({t:'join',lobby:cur});if(S.adm)sendRaw({t:'admin',key:S.adm});if(myP)sendRaw({t:'p',d:myP});setTimeout(()=>{if(S.orders&&S.orders.length)sendRaw({t:'orders',list:S.orders.map(o=>({c:o.c,i:o.i,paid:o.paid?1:undefined}))});},4000);for(const f of ccb)f(true);};
   ws.onmessage=e=>{if(typeof e.data!=='string'){vcRecv(e.data);return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}
    if(m.t==='peers'){const old=[...list.keys()];list.clear();for(const q of m.list||[])list.set(String(q.id),q.d&&typeof q.d==='object'?q.d:{});fire([...list.keys()].map(id=>({peer:id,isMe:false,kind:'viewer'})),old.map(id=>({peer:id})));}
    else if(m.t==='p'){const id=String(m.id),isNew=!list.has(id);list.set(id,m.d&&typeof m.d==='object'?m.d:{});rebuild();if(isNew)fire([{peer:id,isMe:false,kind:'viewer'}],[]);}
    else if(m.t==='left'){const id=String(m.id);if(list.delete(id))fire([],[{peer:id}]);}
-   else if(m.t==='admin'){NET.admin=!!m.ok;NET.role=m.role||(m.ok?'kyle':'');if(NET.role==='kyle'&&NET.room&&NET.room.raw)NET.room.raw({t:'gwhi',gw:S.gw||undefined});admDraw();}else if(m.t==='stats'){NET.stats=m;admDraw();}
+   else if(m.t==='admin'){NET.admin=!!m.ok;NET.role=m.role||(m.ok?'kyle':'');if(NET.role==='kyle'&&NET.room&&NET.room.raw){NET.room.raw({t:'gwhi',gw:S.gw||undefined});NET.room.raw({t:'banhi',b:S.bans||undefined});}admDraw();}else if(m.t==='stats'){NET.stats=m;admDraw();}
+   else if(m.t==='adminkey'){if(ADM.tryK){const k=ADM.tryK;ADM.tryK='';if(m.ok){S.adm=k;S.noOwner=0;if(!S.owned.skycrown)giveBird('skycrown');save();toast('👑 Welcome back, owner! Your new code works.',5,'#ffd23a');}else toast("That code doesn't work.",4,'#ffb3a3');}}
+   else if(m.t==='bansave'){if(m.b&&typeof m.b==='object'){S.bans=m.b;save();}}// v128: the main owner's game keeps the ban list, so a server restart doesn't unban anyone
+   else if(m.t==='rolewait'){toast(`Your ${m.what==='owner'?'Owner':'Mod'} powers are waiting for the owner to say yes. Ask them to tap Give ${m.what==='owner'?'Owner':'Mod'}.`,9,'#ffd23a');}
    else if(m.t==='gw'){if(m.gw&&m.gw.max&&m.gw.used){NET.gw=m.gw;NET.gwEnd=+m.end||0;S.gw=m.gw;save();admDraw();}}
    else if(m.t==='actok'){ADM.msg=String(m.msg||'').slice(0,80);ADM.confirm=null;admDraw();}
    else if(m.t==='kicked'||m.t==='banned'){NET.blocked=m.t;stop=true;toast(m.t==='kicked'?'You were kicked from multiplayer.':(()=>{const u=typeof m.u==='number'&&m.u>0?m.u:0,mins=u?Math.max(1,Math.round((u-Date.now())/60e3)):0,left=mins>=2880?Math.round(mins/1440)+' days':mins>=120?Math.round(mins/60)+' hours':mins+' minutes';return m.to?`You were timed out for ${left}.`:u?`You are banned from multiplayer for ${left}.`:'You are banned from multiplayer forever.';})(),6,'#ff9a9a');updOnline();}
