@@ -12,6 +12,13 @@ const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
 // Owner panel: only someone who knows the Sky Crown code sees lobby stats (only its SHA-256 is stored here).
+// v128: ...and a longer code, kept as a slow hash (scrypt).
+const ADMIN_STRONG = 'dd2634ed68a4eeaf24fb015d5db535b9650ccc576ec2ffb4883b867c3b9008c2';
+function adminKeyOk(key) {
+  if (ADMIN_HASHES.has(crypto.createHash('sha256').update(key).digest('hex'))) return true;
+  const k = key.replace(/[^A-Z0-9]/g, ''); if (!/^KING[A-Z0-9]{10}$/.test(k)) return false;
+  return crypto.timingSafeEqual(crypto.scryptSync(k, 'peiro-owner', 32), Buffer.from(ADMIN_STRONG, 'hex'));
+}
 const ADMIN_HASHES = new Set(['32e894972c4d134a34f33ad9f727245a0f3698d5ee0098655b5dcee9af0d88b0']);
 // Bans and removed roles. Saved to data/mod.json; Render's free plan wipes this file on redeploys and restarts.
 const DATA = path.join(__dirname, 'data', 'mod.json');
@@ -35,6 +42,14 @@ function ccCheck(c, tok) {
 }
 // v69: Co-Owner role and owner-picked name colours use the same kind of signed pass as CC (what|device id), so they survive server wipes.
 const roleTok = (did, what) => crypto.createHmac('sha256', CC_KEY).update(what + '|' + did).digest('hex').slice(0, 32);
+// v128: owners and mods have a signed pass too.
+const passTok = (did, what) => roleTok(did, 'role:' + what);
+function passHi(c, rk) {
+  rk = rk && typeof rk === 'object' ? rk : {}; c.pass = {};
+  for (const w of ['owner', 'mod']) if (c.did && !(MOD.revoked[c.did] || []).includes(w) && tokOk(rk[w], passTok(c.did, w))) c.pass[w] = true;
+}
+// the role this player can prove, if any
+const provenRole = c => c.admin || (c.pass && c.pass.owner) ? 'owner' : c.pass && c.pass.mod ? 'mod' : '';
 const tokOk = (tok, want) => { tok = String(tok || '').replace(/[^0-9a-f]/g, '').slice(0, 32); return tok.length === 32 && crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(want)); };
 // ---------- v89: OG Bundle count that survives restarts ----------
 // Render's free plan wipes data/mod.json on every restart and update, which used to start the count over (and give out 100 more).
@@ -118,6 +133,7 @@ function pecHi(c, o) {
 // call when Pecs are handed over (or taken back), while the player is connected
 function pecCredit(c, bought, given) {
   if (!c.did || (!bought && !given)) return;
+  AC.pecsOk(c, bought + given);
   const l = pecLedger(c.did), b = Math.max(0, l.b + bought), g = l.g + given;
   MOD.pecs[c.did] = { b, g }; saveMod();
   send(c, { t: 'pecrec', b, g, k: pecTok(c.did, b, g) });
@@ -141,6 +157,66 @@ function pecCheck(c, m) {
   if (r) { if (extra > r.extra) { r.extra = extra; r.tx = tx; r.nm = nameOf(c); r.lobby = c.lobby; saveMod(); } return; }
   repPush({ k: 'rep', auto: 1, extra, by: 'Auto check', nm: nameOf(c), tdid: c.did, trk: 0, lobby: c.lobby, tx, t: Date.now() });
   for (const s of wss.clients) if (rankOf(s) > 0) send(s, { t: 'repnote', msg: '🚩 ' + nameOf(c) + ' has ' + (m.inf ? 'infinite' : f(n)) + ' Pecs (' + f(l.b) + ' bought' + (l.g ? ', ' + f(l.g) + ' given by staff' : '') + '). Check the Reports panel.' });
+}
+// ---------- v128: anti-cheat (the checks are in anticheat.js) ----------
+const AC = require('./anticheat.js')({
+  isStaff: c => rankOf(c) > 0,
+  warn: (c, tx) => send(c, { t: 'repnote', msg: '⚠️ ' + tx }),
+  report: (c, tx) => acReport(c, tx),
+  kick(c, min) {
+    const nm = nameOf(c);
+    if (min && c.did && !MOD.bans.includes(c.did)) { MOD.bans.push(c.did); MOD.banNames[c.did] = nm; MOD.banUntil[c.did] = Date.now() + min * 60e3; MOD.banTO[c.did] = 1; saveMod(); send(c, banMsg(c)); } else send(c, { t: 'kicked' });
+    acLog(nm + (min ? ' was timed out for ' + min + ' minutes' : ' was kicked') + ' for cheating.'); c.close();
+  },
+});
+setInterval(() => AC.clean(), 60e3).unref();
+function acLog(msg) { LOG.unshift({ nm: 'Anti-cheat', msg, t: Date.now() }); if (LOG.length > 20) LOG.length = 20; for (const s of wss.clients) if (rankOf(s) > 0) send(s, { t: 'repnote', msg: '🛡️ ' + msg }); }
+// one open report per player: more of the same only counts up
+function acReport(c, tx) {
+  if (!c.did) return;
+  const r = (MOD.reports || []).find(q => q.ac && !q.done && q.tdid === c.did);
+  if (r) { r.n = (r.n || 1) + 1; r.tx = '🛡️ ' + tx + ' · ' + r.n + ' times'; r.nm = nameOf(c); r.lobby = c.lobby; r.t = Date.now(); saveMod(); return; }
+  repPush({ k: 'rep', ac: 1, by: 'Anti-cheat', nm: nameOf(c), tdid: c.did, trk: 0, lobby: c.lobby, tx: '🛡️ ' + tx, t: Date.now() });
+  for (const s of wss.clients) if (rankOf(s) > 0) send(s, { t: 'repnote', msg: '🛡️ ' + nameOf(c) + ': ' + tx + '. Check the Reports panel.' });
+}
+// someone says they are an owner or mod but has no pass. Could be a cheater, or a real mod from before v128: the owner decides.
+function acRole(c, ro) {
+  send(c, { t: 'rolewait', what: ro });
+  const tx = 'Says they are ' + (ro === 'owner' ? 'an Owner' : 'a Mod') + '. If true, tap Give ' + (ro === 'owner' ? 'Owner' : 'Mod');
+  if (!(MOD.reports || []).some(q => q.ac && !q.done && q.tdid === c.did)) acReport(c, tx);
+}
+const ROLE_BIRDS = { skycrown: 'owner', mooncrown: 'owner', modhawk: 'mod' }, ROLE_COS = { crown: 'owner', moon: 'owner', modcap: 'mod' };
+// what other players see: tags, birds and hats that only owners and mods have are taken off anyone who isn't one
+function acShow(c, d) {
+  const pr = provenRole(c), has = w => !w || pr === 'owner' || pr === w || rankOf(c) > 0 && w === 'mod';
+  if (d.ro) { if (pr) d.ro = pr === 'owner' && d.ro !== 'Mod' ? 'Owner' : 'Mod'; else delete d.ro; }
+  if (!has(ROLE_BIRDS[d.rb])) d.rb = null;
+  if (Array.isArray(d.pb)) d.pb = d.pb.filter(b => Array.isArray(b) && has(ROLE_BIRDS[b[0]]));
+  if (Array.isArray(d.gb) && !has(ROLE_BIRDS[d.gb[0]])) delete d.gb;
+  if (Array.isArray(d.ce)) d.ce = d.ce.map(k => has(ROLE_COS[k]) ? k : '');
+}
+// Render's free plan wipes data/mod.json on restarts, which used to unban everyone. The main owner's game keeps a copy of the
+// bans and removed roles, and hands it back when it connects after a wipe.
+function banCopy() {
+  const l = [], r = Object.entries(MOD.revoked).filter(e => e[1].length).slice(-30); let n = JSON.stringify(r).length;
+  for (const d of MOD.bans.slice().reverse()) { if (banLeft(d) < 0) continue; const e = [d, MOD.banNames[d] || 'Player', MOD.banUntil[d] || 0, MOD.banTO[d] ? 1 : 0]; n += JSON.stringify(e).length + 1; if (n > 6000) break; l.push(e); }
+  return { l, r };
+}
+let banSent = '';
+function banSync() { const b = banCopy(), s = JSON.stringify(b); if (s === banSent) return; banSent = s; for (const c of wss.clients) if (c.admin && c.banHi) send(c, { t: 'bansave', b }); }
+setInterval(banSync, 3000).unref();
+function banHi(c, b) {
+  const okId = d => typeof d === 'string' && /^[A-Za-z0-9]{1,32}$/.test(d);
+  if (!MOD.banK && b && typeof b === 'object') {
+    for (const e of Array.isArray(b.l) ? b.l.slice(0, 300) : []) {
+      if (!Array.isArray(e) || !okId(e[0]) || MOD.bans.includes(e[0])) continue;
+      const u = Number.isFinite(e[2]) ? e[2] : 0; if (u && u < Date.now()) continue;
+      MOD.bans.push(e[0]); MOD.banNames[e[0]] = String(e[1]).replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 16) || 'Player'; MOD.banUntil[e[0]] = u; MOD.banTO[e[0]] = e[3] ? 1 : 0;
+    }
+    for (const e of Array.isArray(b.r) ? b.r.slice(0, 60) : []) if (Array.isArray(e) && okId(e[0]) && Array.isArray(e[1]) && !MOD.revoked[e[0]]) MOD.revoked[e[0]] = e[1].filter(w => w === 'mod' || w === 'owner');
+    for (const o of wss.clients) if (o !== c && !o.admin && isBanned(o)) { send(o, banMsg(o)); o.close(); }
+  }
+  MOD.banK = 1; c.banHi = true; saveMod(); send(c, { t: 'bansave', b: banCopy() });
 }
 function deliverTo(did) { for (const c of wss.clients) if (c.did === did && c.readyState === 1) return c; return null; }
 function saveMod() { try { fs.mkdirSync(path.dirname(DATA), { recursive: true }); fs.writeFileSync(DATA, JSON.stringify(MOD)); } catch {} }
@@ -248,7 +324,7 @@ wss.on('connection', (c, req) => {
       c.home = Number.isInteger(m.home) && m.home >= 0 && m.home < 6 ? m.home : 0;
       if (isBanned(c)) { send(c, banMsg(c)); return c.close(); }
       ogHi(c, m);
-      pecHi(c, m.pr);
+      pecHi(c, m.pr); passHi(c, m.rk);
       if (c.did && MOD.deliver[c.did]) { for (const d of MOD.deliver[c.did]) sendOrder(c, d); delete MOD.deliver[c.did]; saveMod(); }
       c.cc = ccCheck(c, m.cct); c.co = coCheck(c, m.cot); c.nc = ncCheck(c, m.nc);
       const r = c.did && MOD.revoked[c.did];
@@ -269,21 +345,26 @@ wss.on('connection', (c, req) => {
     else if (m.t === 'rbh' && c.lobby) {  // v82: boss-map hits, shared with the lobby so everyone fights the same boss (k: 0-3 the big bosses, 4-19 the mini bosses)
       const k = m.k | 0, w = m.w | 0, f = +m.f;
       if (k < 0 || k > 19 || !(f >= 0 && f <= 1) || (f > 0 && c.rbT && now - c.rbT < 150)) return;
+      if (!AC.kill(c, k, f)) return;
       c.rbT = now;
       for (const o of lobbies.get(c.lobby) || []) if (o !== c) send(o, { t: 'rbh', k, w, f });
     }
     else if (m.t === 'act' && rankOf(c) > 0) act(c, m);
     else if (m.t === 'gwhi' && c.admin) gwHi(c, m.gw);
+    else if (m.t === 'banhi' && c.admin) banHi(c, m.b);
     else if (m.t === 'chat' && c.lobby) chatMsg(c, m);
     else if ((m.t === 'report' || m.t === 'bug' || m.t === 'madd') && c.lobby) reportMsg(c, m);
     else if (m.t === 'gvc') { const on = !!m.on && rankOf(c) >= 2; if (on !== !!c.gv) { c.gv = on; send(c, { t: 'gvc', on }); if (on) chatSys('📢 ' + nameOf(c) + ' is talking to the whole server.'); } }
     else if (m.t === 'staff') {
       // the game says this player has an owner or mod bird: open the owner/mod panel for them (unless that role was taken away)
       const ro = m.ro === 'Owner' ? 'owner' : m.ro === 'Mod' ? 'mod' : '';
-      c.staff = ro && !(c.did && (MOD.revoked[c.did] || []).includes(ro)) ? ro : null;
+      // v128: only with a signed pass (or the main owner's code). An owner's pass is fine for a mod, not the other way around.
+      const pr = provenRole(c), gone = c.did && (MOD.revoked[c.did] || []).includes(ro);
+      c.staff = ro && !gone && (pr === 'owner' || pr === ro) ? ro : null;
+      if (ro && !gone && !c.staff && c.did && c.lobby) acRole(c, ro);
       sendRole(c);
     }
-    else if (m.t === 'pecs' && c.lobby) { if (c.state) pecCheck(c, m); else c.pecWait = m; }   // no name yet: wait for their first update
+    else if (m.t === 'pecs' && c.lobby) { if (Number.isFinite(m.n) && m.n >= 0) AC.pecs(c, m.n); if (c.state) pecCheck(c, m); else c.pecWait = m; }   // no name yet: wait for their first update
     else if (m.t === 'order' && c.did) { addOrder(c, m.o); }
     else if (m.t === 'orders' && c.did && Array.isArray(m.list)) { for (const o of m.list.slice(0, 20)) { addOrder(c, o); const k = String(o && o.c || '').toUpperCase(); if (MOD.orders[k] && MOD.orders[k].did === c.did && c.state && c.state.nm) MOD.orders[k].nm = nameOf(c); } }
     else if (m.t === 'revoked' && c.pendingRevoke) {
@@ -291,13 +372,17 @@ wss.on('connection', (c, req) => {
       send(p.admin, { t: 'actok', msg: nameOf(c) + (m.what === 'mod' ? ' is not a mod anymore.' : ' is not an owner anymore.') });
     }
     else if (m.t === 'admin') {
-      if (c.admin || (c.badAdmin || 0) >= 5) return;
+      if ((c.admin && !m.typed) || (c.badAdmin || 0) >= 5) return;
       const key = String(m.key || '').toUpperCase().slice(0, 40);
-      const ok = ADMIN_HASHES.has(crypto.createHash('sha256').update(key).digest('hex'));
+      const ok = adminKeyOk(key);
       if (!ok) c.badAdmin = (c.badAdmin || 0) + 1; else c.admin = true;
+      if (m.typed) send(c, { t: 'adminkey', ok: ok ? 1 : 0 });
       sendRole(c);
     }
-    else if (m.t === 'p' && c.lobby && m.d && typeof m.d === 'object') {
+    else if (m.t === 'p' && c.lobby && m.d && typeof m.d === 'object' && !Array.isArray(m.d)) {
+      const show = AC.move(c, m.d); if (c.readyState !== 1) return;   // kicked just now
+      if (!show) { c.lastP = now; return; }
+      AC.ride(c, m.d); acShow(c, m.d);
       if (c.cc) m.d.cc = 1; else delete m.d.cc;  // only the server says who is a Content Creator
       if (c.co) m.d.co = 1; else delete m.d.co;  // v69: ...and who is a Co-Owner
       if (c.nc) m.d.nc = c.nc; else delete m.d.nc;  // ...and who has an owner-given name colour
@@ -356,8 +441,9 @@ const BT_RAR = { pigeon: 'common', sparrow: 'common', crow: 'common', duck: 'com
   toucan: 'epic', peacock: 'epic', pterodactyl: 'legendary', phoenix: 'legendary', goldking: 'golden', ograven: 'og',
   blossomfinch: 'pet', thunderhawk: 'pet', frostwren: 'pet', lavaparrot: 'pet', jadecrane: 'pet', starnight: 'pet', cottonpuff: 'pet', royalswan: 'pet', rainbowlory: 'pet', skycrown: 'owner', mooncrown: 'owner', modhawk: 'mod' };
 const BT_TURN_MS = 25000;
-function btClean(b) {
-  if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !BT_RAR[b.id]) return null;
+function btClean(b, c) {
+  if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !Object.hasOwn(BT_RAR, b.id)) return null;
+  if (ROLE_BIRDS[b.id] && !provenRole(c)) return null;   // v128: owner and mod birds only fight for owners and mods
   const n = (x, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+x) ? Math.floor(+x) : lo));
   return { id: b.id, v: n(b.v, 0, 17), e: n(b.e, 0, 2), l: n(b.l, 1, 25) };
 }
@@ -384,7 +470,7 @@ function btDrop(c) {
 }
 function btMsg(c, m) {
   if (m.t === 'btreq') {
-    const o = findClient(String(m.to || '')), b = btClean(m.b);
+    const o = findClient(String(m.to || '')), b = btClean(m.b, c);
     if (!b) return;
     if (!o || o === c || o.lobby !== c.lobby) return send(c, { t: 'btmsg', msg: 'That player is not in your server.' });
     if (c.battle) return;
@@ -397,7 +483,7 @@ function btMsg(c, m) {
     if (c.btreqs) c.btreqs.delete(String(m.from || ''));
     if (!o) return send(c, { t: 'btmsg', msg: 'That player left.' });
     if (!m.ok) return send(o, { t: 'btmsg', msg: nameOf(c) + ' said no to a battle.' });
-    const b = btClean(m.b), a = o.btOffer;
+    const b = btClean(m.b, c), a = o.btOffer;
     if (!b || !a) return send(c, { t: 'btmsg', msg: 'That challenge ran out. Ask them again.' });
     if (o.lobby !== c.lobby) return send(c, { t: 'btmsg', msg: 'That player is not in your server.' });
     if (c.battle || o.battle) return send(c, { t: 'btmsg', msg: 'Someone is already in a battle.' });
@@ -515,8 +601,8 @@ function tradeMsg(c, m) {
     if (![...tr.ready.values()].every(Boolean)) return tradeEnd(tr, 'Trade cancelled: someone no longer had everything they offered.');
     const A = tr.off.get(tr.a), B = tr.off.get(tr.b);
     tr.a.trade = tr.b.trade = null;
-    if (rankOf(tr.a) > 0) pecGiven(tr.b, A.pecs);
-    if (rankOf(tr.b) > 0) pecGiven(tr.a, B.pecs);
+    if (rankOf(tr.a) > 0) pecGiven(tr.b, A.pecs); else AC.pecsOk(tr.b, A.pecs);
+    if (rankOf(tr.b) > 0) pecGiven(tr.a, B.pecs); else AC.pecsOk(tr.a, B.pecs);
     send(tr.a, { t: 'tdone', give: A, get: B });
     send(tr.b, { t: 'tdone', give: B, get: A });
     tabAfter(tr);
@@ -525,6 +611,7 @@ function tradeMsg(c, m) {
   if (m.t === 'toffer') {
     const o = cleanOffer(m); if (!o) return;
     if (o.pecs > PEC_TRADE_MAX && !rankOf(c)) { o.pecs = PEC_TRADE_MAX; send(c, { t: 'tmsg', msg: 'Players can give up to 5,000 Pecs at a time.' }); }
+    if (o.pecs && AC.pecsLocked(c)) { o.pecs = 0; send(c, { t: 'tmsg', msg: 'Your Pecs are being checked by the owner. You can still trade birds.' }); }
     tr.off.set(c, o); tr.acc.clear(); tr.conf.clear(); tr.stage = 'offer';
     return tradeSync(tr);
   }
@@ -610,6 +697,7 @@ function evMsg(c, m) {
   if (m.t === 'evin') { c.evIn = !!m.on; return; }
   if (!EV.on || m.id !== EV.id || !c.did) return;
   let n = Number(m.n); if (!Number.isFinite(n) || n <= 0) return;
+  if (!AC.hit(c, n, 4000)) return;
   // cap damage per player: at most 4000 a second
   const now = Date.now(); if (!c.evW || now - c.evW > 1000) { c.evW = now; c.evD = 0; }
   n = Math.min(n, 4000 - c.evD); if (n <= 0) return; c.evD += n;
@@ -677,6 +765,7 @@ function grMsg(c, m) {
   const now = Date.now(), p = GR.dmg.get(c.did) || { nm: nameOf(c), d: 0, r: 0 }; p.nm = nameOf(c); GR.dmg.set(c.did, p);
   if (m.t === 'grhit') {
     let n = Number(m.n); if (!Number.isFinite(n) || n <= 0) return;
+    if (!AC.hit(c, n, 4000)) return;
     // at most 4000 damage a second per player
     if (!c.grW || now - c.grW > 1000) { c.grW = now; c.grD = 0; }
     n = Math.min(n, 4000 - c.grD); if (n <= 0) return; c.grD += n;
@@ -797,7 +886,7 @@ function cvMsg(c, m) {
   if (m.t === 'cvwall') { if (L.wall < now) { L.wall = now + 240000; cvSend(c.lobby, { t: 'cvw', u: L.wall }); } return; }
   if (m.t === 'cvbh') {
     const b = L.b; if (b.ph !== 'fight' || m.id !== b.id || !c.did || c.cvz < 2) return;
-    let n = Number(m.n); if (!Number.isFinite(n) || n <= 0) return; n = Math.min(n, 6000 - c.cvB); if (n <= 0) return; c.cvB += n;
+    let n = Number(m.n); if (!Number.isFinite(n) || n <= 0 || !AC.hit(c, n, 6000)) return; n = Math.min(n, 6000 - c.cvB); if (n <= 0) return; c.cvB += n;
     const p = b.dmg.get(c.did) || { nm: nameOf(c), d: 0 }; p.nm = nameOf(c); p.d += n; b.dmg.set(c.did, p);
     b.hp -= n; if (b.hp <= 0) cvBossEnd(c.lobby, L, true);
   }
@@ -852,6 +941,7 @@ function raceMsg(c, m) {
   if (m.t === 'rcfin') {
     const ms = Math.round(Number(m.ms));
     if (!Number.isFinite(ms) || ms < 12000 || ms > 600000) return;
+    if (!AC.raceOk(c, ms)) return;   // v128: they have to have been on a reindeer for that long
     if (!Array.isArray(MOD.race)) MOD.race = [];
     const nm = nameOf(c), old = MOD.race.find(r => r.did === c.did);
     if (!old || ms < old.ms) { if (old) { old.ms = ms; old.nm = nm; } else MOD.race.push({ did: c.did, nm, ms }); MOD.race.sort((a, b) => a.ms - b.ms); MOD.race.length = Math.min(MOD.race.length, 50); saveMod(); sendAll(raceLb()); }
@@ -869,7 +959,7 @@ function say(admin, o) { const msg = o.msg; send(admin, { t: 'actok', msg }); if
 const rankOf = c => c.admin ? 3 : c.staff === 'owner' ? 2 : (c.staff === 'mod' || c.co) ? 1 : 0;
 const roleName = c => { const r = rankOf(c); return r === 1 && c.co ? 'coowner' : ['', 'mod', 'owner', 'kyle'][r]; };
 const tgtRank = o => Math.max(rankOf(o), o.co ? 2 : 0, roleOf(o) === 'Owner' ? 2 : roleOf(o) === 'Mod' ? 1 : 0);
-function rePresence(o) { if (!o.state || !o.lobby) return; if (o.cc) o.state.cc = 1; else delete o.state.cc; if (o.co) o.state.co = 1; else delete o.state.co; if (o.nc) o.state.nc = o.nc; else delete o.state.nc;
+function rePresence(o) { if (!o.state || !o.lobby) return; acShow(o, o.state); if (o.cc) o.state.cc = 1; else delete o.state.cc; if (o.co) o.state.co = 1; else delete o.state.co; if (o.nc) o.state.nc = o.nc; else delete o.state.nc;
   for (const p of lobbies.get(o.lobby) || []) if (p !== o) send(p, { t: 'p', id: o.id, d: o.state }); }
 function sendRole(c) { const r = rankOf(c); send(c, { t: 'admin', ok: r > 0, role: roleName(c) }); if (r) send(c, statsFor(c, stats())); }
 const ROLE_ACTS = new Set(['givemod', 'giveowner', 'unmod', 'unowner', 'givecc', 'takecc', 'givecoowner', 'takecoowner', 'giveog', 'namecol']);
@@ -1022,6 +1112,7 @@ function act(admin, m) {
     for (const o of wss.clients) if (o.lobby && o.readyState === 1 && o !== admin) {
       if (k === 'bring' && o.lobby !== admin.lobby) continue;
       if (FUN_RANKED.includes(k) && tgtRank(o) >= rankOf(admin)) continue;
+      if (k === 'speed') AC.fast(o);
       send(o, { t: 'fun', k, all: 1, p: pos || undefined }); n++;
     }
     return say(admin, { msg: (FUN_ALL[k] || 'Trolled everyone: ' + k + '!') + ' (' + n + ' players)' });
@@ -1109,7 +1200,9 @@ function act(admin, m) {
   if (m.a === 'givemod' || m.a === 'giveowner') {
     const what = m.a === 'givemod' ? 'mod' : 'owner';
     if (o.did && MOD.revoked[o.did]) { MOD.revoked[o.did] = MOD.revoked[o.did].filter(w => w !== what); if (!MOD.revoked[o.did].length) delete MOD.revoked[o.did]; saveMod(); }
-    send(o, { t: 'grant', what }); return say(admin, {msg: nm0 + (what === 'mod' ? ' is a Mod now.' : ' is an Owner now.') });
+    if (!o.did) return say(admin, { msg: nm0 + ' has an old version of the game. Ask them to reload, then try again.' });
+    (o.pass || (o.pass = {}))[what] = true; for (const q of MOD.reports || []) if (q.ac && q.tdid === o.did && /^🛡️ Says they are/.test(q.tx)) q.done = 1; saveMod();
+    send(o, { t: 'grant', what, k: passTok(o.did, what) }); return say(admin, {msg: nm0 + (what === 'mod' ? ' is a Mod now.' : ' is an Owner now.') });
   }
   if (m.a === 'givecc' || m.a === 'takecc') {
     // owners only (not in MOD_ACTS). Works on anyone, the owner too.
@@ -1159,6 +1252,7 @@ function act(admin, m) {
     const pos = funPos(m.x); if (k === 'bring' && !pos) return;
     if (FUN_RANKED.includes(k) && o !== admin && tgtRank(o) >= rk) return say(admin, { msg: 'You can\'t do that to ' + nm0 + '.' });
     if (k === 'bring' && o.lobby !== admin.lobby) return say(admin, { msg: nm0 + ' is in another lobby.' });
+    if (k === 'speed') AC.fast(o);
     send(o, { t: 'fun', k, p: pos || undefined }); return say(admin, { msg: (FUN_ONE[k] || 'Trolled (' + k + ') ') + nm0 + '.' });
   }
   if (m.a === 'gift') {
@@ -1183,7 +1277,8 @@ function act(admin, m) {
   if (m.a === 'unmod' || m.a === 'unowner') {
     const what = m.a === 'unmod' ? 'mod' : 'owner';
     if (o.did) { const r = MOD.revoked[o.did] || (MOD.revoked[o.did] = []); if (!r.includes(what)) r.push(what); saveMod(); }
-    if (o.staff === what) { o.staff = null; sendRole(o); }
+    if (o.pass) o.pass[what] = false;
+    if (o.staff === what) { o.staff = null; sendRole(o); } rePresence(o);
     send(o, { t: 'revoke', what });
     if (o.pendingRevoke) clearTimeout(o.pendingRevoke.timer);
     o.pendingRevoke = { admin, timer: setTimeout(() => { o.pendingRevoke = null; say(admin, {msg: nm + ' has an old version of the game. Ask them to reload, then try again.' }); }, 4000) };
