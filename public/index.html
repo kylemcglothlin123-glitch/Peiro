@@ -880,11 +880,12 @@ const boardT=new THREE.CanvasTexture(boardC);boardT.colorSpace=THREE.SRGBColorSp
 function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC.z,R.u.x*(ISLAND-13)-THC.x));const r=seeded(84084),R=(a,b)=>a+r()*(b-a),T0=TH,a0=T0.a0,C=THC;
  // ---- merged builder: everything goes into a few big meshes, one per material ----
  const LS=new Map(),_m=new THREE.Matrix4(),_n=new THREE.Matrix3(),_e=new THREE.Euler(),_q=new THREE.Quaternion(),_s=new V3(),_p=new V3(),_c=new THREE.Color(),_v=new V3();
+ let PR=r;// v131: which random numbers shade the parts (new parts use their own, so the rest of the tree stays exactly as it was)
  const put=(key,geo,col,pos,scl,rot,o={})=>{let g=geo.index?geo.toNonIndexed():geo;const P3=g.attributes.position,N3=g.attributes.normal,n=P3.count;
   let Lk=LS.get(key);if(!Lk)LS.set(key,Lk={p:[],n:[],u:[],c:[]});
   _p.set(...pos);_s.set(...(scl||[1,1,1]));_e.set(...(rot||[0,0,0]),o.ord||'XYZ');const UV=o.uvr&&g.attributes.uv;_q.setFromEuler(_e);_m.compose(_p,_q,_s);_n.getNormalMatrix(_m);
   const sx=Math.abs(_s.x),sy=Math.abs(_s.y),sz=Math.abs(_s.z),Lx=sx>=sy&&sx>=sz?0:sy>=sz?1:2,us=o.us||.5,vs=o.vs||1.2;_c.set(col);const jit=o.jit??.06;
-  for(let i=0;i<n;i+=3){const k=1+(r()-.5)*jit*2;for(let t=0;t<3;t++){const j=i+t,lx=P3.getX(j)*sx,ly=P3.getY(j)*sy,lz=P3.getZ(j)*sz;
+  for(let i=0;i<n;i+=3){const k=1+(PR()-.5)*jit*2;for(let t=0;t<3;t++){const j=i+t,lx=P3.getX(j)*sx,ly=P3.getY(j)*sy,lz=P3.getZ(j)*sz;
    // planar wood grain: u runs along the part's longest side
    const nx=Math.abs(N3.getX(j)),ny=Math.abs(N3.getY(j)),nz=Math.abs(N3.getZ(j)),ax=nx>=ny&&nx>=nz?0:ny>=nz?1:2;const L=[lx,ly,lz];
    if(UV)Lk.u.push(o.uvr[0]+(o.uvr[2]-o.uvr[0])*UV.getX(j),o.uvr[1]+(o.uvr[3]-o.uvr[1])*UV.getY(j));else{let ua=Lx!==ax?Lx:(ax===0?1:0),va=3-ax-ua;Lk.u.push(L[ua]*us+(o.uo||0),L[va]*vs);}
@@ -979,7 +980,7 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
    for(let i=0;i<8;i++){seg('plain',GY,ROPE,pts[i],pts[i+1],.045);const b=[pts[i][0],pts[i][1]-1.05+Math.sin(i/8*PI)*.1,pts[i][2]];seg('plain',GY,ROPE,b,pts[i],.03);
     const mx=(pts[i][0]+pts[i+1][0])/2,mz=(pts[i][2]+pts[i+1][2])/2;box(mx,mz,Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][2]-pts[i][2])/2+.05,.1,Math.atan2(-(pts[i+1][2]-pts[i][2]),pts[i+1][0]-pts[i][0]),(pts[i][1]+pts[i+1][1])/2-1.05,(pts[i][1]+pts[i+1][1])/2+.1);}
    for(const e of[p,q])put('wood',GB,DK,[e[0]+nx*s*w/2,e[1]+.7,e[2]+nz*s*w/2],[.22,1.5,.22]);}}
- T0.helpers={put,seg,at,face,box,cyl,lamp,lantern,birdhouse,vine,shroom,railRing,roundFloor,bridge,R,wd,DK,ROPE,LEAF};
+ T0.helpers={put,shade:f=>{PR=f||r;},seg,at,face,box,cyl,lamp,lantern,birdhouse,vine,shroom,railRing,roundFloor,bridge,R,wd,DK,ROPE,LEAF};
  // ---------- ground deck ----------
  {const DR=T0.DECK;const n=Math.ceil(DR*2/1.1);for(let i=0;i<n;i++){const u=-DR+(i+.5)*DR*2/n,half=Math.sqrt(Math.max(0,DR*DR-u*u));if(half<.3)continue;
    // planks in short pieces so the grain/colour changes along a row
@@ -2369,28 +2370,28 @@ function myBirdList(){const out=[];for(const b of BIRDS){if(!tradeable(b)||!S.vc
 const totalBirds=()=>Object.values(S.owned).reduce((a,n)=>a+(n|0),0);
 // can I give this offer away right now?
 function canGive(o){if(!o)return false;const need={};for(const [id,v] of o.birds||[]){const k=id+':'+v;need[k]=(need[k]|0)+1;if(!tradeable(BY[id])||need[k]>birdN(id,v))return false;}
- if((o.birds||[]).length>=totalBirds())return false;return (o.pecs|0)>=0&&(o.pecs|0)<=(S.pecs|0);}
+ if((o.birds||[]).length>=totalBirds())return false;return true;}
 // ---------- trading table (server runs the trade; both players must accept, then confirm) ----------
-const TRD={view:'idle',st:null,reqs:[],mine:{birds:[],pecs:0},pick:0,msg:'',msgT:0,panels:[]};
+// v131 (Kyle): only birds can be traded, never Pecs
+const TRD={view:'idle',st:null,reqs:[],mine:{birds:[]},pick:0,msg:'',msgT:0,panels:[]};
 function tSend(m){if(NET.ws&&NET.room&&NET.room.raw)NET.room.raw(m);}
-const PEC_TRADE_MAX=5000;// regular players can give at most this many Pecs per trade (server.js has the same number)
-function tOffer(){tSend({t:'toffer',birds:TRD.mine.birds,pecs:TRD.mine.pecs});}
+function tOffer(){tSend({t:'toffer',birds:TRD.mine.birds});}
 function tMsg(s,col='#ffe9a8'){TRD.msg=s;TRD.msgC=col;TRD.msgT=T+6;tDirty();}
 function tDirty(){for(const p of TRD.panels)p.dirty=true;}
 function onTradeMsg(m){
  if(m.t==='treq'){if(!TRD.reqs.some(r=>r.from===m.from))TRD.reqs.push({from:m.from,nm:String(m.nm||'Player').slice(0,16)});toast(`${String(m.nm||'Someone').slice(0,16)} wants to trade! Go to the Trading table in the market.`,5,'#7fe0ff');tDirty();}
  else if(m.t==='treqgone'){TRD.reqs=TRD.reqs.filter(r=>r.from!==m.from);tDirty();}
- else if(m.t==='tstate'){const was=TRD.st;TRD.st=m;if(!was){TRD.mine={birds:[],pecs:0};TRD.view='offer';TTS.sel=0;toast(`Trading with ${m.them.nm}.`,3,'#7fe0ff');}if(m.stage==='confirm'&&TRD.view!=='confirm')TRD.view='confirm';if(m.stage==='offer'&&TRD.view==='confirm')TRD.view='offer';tDirty();}
+ else if(m.t==='tstate'){const was=TRD.st;TRD.st=m;if(!was){TRD.mine={birds:[]};TRD.view='offer';TTS.sel=0;toast(`Trading with ${m.them.nm}.`,3,'#7fe0ff');}if(m.stage==='confirm'&&TRD.view!=='confirm')TRD.view='confirm';if(m.stage==='offer'&&TRD.view==='confirm')TRD.view='offer';tDirty();}
  else if(m.t==='tprep'){const ok=canGive(m.give);tSend({t:'tready',ok});if(!ok)tMsg("You don't have everything in your offer anymore.",'#ff9a9a');}
- else if(m.t==='tdone'){const g=m.give||{},r=m.get||{};let fine=canGive(g);if(fine){for(const [id,v] of g.birds||[])birdRemove(id,v);S.pecs=(S.pecs|0)-(g.pecs|0);
-   for(const [id,v] of r.birds||[])if(BY[id]&&tradeable(BY[id]))birdAdd(id,Math.max(0,Math.min(VARS.length-1,v|0)));S.pecs=(S.pecs|0)+Math.max(0,r.pecs|0);save();updPecs();chime();
+ else if(m.t==='tdone'){const g=m.give||{},r=m.get||{};let fine=canGive(g);if(fine){for(const [id,v] of g.birds||[])birdRemove(id,v);
+   for(const [id,v] of r.birds||[])if(BY[id]&&tradeable(BY[id]))birdAdd(id,Math.max(0,Math.min(VARS.length-1,v|0)));save();chime();
    burst(camera.getWorldPosition(new V3()).add(new V3(0,-.3,0)),0x7fe0ff,30,3);toast('Trade complete! New birds are in your stone hedge.',5,'#7dff9a');}
-  TRD.st=null;TRD.view='idle';TRD.mine={birds:[],pecs:0};tMsg(fine?'Trade complete!':'Trade failed.',fine?'#7dff9a':'#ff9a9a');}
- else if(m.t==='tend'){if(TRD.st)toast(String(m.why||'Trade cancelled.'),4,'#ffb3a3');TRD.st=null;TRD.view='idle';TRD.mine={birds:[],pecs:0};tMsg(String(m.why||'Trade cancelled.'),'#ffb3a3');}
+  TRD.st=null;TRD.view='idle';TRD.mine={birds:[]};tMsg(fine?'Trade complete!':'Trade failed.',fine?'#7dff9a':'#ff9a9a');}
+ else if(m.t==='tend'){if(TRD.st)toast(String(m.why||'Trade cancelled.'),4,'#ffb3a3');TRD.st=null;TRD.view='idle';TRD.mine={birds:[]};tMsg(String(m.why||'Trade cancelled.'),'#ffb3a3');}
  else if(m.t==='tmsg')tMsg(String(m.msg||''));}
 function lobbyPeople(){const out=[];for(const [id,a] of NET.peers)out.push({id,nm:(a.base||'Player').slice(0,16)});return out;}
 // ---------- v60 trading table: stand at one end of the table. When someone stands at the other end, the trade starts by itself.
-// Your half of the table has 5 bird slots and a Pecs slot; tap a slot, pick what goes in it from the "Your birds" board beside you.
+// Your half of the table has 5 nests; tap a nest, then pick the bird that goes in it from the "Your birds" board beside you.
 // Thumbs up = I like this deal (both players, then both again to finish). Thumbs down = take back my thumbs up, or clear my side. Walk away = cancel.
 const TTS={s:{'-1':null,'1':null},tab:null,me:0,want:0,outT:0,sel:0,pg:0,halves:{},pick:{},key:'',g:new THREE.Group(),flash:0};
 const TTC={x:THC.x+Math.cos(TH.aT)*TH.dT,z:THC.z+Math.sin(TH.aT)*TH.dT,b:TH.L1,y:TH.L1+.877,L:.8,W:1.3};// v84: the table is in the Trading Hall up in the treehouse (b = floor height)// table centre, top height, half length (x) and width (z) of each half panel
@@ -2398,12 +2399,17 @@ TTS.g.position.set(TTC.x,0,TTC.z);scene.add(TTS.g);
 const ttSeat=sd=>TTS.s[sd>0?'1':'-1'];
 const ttMineSd=()=>{for(const sd of[-1,1]){const q=ttSeat(sd);if(q&&q[0]===NET.myId)return sd;}return 0;};
 // what is on each half right now (my own half uses my live offer so it reacts instantly)
-function ttHalf(sd){const q=ttSeat(sd);if(!q)return null;const t=TTS.tab&&TTS.tab[sd>0?'1':'-1'];const out={id:q[0],nm:q[1],birds:(t&&t.birds)||[],pecs:(t&&t.pecs)|0,acc:!!(t&&t.acc),conf:!!(t&&t.conf)};
- if(q[0]===NET.myId&&TRD.st){const me=TRD.st.me||{};if(TRD.view!=='confirm'){out.birds=TRD.mine.birds;out.pecs=TRD.mine.pecs|0;}out.acc=!!me.acc;out.conf=!!me.conf;}return out;}
+function ttHalf(sd){const q=ttSeat(sd);if(!q)return null;const t=TTS.tab&&TTS.tab[sd>0?'1':'-1'];const out={id:q[0],nm:q[1],birds:(t&&t.birds)||[],acc:!!(t&&t.acc),conf:!!(t&&t.conf)};
+ if(q[0]===NET.myId&&TRD.st){const me=TRD.st.me||{};if(TRD.view!=='confirm')out.birds=TRD.mine.birds;out.acc=!!me.acc;out.conf=!!me.conf;}return out;}
 const ttStage=()=>TRD.st?TRD.st.stage:TTS.tab?TTS.tab.stage:null;
-// slot k (0-2 near row, 3-4 far row birds, 5 = Pecs) -> canvas box
-const TT_SL=k=>{const r=k<3?1:0,c=k%3;return [16+c*275,16+r*184,250,170];};
-const TT_UP=[330,448],TT_DN=[502,448],TT_R=54;
+const TT_NC=k=>k<3?[140+k*276,266]:[278+(k-3)*276,88],TT_NR=74;// middle of nest k on the canvas (0-2 near row, 3-4 far row)
+const TT_UP=[350,440],TT_DN=[482,440],TT_R=46;
+// v131 look: green felt, gold lines, warm wood
+const TTG='#f0c65a';
+function ttFit(x,t,w,f){x.font=`900 ${f}px Nunito,sans-serif`;while(f>12&&x.measureText(t).width>w){f-=2;x.font=`900 ${f}px Nunito,sans-serif`;}}
+function ttWood(x,W,H,r=30){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6b4226');g.addColorStop(.5,'#5a351d');g.addColorStop(1,'#472814');rr(x,0,0,W,H,r,g);x.strokeStyle='rgba(30,14,4,.28)';x.lineWidth=3;for(let i=1;i<9;i++){const y=H*i/9;x.beginPath();x.moveTo(12,y);x.bezierCurveTo(W*.3,y-9*Math.sin(i*2.1),W*.6,y+11*Math.sin(i*1.3),W-12,y);x.stroke();}
+ x.strokeStyle=TTG;x.lineWidth=5;x.beginPath();x.roundRect(9,9,W-18,H-18,r-7);x.stroke();}
+function ttBtn(x,bx,by,w,h,t,on,f=24){rr(x,bx,by+4,w,h,14,'#24120a');rr(x,bx,by,w,h,14,on?'#ffdf85':TTG);x.textAlign='center';x.fillStyle='#3a200e';x.font=`900 ${f}px Nunito,sans-serif`;x.fillText(t,bx+w/2,by+h/2+2);}
 function ttThumb(x,cx,cy,up,on,hv,lit){x.save();x.beginPath();x.arc(cx,cy+6,TT_R,0,PI*2);x.fillStyle=up?'#1d6b2c':'#7a1820';x.fill();
  x.beginPath();x.arc(cx,cy,TT_R,0,PI*2);x.fillStyle=!on?'#56607a':hv?(up?'#6dff8a':'#ff7a7a'):(up?'#2fc44f':'#e0343f');x.fill();x.lineWidth=6;x.strokeStyle=lit?'#ffffff':'rgba(255,255,255,.55)';x.stroke();
  x.translate(cx+2,cy+4);if(!up)x.scale(1,-1);x.fillStyle='#fff';// a thumbs up: fist with the thumb sticking up on the left (flipped for thumbs down)
@@ -2411,63 +2417,62 @@ function ttThumb(x,cx,cy,up,on,hv,lit){x.save();x.beginPath();x.arc(cx,cy+6,TT_R
  x.save();x.translate(-6,-8);x.rotate(-.18);x.beginPath();x.roundRect(-7,-30,15,34,7);x.fill();x.restore();
  x.fillStyle=bg;for(const yy of[0,8,16])x.fillRect(4,yy,18,2.5);x.fillRect(-14,-6,2.5,32);x.restore();}
 function ttDrawHalf(sd,x,bt){const H=ttHalf(sd),mySd=ttMineSd(),mine=mySd===sd&&!!TRD.st,st=ttStage(),lock=st==='confirm'||st==='swap';
- x.clearRect(0,0,832,512);x.textBaseline='middle';
- // slots
- for(let k=0;k<6;k++){const [cx,cy,w,h]=TT_SL(k),pe=k===5,bd=H&&!pe?H.birds[k]:null;let act=null;
-  if(mine&&!lock)act=pe?['tsel',5]:bd?['trem',k]:['tsel',k];
-  const hv=act?bt(cx,cy,w,h,act):false,sel=mine&&TTS.sel===k&&!lock;
-  rr(x,cx,cy,w,h,16,hv?'rgba(120,160,255,.55)':sel?'rgba(90,255,140,.28)':'rgba(20,30,70,.34)');
-  x.lineWidth=sel?10:8;x.strokeStyle=sel?'#5aff8c':'#121a3a';x.beginPath();x.roundRect(cx+4,cy+4,w-8,h-8,14);x.stroke();
+ x.clearRect(0,0,832,512);x.textBaseline='middle';const yes=H&&(H.acc||H.conf);
+ // the felt, with a gold border (green when this side likes the deal)
+ {const g=x.createRadialGradient(416,230,40,416,256,520);g.addColorStop(0,'#1f8a68');g.addColorStop(1,'#0c4636');x.fillStyle=g;x.fillRect(0,0,832,512);
+  x.lineWidth=yes?9:4;x.strokeStyle=yes?'#7dff9a':TTG;x.beginPath();x.roundRect(12,12,808,488,26);x.stroke();x.lineWidth=2;x.strokeStyle='rgba(240,198,90,.45)';x.beginPath();x.roundRect(24,24,784,464,18);x.stroke();
+  // a leafy twirl in the two far corners and a feather each side of the far nests
+  for(const e of[-1,1]){x.save();x.translate(416+e*318,96);x.scale(e,1);x.strokeStyle='rgba(240,198,90,.6)';x.fillStyle='rgba(240,198,90,.5)';x.lineWidth=4;x.beginPath();x.moveTo(-34,52);x.quadraticCurveTo(-6,-6,52,-40);x.stroke();
+   for(let i=0;i<5;i++){const q=i/5,px=-30+q*74,py=44-q*76;for(const f of[-1,1]){x.save();x.translate(px,py);x.rotate(-.8+f*.95);x.beginPath();x.ellipse(15,0,15,6,0,0,PI*2);x.fill();x.restore();}}x.restore();}}
+ // the five nests (the woven rims are real 3D rings on the table)
+ for(let k=0;k<5;k++){const [cx,cy]=TT_NC(k),bd=H?H.birds[k]:null,b=bd&&BY[bd[0]];let act=null;
+  if(mine&&!lock)act=bd?['trem',k]:['tsel',k];
+  const hv=act?bt(cx-88,cy-86,176,188,act):false,sel=mine&&TTS.sel===k&&!lock&&!bd;
+  if(sel||hv||b){x.beginPath();x.arc(cx,cy,TT_NR+(sel||hv?22:15),0,PI*2);x.fillStyle=hv?'rgba(255,240,170,.75)':sel?'#ffe27a':RAR[b.r].c;x.globalAlpha=hv||sel?.95:.55;x.fill();x.globalAlpha=1;}
+  const g=x.createRadialGradient(cx,cy,8,cx,cy,TT_NR);g.addColorStop(0,'#a8763e');g.addColorStop(.7,'#7a4f26');g.addColorStop(1,'#4a2c12');x.fillStyle=g;x.beginPath();x.arc(cx,cy,TT_NR,0,PI*2);x.fill();
+  x.strokeStyle='rgba(255,220,150,.3)';x.lineWidth=3;for(let i=0;i<9;i++){const q=i*.7+k;x.beginPath();x.arc(cx+Math.cos(q)*16,cy+Math.sin(q)*16,38+i%3*8,q,q+1.3);x.stroke();}
   x.textAlign='center';
-  if(pe){const n=H?H.pecs|0:0;x.fillStyle=n?'#ffd23a':'rgba(255,255,255,.35)';x.font='900 46px Nunito,sans-serif';x.fillText('🪙',cx+w/2,cy+62);x.font='900 30px Nunito,sans-serif';x.fillText(n?n.toLocaleString():'Pecs',cx+w/2,cy+124);}
-  else if(bd){const b=BY[bd[0]];if(b){x.fillStyle=RAR[b.r].c;x.font='900 20px Nunito,sans-serif';x.fillText(vname(b,bd[1]).slice(0,18),cx+w/2,cy+h-26);}}
-  else if(mine&&!lock){x.fillStyle='rgba(255,255,255,.4)';x.font='900 60px Nunito,sans-serif';x.fillText('+',cx+w/2,cy+h/2);}}
+  if(b){rr(x,cx-106,cy+80,212,32,12,'rgba(20,10,4,.86)');x.fillStyle=RAR[b.r].c;const t=vname(b,bd[1]);ttFit(x,t,196,24);x.fillText(t,cx,cy+97);}
+  else if(mine&&!lock){x.fillStyle=sel?'#fff3c4':'rgba(255,243,196,.55)';x.font='900 78px Nunito,sans-serif';x.fillText('+',cx,cy+4);}}
  // thumbs + status
- const canUp=mine&&(st==='offer'&&!(H&&H.acc)||st==='confirm'&&!(H&&H.conf)),canDn=mine&&(st==='offer'||st==='confirm');
- ttThumb(x,...TT_UP,true,!!H&&(canUp||H.acc||H.conf),canUp&&bt(TT_UP[0]-TT_R,TT_UP[1]-TT_R,TT_R*2,TT_R*2,['tup']),H&&(H.acc||H.conf));
- ttThumb(x,...TT_DN,false,!!H&&canDn,canDn&&bt(TT_DN[0]-TT_R,TT_DN[1]-TT_R,TT_R*2,TT_R*2,['tdn']),false);
- const line=(t,c,xx,al='left',fs=26)=>{x.textAlign=al;x.fillStyle=c;x.font=`900 ${fs}px Nunito,sans-serif`;x.fillText(t,xx,448);};
- if(!H){line('Stand here',  '#ffffff',16);line('to trade',  '#ffffff',816,'right');}
- else if(!st){line((H.nm||'Player').slice(0,12),'#ffffff',16);line(mine||mySd===sd?'Waiting for a trader...':'is waiting',  '#c9d3e8',816,'right',22);}
- else{line((H.nm||'Player').slice(0,12),'#ffffff',16,'left',24);
-  if(st==='swap')line('Trading...','#7fe0ff',816,'right');
-  else if(st==='confirm')line(H.conf?'✓ Done!':'Thumbs up to finish','#7dff9a',816,'right',H.conf?28:20);
-  else line(H.acc?'✓ Likes the deal':'Not yet',H.acc?'#7dff9a':'#c9d3e8',816,'right',H.acc?24:24);}}
+ const say=(t,c,l,w,f)=>{x.textAlign='center';x.fillStyle=c;ttFit(x,t,w,f);x.fillText(t,l+w/2,442);};
+ if(!H){rr(x,196,404,440,72,24,'rgba(6,30,22,.6)');say('Stand here to trade','#fff3c4',206,420,38);return;}
+ rr(x,38,408,240,64,20,'rgba(6,30,22,.6)');say(H.nm||'Player','#ffffff',50,216,32);
+ if(!st){rr(x,300,408,494,64,20,'rgba(6,30,22,.6)');say('Waiting for a trader...','#fff3c4',316,462,30);return;}
+ const canUp=mine&&(st==='offer'&&!H.acc||st==='confirm'&&!H.conf),canDn=mine&&(st==='offer'||st==='confirm');
+ ttThumb(x,...TT_UP,true,canUp||yes,canUp&&bt(TT_UP[0]-TT_R,TT_UP[1]-TT_R,TT_R*2,TT_R*2,['tup']),yes);
+ ttThumb(x,...TT_DN,false,canDn,canDn&&bt(TT_DN[0]-TT_R,TT_DN[1]-TT_R,TT_R*2,TT_R*2,['tdn']),false);
+ rr(x,554,408,240,64,20,'rgba(6,30,22,.6)');const [t,c]=st==='swap'?['Trading...','#9fe8ff']:st==='confirm'?(H.conf?['✓ Done!','#7dff9a']:['Thumbs up again','#ffe27a']):H.acc?['✓ Likes the deal','#7dff9a']:['Not yet','#d6e8de'];say(t,c,564,220,30);}
 function ttPress(a){const k=a[0],st=ttStage();sfx(800,.04,'square',.03);if(!TRD.st)return;
  if(k==='tsel'){TTS.sel=a[1];TTS.pg=0;sfx(660,.08,'sine',.05,1.4);}
  else if(k==='trem'){if(TRD.view==='confirm')return;TRD.mine.birds.splice(a[1],1);tOffer();TTS.sel=Math.min(a[1],TRD.mine.birds.length);}
  else if(k==='tup'){if(!canGive(TRD.mine)){tMsg("You can't give that offer.",'#ff9a9a');return;}tSend({t:st==='confirm'?'tconf':'tacc'});sfx(880,.1,'triangle',.06,1.5);}
  else if(k==='tdn'){const me=TRD.st.me||{};if(st==='confirm'||me.acc){TRD.view='offer';tOffer();tMsg('You took back your thumbs up.','#ffb3a3');}
-  else if(TRD.mine.birds.length||TRD.mine.pecs){TRD.mine={birds:[],pecs:0};tOffer();tMsg('Your side is cleared.','#ffb3a3');}sfx(300,.12,'triangle',.06,.6);}
+  else if(TRD.mine.birds.length){TRD.mine={birds:[]};tOffer();tMsg('Your side is cleared.','#ffb3a3');}sfx(300,.12,'triangle',.06,.6);}
  ttDirty();}
 function ttDirty(){for(const p of TRD.panels)p.dirty=true;}
-// "Your birds" board beside each end: pick what goes into the selected slot, and set Pecs
-function ttDrawPick(sd,x,bt){rr(x,0,0,768,512,26,'rgba(20,28,60,.95)');x.strokeStyle='#5f86f2';x.lineWidth=6;x.beginPath();x.roundRect(4,4,760,504,24);x.stroke();x.textBaseline='middle';
- const msg=t=>{x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 28px Nunito,sans-serif';t.split('\n').forEach((l,i)=>x.fillText(l,384,200+i*42));};
- x.textAlign='left';x.fillStyle='#9fd0ff';x.font='900 34px Nunito,sans-serif';x.fillText('Your birds',24,40);
- x.textAlign='right';x.fillStyle='#ffd23a';x.font='800 26px Nunito,sans-serif';x.fillText(`🪙 ${S.infP?'∞':(S.pecs|0).toLocaleString()}`,744,40);
- if(TRD.msg&&T<TRD.msgT){x.textAlign='center';x.fillStyle=TRD.msgC||'#ffe9a8';x.font='800 22px Nunito,sans-serif';x.fillText(TRD.msg.slice(0,54),384,488);}
+// "Your birds" board beside each end: pick the bird that goes into the selected nest
+function ttDrawPick(sd,x,bt){ttWood(x,768,512);rr(x,24,74,720,344,20,'#0f4a39');x.strokeStyle='rgba(20,8,2,.55)';x.lineWidth=4;x.beginPath();x.roundRect(24,74,720,344,20);x.stroke();x.textBaseline='middle';
+ const msg=t=>{x.textAlign='center';x.fillStyle='#fff3c4';x.font='800 32px Nunito,sans-serif';const L=t.split('\n');L.forEach((l,i)=>x.fillText(l,384,250+(i-(L.length-1)/2)*46));};
+ x.textAlign='left';x.fillStyle=TTG;x.font='900 38px Nunito,sans-serif';x.fillText('Your birds',36,46);
+ const note=TRD.msg&&T<TRD.msgT;
+ if(note){x.textAlign='center';x.fillStyle=TRD.msgC||'#ffe9a8';ttFit(x,TRD.msg,680,24);x.fillText(TRD.msg,384,486);}
  if(!NET.ws)return msg('Trading works when you play\non the Peiro website.');
  if(ttMineSd()!==sd)return msg('Stand at this end of the table\nto trade.');
  if(!TRD.st)return msg('Waiting for someone to stand\nat the other end of the table...');
- if(TRD.view==='confirm'||ttStage()!=='offer')return msg('You both gave a thumbs up!\nCheck the table, then thumbs up\nagain to finish (thumbs down to change).');
- if(TTS.sel===5){x.textAlign='left';x.fillStyle='#ffd23a';x.font='800 26px Nunito,sans-serif';x.fillText(`Pecs on the table: ${(TRD.mine.pecs|0).toLocaleString()}`,24,96);
-  const B=(bx,by,t,a,c='#2a3a6c')=>{const h=bt(bx,by,160,70,a);rr(x,bx,by,160,70,14,h?'#4a6290':c);x.textAlign='center';x.fillStyle='#fff';x.font='800 30px Nunito,sans-serif';x.fillText(t,bx+80,by+36);};
-  B(24,130,'+10',['pec',10]);B(208,130,'+100',['pec',100]);B(392,130,'+1,000',['pec',1000]);B(576,130,'All',['pec',1e9]);
-  B(24,220,'-10',['pec',-10]);B(208,220,'-100',['pec',-100]);B(392,220,'-1,000',['pec',-1000]);B(576,220,'Clear',['pec',-1e9],'#7a2a34');
-  const h=bt(24,330,352,80,['tsel',0]);rr(x,24,330,352,80,14,h?'#4a6290':'#2a3a6c');x.textAlign='center';x.fillStyle='#fff';x.font='800 26px Nunito,sans-serif';x.fillText('← Back to birds',200,370);return;}
+ if(TRD.view==='confirm'||ttStage()!=='offer')return msg('You both gave a thumbs up!\nLook at the table, then thumbs up\nagain to finish. Thumbs down to change.');
  const full=TRD.mine.birds.length>=5;
- x.textAlign='left';x.fillStyle='#7dff9a';x.font='800 22px Nunito,sans-serif';x.fillText(full?'All 5 bird slots are full. Tap a bird on the table to take it back.':'Tap a bird to put it on the table',24,86);
+ x.textAlign='right';x.fillStyle='#fff3c4';x.font='800 22px Nunito,sans-serif';x.fillText(full?'All 5 nests are full. Tap a nest to take a bird back.':'Tap a bird to put it in a nest',732,48);
  const L=myBirdList().filter(([id,v,n])=>TRD.mine.birds.filter(q=>q[0]===id&&q[1]===v).length<n),per=10,pages=Math.max(1,Math.ceil(L.length/per));TTS.pg=Math.min(TTS.pg,pages-1);
- L.slice(TTS.pg*per,TTS.pg*per+per).forEach(([id,v,n],k)=>{const cx=24+(k%5)*146,cy=108+Math.floor(k/5)*156,b=BY[id];const h=!full?bt(cx,cy,136,146,['add',id,v]):false;rr(x,cx,cy,136,146,14,h?'#4a6290':'#2a3a6c');
-  x.drawImage(icon(id,v).c,cx+22,cy+4,92,92);x.textAlign='center';x.fillStyle='#fff';x.font='800 15px Nunito,sans-serif';x.fillText(vname(b,v).slice(0,15),cx+68,cy+108);x.fillStyle=RAR[b.r].c;x.font='800 14px Nunito,sans-serif';x.fillText(RAR[b.r].n+(n>1?' x'+n:''),cx+68,cy+128);});
- if(!L.length){x.textAlign='center';x.fillStyle='#c9d3e8';x.font='700 24px Nunito,sans-serif';x.fillText('No more birds you can trade.',384,260);}
- const B=(bx,t,a)=>{const h=bt(bx,428,110,46,a);rr(x,bx,428,110,46,12,h?'#4a6290':'#2a3a6c');x.textAlign='center';x.fillStyle='#fff';x.font='800 24px Nunito,sans-serif';x.fillText(t,bx+55,452);};
- B(24,'🪙 Pecs',['tsel',5]);if(pages>1){B(520,'<',['tpg',-1]);B(634,'>',['tpg',1]);x.textAlign='right';x.fillStyle='#8f9bb8';x.font='700 20px Nunito,sans-serif';x.fillText(`${TTS.pg+1}/${pages}`,508,452);}}
+ L.slice(TTS.pg*per,TTS.pg*per+per).forEach(([id,v,n],k)=>{const cx=36+(k%5)*140,cy=86+Math.floor(k/5)*162,b=BY[id];const h=!full?bt(cx,cy,134,154,['add',id,v]):false,left=n-TRD.mine.birds.filter(q=>q[0]===id&&q[1]===v).length;
+  rr(x,cx,cy,134,154,16,h?'#ffe9b0':'#f1dfba');x.strokeStyle=RAR[b.r].c;x.lineWidth=h?7:5;x.beginPath();x.roundRect(cx+3,cy+3,128,148,13);x.stroke();
+  x.drawImage(icon(id,v).c,cx+20,cy+6,94,94);x.textAlign='center';x.fillStyle='#3a200e';ttFit(x,vname(b,v),120,18);x.fillText(vname(b,v),cx+67,cy+110);rr(x,cx+12,cy+122,110,22,11,'#3a200e');x.fillStyle=RAR[b.r].c;x.font='900 15px Nunito,sans-serif';x.fillText(RAR[b.r].n,cx+67,cy+134);
+  if(left>1){x.beginPath();x.arc(cx+112,cy+24,19,0,PI*2);x.fillStyle='#c8402e';x.fill();x.fillStyle='#fff';x.font='900 18px Nunito,sans-serif';x.fillText('x'+left,cx+112,cy+25);}});
+ if(!L.length)msg('No more birds you can trade.');
+ if(pages>1){ttBtn(x,520,428,64,42,'<',bt(520,424,64,50,['tpg',-1]),30);ttBtn(x,680,428,64,42,'>',bt(680,424,64,50,['tpg',1]),30);x.textAlign='center';x.fillStyle='#fff3c4';x.font='800 22px Nunito,sans-serif';x.fillText(`${TTS.pg+1} / ${pages}`,632,450);}
+ x.textAlign='left';x.fillStyle='#e2c79a';x.font='800 20px Nunito,sans-serif';x.fillText('Birds only. Pecs can\'t be traded.',36,450);}
 function ttPickPress(a){const k=a[0];sfx(800,.04,'square',.03);if(!TRD.st||TRD.view==='confirm')return;
  if(k==='tpg'){TTS.pg=Math.max(0,TTS.pg+a[1]);}
- else if(k==='tsel'){TTS.sel=a[1];}
- else if(k==='pec'){const have=S.infP?1e7:(S.pecs|0),max=admRank()?have:Math.min(have,PEC_TRADE_MAX);if(max<have&&(TRD.mine.pecs|0)+a[1]>max)tMsg('Players can give up to 5,000 Pecs at a time.','#ffb3a3');TRD.mine.pecs=Math.max(0,Math.min(max,(TRD.mine.pecs|0)+a[1]));tOffer();}
  else if(k==='add'){if(TRD.mine.birds.length>=5)return;if(TRD.mine.birds.length+1>=totalBirds()){tMsg('You have to keep at least one bird.','#ff9a9a');return;}
   const at=Math.max(0,Math.min(TRD.mine.birds.length,TTS.sel<5?TTS.sel:TRD.mine.birds.length));TRD.mine.birds.splice(at,0,[a[1],a[2]]);tOffer();TTS.sel=Math.min(4,TRD.mine.birds.length);sfx(660,.12,'sine',.06,1.5);}
  ttDirty();}
@@ -2475,27 +2480,28 @@ function ttPickPress(a){const k=a[0];sfx(800,.04,'square',.03);if(!TRD.st||TRD.v
 {for(const sd of[-1,1]){const p=uiPanel({W:TTC.W,H:TTC.L,cw:832,ch:512,draw:(x,bt)=>ttDrawHalf(sd,x,bt),press:ttPress});
   p.pn.position.set(TTC.x+sd*.45,TTC.y,TTC.z);p.pn.rotation.set(-PI/2,sd*PI/2,0,'YXZ');p.pn.material.depthWrite=false;p.pn.renderOrder=2;scene.add(p.pn);TRD.panels.push(p);TTS.halves[sd]=p;
   const q=uiPanel({W:.84,H:.56,cw:768,ch:512,draw:(x,bt)=>ttDrawPick(sd,x,bt),press:ttPickPress});q.pn.position.set(TTC.x+sd*1.22,TTC.b+1.22,TTC.z-sd*1.12);q.pn.lookAt(TTC.x+sd*2.1,TTC.b+1.22,TTC.z-sd*.1);scene.add(q.pn);TRD.panels.push(q);TTS.pick[sd]=q;
-  // a little stone post under each pick board
-  const post=new THREE.Group();post.position.copy(q.pn.position);post.position.y=TTC.b;post.rotation.copy(q.pn.rotation);post.userData.nocol=1;scene.add(post);
-  P(GB,mat(0x3a58c0),[.12,.9,.12],[0,.45,-.04],post);SOLM.push(solCyl(post.position.x,post.position.z,.08,TTC.b,TTC.b+1.5));P(GB,mat(0x4a6fe0),[.9,.62,.05],[0,1.22,-.035],post);}
+  // a carved wooden stand under each pick board, with a gold egg on the back
+  const post=new THREE.Group();post.position.copy(q.pn.position);post.position.y=TTC.b;post.rotation.copy(q.pn.rotation);post.userData.nocol=1;scene.add(post);const wd=mat(0x6b4226),dw=mat(0x452814),gd=mat(0xe8b84a);
+  P(GY,wd,[.05,.94,.05],[0,.5,-.05],post);P(GY,dw,[.2,.07,.2],[0,.09,-.05],post);P(GY,gd,[.13,.04,.13],[0,.145,-.05],post);P(GY,gd,[.075,.05,.075],[0,.84,-.05],post);SOLM.push(solCyl(post.position.x,post.position.z,.08,TTC.b,TTC.b+1.5));
+  P(GB,wd,[.92,.64,.05],[0,1.22,-.035],post);for(const e of[-1,1]){P(GB,dw,[.05,.7,.075],[e*.455,1.22,-.03],post);P(GB,dw,[.96,.05,.075],[0,1.22+e*.315,-.03],post);for(const f of[-1,1])P(GS,gd,[.04,.04,.04],[e*.455,1.22+f*.315,-.02],post);}
+  P(GS,gd,[.12,.16,.025],[0,1.21,-.065],post);P(GS,mat(0xfff3d6),[.095,.132,.03],[0,1.21,-.068],post);}
  const sg=uiPanel({W:1.7,H:.5,cw:680,ch:200,draw:ttDrawSign,press:()=>{}});TTS.sign=sg;TRD.panels.push(sg);
  const sgB=new THREE.Group();sgB.position.set(TTC.x,TTC.b+3.05,TTC.z);scene.add(sgB);sg.pn.rotation.y=PI/2;sg.pn.position.x=.03;sgB.add(sg.pn);
  const sg2=new THREE.Mesh(sg.pn.geometry,sg.pn.material);sg2.rotation.y=-PI/2;sg2.position.x=-.03;sgB.add(sg2);
- P(GB,mat(0x2c3f8a),[.05,.58,1.8],[0,0,0],sgB);for(const sz of[-1,1])P(GY,mat(0x2c5a5a),[.035,2.2,.035],[0,1.38,sz*.5],sgB);
+ P(GB,mat(0x452814),[.05,.6,1.84],[0,0,0],sgB);for(const sz of[-1,1]){P(GY,mat(0xc9a46a),[.022,2.2,.022],[0,1.38,sz*.6],sgB);P(GS,mat(0xe8b84a),[.05,.05,.05],[0,.31,sz*.6],sgB);for(const f of[-1,1])P(GS,mat(0xe8b84a),[.05,.045,.045],[0,f*.29,sz*.91],sgB);}
  setInterval(()=>{if(TRD.msg&&T>TRD.msgT)TRD.msg='';ttDirty();},1500);}
-function ttDrawSign(x){rr(x,0,0,680,200,24,'#1d2a5e');x.strokeStyle='#ffd23a';x.lineWidth=6;x.beginPath();x.roundRect(4,4,672,192,22);x.stroke();x.textBaseline='middle';x.textAlign='center';
- x.fillStyle='#ffd23a';x.font='900 58px Nunito,sans-serif';x.fillText('TRADING!',340,62);
+function ttDrawSign(x){ttWood(x,680,200,24);x.textBaseline='middle';x.textAlign='center';
+ x.font='900 62px Nunito,sans-serif';x.fillStyle='#2a1408';x.fillText('Trading Table',340,66);x.fillStyle=TTG;x.fillText('Trading Table',340,62);
  const a=ttSeat(-1),b=ttSeat(1),st=ttStage();x.font='800 30px Nunito,sans-serif';x.fillStyle='#ffffff';
- let t=!NET.ws?'Play on the website to trade':!a&&!b?'Stand at an end to trade':a&&b?`${a[1]}  ⇄  ${b[1]}`:`${(a||b)[1]} is waiting for a trader`;x.fillText(t.slice(0,34),340,128);
- x.font='700 22px Nunito,sans-serif';x.fillStyle='#9fd0ff';x.fillText(st==='confirm'?'Both said yes! Thumbs up again to finish':st==='offer'?'Put birds in your slots, then thumbs up 👍':'Walk away to cancel a trade',340,170);}
-// birds standing in the slots (and a little coin pile on the Pecs slot)
-function ttSlotW(sd,k){const [cx,cy,w,h]=TT_SL(k),lx=((cx+w/2)/832-.5)*TTC.W,ly=(.5-(cy+h/2)/512)*TTC.L;return new V3(sd*.45-sd*ly,TTC.y,-sd*lx);}
-function ttBuild(){const hs={'-1':ttHalf(-1),'1':ttHalf(1)},key=JSON.stringify([hs['-1']&&[hs['-1'].birds,hs['-1'].pecs],hs['1']&&[hs['1'].birds,hs['1'].pecs]]);if(key===TTS.key)return;TTS.key=key;
+ let t=!NET.ws?'Play on the website to trade':!a&&!b?'Stand at an end to trade':a&&b?`${a[1]}  ⇄  ${b[1]}`:`${(a||b)[1]} is waiting for a trader`;ttFit(x,t,610,30);x.fillText(t,340,124);
+ x.font='700 22px Nunito,sans-serif';x.fillStyle='#f3dcae';x.fillText(st==='confirm'?'Both said yes! Thumbs up again to finish':st==='offer'?'Put birds in your nests, then thumbs up 👍':'Walk away to cancel a trade',340,170);}
+// birds standing in the nests
+function ttSlotW(sd,k){const [cx,cy]=TT_NC(k),lx=(cx/832-.5)*TTC.W,ly=(.5-cy/512)*TTC.L;return new V3(sd*.45-sd*ly,TTC.y,-sd*lx);}
+function ttBuild(){const hs={'-1':ttHalf(-1),'1':ttHalf(1)},key=JSON.stringify([hs['-1']&&hs['-1'].birds,hs['1']&&hs['1'].birds]);if(key===TTS.key)return;TTS.key=key;
  while(TTS.g.children.length)TTS.g.remove(TTS.g.children[0]);
  for(const sd of[-1,1]){const H=hs[sd];if(!H)continue;
-  H.birds.slice(0,5).forEach(([id,v],k)=>{const b=BY[id];if(!b)return;const m=makeBirdJ(b,v);m.scale.setScalar(.17);m.position.copy(ttSlotW(sd,k));m.position.x+=sd*.1;m.rotation.y=-sd*PI/2;m.userData.k=k;m.userData.y0=m.position.y;m.traverse(o=>{o.raycast=()=>{};});TTS.g.add(m);
-   burst(TTS.g.position.clone().add(m.position),parseInt(RAR[b.r].c.slice(1),16),4,1.2);});
-  if(H.pecs>0){const c=ttSlotW(sd,5),n=Math.min(6,1+Math.floor(Math.log10(H.pecs)));for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.014,14),mat(0xffd23a,0x604000));m.position.set(c.x+(i%2)*.03,TTC.y+.01+i*.015,c.z+(i%3)*.02);m.raycast=()=>{};TTS.g.add(m);}}}}
+  H.birds.slice(0,5).forEach(([id,v],k)=>{const b=BY[id];if(!b)return;const m=makeBirdJ(b,v);m.scale.setScalar(.15);m.position.copy(ttSlotW(sd,k));m.rotation.y=-sd*PI/2;m.userData.k=k;m.userData.y0=m.position.y;m.traverse(o=>{o.raycast=()=>{};});TTS.g.add(m);
+   burst(TTS.g.position.clone().add(m.position),parseInt(RAR[b.r].c.slice(1),16),4,1.2);});}}
 // which end am I standing at? tell the server when it changes (with a little wait before leaving, so small steps don't cancel)
 function ttSeatCheck(){if(!(NET.ws&&NET.room&&NET.room.raw))return;const dx=feet.x-TTC.x,dz=feet.z-TTC.z,ok=Math.abs(feet.y-TTC.b)<1.2&&!(RIDE.on&&RIDE.fly)&&running;
  const sd=dx>0?1:-1,inZ=ok&&Math.abs(dx)>.8&&Math.abs(dx)<2.4&&Math.abs(dz)<1.2,stay=ok&&Math.abs(dx)>.5&&Math.abs(dx)<3.2&&Math.abs(dz)<1.8;
@@ -5120,7 +5126,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=130;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=131;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -8783,10 +8789,31 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
  TH.deco={bench,barrel,crate,perch,bigEgg};
  // ---- the Trading Hall: a big round wooden hall on level 1, roofed, with perches round the table ----
  {const [hx,,hz]=at(TH.aT,TH.dT),y=TH.L1,rT=TH.rT,back=TH.aT+PI;roundFloor(hx,hz,y,rT);
-  // the trading table itself (the same chunky blue stone table as before) on a round inlaid rug
-  {const tx=TTC.x-C.x,tz=TTC.z-C.z;put('plain',new THREE.CylinderGeometry(4.2,4.2,.04,32),0x7a2a2a,[tx,y+.02,tz],[1,1,1],null,{jit:0});put('plain',new THREE.CylinderGeometry(3.7,3.7,.05,32),0xd8b04a,[tx,y+.03,tz],[1,1,1],null,{jit:0});put('plain',new THREE.CylinderGeometry(3.4,3.4,.06,32),0x2a3f8a,[tx,y+.035,tz],[1,1,1],null,{jit:0});
-   const b1=0x4a6fe0,b2=0x3a58c0,b3=0x5f86f2,dk=0x2c3f8a;put('plain',GB,b2,[tx,y+.31,tz],[1.46,.62,1.1]);put('plain',GB,b1,[tx,y+.66,tz],[1.66,.1,1.3]);put('plain',GB,b3,[tx,y+.79,tz],[1.84,.16,1.5]);
-   for(const ax of[-1,1])for(const az of[-1,1]){put('plain',GD,b2,[tx+ax*.7,y+.14,tz+az*.5],[.26,.3,.26],[ax,az,0]);put('plain',GB,dk,[tx+ax*.87,y+.79,tz+az*.7],[.1,.16,.1],[0,PI/4,0]);}put('plain',GB,0xf3ead8,[tx,y+.876,tz],[.05,.012,1.44]);
+  // v131 (Kyle: make the trading table look nice): a walnut table on a carved trunk, green felt, gold trim, ten woven nests, on a navy and gold star rug
+  {const tx=TTC.x-C.x,tz=TTC.z-C.z;for(let i=0;i<624;i++)R(0,1);/* the old table used this many random numbers */h.shade(seeded(131));
+   const WN=0x7a4a2a,WN2=0x5c351c,WDK=0x3d2212,GO=0xf0bf4c,CR=0xf3e2bc,J={jit:.03},J0={jit:0},disc=(rr,h,c,n=48)=>put('plain',new THREE.CylinderGeometry(rr,rr,h,n),c,[tx,y+h/2,tz],[1,1,1],null,J0);
+   // rug
+   disc(4.2,.03,GO);disc(4.1,.042,0x182852);disc(3.5,.054,GO);disc(3.42,.066,0x22386e);
+   for(let k=0;k<24;k++){const q=k/24*PI*2;put('plain',GB,k%2?CR:GO,[tx+Math.cos(q)*3.8,y+.04,tz+Math.sin(q)*3.8],k%2?[.17,.03,.17]:[.26,.03,.26],[0,PI/4-q,0],J0);}
+   {const star=(n,r0,r1,h,c,o)=>{const S2=new THREE.Shape();for(let i=0;i<n*2;i++){const q=o+i/n*PI,d=i%2?r0:r1;S2[i?'lineTo':'moveTo'](Math.cos(q)*d,Math.sin(q)*d);}put('plain',new THREE.ShapeGeometry(S2),c,[tx,y+h,tz],[1,1,1],[-PI/2,0,0],J0);};star(8,1.75,3.3,.074,GO,0);star(8,1.69,3.18,.082,0x182852,0);star(8,1.35,2.5,.09,0x2f5096,PI/8);}
+   // where to stand: a gold ring with two bird footprints at each end
+   for(const e of[-1,1]){const px=tx+e*1.55;for(const [rr,h,c] of[[.46,.098,GO],[.41,.106,0x14544a]])put('plain',new THREE.CylinderGeometry(rr,rr,h,28),c,[px,y+h/2,tz],[1,1,1],null,J0);
+    for(const f of[-1,1])for(const t of[-.55,0,.55])put('plain',GB,CR,[px-e*Math.cos(t)*.09+e*.06,y+.106,tz+f*.15+Math.sin(t)*.09],[.19,.014,.035],[0,e*t,0],J0);}
+   // carved trunk foot: a waist with a gold band, spreading into four roots
+   {const pf=[[.6,0],[.52,.06],[.4,.16],[.32,.3],[.31,.42],[.37,.55],[.52,.66],[.66,.72]].map(p=>new THREE.Vector2(...p));put('wood',new THREE.LatheGeometry(pf,14),WN2,[tx,y+.03,tz],[1.12,1,.92],null,{jit:.05,us:.8,vs:1.2});
+    put('plain',new THREE.CylinderGeometry(.345,.345,.05,16),GO,[tx,y+.39,tz],[1.12,1,.92],null,J);
+    for(const ax of[-1,1])for(const az of[-1,1]){const p=(a,h)=>[tx+ax*a*.92,y+h,tz+az*a*.72];seg('wood',GY,WN2,p(.28,.36),p(.6,.16),.1,.1);seg('wood',GY,WN2,p(.57,.18),p(.84,.09),.095,.085);put('plain',GS,GO,p(.86,.09),[.075,.06,.075],null,J);}}
+   // table top: rounded slab, gold band, felt bed, raised rim
+   const rrs=(w,d,q)=>{const S2=new THREE.Shape(),a=w/2,b=d/2;S2.moveTo(-a+q,-b);S2.lineTo(a-q,-b);S2.quadraticCurveTo(a,-b,a,-b+q);S2.lineTo(a,b-q);S2.quadraticCurveTo(a,b,a-q,b);S2.lineTo(-a+q,b);S2.quadraticCurveTo(-a,b,-a,b-q);S2.lineTo(-a,-b+q);S2.quadraticCurveTo(-a,-b,-a+q,-b);return S2;};
+   const slab=(key,sh,h,c,y0,bv,o)=>put(key,new THREE.ExtrudeGeometry(sh,{depth:h-bv*2,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:2,curveSegments:5}),c,[tx,y+y0+bv,tz],[1,1,1],[-PI/2,0,0],o);
+   slab('wood',rrs(1.62,1.24,.14),.07,WDK,.7,.02,J);slab('wood',rrs(1.92,1.52,.16),.085,WN,.755,.025,J);slab('plain',rrs(1.95,1.55,.17),.022,GO,.79,0,J0);slab('plain',rrs(1.74,1.34,.03),.03,0x0c4636,.842,0,J0);
+   {const f=rrs(1.92,1.52,.16);f.holes.push(rrs(1.7,1.3,.02));slab('wood',f,.066,WN,.835,.012,J);const g=rrs(1.73,1.33,.03);g.holes.push(rrs(1.7,1.3,.02));slab('plain',g,.064,GO,.84,0,J0);}
+   // gold rail across the middle with a jewel egg, and gold studs on the corners
+   put('plain',GB,GO,[tx,y+.878,tz],[.075,.022,1.3],null,J0);put('plain',GB,WDK,[tx,y+.884,tz],[.045,.022,1.26],null,J0);put('plain',GS,GO,[tx,y+.89,tz],[.075,.022,.095],null,J);put('plain',GS,0x5ff0c8,[tx,y+.9,tz],[.045,.03,.06],null,{jit:.12});for(const e of[-1,1])put('plain',GS,GO,[tx,y+.892,tz+e*.42],[.03,.016,.03],null,J);
+   for(const ax of[-1,1])for(const az of[-1,1])put('plain',GS,GO,[tx+ax*.875,y+.898,tz+az*.675],[.034,.02,.034],null,J);
+   // the woven rims of the nests (same spots as the ones painted on the felt)
+   for(const sd of[-1,1])for(let k=0;k<5;k++){const w=ttSlotW(sd,k),nx=tx+w.x,nz=tz+w.z;for(const [rr,t,h,c,tl] of[[.118,.016,.007,0x6b4422,0],[.112,.011,.02,0xb98a4e,.05],[.121,.009,.017,0xd8b070,-.06]])put('plain',new THREE.TorusGeometry(rr,t,4,16),c,[nx,TTC.y+h,nz],[1,1,1],[PI/2+tl,tl*.7,k*.7],{jit:.16});}
+   h.shade();
    SOLM.push(solBox(TTC.x,TTC.z,.92,.75,0,y,y+.95));
    for(let k=0;k<4;k++){const q=PI/4+k*PI/2,[lx,lz]=[tx+Math.cos(q)*4.6,tz+Math.sin(q)*4.6];put('wood',GY,DK,[lx,y+1.1,lz],[.1,2.2,.1]);lantern(lx,y+2.35,lz,0);cyl(lx,lz,.12,y,y+2.3);}}
   // roof on 8 big posts: a cone of planks with leaves on top
