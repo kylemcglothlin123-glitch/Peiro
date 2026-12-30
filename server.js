@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 130;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 131;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -121,7 +121,6 @@ function addOrder(c, o) {
 // owners and mods gave them (owner panel or trading table). Pecs from other players are not excused. That record is also kept in the player's save as a signed pass, so it survives restarts like the OG list.
 const PEC_LIMIT = 10000;      // reported when Pecs, minus bought and staff-given Pecs, is more than this
 const PEC_AGAIN = 10000;      // after a report is cleared, they need this many more before they are reported again
-const PEC_TRADE_MAX = 5000;   // the most Pecs a regular player can put in one trade (index.html has the same number)
 const ORDER_PECS = { b0: 400, b1: 1000, b2: 2200, b3: 5000 };
 const pecTok = (did, b, g) => roleTok(did, 'pecs:' + b + ':' + g);
 const pecLedger = did => { if (!MOD.pecs) MOD.pecs = {}; return Object.hasOwn(MOD.pecs, did) ? MOD.pecs[did] : { b: 0, g: 0 }; };
@@ -534,7 +533,7 @@ function tabSeat(c, sd) {
     else { T[String(sd)] = c; c.tsd = sd; c.tlobby = c.lobby; } }
   tabSync(c.lobby); tabTry(c.lobby);
 }
-const emptyOffer = () => ({ birds: [], pecs: 0 });
+const emptyOffer = () => ({ birds: [] });   // v131: birds only, Pecs can't be traded (anything a game sends about Pecs is ignored)
 const NO_TRADE = new Set(['skycrown', 'mooncrown', 'modhawk', 'ograven']);  // owner, mod and OG birds can never be traded
 function cleanOffer(m) {
   if (!Array.isArray(m.birds) || m.birds.length > 5) return null;
@@ -544,9 +543,7 @@ function cleanOffer(m) {
     if (NO_TRADE.has(b[0])) return null;
     birds.push([b[0], b[1]]);
   }
-  const pecs = Number.isInteger(m.pecs) && m.pecs >= 0 && m.pecs <= 1e7 ? m.pecs : null;
-  if (pecs === null) return null;
-  return { birds, pecs };
+  return { birds };
 }
 function tradeSync(tr) {
   for (const [me, th] of [[tr.a, tr.b], [tr.b, tr.a]]) send(me, { t: 'tstate', stage: tr.stage,
@@ -601,8 +598,6 @@ function tradeMsg(c, m) {
     if (![...tr.ready.values()].every(Boolean)) return tradeEnd(tr, 'Trade cancelled: someone no longer had everything they offered.');
     const A = tr.off.get(tr.a), B = tr.off.get(tr.b);
     tr.a.trade = tr.b.trade = null;
-    if (rankOf(tr.a) > 0) pecGiven(tr.b, A.pecs); else AC.pecsOk(tr.b, A.pecs);
-    if (rankOf(tr.b) > 0) pecGiven(tr.a, B.pecs); else AC.pecsOk(tr.a, B.pecs);
     send(tr.a, { t: 'tdone', give: A, get: B });
     send(tr.b, { t: 'tdone', give: B, get: A });
     tabAfter(tr);
@@ -610,14 +605,12 @@ function tradeMsg(c, m) {
   }
   if (m.t === 'toffer') {
     const o = cleanOffer(m); if (!o) return;
-    if (o.pecs > PEC_TRADE_MAX && !rankOf(c)) { o.pecs = PEC_TRADE_MAX; send(c, { t: 'tmsg', msg: 'Players can give up to 5,000 Pecs at a time.' }); }
-    if (o.pecs && AC.pecsLocked(c)) { o.pecs = 0; send(c, { t: 'tmsg', msg: 'Your Pecs are being checked by the owner. You can still trade birds.' }); }
     tr.off.set(c, o); tr.acc.clear(); tr.conf.clear(); tr.stage = 'offer';
     return tradeSync(tr);
   }
   if (m.t === 'tacc' && tr.stage === 'offer') {
     const A = tr.off.get(tr.a), B = tr.off.get(tr.b);
-    if (!A.birds.length && !B.birds.length && !A.pecs && !B.pecs) return send(c, { t: 'tmsg', msg: 'Put something in the trade first.' });
+    if (!A.birds.length && !B.birds.length) return send(c, { t: 'tmsg', msg: 'Put a bird in the trade first.' });
     tr.acc.add(c);
     if (tr.acc.size === 2) tr.stage = 'confirm';
     return tradeSync(tr);
