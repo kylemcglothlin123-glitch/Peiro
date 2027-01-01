@@ -2740,7 +2740,7 @@ setInterval(()=>{LRB.dirty=true;if(LR.html)uiDraw(LRP);else if(LR.vr)LRP.dirty=t
  if(LR.vr&&LRP.pn.position.distanceTo(camera.getWorldPosition(tmp3))>6)lrClose();
  if(!running||paused||TL.on)LR.readyAt=0;else if(!LR.readyAt)LR.readyAt=T+4;
  const d=lrToday();if(!lrCan()||LR.popDay===d||!running||paused||!LR.readyAt||T<LR.readyAt||lrOpen())return;
- if(S.tut<TUT.length||!$('menu').hidden||bookOpen||codesOpen||pickOpen||askOpen()||(typeof BF!=='undefined'&&BF.b)||RD.on)return;
+ if(S.tut<TUT.length||!$('menu').hidden||bookOpen||codesOpen||pickOpen||askOpen()||MA.open||(typeof BF!=='undefined'&&BF.b)||RD.on)return;
  LR.popDay=d;lrShow();},1000);
 // in VR the floating pop-up redraws every frame while its ✓ pops in or the claim button pulses
 setInterval(()=>{if(renderer.xr.isPresenting&&PF.on&&T-LR.anim>=1&&(LR.tk=(LR.tk|0)+1)%10)return;/* v108: once a second in VR */if(LR.vr&&(lrCan()||T-LR.anim<1))LRP.dirty=true;if(LRB.pn.visible&&lrCan()&&LRB.pn.getWorldPosition(tmp3).distanceTo(camera.getWorldPosition(tmp2))<10)LRB.dirty=true;},100);
@@ -3162,10 +3162,10 @@ const MOVEK=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','Space','ShiftLeft','Shi
 addEventListener('keydown',e=>{if(codesOpen){if(e.code==='Escape'){toggleCodes(false);return;}const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;if(MOVEK.has(e.code)){K[e.code]=true;if(e.code==='Space')e.preventDefault();}return;}if(e.code==='KeyC'&&running){if(pickOpen)togglePicker(false);toggleBook();return;}if(e.code==='KeyK'&&running){if(pickOpen)togglePicker(false);if(bookOpen)toggleBook(false);toggleCodes(true);return;}if(e.code==='KeyI'&&running&&!bookOpen){togglePicker();return;}if(e.code==='KeyV'&&running&&!e.repeat){vcSet(!VC.on);return;}if(e.code==='KeyM'&&running&&!e.repeat){initAudio();bgmToggle();return;}if(e.code==='KeyY'&&running&&!e.repeat){cloudsToggle();return;}if(e.code==='KeyP'&&running&&S.pipe){pipeHit(true,'lobby');return;}if(e.code==='KeyT'&&running){timeSkip+=600;toast('Skipped ahead 10 minutes',1.5);return;}if(e.code==='KeyF'&&running&&!paused&&!e.repeat){toggleRide();return;}if(e.code==='KeyG'&&running&&!paused&&!e.repeat&&CARRY&&!CARRY.hand){camera.getWorldDirection(tmp2);dropCarry(tmp2.clone().multiplyScalar(2.5).add(new V3(0,1.5,0)));return;}if((e.code==='KeyR'||e.code==='Digit1'&&!BT.on)&&running&&!paused){useAbility();return;}if((e.code==='Digit2'||e.code==='Digit3')&&!BT.on&&running&&!paused&&!e.repeat){useMove(e.code==='Digit2'?0:1);return;}if(e.code==='KeyX'&&running&&!paused&&!e.repeat){dodge();return;}if(e.code==='KeyH'&&running&&!paused&&!e.repeat){initAudio();whistleSfx();gesCall('shoulder');return;}if(e.code==='KeyJ'&&running&&!paused&&!e.repeat){seedKey();return;}K[e.code]=true;if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{K[e.code]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;});
-document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!CAMM.dock&&!pickOpen&&!codesOpen&&!askOpen()&&!lrOpen()&&!renderer.xr.isPresenting)showMenu();});
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cvs;if(was&&!locked&&running&&!bookOpen&&!CAMM.dock&&!pickOpen&&!codesOpen&&!askOpen()&&!MA.open&&!lrOpen()&&!renderer.xr.isPresenting)showMenu();});
 document.addEventListener('mousemove',e=>{if(paused||bookOpen)return;if(Math.abs(e.movementX)>250||Math.abs(e.movementY)>250)return;if(locked||(e.buttons&1)){PL.yaw-=e.movementX*.0025;PL.pitch=Math.max(-1.4,Math.min(1.4,PL.pitch-e.movementY*.0025));if(!locked)dragD+=Math.abs(e.movementX)+Math.abs(e.movementY);}});
 let dragD=0;
-cvs.addEventListener('mousedown',e=>{if(paused)return;dragD=0;if(locked&&e.button===0)punch();});
+cvs.addEventListener('mousedown',e=>{if(paused)return;dragD=0;if(MA.rl&&!locked&&!MA.open){MA.rl=false;maLock();}/* the mic card let the mouse go: a click takes it back */if(locked&&e.button===0)punch();});
 cvs.addEventListener('mouseup',e=>{if(paused||locked)return;if(e.button===0&&dragD<6)punch();});
 // touch
 const TC={id:null,ox:0,oy:0,x:0,y:0,look:null,lx:0,ly:0};
@@ -3535,8 +3535,8 @@ function mnPlace(){if(!MN.g)mnBuild();mnBird();const g=MN.g;rig.updateMatrixWorl
 // it swings in like a birdhouse on a rope, the tags sway and the bird bobs
 function mnAnim(dt){MN.t+=dt;const t=MN.t,k=Math.min(1,t/.18);MN.slab.scale.setScalar(.6+.4*(1-Math.pow(1-k,3)));MN.slab.rotation.set(-.1,0,Math.sin(t*9)*.07*Math.exp(-t*4.5));MN.tags.forEach((q,i)=>{q.rotation.z=Math.sin(t*2.1+i*1.3)*.025+Math.sin(t*8+i)*.16*Math.exp(-t*2.6);});if(MN.bird){MN.bird.rotation.z=Math.sin(t*1.7)*.05;MN.bird.position.x=0;}}
 function mnHide(){if(!MN.g||!MN.g.visible)return;MN.g.visible=false;if(MN.H.some(q=>q.grab))save();MN.H.forEach(q=>q.grab=null);const p=MN.slab.getWorldPosition(new V3());burst(p,0xfff2d2,6,1.1);burst(p,0xf0705a,4,1.1);}
-function openIndex(page='set'){if(IDX.open)return;if(MVP.open)mvClose();if(MA.open&&MA.st!=='wait')maClose();/* the menu has its own mic button */IDX.open=true;mnPlace();mnPage(page);initAudio();sfx(900,.09,'sine',.07,1.5);setTimeout(()=>sfx(1300,.1,'sine',.06,1.3),90);}
-function closeIndex(){if(!IDX.open)return;IDX.open=false;KP.open=false;KP.mode=null;mnHide();sfx(1100,.12,'sine',.06,.6);}
+function openIndex(page='set'){if(IDX.open)return;if(MVP.open)mvClose();if(MA.open&&MA.st!=='wait'){maClose();MA.later=true;}/* the mic card comes back when the menu closes */IDX.open=true;mnPlace();mnPage(page);initAudio();sfx(900,.09,'sine',.07,1.5);setTimeout(()=>sfx(1300,.1,'sine',.06,1.3),90);}
+function closeIndex(){if(!IDX.open)return;IDX.open=false;if(MA.later){MA.later=false;setTimeout(()=>{if(!VC.on&&!VC.off&&!VC.busy&&!MA.open&&!IDX.open)maOpen(MA.st);else if(IDX.open)MA.later=true;},500);}KP.open=false;KP.mode=null;mnHide();sfx(1100,.12,'sine',.06,.6);}
 function menuBtn(src){mnBuzz(src);if(IDX.open)closeIndex();else openIndex();}
 function mnBuzz(src,v=.5,ms=35){haptic(src,v,ms);}
 // is the three lines button down? Meta controllers report it as button 7 (some browsers as 12). A headset that doesn't report it at all can press the left stick in instead.
@@ -5175,7 +5175,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=132;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=135;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5419,12 +5419,15 @@ async function vcSet(on,auto){if(on===VC.on||VC.busy)return;if(!auto)VC.off=!on;
  if(on){if(!NET.ws){toast('Voice chat works on the Peiro website.',3,'#ffb3a3');return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser can\'t use a microphone.',4,'#ffb3a3');return;}
   initAudio();if(!AC){toast('Sound is not working in this browser.',4,'#ffb3a3');return;}
-  VC.busy=true;try{if(VC.pre&&VC.pre.getTracks().some(t=>t.readyState==='live')){VC.st=VC.pre;VC.pre=null;}else VC.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
-  catch(e){VC.busy=false;S.voice=0;save();vcUI();if(MA.st!=='wait')toast(INAPP?'Mic blocked. Get the newest Peiro app on SideQuest and allow the microphone when it asks.':renderer.xr.isPresenting?'Mic blocked. Leave VR, press "Voice chat" on the start menu and allow the mic, then Enter VR.':'Mic blocked. Allow the microphone for this site, then try again.',7,'#ffb3a3');return;}
+  const rq=VC.rq=(VC.rq|0)+1;VC.busy=true;VC.err='';try{if(VC.pre&&VC.pre.getTracks().some(t=>t.readyState==='live')){VC.st=VC.pre;VC.pre=null;}else{const st=await micGet(auto?8000:0);if(rq!==VC.rq){for(const t of st.getTracks())t.stop();return;}VC.st=st;}}
+  catch(e){if(rq!==VC.rq)return;VC.busy=false;VC.err=e.name||'Error';S.voice=0;save();vcUI();if(!auto&&!(MA.open&&MA.st==='wait'))toast(INAPP?'Mic blocked. Get the newest Peiro app on SideQuest and allow the microphone when it asks.':renderer.xr.isPresenting?'Mic blocked. Leave VR, press "Voice chat" on the start menu and allow the mic, then Enter VR.':'Mic blocked. Allow the microphone for this site, then try again.',7,'#ffb3a3');return;}
   try{await vcMic();}catch(e){VC.busy=false;for(const t of VC.st.getTracks())t.stop();VC.st=null;toast('Could not start the mic ('+(e.message||e.name)+').',5,'#ffb3a3');return;}
-  VC.busy=false;VC.on=true;VC.heard=false;S.voice=1;save();toast(auto?'🎤 Your mic is on. Press V (or Voice) to mute.':'Voice chat on. Players near you can hear you.',4,'#7dff9a');}
+  VC.busy=false;VC.on=VC.ever=true;VC.heard=false;if(MA.open)maClose();S.voice=1;save();toast(auto?'🎤 Your mic is on. Press V (or Voice) to mute.':'Voice chat on. Players near you can hear you.',4,'#7dff9a');}
  else{VC.on=false;S.voice=0;save();vcStopMic();if(CHT.gv)gvSet(false);toast('Mic off. You can still hear everyone.',2.5);}
  vcUI();drawTab();}
+// the browser's microphone, or an error after ms (a silent start must never hang, or the mic card would never come up)
+function micGet(ms){const p=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!ms)return p;
+ return new Promise((ok,no)=>{let late=false;const k=setTimeout(()=>{late=true;no(Object.assign(new Error('mic took too long'),{name:'TimeoutError'}));},ms);p.then(st=>{clearTimeout(k);if(late){for(const t of st.getTracks())t.stop();}else ok(st);},e=>{clearTimeout(k);no(e);});});}
 async function vcMic(){const src0=AC.createMediaStreamSource(VC.st),sink=AC.createGain();
  // v54: clean up the mic before it is squeezed to 12 kHz 8-bit: cut rumble, cut highs that would alias (crackle), and a fast compressor so shouting doesn't clip
  const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6800;lp.Q.value=.7;
@@ -5511,19 +5514,31 @@ function chatVRUpdate(dt,vr){if(CHT.vrT>0)CHT.vrT-=dt;const show=vr&&(IDX.open?K
 // so the browser or Quest app always shows its own "allow microphone" box. If the mic was already allowed it just turns on.
 const MA={open:false,st:'ask',done:false,hov:-1,armed:[true,true],trig:[false,false],t:0};
 async function micPerm(){try{if(navigator.permissions&&navigator.permissions.query)return (await navigator.permissions.query({name:'microphone'})).state;}catch(e){}return 'unknown';}
-async function vcAuto(){if(TL.on||/* asks after the title room */VC.on||VC.off||VC.busy||!NET.ws||MA.done)return;MA.done=true;
+async function vcAuto(){if(TL.on||/* asks after the title room */VC.on||VC.off||VC.busy||!NET.ws||MA.done||MA.open)return;MA.done=true;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
- const st=await micPerm();if(st==='granted'){await vcSet(true,true);if(VC.on)return;}
- setTimeout(()=>{if(!VC.on)maOpen(st==='denied'?'blocked':'ask');},900);}
-function maHelp(){return INAPP?'Quest Settings > Apps > Peiro > Permissions > turn Microphone on. Then press Try again.':/OculusBrowser|Quest/i.test(navigator.userAgent)?'In the Quest Browser, tap the lock next to the web address, allow Microphone, then press Try again.':'Click the lock or mic icon next to the web address, allow Microphone, then press Try again.';}
-function maOpen(st){MA.open=true;if(IDX.open)closeIndex();MA.st=st||'ask';MA.t=0;const d=$('micAsk');d.hidden=!!renderer.xr.isPresenting;maHtml();if(renderer.xr.isPresenting){maPlace();maDraw();maP.visible=true;}}
+ let st=await micPerm();if(st==='granted'&&!MA.no){await vcSet(true,true);if(VC.on)return;st=await maWhy();}else st=st==='denied'?'blocked':'ask';
+ setTimeout(()=>{if(!VC.on&&!VC.busy&&!VC.off&&!MA.open)maOpen(st);},900);}
+// v135: coming back counts as joining again. The Quest app and phones keep the page alive when you leave, so "once per page" meant
+// somebody who said "Not now" was not asked the next time. Anyone whose mic has not been on yet is asked again; if you had it on and muted, you stay muted.
+function maAgain(){if(VC.on||VC.ever)return;if(MA.open&&MA.st!=='wait')return;
+ if(VC.busy){VC.rq++;VC.busy=false;}/* the browser's box went away while you were gone */if(MA.open)maClose();MA.done=false;VC.off=false;if(running&&!paused)vcAuto();}
+const AWAYMS=20000;let awayT=0;
+function maAway(gone){if(gone){if(!awayT)awayT=Date.now();return;}const t=awayT;awayT=0;if(t&&Date.now()-t>=AWAYMS)setTimeout(maAgain,1500);}
+document.addEventListener('visibilitychange',()=>{if(!renderer.xr.isPresenting)maAway(document.hidden);});
+renderer.xr.addEventListener('sessionstart',()=>{awayT=0;const ss=renderer.xr.getSession();if(ss)ss.addEventListener('visibilitychange',()=>maAway(ss.visibilityState==='hidden'));});
+renderer.xr.addEventListener('sessionend',()=>{awayT=0;maAgain();});// Enter VR again = a new join
+// why the mic did not start: you (or the headset) blocked it, there is no mic, or the box was just closed
+async function maWhy(){const st=await micPerm();if(/NotFound|Overconstrained/.test(VC.err||''))return 'nomic';if(st==='prompt'&&!INAPP)return 'ask';return !VC.err||VC.err==='TimeoutError'?'ask':'blocked';}
+function maHelp(){return INAPP&&!/OculusBrowser|Quest/i.test(navigator.userAgent)&&/Android|iPhone|iPad/i.test(navigator.userAgent)?'Open your phone Settings > Apps > Peiro > Permissions and turn Microphone on. Then press Try again.':INAPP?'Quest Settings > Apps > Peiro > Permissions > turn Microphone on. Then press Try again.':/OculusBrowser|Quest/i.test(navigator.userAgent)?'In the Quest Browser, tap the lock next to the web address, allow Microphone, then press Try again.':'Click the lock or mic icon next to the web address, allow Microphone, then press Try again.';}
+function maOpen(st){MA.open=true;MA.later=false;if(IDX.open)closeIndex();if(!renderer.xr.isPresenting&&document.pointerLockElement){MA.rl=true;document.exitPointerLock();}/* so the mouse can press the buttons */MA.st=st||'ask';MA.t=0;const d=$('micAsk');d.hidden=!!renderer.xr.isPresenting;maHtml();if(renderer.xr.isPresenting){maPlace();maDraw();maP.visible=true;}}
+function maLock(){if(running&&!paused&&!renderer.xr.isPresenting&&$('menu').hidden&&!document.body.classList.contains('touch')){try{const p=cvs.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 function maClose(){MA.open=false;$('micAsk').hidden=true;maP.visible=false;}
-function maHtml(){const b=MA.st==='blocked';$('maT').style.color=b?'#ff9a9a':'';$('micAsk').style.borderColor=b?'#ff9a9a':'';$('maT').textContent=b?'🎤 Your mic is blocked':MA.st==='wait'?'🎤 Allow the microphone…':'🎤 Turn on your mic?';
- $('maS').textContent=b?maHelp():MA.st==='wait'?'Press Allow in the box that pops up.':'Talk with other players in Peiro. You can mute any time with V or the Voice button.';
+function maHtml(){const b=MA.st==='blocked'||MA.st==='nomic';$('maT').style.color=b?'#ff9a9a':'';$('micAsk').style.borderColor=b?'#ff9a9a':'';$('maT').textContent=MA.st==='nomic'?'🎤 No mic found':b?'🎤 Your mic is blocked':MA.st==='wait'?'🎤 Allow the microphone…':'🎤 Turn on your mic?';
+ $('maS').textContent=MA.st==='nomic'?'Plug in a microphone or headset, then press Try again.':b?maHelp():MA.st==='wait'?'Press Allow in the box that pops up.':'Talk with other players in Peiro. You can mute any time with V or the Voice button.';
  $('maYes').textContent=b?'Try again':'🎤 Turn mic on';$('maYes').disabled=MA.st==='wait';}
 async function maYes(){if(VC.busy)return;MA.st='wait';maHtml();if(MA.open&&renderer.xr.isPresenting)maDraw();VC.off=false;await vcSet(true);
- if(VC.on){maClose();return;}const st=await micPerm();MA.st=st==='granted'?'ask':'blocked';if(!MA.open)maOpen(MA.st);else{maHtml();if(renderer.xr.isPresenting)maDraw();}}
-function maNo(){VC.off=true;maClose();toast('Mic off. You can still hear everyone. Press V or the Voice button to talk.',4,'#ffb3a3');}
+ if(VC.on){maClose();maLock();return;}if(VC.off||VC.busy)return;/* said Not now while the box was up */MA.st=await maWhy();if(!MA.open)maOpen(MA.st);else{maHtml();if(renderer.xr.isPresenting)maDraw();}}
+function maNo(){VC.off=true;MA.no=true;if(VC.busy){VC.rq++;VC.busy=false;}maClose();maLock();toast('Mic off. You can still hear everyone. Press V or the Voice button to talk.',4,'#ffb3a3');}
 $('maYes').addEventListener('click',maYes);$('maNo').addEventListener('click',maNo);
 addEventListener('keydown',e=>{if(!MA.open||renderer.xr.isPresenting)return;if(e.code==='KeyY'){e.preventDefault();e.stopImmediatePropagation();maYes();}else if(e.code==='KeyN'){e.preventDefault();e.stopImmediatePropagation();maNo();}},true);
 // VR: the same card floats in front of you; poke a button or point at it and pull the trigger
@@ -5531,12 +5546,12 @@ const maC=document.createElement('canvas');maC.width=800;maC.height=440;const ma
 const MAW=.4,MAH=.22,maP=new THREE.Mesh(new THREE.PlaneGeometry(MAW,MAH),new THREE.MeshBasicMaterial({map:maT,transparent:true,depthTest:false,fog:false}));maP.renderOrder=32;maP.visible=false;VOFS.add(maP);
 const MAB=[{x:40,y:320,w:420,h:96,k:'yes'},{x:480,y:320,w:280,h:96,k:'no'}];
 function maWrap(x,t,w){const out=[];let l='';for(const wd of String(t).split(' ')){if(x.measureText(l+wd).width>w&&l){out.push(l.trim());l='';}l+=wd+' ';}out.push(l.trim());return out;}
-function maDraw(){const x=maC.getContext('2d'),b=MA.st==='blocked';x.clearRect(0,0,800,440);rr(x,4,4,792,432,34,'rgba(20,30,54,.96)');x.strokeStyle=b?'#ff9a9a':'#7dff9a';x.lineWidth=6;x.beginPath();x.roundRect(6,6,788,428,32);x.stroke();
+function maDraw(){const x=maC.getContext('2d'),b=MA.st==='blocked'||MA.st==='nomic';x.clearRect(0,0,800,440);rr(x,4,4,792,432,34,'rgba(20,30,54,.96)');x.strokeStyle=b?'#ff9a9a':'#7dff9a';x.lineWidth=6;x.beginPath();x.roundRect(6,6,788,428,32);x.stroke();
  x.textAlign='center';x.textBaseline='middle';x.fillStyle=b?'#ff9a9a':'#7dff9a';x.font="54px 'Lilita One',sans-serif";x.fillText($('maT').textContent,400,66);
  x.fillStyle='#fff';x.font='700 28px Nunito,sans-serif';maWrap(x,$('maS').textContent,720).slice(0,4).forEach((l,i)=>x.fillText(l,400,136+i*38));
  MAB.forEach((q,i)=>{x.fillStyle=MA.hov===i?(q.k==='yes'?'#4fd07a':'#6a7898'):(q.k==='yes'?(MA.st==='wait'?'#3a5a48':'#2e9a55'):'#4a5878');x.beginPath();x.roundRect(q.x,q.y,q.w,q.h,22);x.fill();x.fillStyle='#fff';x.font='800 36px Nunito,sans-serif';x.fillText(q.k==='yes'?(b?'Try again':MA.st==='wait'?'Waiting…':'🎤 Turn mic on'):'Not now',q.x+q.w/2,q.y+q.h/2+2);});maT.needsUpdate=true;}
 function maPlace(){camera.updateMatrixWorld(true);const cp=camera.position,f=new V3(0,0,-1).applyQuaternion(camera.quaternion);f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();
- maP.position.set(cp.x+f.x*.55,cp.y-.18,cp.z+f.z*.55);maP.lookAt(cp.x,cp.y-.1,cp.z);}
+ maP.position.set(cp.x+f.x*.55,cp.y-.18,cp.z+f.z*.55);maP.rotation.set(0,0,0);maP.up.set(0,1,0);const w=VOFS.localToWorld(new V3(cp.x,cp.y-.1,cp.z));maP.lookAt(w);/* v135: lookAt wants a world position; with a local one the card faced the middle of the map, so in VR it was usually invisible */}
 function maUpdate(dt,vr){if(!MA.open)return;if(!vr){if(maP.visible)maP.visible=false;$('micAsk').hidden=false;return;}
  if(!maP.visible){$('micAsk').hidden=true;maPlace();maDraw();maP.visible=true;}if(maP.position.distanceTo(camera.position)>1.3)maPlace();
  maP.updateMatrixWorld(true);let hov=-1;
