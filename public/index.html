@@ -238,7 +238,10 @@ const XMAS=(()=>{const d=new Date();return d.getMonth()===11&&Date.now()<Date.UT
 const ROOM={m:null,ok:false,g:null};
 const REP={tab:'rep',page:0,sel:null,confirm:null,msg:'',msgT:0,ui:null,goto:null,seen:0};// v61 Reports panel (bug reports + player reports) on top of the mod panel
 function roomIn(m,x,z){const R=m.room,dx=x-m.x,dz=z-m.z;if(dx*dx+dz*dz<R.r*R.r)return true;const al=dx*R.ux+dz*R.uz,pe=Math.abs(-dx*R.uz+dz*R.ux);return al>0&&al<R.len&&pe<R.w;}
-const EVX=-15,EVZ=4,EVTOP=128,/* v84: was 48; raised above the giant treehouse canopy */EVR=22,EVLA=-3*PI/4,EVLR=25;// Sky Boss Island
+// v134: LANTERN BALLOONS, the Tempest King's own secret map (Kyle: take him out of the sky over the market, "make it like a secret portal by the mountains"). It lives far away, like the caverns.
+// LB is made like a boss map (R) so the same code can show it, but it isn't in RLM.list: no tunnel, no mini boss, no weekly swap. LBH = the secret portal in the hub: at the foot of the mountains, behind the lookout hill.
+const LB={k:-1,lant:1,shape:'lant',name:'Lantern Balloons',c:new V3(1500,0,-1500),u:new V3(Math.SQRT1_2,0,-Math.SQRT1_2),spawn:new V3(),mw:null,bm:null,boats:[],on:-1,t:0,far:false,want:0,req:false},LBH={a:5.73,d:213.5};
+const EVX=LB.c.x+LB.u.x*54,EVZ=LB.c.z+LB.u.z*54,EVTOP=24.1,EVR=22;// the Tempest King's tower
 const FCC=new V3(-1800,0,1800),FCMO=new V3(19,0,-20);let FCON=false;// v75 Forgotten Caverns: where the cave is, and its entrance next to the North Pole portal
 const NPC=new V3(0,0,-700),NPR=95,NPCOL=[],NPLAKE={x:48,z:6,r:17},NPP=new V3(6,0,-14);// North Pole island (Christmas) and its portal on the main island
 const ORIGIN=new V3(0,0,0),TI=new V3(300,0,300),TIR=24,TSTART=new V3(300,0,316),TM1=new V3(300,0,307),TRING=new V3(300,8,297);
@@ -678,7 +681,7 @@ const RM=rlmOf({x,z},14);for(let li=0;li<(RM&&RM.mt?2:1);li++)for(const m of li?
  // ---- instanced scenery (keeps draw calls low for headsets)
  const lairNear=(x,z,r)=>BOSSES.some(d=>d.realm==null&&!d.gone&&Math.hypot(x-d.at[0],z-d.at[1])<r);// boss fight rings: you're walled in 19 m around a lair
  let clr0=true;// v81: true while the seeded scenery is laid out (keeps the old lair/bridge gaps so nothing shifts), false after (the hub fills them in)
- const clear=(x,z,r)=>(ARENA.on&&Math.hypot(x-ARENA.x,z-ARENA.z)<r+ARENA.R+3)||(clr0?oldBr({x,z},r+3,ISLAND-40,ISLAND+5):!!brOf({x,z},r+3,ISLAND-40,ISLAND+5))||Math.hypot(x,z-5)<r+6||Math.hypot(x-NPP.x,z-NPP.z)<r+6||Math.hypot(x+15,z-4)<r+17||Math.hypot(x-(EVX+Math.cos(EVLA)*EVLR),z-(EVZ+Math.sin(EVLA)*EVLR))<r+4||(clr0&&OLDL.some(d=>Math.hypot(x-d[0],z-d[1])<r+12));
+ const clear=(x,z,r)=>(ARENA.on&&Math.hypot(x-ARENA.x,z-ARENA.z)<r+ARENA.R+3)||(clr0?oldBr({x,z},r+3,ISLAND-40,ISLAND+5):!!brOf({x,z},r+3,ISLAND-40,ISLAND+5))||Math.hypot(x,z-5)<r+6||Math.hypot(x-NPP.x,z-NPP.z)<r+6||Math.hypot(x+15,z-4)<r+17||Math.hypot(x+32.68,z+13.68)<r+4||(clr0&&OLDL.some(d=>Math.hypot(x-d[0],z-d[1])<r+12));
  const IN=new Map();
  const addI=(geo,c,p,sc,r,e=0)=>{const k=geo.uuid+'_'+c+'_'+e;if(!IN.has(k))IN.set(k,{geo,m:mat(c,e),l:[]});IN.get(k).l.push([p,sc,r]);};
  const FALLS=[.35,2.2,3.85,5.2];
@@ -1464,7 +1467,7 @@ function bgmStep(t,k,st){const m=BGMOODS[k],q=60/m.bpm/2,bar=BGM.bar%8,i=st%8,ci
  if(m.drum===1){if(i===0||i===5)bHit(t,'kick',.12);if(i===2||i===6)bHit(t,'snare',.022);bHit(t,'hat',i%2?.012:.02);}
  if(m.drum===2){if(i%2===0)bHit(t,'kick',.16);if(i===2||i===6)bHit(t,'snare',.07);bHit(t,'hat',.02);}
  if(m.drum===3){bHit(t,'bells',i%2?.02:.035);if(i===0||i===4)bHit(t,'kick',.08);}}
-function bgmMood(){if(FCON)return FC.bossOn?'boss':'cave';if(BF.b||(EV.on&&EV.inArena)||(NPON&&GR.ph==='fight'))return 'boss';if(NPON)return XMS.mus?'':'np';return BGM.e<-.05?'night':'day';}
+function bgmMood(){if(FCON)return FC.bossOn?'boss':'cave';if(BF.b||(EV.on&&nearArena())||(NPON&&GR.ph==='fight'))return 'boss';if(NPON)return XMS.mus?'':'np';return BGM.e<-.05?'night':'day';}
 function bgmTick(){if(!AC||!BGM.g)return;const now=AC.currentTime;
  // dip under voice chat: anyone talking near you, or the owner talking to everyone
  let talk=(VC.lvl||0)>.03;{for(const e of VC.pcs.values())if(e.lt>T-.3&&e.lvl>.02&&e.g.gain.value>0)talk=true;if(VC.all)for(const e of VC.all.values())if(e.next>now)talk=true;}
@@ -1820,7 +1823,7 @@ const COS=[
   P(GB,mat(0x3fd0ff,0x0a6a90),[.07,.08,.015],[0,.16,.19],g,[-.5,0,0]);P(GY,mat(0x888888),[.008,.12,.008],[.08,.25,-.04],g);const lt=P(GS,mat(0x3fd0ff,0x3fd0ff),[.025,.025,.025],[.08,.32,-.04],g);return t=>{lt.visible=(t*2%1)<.6;};}},
  {id:'moon',n:'Moon Halo',s:'head',r:'exclusive',ex:'Moon Crown only',ok:()=>!!S.owned.mooncrown,b:g=>{const gl=mat(0xdfeaff,0x4a6aa0);P(new THREE.TorusGeometry(1,.06,6,24),gl,[.17,.17,.17],[0,.34,0],g,[PI/2,0,0]);
   P(new THREE.TorusGeometry(1,.32,6,16,PI*1.25),mat(0xfff4c0,0x8a7a30),[.07,.07,.07],[.17,.38,0],g,[0,0,.6]);const orb=new THREE.Group();orb.position.y=.34;g.add(orb);for(let k=0;k<3;k++){const q=k/3*PI*2;P(GS0,mat(0x9fd8ff,0x5fa0ff),[.022,.022,.022],[Math.cos(q)*.24,0,Math.sin(q)*.24],orb);}return t=>{orb.rotation.y=t*1.2;};}},
- {id:'tempest',n:'Tempest Crown',s:'head',r:'exclusive',ex:'Sky Boss reward',ok:()=>S.cosOwn.includes('tempest'),b:g=>{const au=mat(0x2e3478,0x101850),yl=mat(0xfff27a,0xffe000);P(new THREE.CylinderGeometry(.16,.18,.08,10),au,[1,1,1],[0,.25,0],g);
+ {id:'tempest',n:'Tempest Crown',s:'head',r:'exclusive',ex:'Tempest King reward',ok:()=>S.cosOwn.includes('tempest'),b:g=>{const au=mat(0x2e3478,0x101850),yl=mat(0xfff27a,0xffe000);P(new THREE.CylinderGeometry(.16,.18,.08,10),au,[1,1,1],[0,.25,0],g);
   for(let k=0;k<6;k++){const q=k/6*PI*2;P(GC,mat(0x7fe0ff,0x3aa0ff),[.035,.16,.035],[Math.cos(q)*.15,.36,Math.sin(q)*.15],g);}const bl=new THREE.Group();bl.position.y=.5;g.add(bl);P(GB,yl,[.025,.12,.025],[0,.05,0],bl,[0,0,.5]);P(GB,yl,[.025,.12,.025],[.03,-.04,0],bl,[0,0,-.5]);
   const cl=new THREE.Group();cl.position.y=.47;g.add(cl);for(let k=0;k<4;k++){const q=k/4*PI*2;P(GS0,mat(0x5a6280),[.07,.05,.07],[Math.cos(q)*.09,0,Math.sin(q)*.09],cl);}return t=>{cl.rotation.y=t*.8;bl.visible=(t*3%1)<.4;};}},
  {id:'gkhelm',n:'Golden Helm',s:'head',r:'exclusive',ex:'Golden Bundle',ok:()=>S.cosOwn.includes('gkhelm'),b:g=>{const au=mat(0xffc81a,0x604000),wh=mat(0xffffff,0x555555);P(CY16,au,[.228,.28,.228],[0,.02,0],g);P(HSPH,au,[.228,.13,.228],[0,.16,0],g);P(GB,mat(0x2a1a00),[.2,.03,.02],[0,.05,.224],g);
@@ -3100,17 +3103,17 @@ function elemKit(bird,d){const {body,hd,wings:W}=bird.userData,e=d.el,ac=d.accen
 // A body is a handful of parts that turn on their own: body, hd (head), wings, legs. The names are the same as on makeBird's birds, so every attack and every walk works on them.
 // A boss that isn't in the file, or a file that won't load, keeps the old bird.
 const BM={m:null};
-const bmR=d=>d.mb?null:d.bmr??d.realm,bmTk=d=>{const R=RLM.list[bmR(d)];return R?R.tk:null;};// bmr: a chick or a fake copy, of the boss of that map
+const bmR=d=>d.mb?null:d.bmr??d.realm,bmTk=d=>{if(d.tk)return d.tk;const R=RLM.list[bmR(d)];return R?R.tk:null;};// bmr: a chick or a fake copy, of the boss of that map
 function bmRead(buf){const n=new DataView(buf).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));let tot=0;for(const m of J.m)for(const g of m.g)tot+=g[2];
  const V=new Int16Array(buf,4+n,tot*9),C=new Uint8Array(buf,4+n+tot*18,tot),pal=J.p.map(([h,e])=>[new THREE.Color(h),e]);let k=0;BM.m=new Map();
- const now=new Set(RLM.list.map(R=>R.tk));// only this week's bosses are made
+ const now=new Set([...RLM.list.map(R=>R.tk),'king']);// only this week's bosses are made
  for(const m of J.m){const parts=[];if(!now.has(m.t)){for(const g of m.g)k+=g[2];continue;}for(const [name,at,c] of m.g){let ge=null;if(c){const P3=new Float32Array(c*9),CO=new Float32Array(c*12),GL=new Float32Array(c*12);
    for(let i=0;i<c*9;i++)P3[i]=V[k*9+i]/1400;for(let i=0;i<c;i++){const [q,e]=pal[C[k+i]],s=.15+e*.8;for(let j=0;j<3;j++){const o=(i*3+j)*4;CO[o]=q.r;CO[o+1]=q.g;CO[o+2]=q.b;CO[o+3]=1;GL[o]=q.r*s;GL[o+1]=q.g*s;GL[o+2]=q.b*s;}}
    ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(P3,3));ge.setAttribute('color',new THREE.BufferAttribute(CO,4));ge.setAttribute('glow',new THREE.BufferAttribute(GL,4));ge.computeBoundingSphere();k+=c;}
    parts.push({name,at,ge});}BM.m.set(m.t,{...m,parts});}}
 function bmMake(d,mt){const M=BM.m&&BM.m.get(bmTk(d));if(!M)return null;const root=new THREE.Group(),up=new THREE.Group(),G={};up.position.set(...M.hip);root.add(up);// up: all that leans over when it pecks. The legs stay where they stand
  for(const p of M.parts){const g=G[p.name]=new THREE.Group(),low=p.name[0]==='g'||M.quad&&p.name[0]==='w';g.position.set(...p.at);if(!low)g.position.sub(up.position);if(p.ge){const m=new THREE.Mesh(p.ge,mt);m.userData.sbNo=1;g.add(m);}(low?root:up).add(g);}
- const D=BOSSES.find(q=>q.realm===bmR(d)&&!q.mb);root.scale.setScalar(1/D.sc);/* the model is in real metres; a chick or a copy is the same body, smaller */
+ const D=d.tk?d:BOSSES.find(q=>q.realm===bmR(d)&&!q.mb);root.scale.setScalar(1/D.sc);/* the model is in real metres; a chick or a copy is the same body, smaller */
  root.userData={wings:[G.wL,G.wR],legs:M.quad?[G.wL,G.wR,G.gL,G.gR]:[G.gL,G.gR],body:G.body,hd:G.hd,b:d.bird,fk:M.fk,fold:M.fold,tip:M.tip,quad:M.quad,fly:M.fly?M.hip[1]:0,up,bm:1};return root;}
 // a small look around. It leans over from the hips, and the beak stops at the floor when it pecks
 function bmPose(b){const u=b.bird.userData;if(!u.bm)return;const r=b.inner.rotation;if(r.x>0){u.up.rotation.x=Math.min(r.x*Math.max(1,u.tip/1.05),u.tip);/* tall ones have to lean further to get the beak down */r.x=0;}else u.up.rotation.x=0;const t=T+b.i*1.7;if(u.fly)u.up.position.y=u.fly+(.7+Math.sin(t*1.9)*.3)*Math.max(0,1-u.up.rotation.x*1.5);/* the phoenix has no legs, it floats */u.hd.rotation.set(Math.sin(t*1.3)*.05,Math.sin(t*.6)*.1,0);}
@@ -3154,7 +3157,7 @@ function bossLvMul(b,ride){const l=b?plvOf(b.id).l-1:0,m=(1+.06*l)*(BLV_LO+(1-BL
 function bossHurt(n){hurt(Math.max(1,Math.round(n*bossLvMul(plBird(),RIDE.on&&!!RIDE.b))));}
 function hurt(n){if(PL.inv>0){if(CMB.dodgeT>T)cmbPerfect();return;}if(MVSH.t>T&&RIDE.on){MVSH.t=0;PL.inv=.7;floatText(plPos(RIDE.b),'Blocked!','#9fd8ff',1,1.2);burst(headW,0xbfe8ff,8,3);sfx(900,.2,'triangle',.08,.6);return;}/* v123: a feather shield stops one hit */if(RIDE.on&&RIDE.b&&bhpHurt(n))return;PL.hp-=n;PL.inv=.7;PL.lastHurt=T;hurtA=1;sfx(110,.3,'sawtooth',.12,.5);for(const c of hands)haptic(c.userData.src,.9,150);
  if(PL.hp<=0)respawn(FCON?'You got knocked out! Back to the last lantern.':'You got knocked out. Back to the nest!');}
-function respawn(msg){if(BF.b){const bb=BF.b;bfEnd(false);if(bb.alive)msg=`${bb.d.name} knocked you out and healed back up. Level up your birds and try again!`;}dismount();if(RD.on){RD.on=false;RD.landing=false;RD.d.busy=false;RD.d.back=1;}rig.position.copy(FCON?fcSpawnPos():S.tut<TUT.length?TSTART:RLM.cur?mwWake(RLM.cur):NPON?NPSPAWN:START);PL.vel.set(0,0,0);PL.hp=100;PL.inv=2;toast(msg,3.5,'#ffb3a3');}
+function respawn(msg){if(BF.b){const bb=BF.b;bfEnd(false);if(bb.alive)msg=`${bb.d.name} knocked you out and healed back up. Level up your birds and try again!`;}dismount();if(RD.on){RD.on=false;RD.landing=false;RD.d.busy=false;RD.d.back=1;}rig.position.copy(FCON?fcSpawnPos():lbIn()?lbWake():S.tut<TUT.length?TSTART:RLM.cur?mwWake(RLM.cur):NPON?NPSPAWN:START);PL.vel.set(0,0,0);PL.hp=100;PL.inv=2;toast(msg,3.5,'#ffb3a3');}
 
 // ---------- input ----------
 const K={};let locked=false,paused=true,running=false,bookOpen=false;
@@ -3750,7 +3753,7 @@ function trollGet(k){const now=pnow();
  else if(k==='blind'){TR.tint=now+8;TR.tmode='blind';sfx(200,1,'sine',.05,.5);}
  else if(k==='disco'){TR.tint=now+12;TR.tmode='disco';xNote('🪩 DISCO TIME!','#ff9aff');}
  else if(k==='fart'){const n=AC&&AC.sampleRate;if(n){sfx(90,.7,'sawtooth',.12,.6);sfx(70,.6,'square',.08,.8);}burst(new V3(feet.x,feet.y+.6,feet.z),0x8fd14a,26,2.5);xNote('💨 Pffffrrrrt!','#8fd14a');}
- else if(k==='fakeboss'){announce('⚠️ GIANT BOSS INCOMING!','A boss 10x bigger than the Sky Boss is coming for YOU!','#ff4a4a',5);sfx(60,1.5,'sawtooth',.2,.5);setTimeout(()=>xNote('😜 Just kidding! The owner trolled you.','#7dff9a'),5500);}
+ else if(k==='fakeboss'){announce('⚠️ GIANT BOSS INCOMING!','A boss 10x bigger than the Tempest King is coming for YOU!','#ff4a4a',5);sfx(60,1.5,'sawtooth',.2,.5);setTimeout(()=>xNote('😜 Just kidding! The owner trolled you.','#7dff9a'),5500);}
  else if(k==='fakegift'){xNote('💰 The owner gave you 1,000,000 Pecs!','#ffd23a');chime();setTimeout(()=>xNote('...just kidding 😜','#ffb3a3'),4000);}
  else return false;return true;}
 function trollUpdate(dt,vr){const now=pnow();
@@ -3784,7 +3787,7 @@ const TOUTS=[['5 min',5],['10 min',10],['30 min',30],['1 hour',60]];
 const WXB=[['☀️ Day','day'],['🌙 Night','night'],['🌤️ Clear','clear'],['❄️ Snow','snow'],['🌧️ Rain','rain'],['⛈️ Storm','storm'],['↺ Normal','auto']];
 const banLeftTxt=b=>{if(b.to&&!b.u)return 'timed out';if(!b.u)return 'forever';const m=Math.max(1,Math.round((b.u-Date.now()-TOFF)/60e3));return m>=2880?Math.round(m/1440)+' days left':m>=120?Math.round(m/60)+' hours left':m+' min left';};
 function admDo(a,id,xx){if(!NET.admin||!NET.room||!NET.room.act)return;if(a==='funall'&&xx&&xx.k==='ko'&&ADM.confirm!=='koall'){ADM.confirm='koall';ADM.msg='Tap KO again to knock out everyone.';admDraw();return;}const key=a+(id||'')+(xx&&xx.min!==undefined?xx.min:'');
- if((a==='ban'||a==='unbanall'||a==='evstart'||a==='grstart'||a==='orddel'||a==='ordback'||a==='gwfill')&&ADM.confirm!==key){ADM.confirm=key;ADM.msg=a==='gwfill'?'Tap Refill again to fill every prize back up.':a==='ordback'?'Tap Take back again to be sure.':a==='orddel'?'Tap Delete again to be sure.':a==='ban'?'Tap the same ban again to be sure.':a==='evstart'?'Tap again to start the Sky Boss now.':a==='grstart'?'Tap again to start the Grumpus invasion now.':'Tap again to unban everyone.';admDraw();return;}
+ if((a==='ban'||a==='unbanall'||a==='evstart'||a==='grstart'||a==='orddel'||a==='ordback'||a==='gwfill')&&ADM.confirm!==key){ADM.confirm=key;ADM.msg=a==='gwfill'?'Tap Refill again to fill every prize back up.':a==='ordback'?'Tap Take back again to be sure.':a==='orddel'?'Tap Delete again to be sure.':a==='ban'?'Tap the same ban again to be sure.':a==='evstart'?'Tap again to wake the Tempest King in your lobby.':a==='grstart'?'Tap again to start the Grumpus invasion now.':'Tap again to unban everyone.';admDraw();return;}
  ADM.confirm=null;ADM.msg='...';NET.room.act(a,id,xx);if(a==='kick'||a==='ban'||a==='timeout')ADM.view=null;admDraw();}
 function hbtn(par,t,fn,cls){const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onclick=fn;par.appendChild(b);return b;}
 function hsel(par,first,opts,fn){const se=document.createElement('select');const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;se.appendChild(o);};add('',first);for(const [t,v] of opts)add(String(v),t);se.onchange=()=>{const v=se.value;se.value='';if(v!=='')fn(v);};par.appendChild(se);return se;}
@@ -3810,7 +3813,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
     inp.value=ADM.ctx||'';inp.addEventListener('input',()=>{ADM.ctx=inp.value;});inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();if(chatSendTx(inp.value))inp.value=ADM.ctx='';}});r.appendChild(inp);if(ADM.cfoc)setTimeout(()=>inp.focus(),0);inp.addEventListener('focus',()=>ADM.cfoc=1);inp.addEventListener('blur',()=>setTimeout(()=>{if(inp.isConnected)ADM.cfoc=0;},0));
     hbtn(r,'💬 Send',()=>{if(chatSendTx(inp.value))inp.value=ADM.ctx='';});hbtn(r,'📢 Big banner',()=>{if(inp.value.trim()&&chatSendTx('!'+inp.value))inp.value=ADM.ctx='';});hbtn(r,CHT.gv?'📢 Voice to everyone: ON':'📢 Voice to everyone: OFF',()=>gvSet(!CHT.gv),CHT.gv?'on':'');}
    hdiv(O,'alob','Time and weather (everyone, 30 min)');{const r=hdiv(O,'apl');for(const [t,w] of WXB)hbtn(r,t,()=>admDo('world','',{w}));}
-   hdiv(O,'alob','Events');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='evstart'?'Sure? Start Sky Boss':'Start Sky Boss',()=>admDo('evstart'));hbtn(r,'Stop Sky Boss',()=>admDo('evstop'),'dz');hbtn(r,'🎁 Drop a present',()=>admDo('xdrop'));hbtn(r,'Stop Santa',()=>admDo('xstop'),'dz');hbtn(r,ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone',()=>admDo('unbanall'));}
+   hdiv(O,'alob','Events');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='evstart'?'Sure? Wake Tempest King':'Wake Tempest King',()=>admDo('evstart'));hbtn(r,'Stop Tempest King',()=>admDo('evstop'),'dz');hbtn(r,'🎁 Drop a present',()=>admDo('xdrop'));hbtn(r,'Stop Santa',()=>admDo('xstop'),'dz');hbtn(r,ADM.confirm==='unbanall'?'Sure? Unban everyone':'Unban everyone',()=>admDo('unbanall'));}
    hdiv(O,'alob','🎁 Gifts & surprises for everyone');{const r=hdiv(O,'apl');hbtn(r,'❄ Coin rain',()=>admDo('fx','',{k:'coinrain'}));hbtn(r,'🎆 Fireworks',()=>admDo('fx','',{k:'fireworks'}));hbtn(r,'🎉 Snow party',()=>admDo('fx','',{k:'party'}));hbtn(r,'+100 ❄ coins',()=>admDo('giftall','',{xcoins:100}));hbtn(r,'+1,000 ❄ coins',()=>admDo('giftall','',{xcoins:1000}));hbtn(r,'🎁 Mystery box',()=>admDo('giftall','',{mystery:1}));hbtn(r,'🥚 Random egg',()=>admDo('giftall','',{eggr:1}));hsel(r,'👕 Cosmetic for everyone...',giftC().map(c=>[c.n,c.id]),v=>admDo('giftall','',{cos:v}));hbtn(r,'🚀 Launch everyone',()=>admDo('funall','',{k:'launch'}));hbtn(r,'🧊 Freeze everyone',()=>admDo('funall','',{k:'freeze'}));hbtn(r,'💚 Heal everyone',()=>admDo('funall','',{k:'heal'}));hbtn(r,ADM.confirm==='koall'?'Sure? KO everyone':'💥 Knock out everyone',()=>admDo('funall','',{k:'ko'}),'dz');hbtn(r,'⚡ Speed everyone',()=>admDo('funall','',{k:'speed'}));hbtn(r,'🌙 Moon jump everyone',()=>admDo('funall','',{k:'moon'}));hbtn(r,'🐌 Slow everyone',()=>admDo('funall','',{k:'slow'}));hbtn(r,'🚫 Fake ban everyone (prank)',()=>admDo('funall','',{k:'fakeban'}));hbtn(r,'✅ End fake ban',()=>admDo('funall','',{k:'unfake'}));hbtn(r,'👢 Fake kick everyone',()=>admDo('funall','',{k:'fakekick'}));hbtn(r,'👹 Scare everyone',()=>admDo('funall','',{k:'scare'}));hsel(r,'😈 Troll everyone...',TROLLS,v=>admDo('funall','',{k:v}));if(S.pipe){hbtn(r,'🔩 Metal pipe (my lobby) [P]',()=>pipeHit(true,'lobby'));hbtn(r,'🔩 Metal pipe (EVERYONE)',()=>pipeHit(true,'all'));}hbtn(r,'📍 Bring everyone to me',()=>admDo('funall','',{k:'bring',p:[rig.position.x,rig.position.y,rig.position.z].map(v=>+v.toFixed(2))}));}
    hdiv(O,'alob','🎄 Christmas (North Pole)');{const r=hdiv(O,'apl');hbtn(r,ADM.confirm==='grstart'?'Sure? Start Grumpus':'Start Grumpus now',()=>admDo('grstart'));hbtn(r,'Stop Grumpus',()=>admDo('grstop'),'dz');hbtn(r,'☃️ Snowman Siege',()=>admDo('xev','',{k:'siege'}));hbtn(r,'🎁 Gloomlin Heist',()=>admDo('xev','',{k:'heist'}));hbtn(r,'Stop event',()=>admDo('xev','',{k:'stop'}),'dz');}
    hdiv(O,'alob','🦇 Forgotten Caverns (only your lobby, until Dec 26)');{const r=hdiv(O,'apl');hbtn(r,FC.lob?'Open now ✓':'Open for my lobby',()=>admDo('cvopen','',{on:1}));hbtn(r,'Close again',()=>admDo('cvopen','',{on:0}),'dz');}
@@ -3896,7 +3899,7 @@ function admDraw(){const on=!!(NET.admin&&NET.stats);const RK=admRank();admP.vis
     if(NET.role==='coowner')txt(x,'Roles and badges: owners only.',18,98,'#c9d3e8',16);else{btn(14,76,118,44,'Give Mod',['givemod',sel.id],'#1f6fa0',18);btn(136,76,118,44,'Give Owner',['giveowner',sel.id],'#a07a10',18);btn(258,76,118,44,ok?'Take Mod':'—',ok?['unmod',sel.id]:null,'#8a2e3a',18);btn(380,76,118,44,ok?'Take Owner':'—',ok?['unowner',sel.id]:null,'#8a2e3a',17);}
     btn(14,124,118,44,'Spawn egg',['ov','egg'],'#3a7a3a',18);btn(136,124,118,44,'Spawn bird',['ov','bird'],'#3a7a3a',18);btn(258,124,118,44,'Give Pecs',['ov','pecs'],'#a07a10',18);if(NET.role!=='coowner')btn(380,124,118,44,sel.cc?'🎬 Take CC':'🎬 Give CC',[sel.cc?'takecc':'givecc',sel.id],sel.cc?'#8a2e3a':'#c0306a',17);}
    else{txt(x,'Tap a player on the mod panel to give them things.',18,66,'#c9d3e8',16);btn(14,90,236,60,'💬 Chat / banner',['chat'],'#2e8a4a',21);btn(262,90,236,60,CHT.gv?'📢 Voice all: ON':'📢 Voice all: OFF',['gv'],CHT.gv?'#c0389a':'#4a5878',21);}
-   txt(x,'Events',18,182,'#ffd23a',17);btn(14,194,118,44,ADM.confirm==='evstart'?'Sure?':'Sky Boss',['evstart'],'#6a2a8a',18);btn(136,194,118,44,'Stop boss',['evstop'],'#8a2e3a',18);btn(258,194,118,44,'Present',['xdrop'],'#a8282e',18);btn(380,194,118,44,'Stop Santa',['xstop'],'#8a2e3a',18);
+   txt(x,'Events',18,182,'#ffd23a',17);btn(14,194,118,44,ADM.confirm==='evstart'?'Sure?':'Wake King',['evstart'],'#6a2a8a',18);btn(136,194,118,44,'Stop boss',['evstop'],'#8a2e3a',18);btn(258,194,118,44,'Present',['xdrop'],'#a8282e',18);btn(380,194,118,44,'Stop Santa',['xstop'],'#8a2e3a',18);
    txt(x,'Time and weather (30 min)',18,256,'#ffd23a',17);WXB.slice(0,4).forEach(([t,w],i)=>btn(14+i*122,268,114,40,t,['world','',{w}],'#2a3a5c',17));WXB.slice(4).forEach(([t,w],i)=>btn(14+i*122,312,114,40,t,['world','',{w}],'#2a3a5c',17));
    btn(380,312,118,40,ADM.confirm==='unbanall'?'Sure?':'Unban all',['unbanall'],'#5a2a3a',17);}
   admT2.needsUpdate=true;}}
@@ -4489,9 +4492,9 @@ function roomPoster(kind){const c=document.createElement('canvas');c.width=360;c
    birdIcon(90,170,1.3,'#ffd23a','#fff');birdIcon(250,230,1,'#1f6fd0','#ffd23a');birdIcon(180,320,.9,'#d8402a','#f0b030');
    T2('PEIRO',70,'900 92px "Lilita One",Nunito,sans-serif','#ffd23a',12);T2('Beat bosses · Hatch eggs',400,'900 26px Nunito,sans-serif','#fff',6);T2('Collect every bird!',436,'900 26px Nunito,sans-serif','#fff',6);}
   else if(kind==='wanted'){x.fillStyle='#e9d3a1';x.fillRect(0,0,W,H);x.strokeStyle='#8a5a34';x.lineWidth=14;x.strokeRect(7,7,W-14,H-14);
-   T2('WANTED',62,'900 72px "Lilita One",Nunito,sans-serif','#a8282e');x.fillStyle='#2a1a4a';x.fillRect(50,105,260,190);birdIcon(170,205,2.2,'#6a5aa8','#ffd23a');
+   T2('WANTED',62,'900 72px "Lilita One",Nunito,sans-serif','#a8282e');x.fillStyle='#2a1a4a';x.fillRect(50,105,260,190);birdIcon(170,205,2.2,'#1793a6','#f59a2c');
    x.strokeStyle='#ffd23a';x.lineWidth=5;x.beginPath();x.moveTo(130,140);x.lineTo(150,115);x.lineTo(170,140);x.lineTo(190,115);x.lineTo(210,140);x.stroke();
-   T2('TEMPEST KING',330,'900 38px Nunito,sans-serif','#3a2410');T2('The Sky Boss',368,'800 26px Nunito,sans-serif','#5a3a20');T2('Comes every 90 minutes',404,'700 22px Nunito,sans-serif','#5a3a20');T2('REWARD: Tempest Crown',452,'900 26px Nunito,sans-serif','#a8282e');}
+   T2('TEMPEST KING',330,'900 38px Nunito,sans-serif','#3a2410');T2('Hides behind a secret portal',368,'800 24px Nunito,sans-serif','#5a3a20');T2('Look by the mountains...',404,'700 22px Nunito,sans-serif','#5a3a20');T2('REWARD: Tempest Crown',452,'900 26px Nunito,sans-serif','#a8282e');}
   else if(kind==='bosses'){x.fillStyle='#1c1630';x.fillRect(0,0,W,H);x.strokeStyle='#ff8a5a';x.lineWidth=8;x.strokeRect(4,4,W-8,H-8);T2('BOSS LINEUP',50,'900 40px "Lilita One",Nunito,sans-serif','#ff8a5a',6);
    RLM.list.map(R=>BOSSES.find(d=>d.realm===R.k)).filter(Boolean).forEach((d,i)=>{const y=112+i*74,col='#'+d.color.toString(16).padStart(6,'0'),acc='#'+d.accent.toString(16).padStart(6,'0');x.fillStyle='rgba(255,255,255,.07)';x.fillRect(20,y-33,W-40,66);
     birdIcon(66,y+4,.9,col,acc);x.textAlign='left';x.fillStyle='#fff';x.font='900 26px Nunito,sans-serif';x.fillText(d.name,112,y-10);x.fillStyle='#ffd23a';x.font='800 22px Nunito,sans-serif';x.fillText('★'.repeat(d.tier),112,y+20);x.textAlign='center';});
@@ -4795,7 +4798,7 @@ if(Math.abs(turn)>.2&&S.turn)MN.turnT=T+.2;mnUpdate(dt);
  if(RD.on){rdMove(dt,vr,NPV);PL.vel.set(0,0,0);PL.grounded=false;camera.getWorldPosition(headW);PL.gy=Math.max(0,groundY(headW.x,headW.z,rig.position.y));feet.set(headW.x,rig.position.y,headW.z);}
  else{npSkate(dt,px,pz);
  const lift=RIDE.on?RIDE.back:0;
- if(RIDE.on&&RIDE.fly){PL.vel.set(0,0,0);{camera.getWorldPosition(tmp);const fy=rig.position.y-lift;if(groundAt(tmp)&&groundY(tmp.x,tmp.z,fy)>fy+.6){rig.position.x=px;rig.position.z=pz;}}rig.position.y=Math.min(EVTOP+30/* v85: was 70; high enough to fly to Sky Boss Island (Kyle) */,Math.max(groundAt(rig.position)?groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift-.05:mwAt(rig.position.x,rig.position.z)?-90:-12,rig.position.y));
+ if(RIDE.on&&RIDE.fly){PL.vel.set(0,0,0);{camera.getWorldPosition(tmp);const fy=rig.position.y-lift;if(groundAt(tmp)&&groundY(tmp.x,tmp.z,fy)>fy+.6){rig.position.x=px;rig.position.z=pz;}}rig.position.y=Math.min(158,Math.max(groundAt(rig.position)?groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift-.05:mwAt(rig.position.x,rig.position.z)?-90:-12,rig.position.y));
   // not climbing and close to the ground: the bird settles down and lands instead of hovering
   if(rig.position.y<=py+1e-4&&groundAt(rig.position)){const g0=groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift,hh=rig.position.y-g0;if(hh>0&&hh<1.6)rig.position.y=Math.max(g0-.05,rig.position.y-Math.max(.8,hh*3)*dt);}}
  else if(!PL.holding&&!RIDE.on&&mwWet(rig.position.x,rig.position.y+.9,rig.position.z)){swimStep(dt,vr);rig.position.addScaledVector(PL.vel,dt);}
@@ -4992,59 +4995,18 @@ for(const b of BIRDS)if(S.owned[b.id]){const p=addPet(b,new V3(rnd(-6,6),rnd(3,6
 for(const e of S.nest||[])if(e&&e.slot>=0&&e.slot<3&&HATCH[e.tier]&&!nest.some(n=>n.slot===e.slot))putInNest(e.tier,e.readyAt,e.slot);
 (S.shelf||[]).forEach(t=>{if(HATCH[t])addShelf(t);});(S.pending||[]).forEach((t,i)=>{if(!HATCH[t])return;if(S.tut>=TUT.length){addShelf(t);return;}dropEgg(t,new V3(-2+i*1.2,0,8));});
 S.lv=Array.isArray(S.lv)?S.lv:[0,0,0,0];for(const b of bosses)if(!b.tut&&!b.d.mb)spawnBoss(b,false);
-// ---------- Sky Boss event: giant floating island above the market, Tempest King every 90 minutes (server-timed) ----------
-const EVP=90*60e3,EVF=10*60e3;// every 90 minutes, fight lasts up to 10 minutes
-const EV={on:false,id:0,hp:100000,max:100000,end:0,low:false,note:'',seenStart:0,last:null,inArena:false,inSent:null,inT:0,acc:0,accT:0,atk:null,res:null,resT:0,dn:[]};
-{// ---- the island ----
- const r=seeded(9090),R=(a,b)=>a+r()*(b-a),g=new THREE.Group();g.position.set(EVX,0,EVZ);scene.add(g);EV.g=g;const top=EVTOP;
- const grass=mat(0x6fbf52),dirt=mat(0x8a5f3c),dirt2=mat(0x6a4a30),rock=mat(0x77706a),rock2=mat(0x5d5853),stone=mat(0xb5afa4),stone2=mat(0x9a948a);
- P(new THREE.CylinderGeometry(EVR,EVR*.96,1.2,40),grass,[1,1,1],[0,top-.6,0],g);
- P(new THREE.CylinderGeometry(EVR*.96,EVR*.78,4,40),dirt,[1,1,1],[0,top-3.2,0],g);
- P(new THREE.CylinderGeometry(EVR*.78,EVR*.5,6,32),dirt2,[1,1,1],[0,top-8.2,0],g);
- P(new THREE.ConeGeometry(EVR*.5,22,24),dirt2,[1,1,1],[0,top-22.2,0],g,[PI,0,0]);
- for(let k=0;k<26;k++){const q=R(0,PI*2),d=R(2,EVR*.7);P(GD,k%2?rock:rock2,[R(1.5,3.5),R(1.5,4),R(1.5,3.5)],[Math.cos(q)*d,top-R(6,24)+d*.5,Math.sin(q)*d],g,[R(0,3),R(0,3),0]);}
- // cliffs around the rim
- for(let k=0;k<22;k++){const q=k/22*PI*2+R(-.08,.08);if(Math.abs(Math.atan2(Math.sin(q-EVLA),Math.cos(q-EVLA)))<.35)continue;const h=R(2.5,6.5),d=EVR-R(.6,1.6);
-  P(GD,k%3?rock:rock2,[R(1.6,2.6),h,R(1.4,2.2)],[Math.cos(q)*d,top+h*.3-.6,Math.sin(q)*d],g,[R(-.2,.2),-q,R(-.2,.2)]);}
- // waterfalls pouring off the edge
- EV.wf=[];for(const q of[EVLA+1.6,EVLA+3.1,EVLA+4.5]){const d=EVR-.2,wx=Math.cos(q)*d,wz=Math.sin(q)*d;
-  const t=wfTex?wfTex.clone():null;if(t){t.needsUpdate=true;t.repeat.set(1,4);}
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,30),new THREE.MeshBasicMaterial({map:t,color:0xbfe8ff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
-  m.position.set(wx*1.02,top-15,wz*1.02);m.rotation.y=-q+PI/2;g.add(m);EV.wf.push(t);
-  P(new THREE.CylinderGeometry(1.8,1.8,.12,16),mat(0x5fb8f0,0x0a3050),[1,1,1],[Math.cos(q)*(d-3),top+.02,Math.sin(q)*(d-3)],g);
-  P(GB,mat(0x7fd0ff,0x104060),[.9,.08,3.2],[Math.cos(q)*(d-1.3),top+.03,Math.sin(q)*(d-1.3)],g,[0,-q+PI/2,0]);}
- // trees and crystals between the arena and the rim
- const free=(x,z)=>{const d=Math.hypot(x,z);if(d<16||d>EVR-4.8)return false;/* v59: clear of the arena pillars and the rim cliffs */return Math.abs(Math.atan2(Math.sin(Math.atan2(z,x)-EVLA),Math.cos(Math.atan2(z,x)-EVLA)))>.4;};
- for(let k=0;k<40;k++){const q=R(0,PI*2),d=R(14.5,EVR-2.5),x=Math.cos(q)*d,z=Math.sin(q)*d;if(!free(x,z))continue;const s=R(.8,1.3);
-  if(k%3===0){const c=[0x7fe0ff,0xc77dff,0xff7ad9][k%3===0?(k/3|0)%3:0],cm=mat(c,c);for(let j=0;j<3;j++)P(GD,cm,[.35*s,R(1.2,2.4)*s,.35*s],[x+R(-.4,.4),top+.8*s,z+R(-.4,.4)],g,[R(-.4,.4),R(0,3),R(-.4,.4)]);}
-  else{P(GY,mat(0x7a5232),[.25*s,2.2*s,.25*s],[x,top+1.1*s,z],g);P(GS0,mat(k%2?0x4fa850:0xff9ec7),[1.5*s,1.2*s,1.5*s],[x,top+2.8*s,z],g);P(GS0,mat(k%2?0x6cc551:0xffc2dc),[1*s,.8*s,1*s],[x+.4*s,top+3.4*s,z-.2*s],g);}}
- // the arena: stone ring, pillars and glowing runes
- P(new THREE.CylinderGeometry(13.5,13.8,.3,40),stone,[1,1,1],[0,top+.1,0],g);P(new THREE.CylinderGeometry(6,6,.34,32),stone2,[1,1,1],[0,top+.12,0],g);
- EV.rune=mat(0x7fe0ff,0x3aa0ff);P(new THREE.TorusGeometry(9.5,.12,6,48),EV.rune,[1,1,1],[0,top+.3,0],g,[PI/2,0,0]);P(new THREE.TorusGeometry(6.2,.1,6,40),EV.rune,[1,1,1],[0,top+.31,0],g,[PI/2,0,0]);
- for(let k=0;k<8;k++){const q=k/8*PI*2+PI/8,x=Math.cos(q)*13,z=Math.sin(q)*13;P(GB,stone2,[1.1,5,1.1],[x,top+2.6,z],g,[0,-q,0]);P(GB,stone,[1.5,.5,1.5],[x,top+5.3,z],g,[0,-q,0]);P(GS0,EV.rune,[.4,.4,.4],[x,top+5.9,z],g);
-  P(GB,mat(k%2?0x3b6fe0:0xffd23a,k%2?0x0a1a40:0x403000),[.8,2.2,.05],[x*.96,top+3.6,z*.96],g,[0,-q+PI/2,0]);}
- // floating rocks around the island and a stepping-stone path spiralling up beside the sky lift
- EV.rocks=[];for(let k=0;k<14;k++){const q=R(0,PI*2),d=R(EVR+5,EVR+16),m=P(GD,k%2?rock:rock2,[R(1,2.6),R(.8,1.8),R(1,2.4)],[Math.cos(q)*d,top+R(-14,10),Math.sin(q)*d],g,[R(0,3),R(0,3),0]);m.userData.y0=m.position.y;m.userData.p=R(0,6);m.userData.nocol=1;EV.rocks.push(m);}
- for(let k=0;k<16;k++){const q=EVLA+k*.42,d=EVR+5.5,y=4+k*(top-6)/16;const m=P(GY,rock2,[1.3,.5,1.3],[Math.cos(q)*d,y,Math.sin(q)*d],g);m.userData.y0=y;m.userData.p=k;m.userData.nocol=1;EV.rocks.push(m);}
- EV.mt={x:EVX,z:EVZ,r:EVR*.97,h:-999,flat:1,float:1,under:EVR*1.2};MT.push(EV.mt);EV.xs=[];EV.vis=0;EV.keepT=0;g.visible=false;
- // sky lift (up) beam from the ground to the island edge, and the pad on the island that takes you down
- const lx=EVX+Math.cos(EVLA)*EVLR,lz=EVZ+Math.sin(EVLA)*EVLR,ly=groundY(lx,lz,0);EV.lift=new V3(lx,ly,lz);
- EV.beam=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,top-ly+3,20,1,true),new THREE.MeshBasicMaterial({color:0x7fe0ff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,fog:false}));EV.beam.position.set(lx,(top+ly+3)/2,lz);scene.add(EV.beam);EV.xs.push(EV.beam);
- EV.xs.push(P(new THREE.CylinderGeometry(1.8,2,.3,20),mat(0x3b6fe0,0x1a3a90),[1,1,1],[lx,ly+.15,lz],scene));
- const ll=label(520,80);ll.set('Sky Lift: step in to fly up','#7fe0ff');ll.position.set(lx,ly+3.4,lz);ll.scale.multiplyScalar(2.2);scene.add(ll);EV.xs.push(ll);
- const px=EVX+Math.cos(EVLA)*(EVR-3),pz=EVZ+Math.sin(EVLA)*(EVR-3);EV.pad=new V3(px,top,pz);
- EV.xs.push(P(new THREE.CylinderGeometry(1.3,1.4,.25,20),mat(0xffb35c,0x603000),[1,1,1],[px,top+.12,pz],scene));
- const pl=label(460,80);pl.set('Step here to go down','#ffcf8a');pl.position.set(px,top+2.6,pz);pl.scale.multiplyScalar(1.8);scene.add(pl);EV.xs.push(pl);
- // big sign over the island (countdown / event status), seen from far away
- EV.sign=label(760,110,64);EV.sign.position.set(EVX,top+30,EVZ);EV.sign.scale.multiplyScalar(9);scene.add(EV.sign);EV.sign.set('Sky Boss Island','#ffd23a');
- EV.res=null;}
+// ---------- the Tempest King: he sleeps on the last tower of Lantern Balloons (v134; before, he came to an island over the market every 90 minutes) ----------
+// The server runs the fight for your lobby: it starts when somebody steps onto his tower. ph: 'sleep', 'fight' or 'dead' (gone for 5 minutes after a win).
+const EV={on:false,ph:'sleep',id:0,hp:120000,max:120000,end:0,low:false,inSent:-1,inT:0,acc:0,accT:0,resT:0,dn:[],rune:null,sign:null};
 // ---- the Tempest King ----
-const EVD={name:'Tempest King',tier:5,color:0x3a3f8f,accent:0x7fe0ff,sc:3};
-const EVB={ev:true,d:EVD,alive:false,respawnAt:Infinity,hp:100000,max:100000,rad:5,state:'idle',bar:{g:new THREE.Group()},home:new V3(EVX,EVTOP,EVZ)};
+const EVD={name:'Tempest King',tier:5,color:0x3a3f8f,accent:0x7fe0ff,sc:4.4,tk:'king'};
+const EVB={ev:true,d:EVD,alive:false,respawnAt:Infinity,hp:120000,max:120000,rad:6,state:'idle',bar:{g:new THREE.Group()},home:new V3(EVX,EVTOP,EVZ)};
 function evMakeBoss(){const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
  const bird=makeBird({body:0x2e3478,belly:0xbfd8ff,wing:0x161a44,head:0x2e3478,beak:0xffd23a,crest:0x7fe0ff,crown:true,crownC:0x9fe8ff,tailLong:true,tail:0x7fe0ff,wingBar:0xffe066,glowE:0x0a1030,angry:true});bird.scale.setScalar(3.2);inner.add(bird);
  const mats=[];bird.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.userData.e=o.material.emissive.clone();mats.push(o.material);}});
- // storm cloud collar, orbiting crystal shards, lightning
+ // v134: the big blue bird with the gold crown (maps/bosses.bin, 'king'), with lightning round him while he fights. Without that file he is the old bird in his storm cloud.
+ const bmt=bakeMatNew(),nb=bmMake(EVD,bmt);if(nb){inner.remove(bird);inner.add(nb);bmt.userData.e=new THREE.Color(0);const bolts=new THREE.Group(),yl=mat(0xfff27a,0xffe000),no=new THREE.Group();inner.add(bolts);for(let k=0;k<4;k++){const q=k/4*PI*2+.4,b=new THREE.Group();b.position.set(Math.cos(q)*1.45,.75,Math.sin(q)*1.45);bolts.add(b);P(GB,yl,[.06,.45,.06],[0,.22,0],b,[0,0,.5]);P(GB,yl,[.06,.45,.06],[.11,-.13,0],b,[0,0,-.5]);P(GB,yl,[.06,.4,.06],[0,-.45,0],b,[0,0,.5]);}
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.3,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25,depthWrite:false}));sh.rotation.x=-PI/2;sh.position.y=.03;g.add(sh);g.scale.setScalar(EVD.sc);return {g,inner,bird:nb,mats:[bmt],cloud:no,orb:no,bolts,aura:null,sh};}
  const cloud=new THREE.Group();cloud.position.y=.2;inner.add(cloud);for(let k=0;k<9;k++){const q=k/9*PI*2;P(GS0,mat(0x5a6280),[.55,.38,.55],[Math.cos(q)*1.2,0,Math.sin(q)*1.2],cloud);}
  const orb=new THREE.Group();orb.position.y=1.6;inner.add(orb);for(let k=0;k<6;k++){const q=k/6*PI*2;P(GD,mat(k%2?0x7fe0ff:0xffe066,k%2?0x3aa0ff:0x806000),[.16,.42,.16],[Math.cos(q)*2.1,Math.sin(k)*.3,Math.sin(q)*2.1],orb,[0,0,.3]);}
  const bolts=new THREE.Group();inner.add(bolts);const yl=mat(0xfff27a,0xffe000);for(let k=0;k<4;k++){const q=k/4*PI*2+.4,b=new THREE.Group();b.position.set(Math.cos(q)*1.5,.9,Math.sin(q)*1.5);bolts.add(b);
@@ -5056,9 +5018,10 @@ function evMakeBoss(){const g=new THREE.Group(),inner=new THREE.Group();g.add(in
 for(let k=0;k<8;k++){const l=label(220,80,58);l.visible=false;l.scale.multiplyScalar(2.4);scene.add(l);EV.dn.push({l,t:0});}
 function evNum(p,n,col){const d=EV.dn.reduce((a,b)=>b.t<a.t?b:a);d.l.set('-'+n.toLocaleString(),col||'#ffe066');d.l.position.copy(p).add(new V3(rnd(-1,1),rnd(.5,1.5),rnd(-1,1)));d.l.visible=true;d.t=1;d.l.material.opacity=1;}
 // your hits: shown right away, sent to the server in small batches
-function evHit(b,n,pt){if(!EV.on||!b.alive)return false;const ab=S.buddy&&BY[S.buddy],big=ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id];n=big?2500:Math.round(n*10);
+function evHit(b,n,pt){if(!EV.on||!b.alive||b.wake>0)return false;const ab=S.buddy&&BY[S.buddy],big=ab&&(ab.r==='owner'||ab.r==='mod')&&S.owned[ab.id];n=big?2500:Math.round(n*10);
  b.hp=Math.max(0,b.hp-n);if(!(b.flash>0))b.flash=.3;EV.acc+=n;sfx(rnd(160,240),.08,'square',.07,.6);burst(pt,big?0xffd23a:EVD.accent,big?14:7,4);evNum(pt,n,big?'#ffd23a':'#ffe066');return true;}
-function evSendHits(){if(EV.acc>0&&NET.room&&NET.room.raw){NET.room.raw({t:'evhit',n:EV.acc,id:EV.id});EV.acc=0;}}
+const evNet=()=>!!(NET.ws&&NET.hello&&NET.room&&NET.room.raw&&NET.room.connected());
+function evSendHits(){if(!(EV.acc>0))return;const n=EV.acc;EV.acc=0;if(evNet())NET.room.raw({t:'evhit',n,id:EV.id});else evSoloHit(n);}
 // attack telegraphs on the arena floor
 const EVTM=[];function evMark(kind,x,z,a,b,rot){const m=new THREE.Mesh(kind==='c'?new THREE.CircleGeometry(a,36):new THREE.PlaneGeometry(a,b),new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));
  m.rotation.x=-PI/2;m.renderOrder=5;const g=new THREE.Group();g.add(m);g.position.set(x,EVTOP+.36,z);if(rot!==undefined)g.rotation.y=rot;scene.add(g);g.mat=m.material;EVTM.push(g);return g;}
@@ -5082,15 +5045,15 @@ function evImpact(A){const inA=nearArena(),f=new V3(feet.x,EVTOP,feet.z),air=!PL
   if(inA&&along>0&&along<26&&side<2.5){dmg=18;PL.vel.x+=A.dir.x*7;PL.vel.z+=A.dir.z*7;PL.vel.y=4;}}
  else if(A.k===4){addFx(new V3(EVX,EVTOP+.4,EVZ),EVR,0xffd23a);addFx(new V3(EVX,EVTOP+.4,EVZ),EVR*.6,0xffd23a);if(inA&&!air&&Math.hypot(feet.x-EVX,feet.z-EVZ)<EVR)dmg=36;}
  sfx(70,.5,'sawtooth',.14,.3);if(inA)hurtA=Math.max(hurtA,.25);if(dmg)bossHurt(Math.round(dmg*BHARD.dmg));evClearMarks();}
-function evSpawn(){if(EVB.alive)return;Object.assign(EVB,evMakeBoss(),{alive:true,state:'idle',flash:0,atk:null,dieT:0});EVB.g.position.set(EVX,EVTOP+20,EVZ);EVB.rise=1;scene.add(EVB.g);
- if(!bosses.includes(EVB))bosses.push(EVB);}
-function evDespawn(){if(EVB.g)scene.remove(EVB.g);EVB.alive=false;EVB.atk=null;evClearMarks();}
-function evSched(){const now=srvNow(),ws=Math.floor(now/EVP)*EVP;return {now,active:now-ws<EVF,next:ws+EVP,winEnd:ws+EVF};}
+// his body: there as long as you are in his map, also while he sleeps
+function evShow(){if(EVB.g)return;Object.assign(EVB,evMakeBoss(),{alive:false,state:'idle',flash:0,atk:null,dieT:0,wake:0});EVB.g.position.copy(EVB.home);EVB.g.rotation.y=Math.atan2(LB.u.x*-1,LB.u.z*-1)-.4;scene.add(EVB.g);}
+function evSpawn(){evShow();if(EVB.alive)return;EVB.alive=true;EVB.state='idle';EVB.atk=null;EVB.dieT=0;EVB.flash=0;EVB.wake=1.6;EVB.g.scale.setScalar(EVD.sc);if(!bosses.includes(EVB))bosses.push(EVB);}
+function evDespawn(){if(EVB.g){scene.remove(EVB.g);EVB.g.traverse(o=>{if(o.isMesh&&o.material&&EVB.mats.includes(o.material))o.material.dispose();});EVB.g=null;}EVB.alive=false;EVB.atk=null;EVB.state='idle';evClearMarks();const i=bosses.indexOf(EVB);if(i>=0)bosses.splice(i,1);}
 // results board over the arena (top damage dealers)
 const EVRB=(()=>{const cv=document.createElement('canvas');cv.width=1024;cv.height=640;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
  const m=new THREE.Mesh(new THREE.PlaneGeometry(9,5.6),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide,fog:false}));m.position.set(EVX,EVTOP+9,EVZ);m.visible=false;scene.add(m);return {cv,t,m};})();
 function evDrawRes(r){const x=EVRB.cv.getContext('2d');x.clearRect(0,0,1024,640);rr(x,0,0,1024,640,34,'rgba(20,28,50,.94)');x.strokeStyle='#ffd23a';x.lineWidth=8;x.beginPath();x.roundRect(4,4,1016,632,30);x.stroke();
- x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd23a';x.font='800 60px Nunito,sans-serif';x.fillText(r.won?'VICTORY!':'The Tempest King escaped',512,70);
+ x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd23a';x.font='800 60px Nunito,sans-serif';x.fillText(r.won?'VICTORY!':'The Tempest King won',512,70);
  x.fillStyle='#c9d3e8';x.font='700 30px Nunito,sans-serif';x.fillText('Top damage',512,140);
  (r.top||[]).slice(0,5).forEach((p,i)=>{const y=200+i*70;rr(x,140,y-30,744,60,14,i?'#2a3a5c':'#5a4a10');x.textAlign='left';x.fillStyle=['#ffd23a','#e0e6f0','#e0a060','#fff','#fff'][i];x.font='800 34px Nunito,sans-serif';x.fillText(`${i+1}. ${String(p.nm).slice(0,16)}`,170,y);
   x.textAlign='right';x.fillText(Math.round(p.d).toLocaleString(),860,y);});
@@ -5098,66 +5061,58 @@ function evDrawRes(r){const x=EVRB.cv.getContext('2d');x.clearRect(0,0,1024,640)
  EVRB.t.needsUpdate=true;EVRB.m.visible=true;EV.resT=T+24;}
 // ---- messages from the server ----
 function onEvMsg(m){
- if(m.t==='ev'){const was=EV.on;EV.on=!!m.on;EV.id=m.id;EV.max=m.max||100000;EV.end=m.end||0;EV.low=!!m.low;
-  if(EV.on){evSpawn();EVB.max=EV.max;EVB.hp=m.hp;
-   if(EV.seenStart!==m.id){EV.seenStart=m.id;toast('⚡ EVENT HAS STARTED! The Tempest King is at Sky Boss Island! ⚡',6,'#ffd23a');[392,523,659,784].forEach((f,i)=>setTimeout(()=>sfx(f,.35,'square',.07),i*140));}}
-  else if(was&&EVB.alive&&EVB.state!=='dead')evDespawn();}
- else if(m.t==='evatk'){if(EV.on)evStartAtk(m.k|0,String(m.tg||''),m.s|0);}
- else if(m.t==='evwin'){EV.on=false;if(T-PLBIG.ev<180)plAddXP(plBird(),200);if(EVB.alive){EVB.state='dead';EVB.dieT=0;EVB.atk=null;evClearMarks();}evDrawRes({won:true,top:m.top});EV.keepT=Date.now()+25e3;
-  toast('🏆 VICTORY! The Tempest King is defeated!',6,'#7dff9a');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.4,'square',.07),i*150));
+ if(m.t==='ev'){const was=EV.ph;EV.ph=m.ph||'sleep';EV.on=EV.ph==='fight';EV.id=m.id;EV.max=m.max||1;EV.end=m.end||0;EV.low=!!m.low;if(!lbIn())return;
+  if(EV.on){evSpawn();EVB.max=EV.max;if(was!=='fight'||EV.acc<=0||Math.abs(EVB.hp-m.hp)>EV.max*.02)EVB.hp=m.hp;
+   if(was!=='fight'){announce('⚡ THE TEMPEST KING WAKES UP','Dodge the red spots. Jump when he smashes the ground!','#ffd23a',4);sfx(60,1.2,'sawtooth',.18,.4);[392,523,659,784].forEach((f,i)=>setTimeout(()=>sfx(f,.35,'square',.07),i*140));}}
+  else if(EVB.alive&&EVB.state!=='dead')evSleep();}
+ else if(m.t==='evatk'){if(EV.on&&EVB.g)evStartAtk(m.k|0,String(m.tg||''),m.s|0);}
+ else if(m.t==='evwin'){EV.on=false;EV.ph='dead';EV.acc=0;if(m.me&&T-PLBIG.ev<180)plAddXP(plBird(),200);if(EVB.g){EVB.state='dead';EVB.dieT=0;EVB.atk=null;evClearMarks();evDrawRes({won:true,top:m.top});
+   toast('🏆 VICTORY! The Tempest King is defeated!',6,'#7dff9a');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.4,'square',.07),i*150));}
   const me=m.me;if(me&&S.evGot!==m.id){S.evGot=m.id;const lines=[];
-   if(me.pecs>0){setTimeout(()=>addPecs(me.pecs|0,'Sky Boss reward'),2500);lines.push(`+${me.pecs} Pecs`);}
-   if(!lines.length)lines.push('no prize this time (try for #1 next time!)');
    if(me.cos&&!S.cosOwn.includes('tempest')){S.cosOwn.push('tempest');lines.push('the Tempest Crown (exclusive hat!)');}
    if(me.bird&&BY[me.bird.id]){birdAdd(me.bird.id,Math.max(0,Math.min(VARS.length-1,me.bird.v|0)));lines.push(`a ${vname(BY[me.bird.id],me.bird.v|0)}!`);}
+   if(!lines.length)lines.push(me.wait?`bird XP. You can win his crown or a bird again in ${Math.ceil(me.wait/6e4)} minutes`:'bird XP, but no prize this time');
    save();setTimeout(()=>toast(`You were #${me.rank} with ${Math.round(me.d).toLocaleString()} damage. You got ${lines.join(', ')}`,8,'#ffd23a'),6500);}}
- else if(m.t==='evlose'){EV.on=false;if(EVB.alive&&EVB.state!=='dead'){EVB.state='flee';EVB.dieT=0;EVB.atk=null;evClearMarks();}evDrawRes({won:false,top:m.top});EV.keepT=Date.now()+12e3;if(m.stopped)toast('The owner stopped the Sky Boss. It will be back in 90 minutes.',5,'#ffb3a3');else if(nearArena()||Math.hypot(feet.x-EVX,feet.z-EVZ)<80)toast('The Tempest King flew away... It will be back in 90 minutes.',5,'#ffb3a3');}}
+ else if(m.t==='evlose'){EV.on=false;EV.ph='sleep';EV.acc=0;if(EVB.g){const a=EVB.alive;evSleep();if(a){if((m.top||[]).length)evDrawRes({won:false,top:m.top});toast(m.stopped?'The owner stopped the fight.':'The Tempest King healed up and went back to sleep.',5,'#ffb3a3');}}}}
+function evSleep(){EVB.alive=false;EVB.state='idle';EVB.atk=null;evClearMarks();const i=bosses.indexOf(EVB);if(i>=0)bosses.splice(i,1);}
+// ---- playing alone without the server: the same fight, run here ----
+const EVS={hp:0,end:0,next:0,last:-1,d:0,away:0,pay:0};
+const evSoloState=()=>onEvMsg({t:'ev',ph:EV.ph,id:EV.id,hp:Math.max(0,EVS.hp),max:120000,end:EVS.end,low:EVS.hp<3e4});
+function evSoloHit(n){if(EV.ph!=='fight')return;EVS.hp-=n;EVS.d+=n;if(EVS.hp>0){evSoloState();return;}const now=Date.now(),wait=Math.max(0,EVS.pay+54e5-now),L=['toucan','peacock','pterodactyl','phoenix'];if(!wait)EVS.pay=now;EVS.end=srvNow()+3e5;
+ onEvMsg({t:'evwin',id:EV.id,top:[{nm:S.name||'You',d:EVS.d}],me:{rank:1,d:EVS.d,wait,cos:!wait,bird:!wait&&Math.random()<.1?{id:L[Math.random()*4|0],v:[4,13,14,15,16,17][Math.random()*6|0]}:null}});EV.end=EVS.end;}
+function evSolo(dt){const now=srvNow(),inn=evIn()===2;if(EV.ph==='dead'&&now>EV.end){EV.ph='sleep';evSoloState();}
+ if(EV.ph==='sleep'&&inn){EVS.hp=120000;EVS.d=0;EVS.away=0;EVS.end=now+6e5;EVS.next=T+5;EV.ph='sleep';const id=now;onEvMsg({t:'ev',ph:'fight',id,hp:EVS.hp,max:120000,end:EVS.end});return;}
+ if(EV.ph!=='fight')return;EVS.away=inn?0:EVS.away+dt;if(EVS.away>20||now>EVS.end){onEvMsg({t:'evlose',id:EV.id,top:EVS.d?[{nm:S.name||'You',d:EVS.d}]:[]});return;}
+ if(T>EVS.next&&inn){const low=EVS.hp<3e4;EVS.next=T+(low?1.6:2.4)+1.4;let k=Math.random()*5|0;if(k===EVS.last)k=(k+1+(Math.random()*4|0))%5;EVS.last=k;onEvMsg({t:'evatk',k,tg:NET.myId||'',s:Math.random()*1e9|0});}}
 // ---- every frame ----
 const fmtMS=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(ss).padStart(2,'0');};
-const EVL={mode:null,cool:false};
-function evUpdate(dt,vr){
- {const sc0=evSched(),want=EV.on||EVB.alive||(NET.ws&&sc0.next-sc0.now<5*60e3)||Date.now()<EV.keepT;
-  if(!want&&EV.mt.h>0){EV.mt.h=-999;if(Math.hypot(feet.x-EVX,feet.z-EVZ)<EVR+1&&feet.y>EVTOP-4&&!EVL.mode){EVL.mode='down';toast('Sky Boss Island is flying away! Floating you down...',4,'#7fe0ff');}}
-  EV.vis=Math.max(0,Math.min(1,EV.vis+(want?dt/4:-dt/5)));const sh=EV.vis>.99&&want;EV.g.visible=EV.vis>.01;EV.g.position.y=(1-EV.vis)*(1-EV.vis)*160;
-  for(const o of EV.xs)o.visible=sh;if(sh)EV.mt.h=EVTOP;
-  if(want&&EV.vis<1&&!EV.arrT){EV.arrT=1;if(NET.ws&&!EV.on)toast('⚡ Sky Boss Island is arriving above the market!',4,'#7fe0ff');}if(!want)EV.arrT=0;
-  if(!sh&&EVL.mode==='up')EVL.mode=null;}
- for(const t of EV.wf)if(t)t.offset.y+=dt*.9;for(const m of EV.rocks)m.position.y=m.userData.y0+Math.sin(T*.6+m.userData.p)*.35;
- EV.rune.emissive.setHex(EV.on?(EV.low?0xff4040:0x3aa0ff):0x1a5080);EV.beam.material.opacity=.2+Math.sin(T*3)*.08;
- // sky lift
- const lx=EV.lift.x,lz=EV.lift.z,dl=Math.hypot(feet.x-lx,feet.z-lz);
- if(EVL.mode==='up'){rig.position.y+=13*dt;PL.vel.set(0,0,0);if(Math.random()<dt*8)burst(feet.clone(),0x7fe0ff,1,1);
-  if(rig.position.y>EVTOP+1.5){const dx=EVX-lx,dz=EVZ-lz,L=Math.hypot(dx,dz);rig.position.x+=dx/L*6;rig.position.z+=dz/L*6;rig.position.y=EVTOP+.4;EVL.mode=null;toast('Welcome to Sky Boss Island!',2.5,'#7fe0ff');}}
- else if(EVL.mode==='down'){rig.position.y-=14*dt;PL.vel.set(0,0,0);const gy=groundY(feet.x,feet.z,rig.position.y);if(rig.position.y<=gy+.3){rig.position.y=gy+.05;EVL.mode=null;EVL.cool=true;}}
- else{if(dl>2.2)EVL.cool=false;
-  if(!EVL.cool&&EV.mt.h>0&&dl<1.5&&feet.y<EV.lift.y+3){EVL.mode='up';sfx(500,.3,'sine',.06,2);}
-  if(EV.mt.h>0&&Math.hypot(feet.x-EV.pad.x,feet.z-EV.pad.z)<1.3&&Math.abs(feet.y-EVTOP)<1.5){rig.position.x+=lx-EV.pad.x;rig.position.z+=lz-EV.pad.z;rig.position.y=EVTOP-1.5;EVL.mode='down';sfx(400,.3,'sine',.06,.5);}}
- // schedule, notices and the sign
- const sc=evSched();
- if(NET.ws){if(!EV.on){const left=sc.next-sc.now;for(const [mins,txt] of[[30,'30 minutes'],[10,'10 minutes'],[1,'1 minute']]){const k=sc.next+':'+mins;if(left<=mins*60e3&&left>mins*60e3-5e3&&EV.note!==k){EV.note=k;toast(`⚡ The Tempest King arrives in ${txt}! Take the Sky Lift by the market.`,5,'#ffd23a');}}
-   if(EVB.state!=='dead'&&EVB.state!=='flee')EV.sign.set(`Sky Boss in ${fmtMS(left)}`,'#ffd23a');}
-  else EV.sign.set(`SKY BOSS NOW! ${fmtMS(EV.end-sc.now)} left`,'#ff6b6b');}
- else EV.sign.visible=false;
+const evIn=()=>!lbIn()||!running?0:Math.hypot(feet.x-EVX,feet.z-EVZ)<EVR+3&&feet.y>EVTOP-3&&feet.y<EVTOP+30?2:1;// 0 = not in his map, 1 = in the map, 2 = on his tower
+function evUpdate(dt,vr){const inn=evIn();
+ // tell the server where you are (it wakes him up, and he only goes for people on his tower)
+ if(evNet()){if(inn!==EV.inSent||inn&&T>EV.inT){EV.inSent=inn;EV.inT=T+3;NET.room.raw({t:'evin',on:inn});}}else EV.inSent=-1;
+ if(T>EV.accT){EV.accT=T+.25;evSendHits();}
+ if(!evNet()&&(inn||EV.ph!=='sleep'))evSolo(dt);
+ if(!lbIn()||!LB.mw){if(EVB.g)evDespawn();EVRB.m.visible=false;$('evHud').hidden=true;for(const d of EV.dn)if(d.t>0&&!NPON){d.t=0;d.l.visible=false;}if(!NPON)return;}
+ else if(EV.ph!=='dead')evShow();
+ if(EV.rune){EV.rune.emissive.setHex(EV.on?(EV.low?0xff4040:0x3aa0ff):0x1a5080);const t=EV.ph==='dead'?`The Tempest King comes back in ${fmtMS(EV.end-srvNow())}`:EV.ph==='sleep'?'Step onto the tower to wake the Tempest King':'';EV.sign.visible=!!t&&!EVRB.m.visible;if(t&&t!==EV.signT){EV.signT=t;EV.sign.set(t,'#ffe9a8');}}
  if(EVRB.m.visible){EVRB.m.lookAt(camera.getWorldPosition(tmp));if(T>EV.resT)EVRB.m.visible=false;}
- // tell the server if we're in the arena (so the boss can target us), send hits
- if(EV.on&&NET.room&&NET.room.raw){const inn=nearArena();if(inn!==EV.inSent||T>EV.inT){EV.inSent=inn;EV.inT=T+3;NET.room.raw({t:'evin',on:inn});}if(T>EV.accT){EV.accT=T+.25;evSendHits();}}
  // damage numbers
  for(const d of EV.dn)if(d.t>0){d.t-=dt*1.1;d.l.position.y+=dt*2;d.l.material.opacity=Math.max(0,d.t);if(d.t<=0)d.l.visible=false;}
  // HUD bar
- const hb=$('evHud');if(EVB.alive&&EVB.state!=='dead'&&EVB.state!=='flee'){hb.hidden=false;const pc=Math.max(0,EVB.hp/EVB.max);$('evF').style.width=pc*100+'%';$('evN').textContent=`TEMPEST KING  ${Math.ceil(EVB.hp).toLocaleString()} / ${EVB.max.toLocaleString()}`;$('evT').textContent=`${fmtMS(EV.end-sc.now)} left`;hb.classList.toggle('low',pc<.25);}else hb.hidden=true;
- if(!EVB.alive)return;
+ const hb=$('evHud');if(EVB.alive&&EVB.state!=='dead'&&inn===2){hb.hidden=false;const pc=Math.max(0,EVB.hp/EVB.max);$('evF').style.width=pc*100+'%';$('evN').textContent=`TEMPEST KING  ${Math.ceil(EVB.hp).toLocaleString()} / ${EVB.max.toLocaleString()}`;$('evT').textContent=`${fmtMS(EV.end-srvNow())} left`;hb.classList.toggle('low',pc<.25);}else hb.hidden=true;
+ if(!EVB.g)return;
  // ---- boss animation ----
  const g=EVB.g,b=EVB;b.flash=Math.max(0,(b.flash||0)-dt);
  const lowHp=b.hp/b.max<.25;for(const m of b.mats)m.emissive.copy(b.flash>0?m.userData.e.clone().lerp(new THREE.Color(0xffffff),b.flash/.3*.35):lowHp?m.userData.e.clone().lerp(new THREE.Color(0x801010),.5+.3*Math.sin(T*3)):m.userData.e);
- b.orb.rotation.y+=dt*(lowHp?3:1.2);b.cloud.rotation.y-=dt*.5;b.bolts.visible=(T*.8%1)<(lowHp?.75:.5);b.aura.material.opacity=.06+Math.sin(T*4)*.03+(lowHp?.04:0);b.aura.material.color.setHex(lowHp?0xff4040:0x7fe0ff);
+ b.orb.rotation.y+=dt*(lowHp?3:1.2);b.cloud.rotation.y-=dt*.5;b.bolts.visible=b.alive&&(T*.8%1)<(lowHp?.75:.5);if(b.aura)b.aura.material.opacity=.06+Math.sin(T*4)*.03+(lowHp?.04:0);if(b.aura)b.aura.material.color.setHex(lowHp?0xff4040:0x7fe0ff);
  if(lowHp&&Math.random()<dt*6)burst(g.position.clone().add(new V3(rnd(-3,3),rnd(2,7),rnd(-3,3))),Math.random()<.5?0xff5030:0x444444,2,3);
- flap(b.bird,T,b.state==='idle'?.35:.9,b.state==='idle'?3:9);
- const home=new V3(EVX,EVTOP+.4,EVZ);
+ flap(b.bird,T,!b.alive?.1:b.state==='idle'&&!b.atk?.35:.9,!b.alive?1.1:b.state==='idle'&&!b.atk?3:9);{const u=b.bird.userData;if(u.bm){const k=b.alive?0:1;u.hd.rotation.x+=((k?.5+Math.sin(T*1.1)*.05:Math.sin(T*1.3)*.05)-u.hd.rotation.x)*Math.min(1,dt*3);u.hd.rotation.y=k?0:Math.sin(T*.6)*.1;if(k){const q=.72+Math.sin(T*1.1)*.03;u.wings[0].rotation.z=q;u.wings[1].rotation.z=-q;}}}/* asleep his head and wings hang down */if(b.sh)b.sh.visible=g.position.y<EVTOP+.8;
+ const home=new V3(EVX,EVTOP+.03,EVZ);
  if(b.state==='dead'){b.dieT+=dt;g.rotation.y+=dt*6;g.position.y-=dt*3;g.scale.setScalar(EVD.sc*Math.max(.05,1-b.dieT/3));if(Math.random()<dt*20)burst(g.position.clone().add(new V3(0,4,0)),Math.random()<.5?0xffd23a:0x7fe0ff,4,8);if(b.dieT>3){burst(g.position.clone().add(new V3(0,3,0)),0xffd23a,60,10);evDespawn();}return;}
- if(b.state==='flee'){b.dieT+=dt;g.position.y+=dt*(6+b.dieT*8);flap(b.bird,T,1,14);if(b.dieT>5)evDespawn();return;}
- if(b.rise){b.rise=Math.max(0,b.rise-dt*.5);g.position.lerpVectors(home,home.clone().add(new V3(0,20,0)),b.rise*b.rise);return;}
+ if(!b.alive){g.position.lerp(home,Math.min(1,dt*2));return;}// asleep
+ if(b.wake>0){b.wake-=dt;flap(b.bird,T,1,14);g.position.lerp(home.clone().add(new V3(0,2.5,0)),Math.min(1,dt*3));if(Math.random()<dt*20)burst(g.position.clone().add(new V3(rnd(-4,4),rnd(1,8),rnd(-4,4))),0x7fe0ff,2,4);return;}
  const A=b.atk;
- if(!A){g.position.lerp(home.clone().add(new V3(0,Math.sin(T*1.3)*.3,0)),Math.min(1,dt*1.5));const tx=feet.x-g.position.x,tz=feet.z-g.position.z;const want=Math.atan2(tx,tz);g.rotation.y+=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))*Math.min(1,dt*2);return;}
+ if(!A){g.position.lerp(home,Math.min(1,dt*1.5));const tx=feet.x-g.position.x,tz=feet.z-g.position.z;const want=Math.atan2(tx,tz);g.rotation.y+=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))*Math.min(1,dt*2);return;}
  A.t+=dt;const w=A.warn,u=Math.min(1,A.t/w);for(const m of EVTM)m.mat.opacity=.2+.25*Math.abs(Math.sin(A.t*(4+u*8)));
  const face=p=>{const want=Math.atan2(p.x-g.position.x,p.z-g.position.z);g.rotation.y+=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))*Math.min(1,dt*5);};
  if(A.k===0){face(A.p);if(A.t<w)g.position.lerpVectors(A.from,A.p.clone().add(new V3(0,7,0)),u*u);else g.position.lerpVectors(A.p.clone().add(new V3(0,7,0)),A.p,Math.min(1,(A.t-w)/.25));}
@@ -5175,7 +5130,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=132;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=134;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -5268,7 +5223,7 @@ function wsRoom(url){let stop=false,ws=null,con=false,cur='public',myP=null,list
    else if(/^cv/.test(m.t))fcMsg(m);
    else if(m.t==='rbh')rbNetHit(m);
    else if(/^rc(lb|go|res|msg)$/.test(m.t))onRcMsg(m);};
-  ws.onclose=()=>{if(EV.on){EV.on=false;evDespawn();}if(GR.ph!=='off'){GR.ph='off';grDespawn();for(const it of [...GR.gifts.keys()])grGiftGone(it,'');}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];if(BT.on&&BT.mode==='pvp')btLeave();BT.reqs=[];const was=con;con=false;NET.admin=false;NET.hello=false;CHT.gv=false;NET.sentRole=null;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
+  ws.onclose=()=>{if(EV.ph!=='sleep'){EV.on=false;EV.ph='sleep';evSleep();}if(GR.ph!=='off'){GR.ph='off';grDespawn();for(const it of [...GR.gifts.keys()])grGiftGone(it,'');}if(TRD.st)onTradeMsg({t:'tend',why:'Trade cancelled (connection lost).'});TRD.reqs=[];if(BT.on&&BT.mode==='pvp')btLeave();BT.reqs=[];const was=con;con=false;NET.admin=false;NET.hello=false;CHT.gv=false;NET.sentRole=null;admDraw();const old=[...list.keys()];list.clear();if(old.length)fire([],old.map(id=>({peer:id})));if(was)for(const f of ccb)f(false);if(!stop)setTimeout(open,2500);};}
  const base={peers:()=>snap,connected:()=>con,onPeers:(f)=>{pcb.add(f);setTimeout(()=>f({peers:snap,joined:snap,left:[],updated:[]}),0);return()=>pcb.delete(f);},onConnection:(f)=>{ccb.add(f);setTimeout(()=>f(con),0);return()=>ccb.delete(f);}};
  const setP=d=>{myP=Object.assign({},myP||{},d);me={...me,presence:myP};rebuild();sendRaw({t:'p',d:myP});return Promise.resolve();};
  const room={...base,presence:d=>cur==='public'?setP(d):Promise.resolve(),
@@ -6408,12 +6363,12 @@ const XAUD={out:null};
 const NPSPAWN=NPL(0,72);
 walls.push(makeWall(NPC,NPR-.5));
 // which island are you on? (tutorial, main island or the North Pole)
-function npIsle(){if(FCON)return {c:FCC,r:900};if(S.tut<TUT.length)return {c:TI,r:TIR};{const R=rlmOf(rig.position,30);if(R)return {c:R.c,r:RLM.R};}if(Math.hypot(rig.position.x-NPC.x,rig.position.z-NPC.z)<NPR+60)return {c:NPC,r:NPR};return {c:ORIGIN,r:hubR(Math.atan2(rig.position.z,rig.position.x))};}
+function npIsle(){if(FCON)return {c:FCC,r:900};if(lbIn())return {c:LB.c,r:110};if(S.tut<TUT.length)return {c:TI,r:TIR};{const R=rlmOf(rig.position,30);if(R)return {c:R.c,r:RLM.R};}if(Math.hypot(rig.position.x-NPC.x,rig.position.z-NPC.z)<NPR+60)return {c:NPC,r:NPR};return {c:ORIGIN,r:hubR(Math.atan2(rig.position.z,rig.position.x))};}
 function npCaveNear(p){const m=CAVE.mt;return p.y<m.cave.ceil+1.5&&(Math.hypot(p.x-m.x,p.z-m.z)<CAVE.R+1.5||(m.cave.open&&npCaveIn(m,p.x,p.z)&&Math.hypot(p.x-m.x,p.z-m.z)<m.r));}
 // ---------- portals ----------
 const FADE=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshBasicMaterial({color:0x0a1020,transparent:true,opacity:0,depthTest:false,depthWrite:false,fog:false}));m.renderOrder=40;m.position.z=-.15;m.visible=false;camera.add(m);return {m,t:0,go:null,cd:0};})();
 function npTravel(to){if(FADE.go)return;FADE.go=to;FADE.t=0;jingle(10,.05);[784,1047,1319,1568].forEach((f,i)=>bell(f,.7,.04,i*.07));}
-function npArrive(to){if(to.fc){fcArrive(to);return;}const dst=to.pos.clone().addScaledVector(to.n,4);
+function npArrive(to){if(to.fc){fcArrive(to);return;}if(to.lb!==undefined){LB.on=-1;LB.far=false;MW.R=to.lb?LB:null;}const dst=to.pos.clone().addScaledVector(to.n,4);
  if(RD.on){const d=RD.d;RD.on=false;RD.landing=false;d.busy=false;d.back=1;}
  if(GRC.on&&GRC.g){scene.remove(GRC.g);GRC.on=false;GRC.g=null;}
  rig.position.set(dst.x,groundY(dst.x,dst.z,dst.y+2)+.05,dst.z);PL.vel.set(0,0,0);
@@ -6424,12 +6379,13 @@ function npArrive(to){if(to.fc){fcArrive(to);return;}const dst=to.pos.clone().ad
  if(buddy&&buddy.m)buddy.m.position.copy(dst).add(new V3(0,3,0));
  rcPrevOK=false;FADE.cd=T+2.5;
  if(to===PNP){msAdd('visit',1);if(!XMS.mc.seen){XMS.mc.seen=1;save();floatText(dst.clone().addScaledVector(to.n,7).add(new V3(0,3.2,0)),'Welcome to the North Pole!','#ffd23a',1.5,5);}}}
-function portalUpd(dt){
+function portalUpd(dt){lbPortUpd();
  if(FADE.go){FADE.t+=dt;const k=FADE.t<.3?FADE.t/.3:FADE.t<.45?1:Math.max(0,1-(FADE.t-.45)/.5);FADE.m.material.opacity=k;FADE.m.visible=k>0;
   if(FADE.t>=.3&&!FADE.done){FADE.done=true;npArrive(FADE.go);}if(FADE.t>.95){FADE.go=null;FADE.done=false;FADE.m.visible=false;}return;}
  if(!running||T<FADE.cd)return;
  for(const p of PORT){if(!p.g.visible)continue;const dx=feet.x-p.pos.x,dz=feet.z-p.pos.z;const nd=dx*p.n.x+dz*p.n.z,sd=Math.abs(dx*p.n.z-dz*p.n.x);
-  if(Math.abs(nd)<.8&&sd<2.2&&feet.y-p.pos.y<4.5&&feet.y>p.pos.y-1){npTravel(p.to||(p===PMAIN?PNP:PMAIN));return;}}}
+  if(Math.abs(nd)<.8&&sd<(p.w||2.2)&&feet.y-p.pos.y<4.5&&feet.y>p.pos.y-1){if(p.lb&&!lbReady()){LB.want=1;if(T>MW.msgT){MW.msgT=T+4;toast('The secret portal is waking up. One moment!',2.5,'#ffd27a');}return;}npTravel(p.to||(p===PMAIN?PNP:PMAIN));return;}}}
+lbPortals();
 // ---------- carols (played as bells while you are at the North Pole; the music box changes the song) ----------
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 function noteF(s){const m=/^([A-G])(#|b)?(\d)$/.exec(s);if(!m)return 0;const n=NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+(+m[3]+1)*12;return 440*Math.pow(2,(n-69)/12);}
@@ -7421,6 +7377,7 @@ const MWE={// how each map looks: fog [colour, how thick], deep = colour far dow
  wave:{fog:0xc8def4,d:.0026,deep:0x3a8ad0,dy:[-5,-20,.1],sc:[0xc4daf0,60,380],h:[0xdcecff,0x5a90c8,1.7],s:[0xffdcc0,1.4],top:42,part:['snow',0xffffff,240,0,24]},
  bones:{fog:0xf0b478,d:.0022,deep:0xe0a060,dy:[-5,-20,.1],sc:[0xf0b880,80,430],h:[0xffe8cc,0xb8743c,1.7],s:[0xffd090,1.9],top:46,part:['dust',0xffd8a0,150,0,20]},
  sea:{fog:0x1a78ae,d:.0046,deep:0x0a4a80,dy:[0,-16,.35],sc:[0x1f7cb0,14,210],h:[0xc8f6ff,0x2f7f94,1.65],s:[0xe8fff4,1.5],top:36,cau:1,part:['bub',0xd8ffff,190,-10,30]},
+ lant:{fog:0xf4b8c8,d:.0019,deep:0xf0b0bc,dy:[-8,-40,.35],sc:[0xf0b4c4,90,460],h:[0xf0e0ff,0xa8708c,1.7],s:[0xffd0a0,1.8],top:72,part:['petal',0xffb0c8,170,-6,40]},
  lava:{fog:0x9a3a34,d:.0024,deep:0xff5a14,dy:[-8,-30,.2],sc:[0x7a3040,70,400],h:[0xc8b0e8,0xe0521c,1.7],s:[0xffa060,1.7],top:62,ck:.5,part:['ember',0xffa030,170,0,30]}};
 const mwP=(R,a,o)=>{const q=mwXZ(R,a[0],a[1]);return (o||new V3()).set(q[0],a[2]||0,q[1]);};
 function mwAt(x,z){const R=MW.R;if(!R||FCON)return null;const dx=x-R.c.x,dz=z-R.c.z;return dx*dx+dz*dz<13456&&x*R.u.x+z*R.u.z>TUN.a1-.6?R:null;}// 116 m
@@ -7468,7 +7425,7 @@ function mwCell(x,z){const N=MWC.N,i=Math.floor((x-MWC.O)/MWC.C),j=Math.floor((z
 function mwTri(V,a,x,z){const x0=V[a],z0=V[a+2],x1=V[a+3]-x0,z1=V[a+5]-z0,x2=V[a+6]-x0,z2=V[a+8]-z0,d=x1*z2-x2*z1;if(d>-1e-7&&d<1e-7)return NaN;const px=x-x0,pz=z-z0,u=(px*z2-x2*pz)/d,v=(x1*pz-px*z1)/d;return u<-1e-4||v<-1e-4||u+v>1.0002?NaN:V[a+1]+u*(V[a+4]-V[a+1])+v*(V[a+7]-V[a+1]);}
 // the highest ground at or a step (.75 m) above cy. -999 = nothing under you
 function mwGround(R,x,z,cy){const W=R.mw,l=mwL(R,x,z,MWQ),lx=l[0],lz=l[1],c=mwCell(lx,lz),top=cy+.75;let y=-999;if(c<0)return y;const V=W.V,L=W.cl;for(let i=W.cs[c];i<W.cs[c+1];i++){const t=L[i];if(!W.ny[t])continue;const h=mwTri(V,t*9,lx,lz);if(h>y&&h<=top)y=h;}
- for(const s of W.M.sol){const h=s[2]+s[4];if(h<=top&&h>y&&cy>=h-.3&&(lx-s[0])**2+(lz+s[1])**2<s[3]*s[3])y=h;}return lz<-108.5&&Math.abs(lx)<RLM.BW/2&&y<-.02&&top>=0?-.02:y;}// by the tunnel there is always a floor
+ for(const s of W.M.sol){const h=s[2]+s[4];if(h<=top&&h>y&&cy>=h-.3&&(lx-s[0])**2+(lz+s[1])**2<s[3]*s[3])y=h;}if(R.lant){const h=lbDeck(lx,-lz,top);return h>y?h:y;}return lz<-108.5&&Math.abs(lx)<RLM.BW/2&&y<-.02&&top>=0?-.02:y;}// by the tunnel there is always a floor
 // is there a wall (or a ceiling) where a body from fy to hy would be?
 function mwSolid(R,x,z,fy,hy){const W=R.mw,l=mwL(R,x,z,MWQ),lx=l[0],lz=l[1],c=mwCell(lx,lz);if(c<0)return false;const V=W.V,L=W.cl,pad=.32;for(const s of W.M.sol)if(hy>s[2]&&fy<s[2]+s[4]-.3&&(lx-s[0])**2+(lz+s[1])**2<(s[3]+.28)**2)return true;
  for(let i=W.cs[c];i<W.cs[c+1];i++){const t=L[i],a=t*9,y0=V[a+1],y1=V[a+4],y2=V[a+7];if(Math.max(y0,y1,y2)<fy+.75||Math.min(y0,y1,y2)>hy)continue;if(W.ny[t]){const h=mwTri(V,a,lx,lz);if(h>fy+.85&&h<hy)return true;continue;}
@@ -7500,7 +7457,8 @@ function mwExtra(R,W){const M=W.M,g=W.g,B=(x,y,z)=>new V3(x,z,-y),nc=m=>{m.userD
  if(M.sea)mwSeaExtra(M,g,add,nc,B);
  // the gate: closed until the mini boss is beaten
  const G=W.gate={k:0,open:false,u:{gk:{value:1}}},s=M.shut,gu={u:G.u,h:'uniform float gk;'};
- if(s.k==='below'){const ge=new THREE.CircleGeometry(45,64);ge.rotateX(-PI/2);G.m=add(ge,mwSh('vec2 p=vP.xz;float r=length(p),a=atan(p.y,p.x)*.31831;float q=texture2D(map,vec2(a*2.+r*.022-uT*.05,r*.016+uT*.02)).b,q2=texture2D(map,vec2(a*4.+r*.05-uT*.09,r*.03+uT*.03)).b;float w=smoothstep(.45,.8,q*.6+q2*.5);float k=smoothstep(45.,38.,r)*(.16+.62*w)*smoothstep(0.,7.,r);gl_FragColor=vec4(mwl(mix(vec3(.5,.84,.84),vec3(.97,1.,1.),w)),k*gk);',gu));G.m.position.copy(B(s.x,s.y,s.z+.6));}
+ if(s.k==='none'){G.open=true;G.k=1;G.m=nc(new THREE.Group());g.add(G.m);}// Lantern Balloons: nothing is shut
+ else if(s.k==='below'){const ge=new THREE.CircleGeometry(45,64);ge.rotateX(-PI/2);G.m=add(ge,mwSh('vec2 p=vP.xz;float r=length(p),a=atan(p.y,p.x)*.31831;float q=texture2D(map,vec2(a*2.+r*.022-uT*.05,r*.016+uT*.02)).b,q2=texture2D(map,vec2(a*4.+r*.05-uT*.09,r*.03+uT*.03)).b;float w=smoothstep(.45,.8,q*.6+q2*.5);float k=smoothstep(45.,38.,r)*(.16+.62*w)*smoothstep(0.,7.,r);gl_FragColor=vec4(mwl(mix(vec3(.5,.84,.84),vec3(.97,1.,1.),w)),k*gk);',gu));G.m.position.copy(B(s.x,s.y,s.z+.6));}
  else if(M.sea){// a wall of whirling water round the boss's air bubble. It calms down when the mini boss is beaten, and then you can walk or swim right through
   const ge=new THREE.SphereGeometry(s.r+.35,44,16,0,PI*2,0,PI*.5);G.m=add(ge,mwSh('float a=vU.x*6.,h=1.-vU.y;float q=texture2D(map,vec2(a+h*1.4-uT*.06,h*1.1-uT*.03)).b,q2=texture2D(map,vec2(a*2.+h*2.6-uT*.13,h*2.)).b;float w=smoothstep(.42,.8,q*.65+q2*.45)*smoothstep(.02,.3,h);gl_FragColor=vec4(mwf(mwl(mix(vec3(.05,.42,.62),vec3(.86,1.,1.),w)),vD*.5,0.),(.42+.5*w)*gk);',gu));G.m.position.copy(B(s.x,s.y,-.4));}
  else if(s.k==='round'){const ge=new THREE.CylinderGeometry(s.r+3,s.r-1,38,56,1,true);G.m=add(ge,mwSh('float q=texture2D(map,vec2(vU.x*4.-uT*.05,vU.y*.8+vU.x*3.-uT*.03)).b,q2=texture2D(map,vec2(vU.x*9.-uT*.11,vU.y*1.3+vU.x*4.)).b;float w=smoothstep(.42,.8,q*.65+q2*.45),e=smoothstep(0.,.2,vU.y)*smoothstep(1.,.4,vU.y);gl_FragColor=vec4(mwl(mix(vec3(.95,.66,.8),vec3(1.,.97,.97),w)),e*(.22+.68*w)*gk);',gu));G.m.position.copy(B(s.x,s.y,M.boss[2]+10));}
@@ -7524,7 +7482,7 @@ function mwExtra(R,W){const M=W.M,g=W.g,B=(x,y,z)=>new V3(x,z,-y),nc=m=>{m.userD
  G.m.renderOrder=3;
  if(R.shape==='sky')for(let i=0;i<8;i++){const o=P(GB,mat(i%2?0x7a5236:0x8a6040),[RLM.BW+.4,.3,.96],[0,-.16,-109-i],g);nc(o);}// a wooden deck from the tunnel onto the first island
  // its name over the start, and the special egg of this week's boss on a stand
- {const l=label(900,120,64);l.set(R.name,'#ffd23a');l.position.copy(B(0,96,R.shape==='bones'?20:13));l.scale.multiplyScalar(6);g.add(l);const l2=label(700,70,40);l2.set(`Boss: ${R.boss}`,'#ffcf8a');l2.position.copy(B(0,96,R.shape==='bones'?18.6:11.6));l2.scale.multiplyScalar(4);g.add(l2);for(const q of[l,l2]){q.material.depthTest=true;q.material.depthWrite=false;}
+ if(!R.lant){const l=label(900,120,64);l.set(R.name,'#ffd23a');l.position.copy(B(0,96,R.shape==='bones'?20:13));l.scale.multiplyScalar(6);g.add(l);const l2=label(700,70,40);l2.set(`Boss: ${R.boss}`,'#ffcf8a');l2.position.copy(B(0,96,R.shape==='bones'?18.6:11.6));l2.scale.multiplyScalar(4);g.add(l2);for(const q of[l,l2]){q.material.depthTest=true;q.material.depthWrite=false;}
   const d=BOSSES.find(q=>q.realm===R.k);if(d&&d.egg){const x=R.shape==='bones'?-6.5:-5,y=103,sg=new THREE.Group(),w=mwP(R,[x,y,0]);sg.position.copy(B(x,y,Math.max(-1,mwGround(R,w.x,w.z,6))));g.add(sg);P(GY,mat(0x8f8a7e),[.6,1,.6],[0,.5,0],sg);P(GY,mat(0x6f6a60),[.75,.12,.75],[0,1.02,0],sg);const eg=makeEgg(d.egg);eg.position.y=1.05;eg.scale.setScalar(1.5);sg.add(eg);W.egg=eg;const e=label(560,110,40);e.set(`${EGGN[d.egg]} · 10% drop`,'#ffe9a8');e.position.set(0,2.35,0);e.scale.multiplyScalar(2.4);sg.add(e);W.M.sol.push([x,y,sg.position.y,.5,1.2]);}}
  // things drifting in the air
  {const [k,c,n,y0,y1]=MWE[R.shape].part,r=seeded(77+R.k),p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([r()*60,r()*30,r()*60],i*3);const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(p,3));
@@ -7548,10 +7506,10 @@ function mwDome(W,n){const NU=48,NV=14,p=[],uv=[],ix=[];for(let j=0;j<=NV+1;j++)
  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(p,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(ix);const tx=new THREE.TextureLoader().load(`maps/${n}.jpg?v=${GAME_VER}`,()=>{W.skyOk=true;});tx.colorSpace=THREE.SRGBColorSpace;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;
  const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({map:tx,fog:false,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=-3;m.frustumCulled=false;m.userData.sbNo=1;m.userData.nocol=true;m.userData.pfNo=1;m.raycast=()=>{};return W.dome=m;}
 function* mwBuild(R,buf){const W={};if(!MW.tex)yield* mwTexGen();yield* mwGeo(buf,W);W.buf=null;yield;yield* mwGrid(W);yield;const g=W.g;g.position.copy(R.c);g.rotation.y=Math.atan2(-(-R.u.x),-(-R.u.z));g.name='mw_'+R.shape;g.userData.pfNo=1;R.mw=W;mwExtra(R,W);yield;g.add(mwDome(W,R.shape));g.visible=false;scene.add(g);g.updateMatrixWorld(true);if(TLW.q)warmAdd(g);W.ready=true;
- const M=W.M,f=a=>{const p=mwP(R,a),y=mwGround(R,p.x,p.z,p.y+1.5);if(y>-900)p.y=y+.05;return p;};W.camp0=f(M.camp0);W.camp1=f(M.camp1);W.camp=f(M.camp);W.safe=W.camp0.clone();R.spawn.copy(W.camp0);}
+ const M=W.M,f=a=>{const p=mwP(R,a),y=mwGround(R,p.x,p.z,p.y+1.5);if(y>-900)p.y=y+.05;return p;};W.camp0=f(M.camp0);W.camp1=f(M.camp1);W.camp=f(M.camp);W.safe=W.camp0.clone();R.spawn.copy(W.camp0);if(R.lant)lbBuilt(W);}
 // called every frame (also in the title room): fetch and build the maps, nearest first
 function mwStream(ms){if(MW.it){const t=performance.now();do{if(MW.it.next().done){MW.it=null;break;}}while(performance.now()-t<ms);return true;}
- if(MW.busy||performance.now()<MW.failT||NPON)return false;let b=null,bd=1e9;for(const R of RLM.list)if(!R.mw){const d=Math.hypot(rig.position.x-R.c.x,rig.position.z-R.c.z);if(d<bd){bd=d;b=R;}}if(!b)return false;
+ if(MW.busy||performance.now()<MW.failT||NPON)return false;let b=null,bd=1e9;for(const R of RLM.list)if(!R.mw){const d=Math.hypot(rig.position.x-R.c.x,rig.position.z-R.c.z);if(d<bd){bd=d;b=R;}}if(!LB.mw&&(LB.want||!b&&LB.near))b=LB;/* the secret map only loads when you come near its portal */if(!b)return false;
  MW.busy=true;mwFetch(b.shape).then(q=>{MW.it=mwBuild(b,q);}).catch(e=>{MW.failT=performance.now()+8000;}).finally(()=>{MW.busy=false;});return false;}
 // ---- v127: swimming (Sunken City) ----
 // Is this spot in the water? The whole map is, except the tunnel and the boss's air bubble.
@@ -7572,7 +7530,7 @@ function mwMsg(t,d=3){if(T>MW.msgT){MW.msgT=T+4;toast(t,d,'#ffd27a');}}
 const mwShutMsg=R=>`${{drop:'The wind is too strong!',sky:'The storm keeps you out!',wave:'The ice is shut!',lava:'The lava is too hot!',sea:'The whirling water is too strong!',bones:'The sandstorm is too strong!'}[R.shape]} Beat ${R.mini.name} to get through.`;
 function mwBack(R,msg){const s=R.mw.safe;dismount();rig.position.copy(s);camera.getWorldPosition(tmp);rig.position.x+=s.x-tmp.x;rig.position.z+=s.z-tmp.z;PL.vel.set(0,0,0);PL.inv=Math.max(PL.inv,1);for(const c of hands)c.userData.gi=0;toast(msg,3,'#ffd27a');sfx(300,.4,'sine',.07,1.6);}
 function mwClamp(px,pz,py,lift){const x=rig.position.x,z=rig.position.z,near=rlmOf(rig.position,0);if(near&&!(near.mw&&near.mw.ready)){if(!rlmOf({x:px,z:pz},0)||Math.hypot(px-near.c.x,pz-near.c.z)>RLM.R-6){rig.position.x=px;rig.position.z=pz;}mwMsg('The map is still loading. One moment!',2);return;}
- const R=mwAt(x,z),O=mwAt(px,pz);if(!R&&!O)return;const low=rig.position.y-lift;
+ if(lbIn()){lbClamp(px,pz,py,lift);return;}const R=mwAt(x,z),O=mwAt(px,pz);if(!R&&!O)return;const low=rig.position.y-lift;
  if(!R||!O){if(low>RLM.TH-.5&&(R||O)){rig.position.x=px;rig.position.z=pz;mwMsg(R?'The only way in is through the tunnel!':'The only way out is through the tunnel!');}return;}// in and out only through the tunnel
  const E=MWE[R.shape];if(rig.position.y>E.top+lift){rig.position.y=E.top+lift;if(PL.vel.y>0)PL.vel.y=0;}
  const G=R.mw.gate,s=R.mw.M.shut;if(!G.open){if(s.k==='below'){if(low<s.z){if(PL.grounded||RIDE.on||PL.holding||py-lift>=s.z&&PL.vel.y>-3){rig.position.x=px;rig.position.z=pz;rig.position.y=Math.max(py,s.z+lift+.02);if(PL.vel.y<0)PL.vel.y=0;mwMsg(mwShutMsg(R));}else mwBack(R,mwShutMsg(R));}}
@@ -7585,7 +7543,7 @@ function mwShut(R){const G=R.mw&&R.mw.gate;if(G&&G.open){G.open=false;G.k=0;G.u.
 function mwGate(R,dt){const G=R.mw.gate,b=bosses.find(q=>q.d===R.mini);if(!b)return;if(!G.open&&!b.alive&&b.respawnAt>T){G.open=true;G.k=0;toast({drop:'The wind died down! Jump or walk down to ',sky:'The storm is gone! Cross the last bridge to ',wave:'The ice jaws are opening! Go fight ',bones:'The sandstorm is over! Go fight ',lava:'The lava stopped! Go fight ',sea:'The water calmed down! Go into the bubble and fight '}[R.shape]+R.boss+'!',4,'#ffd23a');sfx(48,2.2,'sawtooth',.14,.5);for(const c of hands)haptic(c.userData.src,.7,500);}
  if(G.open&&G.k<1){G.k=Math.min(1,G.k+dt/2.6);G.u.gk.value=1-G.k;if(G.jaw){const y=22*G.k*G.k*(3-2*G.k);G.jaw[0].position.y=-y;G.jaw[1].position.y=y;}G.m.visible=G.k<1;}}
 // ---- every frame, after the sky was set (envUpdate) ----
-function mwEnv(dt){const x=rig.position.x,z=rig.position.z;let near=null;for(const R of RLM.list)if(R.mw&&R.mw.ready&&Math.hypot(x-R.c.x,z-R.c.z)<RLM.R+30){near=R;break;}MW.R=near;
+function mwEnv(dt){const x=rig.position.x,z=rig.position.z;let near=null;if(lbIn()){if(LB.mw&&LB.mw.ready)near=LB;}else for(const R of RLM.list)if(R.mw&&R.mw.ready&&Math.hypot(x-R.c.x,z-R.c.z)<RLM.R+30){near=R;break;}MW.R=near;if(LB.mw)lbTick(dt);
  // half way through the tunnel the map takes over from the hub
  let on=null;if(near&&!FCON&&!NPON){if(mwAt(x,z))on=near;else{const t=tunIn(x,z);if(t===near&&rig.position.y<RLM.TH+1&&camera.getWorldPosition(tmp).dot(near.u)>(TUN.a0+TUN.a1)/2)on=near;}}
  if(MW.mist)for(const m of MW.mist)m.visible=!!(near||tunIn(x,z,60));
@@ -7593,12 +7551,79 @@ function mwEnv(dt){const x=rig.position.x,z=rig.position.z;let near=null;for(con
  if(!on){if(MW.was){hemi.color.setHex(MW.hc);hemi.groundColor.setHex(MW.hg);sky.visible=stars.visible=MFXN.visible=true;MW.was=null;}return;}
  if(!MW.was){MW.hc=hemi.color.getHex();MW.hg=hemi.groundColor.getHex();}MW.was=on;const W=on.mw,E=MWE[on.shape];W.g.visible=true;
  sky.visible=stars.visible=sunBall.visible=moon.visible=MFXN.visible=rain.visible=snow.visible=false;scene.fog.color.setHex(E.sc[0]);scene.fog.near=E.sc[1];scene.fog.far=E.sc[2];
- hemi.color.setHex(E.h[0]);hemi.groundColor.setHex(E.h[1]);hemi.intensity=E.h[2];sun.color.setHex(E.s[0]);sun.intensity=E.s[1];const q=mwP(on,on.shape==='sky'?[20,-30,22]:on.shape==='wave'?[28,18,26]:on.shape==='bones'?[-26,-18,24]:on.shape==='lava'?[8,30,26]:on.shape==='sea'?[9,14,40]:[14,-10,36]);sun.position.set(q.x-on.c.x,q.y,q.z-on.c.z);
+ hemi.color.setHex(E.h[0]);hemi.groundColor.setHex(E.h[1]);hemi.intensity=E.h[2];sun.color.setHex(E.s[0]);sun.intensity=E.s[1];const q=mwP(on,on.shape==='sky'?[20,-30,22]:on.shape==='wave'?[28,18,26]:on.shape==='bones'?[-26,-18,24]:on.shape==='lava'?[8,30,26]:on.shape==='sea'?[9,14,40]:on.lant?[-26,-14,30]:[14,-10,36]);sun.position.set(q.x-on.c.x,q.y,q.z-on.c.z);
  MWU.ck.value=E.ck||.16;if(on.shape==='lava')MWU.ic.value.set(1,.46,.1,1.7);else MWU.ic.value.set(.93,.99,1,.55);MWU.fc.value.setHex(E.fog);MWU.fd.value.setHex(E.deep);MWU.fk.value.set(E.d,E.dy[0],E.dy[1],E.dy[2]);
  camera.getWorldPosition(tmp);const l=mwL(on,tmp.x,tmp.z,[0,0]);W.dome.position.set(l[0],tmp.y,l[1]);W.pt.material.uniforms.uC.value.copy(tmp);if(W.egg)W.egg.rotation.y+=dt*.8;
  if(running&&mwAt(x,z)){mwGate(on,dt);if(W.M.sea)swimSee(dt);}
  // remember the last safe spot: on the ground, with ground all round
- if(T>MW.safeT&&PL.grounded&&!RIDE.on&&mwAt(feet.x,feet.z)){MW.safeT=T+.4;let ok=true;const y=PL.gy;for(let i=0;i<4;i++){const h=mwGround(on,feet.x+[1.3,-1.3,0,0][i],feet.z+[0,0,1.3,-1.3][i],y+.4);if(Math.abs(h-y)>1)ok=false;}if(ok)W.safe.set(feet.x,y+.05,feet.z);}}
+ if(T>MW.safeT&&PL.grounded&&!RIDE.on&&LB.on<0&&mwAt(feet.x,feet.z)){MW.safeT=T+.4;let ok=true;const y=PL.gy;for(let i=0;i<4;i++){const h=mwGround(on,feet.x+[1.3,-1.3,0,0][i],feet.z+[0,0,1.3,-1.3][i],y+.4);if(Math.abs(h-y)>1)ok=false;}if(ok)W.safe.set(feet.x,y+.05,feet.z);}}
+// ======================= v134: LANTERN BALLOONS (Kyle picked it from pictures): the Tempest King's secret map =======================
+// Balloon boats take you from tower to tower. They run on a timetable by the server's clock, so everyone in the lobby sees the same boat in the same place, and friends can ride together.
+// M.legs = [pier, pier, direction] for each trip. Two boats per trip: one waits 6 s at each end while the other waits at the other end, then they pass each other half way.
+const lbIn=()=>{const p=rig.position,dx=p.x-LB.c.x,dz=p.z-LB.c.z;return dx*dx+dz*dz<62500;};
+const lbReady=()=>!!(LB.mw&&LB.mw.ready&&LB.bm);
+const LBT={D:6,G:11,HL:4.1,HW:1.95},LBV=new V3();
+// where boat i is: [x, toward the start, up, moving?]
+function lbAt(i,o){const L=LB.mw.M.legs[i>>1],P=LBT.D*2+LBT.G*2,t=((LB.t+(i&1)*P/2)%P+P)%P,D=LBT.D,G=LBT.G;let e=0,w=0,mv=false;const ez=u=>u*u*u*(u*(u*6-15)+10);
+ if(t>=D&&t<D+G){e=ez((t-D)/G);w=5*Math.sin(PI*e)**3;mv=true;}else if(t<D*2+G&&t>=D+G)e=1;else if(t>=D*2+G){e=1-ez((t-D*2-G)/G);w=-7*Math.sin(PI*e)**5;mv=true;}
+ const a=L[0],b=L[1],q=L[2];o[0]=a[0]+(b[0]-a[0])*e+Math.sin(q)*w;o[1]=a[1]+(b[1]-a[1])*e-Math.cos(q)*w;o[2]=a[2]+(b[2]-a[2])*e;o[3]=mv;return o;}
+// a spot on boat i: [along, across]
+const lbLoc=(i,x,y,o)=>{const b=LB.boats[i],dx=x-b.p[0],dy=y-b.p[1],c=Math.cos(b.q),s=Math.sin(b.q);o[0]=dx*c+dy*s;o[1]=-dx*s+dy*c;return o;},LBQ=[0,0],LBW=[0,0];
+// the deck of a boat under (x,y), or -999
+function lbDeck(x,y,top){for(let i=0;i<LB.boats.length;i++){const b=LB.boats[i];if(Math.abs(x-b.p[0])>5||Math.abs(y-b.p[1])>5||b.p[2]>top)continue;lbLoc(i,x,y,LBQ);if(Math.abs(LBQ[0])<LBT.HL&&Math.abs(LBQ[1])<LBT.HW+.15)return b.p[2];}return -999;}
+function lbBuilt(W){const g=W.g,M=W.M,B=(x,y,z)=>new V3(x,z,-y);
+ // blue rings on the king's floor: they turn red when he is almost beaten
+ EV.rune=new THREE.MeshLambertMaterial({color:0x7fe0ff,emissive:0x3aa0ff,flatShading:true});EV.rune.userData.sbNo=1;for(const q of[9.5,12.2]){const o=P(new THREE.TorusGeometry(q,.1,5,56),EV.rune,[1,1,1],B(M.boss[0],M.boss[1],EVTOP+.06).toArray(),g,[PI/2,0,0]);o.userData.sbNo=1;o.userData.nocol=true;}
+ EV.sign=label(1100,100,54);EV.sign.position.set(EVX,EVTOP+19.5,EVZ);EV.sign.scale.multiplyScalar(7);EV.sign.visible=false;EV.sign.material.depthTest=true;EV.sign.material.depthWrite=false;scene.add(EV.sign);
+ const l=label(900,120,64);l.set('Lantern Balloons','#ffd23a');l.position.copy(B(-5,84,19));l.scale.multiplyScalar(4.4);g.add(l);const l2=label(900,80,40);l2.set('Ride the balloon boats to the Tempest King','#ffe9a8');l2.position.copy(B(-5,84,18));l2.scale.multiplyScalar(4);g.add(l2);for(const q of[l,l2]){q.material.depthTest=true;q.material.depthWrite=false;}
+ lbFleet();}
+// the boats come from their own file (four colours in one file, each one its own mesh)
+function lbFleet(){if(!LB.bm||!LB.mw||LB.boats.length)return;const g=LB.mw.g,mk=k=>{const s=LB.bm[k%4],o=new THREE.Group(),m=new THREE.Mesh(s.geometry,s.material);m.position.set(-s.userData.cx,0,-s.userData.cz);m.userData.sbNo=1;m.userData.nocol=true;m.raycast=()=>{};o.add(m);o.userData.sbNo=1;g.add(o);return o;};
+ for(let i=0;i<4;i++)LB.boats.push({g:mk(i),p:[0,0,0,false],q:LB.mw.M.legs[i>>1][2]});LB.t=srvNow()/1000;for(let i=0;i<4;i++)lbAt(i,LB.boats[i].p);
+ // empty ones that drift between the far towers
+ LB.drift=[[46,40,34,3,.05],[-48,44,40,0,-.04],[26,-14,30,2,.045],[-40,-26,44,1,-.05],[30,-60,40,0,.04],[-34,-92,58,2,-.04],[6,-100,46,3,.05],[20,92,40,1,-.045]].map(([x,y,z,k,w],i)=>({o:mk(k),x,y,z,w,f:i*1.7}));}
+// every picture, after you moved: the boats go on, and whoever stands on one goes along (also the hands that hold on)
+function lbTick(dt){if(!LB.boats.length){lbFleet();if(!LB.boats.length)return;}if(!lbIn()){LB.on=-1;return;}
+ const now=srvNow()/1000,er=now-LB.t-dt;if(Math.abs(er)>.6)LB.t=now;else LB.t+=dt+er*Math.min(1,dt*.6);// follows the server's clock without its tiny jumps
+ // standing on one?
+ const lift=RIDE.on?RIDE.back:0,low=rig.position.y-lift;camera.getWorldPosition(LBV);const l=mwL(LB,LBV.x,LBV.z,LBW),x=l[0],y=-l[1];let on=-1;
+ for(let i=0;i<4;i++){const b=LB.boats[i];if(Math.abs(x-b.p[0])>6||Math.abs(y-b.p[1])>6)continue;lbLoc(i,x,y,LBQ);const h=low-b.p[2];if(Math.abs(LBQ[0])<LBT.HL+.1&&Math.abs(LBQ[1])<LBT.HW+.2&&h>-.6&&(h<.35||i===LB.on&&h<4&&!(RIDE.on&&RIDE.fly&&h>.8)))on=i;}
+ if(on>=0&&on!==LB.on&&running){sfx(520,.12,'sine',.04,1.3);if(!LB.tip){LB.tip=1;toast('All aboard! The balloon boat leaves by itself.',3,'#ffd27a');}}LB.on=on;
+ for(let i=0;i<4;i++){const b=LB.boats[i],p=b.p,ox=p[0],oy=p[1],oz=p[2];lbAt(i,p);b.g.position.set(p[0],p[2],-p[1]);b.g.rotation.y=b.q;
+  if(i===on){const u=LB.u,dx=p[0]-ox,dy=p[1]-oy,wx=-u.x*dy+u.z*dx,wz=-u.z*dy-u.x*dx,wy=p[2]-oz;if(wx||wy||wz){rig.position.x+=wx;rig.position.y+=wy;rig.position.z+=wz;feet.x+=wx;feet.y+=wy;feet.z+=wz;headW.x+=wx;headW.y+=wy;headW.z+=wz;PL.gy+=wy;if(RIDE.on&&RIDE.m){RIDE.m.position.x+=wx;RIDE.m.position.y+=wy;RIDE.m.position.z+=wz;}for(const c of hands)if(c.userData.gp){c.userData.gp.x+=wx;c.userData.gp.y+=wy;c.userData.gp.z+=wz;}rig.updateMatrixWorld(true);}}}
+ for(const d of LB.drift){const a=T*d.w+d.f;d.o.position.set(d.x+Math.cos(a)*4,d.z+Math.sin(T*.4+d.f)*.7,-(d.y+Math.sin(a)*4));d.o.rotation.y=a*.5+d.f;}
+ if(running){const q=mwL(LB,feet.x,feet.z,LBW);if(-q[1]<45)LB.far=true;}}
+function lbClamp(px,pz,py,lift){const W=LB.mw;if(!W||!W.ready)return;const top=MWE.lant.top+lift;if(rig.position.y>top){rig.position.y=top;if(PL.vel.y>0)PL.vel.y=0;}
+ // a moving boat keeps you in, so you can't step off half way by accident (flying off on your bird is fine)
+ if(LB.on>=0&&LB.boats[LB.on].p[3]&&!(RIDE.on&&RIDE.fly)){const b=LB.boats[LB.on];camera.getWorldPosition(LBV);const l=mwL(LB,LBV.x,LBV.z,LBW);lbLoc(LB.on,l[0],-l[1],LBQ);const a=Math.max(-3.6,Math.min(3.6,LBQ[0])),c=Math.max(-1.45,Math.min(1.45,LBQ[1])),da=a-LBQ[0],dc=c-LBQ[1];
+  if(Math.abs(da)+Math.abs(dc)>4)LB.on=-1;/* you were put somewhere else */else if(da||dc){const co=Math.cos(b.q),si=Math.sin(b.q),dx=da*co-dc*si,dy=da*si+dc*co,u=LB.u;rig.position.x+=-u.x*dy+u.z*dx;rig.position.z+=-u.z*dy-u.x*dx;rig.updateMatrixWorld(true);}}
+ const low=rig.position.y-lift,lo=W.M.drop;if(low<lo){if(RIDE.on){rig.position.y=lo+lift;if(PL.vel.y<0)PL.vel.y=0;}else mwBack(LB,'The clouds caught you!');}}
+const lbWake=()=>LB.mw?(LB.far?LB.mw.camp1:LB.mw.camp0):START;
+// ---- the portals: the secret one in the hub, and two to go back (at the start, and on the king's tower while nobody fights) ----
+function lbPortal(pos,face,hub){const g=new THREE.Group();g.position.copy(pos);g.rotation.y=face;scene.add(g);
+ const sw=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,uniforms:{t:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform float t;varying vec2 vU;void main(){vec2 p=vU*2.-1.;float r=length(p),a=atan(p.y,p.x),s=.5+.5*sin(a*3.+r*9.-t*1.6),q=.5+.5*sin(a*2.-r*12.+t*1.1);vec3 c=mix(vec3(.30,.10,.52),vec3(1.,.55,.62),s*.75);c=mix(c,vec3(1.,.80,.42),smoothstep(.7,.0,r)*(.45+.35*q));gl_FragColor=vec4(c,smoothstep(1.,.86,r)*.96);\n#include <colorspace_fragment>\n}'});
+ const d=P(new THREE.CircleGeometry(1,36),sw,hub?[1.5,2.5,1]:[2,2.5,1],[0,2.35,0],g);d.userData.sbNo=true;d.userData.nocol=true;
+ const A=hub?[mat(0x6e6268),mat(0x7d7076),mat(0x5d5358)]:[mat(0x7a5a8c),mat(0x94749e),mat(0x66487a)];
+ // a ring of rough stones; in the hub it looks like a crack in the mountain
+ for(let k=0;k<13;k++){const q=-.5+k/12*(PI+1),rx=hub?1.95:2.45,ry=hub?2.95:2.95,s=.75+((k*7)%5)*.13;P(GD,A[k%3],[s,s*1.15,s*.9],[Math.cos(q)*rx,2.3+Math.sin(q)*ry,-.1],g,[k*1.3,k*.7,k]);}
+ const lt=(x,y,z,c,s=1)=>{P(GS0,mat(c,c),[.3*s,.38*s,.3*s],[x,y,z],g);P(GY,mat(0x7a3020),[.16*s,.1*s,.16*s],[x,y+.4*s,z],g);P(GY,mat(0x7a3020),[.16*s,.1*s,.16*s],[x,y-.38*s,z],g);};
+ if(hub){for(const [x,y,z,w,h,dp,rz] of[[-3.6,2.6,-1.2,2.6,7.5,3,.16],[3.7,2.8,-1.2,2.7,8.2,3,-.18],[0,7.2,-1.6,4.6,3.4,3,.05],[-5.4,1,.2,1.7,2.6,1.8,.3],[5.5,1.1,.3,1.8,3,1.9,-.35]])P(GD,A[(Math.abs(x)|0)%3],[w*.62,h*.62,dp*.62],[x,y,z],g,[0,x,rz]);
+  P(GB,mat(0x4a3040),[3.6,5,.2],[0,2.4,-.5],g);lt(-1.9,4.1,.9,0xffb040,.8);lt(1.95,3.5,.9,0xff6a8a,.7);}
+ else{P(new THREE.CylinderGeometry(3,3.3,.16,24),A[1],[1,1,1],[0,.02,0],g);lt(-3,2.2,.3,0xffb040,.9);lt(3,2.2,.3,0x50d8c8,.9);for(const x of[-3,3])P(GY,mat(0x7a5232),[.09,1.9,.09],[x,.9,.3],g);const l=label(640,90,58);l.set('Back to Peiro','#ffd23a');l.position.y=6.6;l.scale.multiplyScalar(3);g.add(l);}
+ const p={g,sw,pos,n:new V3(Math.sin(face),0,Math.cos(face)),w:hub?1.5:1.9,lb:hub?1:0};PORT.push(p);return p;}
+function lbPortals(){const c=Math.cos(LBH.a),s=Math.sin(LBH.a),h=new V3(c*LBH.d,0,s*LBH.d),pp=(x,y,z)=>{const q=mwXZ(LB,x,y);return new V3(q[0],z,q[1]);},fb=Math.atan2(-LB.u.x,-LB.u.z);
+ LB.ph=lbPortal(h,Math.atan2(-c,-s),1);
+ // arriving: away from the tunnel side = toward the first pier
+ const A=pp(0,100.5,10),K=pp(7,-72.5,24.1);LB.p0=lbPortal(A,fb+PI,0);LB.p1=lbPortal(K,fb+.37,0);
+ const at=(p,lb)=>({pos:p.pos,n:p.n,lb});LB.ph.to=at(LB.p0,1);LB.p0.to=LB.p1.to=at(LB.ph,0);
+ // little paper lanterns in the grass behind the hill: the only clue
+ for(const [a,d,k] of[[5.63,197,0xffb040],[5.655,204,0xff6a8a],[5.69,209,0x50d8c8]]){const x=Math.cos(a)*d,z=Math.sin(a)*d;P(GS0,mat(k,k),[.2,.26,.2],[x,.5,z],scene);P(GY,mat(0x7a3020),[.1,.08,.1],[x,.8,z],scene);P(GY,mat(0x7a5232),[.04,.5,.04],[x,.15,z],scene);}
+ // you can't walk through the stones beside the swirl
+ const S3=(p,o)=>{const ca=Math.cos(p.g.rotation.y),sa=Math.sin(p.g.rotation.y);return o.map(([x,z,r,h])=>solCyl(p.pos.x+x*ca+z*sa,p.pos.z-x*sa+z*ca,r,-1,h));};solSet('secret',S3(LB.ph,[[-3.5,-1,1.5,6],[3.6,-1,1.6,6],[-5.4,.2,1,2],[5.5,.3,1.1,2.4]]));
+ LB.ph.hint=label(700,80,46);LB.ph.hint.set('A secret portal...','#ffd0e8');LB.ph.hint.position.set(h.x-c*1.2,6.1,h.z-s*1.2);LB.ph.hint.scale.multiplyScalar(2.4);LB.ph.hint.material.depthTest=true;scene.add(LB.ph.hint);}
+function lbPortUpd(){if(!LB.ph)return;const a=lbIn(),d=a?999:Math.hypot(feet.x-LB.ph.pos.x,feet.z-LB.ph.pos.z);LB.near=d<95;LB.ph.g.visible=!a&&!NPON&&!FCON&&!MW.on&&d<160;LB.ph.hint.visible=d<16;LB.p0.g.visible=a;LB.p1.g.visible=a&&EV.ph==='dead';
+ if(LB.near&&!LB.bm&&!LB.req&&performance.now()>MW.failT){LB.req=true;mwLoad('lboat').then(o=>{o.g.updateMatrixWorld(true);LB.bm=o.g.children.slice();for(const m of LB.bm){const c=m.geometry.boundingBox.getCenter(new V3());m.userData.cx=Math.sign(c.x)*22;m.userData.cz=Math.sign(c.z)*22;}if(TLW.q)warmAdd(o.g);}).catch(()=>{LB.req=false;MW.failT=performance.now()+8000;});}}
 // v81: tunnels through the mountains from the hub to every boss map (Kyle: "go through some tunnels or mountains to get to the map"). Built at load.
 // An old mine tunnel: timber frames, rails, lanterns; a rocky ridge on top and on both sides, with rock underneath where it crosses the gap between the islands.
 const LG=pts=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),6),ENTG={cry:LG([[.001,0],[1,0],[.86,.74],[.001,1]]),bld:LG([[.001,0],[.3,.06],[.5,.4],[.4,.72],[.001,1]]),seg:new THREE.CylinderGeometry(.86,1,1,8),hex:new THREE.CylinderGeometry(1,1,1,6),dsk:new THREE.CylinderGeometry(1,1,1,18),ring:new THREE.TorusGeometry(1,.12,6,22)};
@@ -9013,8 +9038,6 @@ function solHome(){const L=[];for(const o of HOME)if(o.isGroup&&o.visible)L.push
  for(const o of Object.values(QNPC_M)){const p=o.g.position;L.push(solCyl(p.x,p.z,.45,p.y,p.y+2.2));}
  solSet('main',L);solSet('og',solMeshes(OGB.g));
  if(PMAIN){const g=PMAIN.g,P2=[];g.updateMatrixWorld(true);for(const sx of[-1,1]){const p=new V3(sx*2.62,0,0).applyMatrix4(g.matrixWorld);P2.push(solCyl(p.x,p.z,.33,p.y+.5,p.y+5.3));}P2.push(...solMeshes(g,{hidden:1}));solSet('portal',P2,g);}
- {const lp=EV.xs&&EV.xs[1];if(lp)solSet('lift',solMeshes(lp,{hidden:1,base:lp.position.y-.15}),lp);}
- if(EV.g){const y=EV.g.position.y;EV.g.position.y=0;solSet('skyboss',solMeshes(EV.g,{hidden:1,base:EVTOP,minY:EVTOP-.5,maxY:EVTOP+6}),{get visible(){return EV.g.visible&&EV.g.position.y<.5;}});EV.g.position.y=y;EV.g.updateMatrixWorld(true);}
  solHome();
  // v59: shop, item, people and sign names no longer show through trees and buildings (big beacons like lairs, Market and Your nest still do)
  {const occl=r=>r&&r.traverse(o=>{if(o.isSprite&&o.material.depthTest===false&&!o.userData.see){o.material.depthTest=true;o.material.depthWrite=false;}});
