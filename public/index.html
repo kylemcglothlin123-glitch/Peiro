@@ -779,12 +779,12 @@ const RM=rlmOf({x,z},14);for(let li=0;li<(RM&&RM.mt?2:1);li++)for(const m of li?
    const byFall=(x,z,p)=>FALLS.some(f=>{const c=Math.cos(f),q=Math.sin(f),al=x*c+z*q,la=Math.abs(x*q-z*c),L=hubR(f)-26;return Math.hypot(al-L,la)<7.6+p||al>L&&la<2.5+p;});
    for(let i=0;i<1500;i++){const a=hx(0,PI*2),r=Math.sqrt(hx(135*135,238*238)),x=Math.cos(a)*r,z=Math.sin(a)*r,sc=hx(1,1.9);if(hubR(a)>172&&free(x,z,1.5)&&!hubNew(x,z,1.5)&&!byFall(x,z,2.5))tree(x,z,sc,[0,1,0,2][i%4]);}
    for(let i=0;i<700;i++){const a=hx(0,PI*2),r=Math.sqrt(hx(135*135,238*238)),x=Math.cos(a)*r,z=Math.sin(a)*r;if(hubR(a)>172&&free(x,z,.3)&&!hubNew(x,z,.5)&&!byFall(x,z,.5))addI(GC,TC[i%5],[x,.2,z],[.18,.4,.18]);}
-   for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(!t.y0&&hubNew(t.x,t.z,1.3*t.s)){TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>22||Math.hypot(e[0][0]-t.x,e[0][2]-t.z)>.8*t.s+.01);}}for(const v of IN.values())v.l=v.l.filter(e=>e[1][0]>6||e[0][1]>22||!hubNew(e[0][0],e[0][2],e[1][0]));
+   for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(!t.y0&&hubNew(t.x,t.z,1.3*t.s)){TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>22||Math.hypot(e[0][0]-t.x,e[0][2]-t.z)>.8*t.s+.01);}}for(const v of IN.values())v.l=v.l.filter(e=>e[1][0]>6||e[0][1]>1.5||TREES.some(t=>Math.hypot(t.x-e[0][0],t.z-e[0][2])<.3*t.s)||!hubNew(e[0][0],e[0][2],e[1][0]));/* v133: only things lying on the ground; this used to take the leaves off trees standing next to the new river and hills */
    HHL.forEach(([x,z,r,br,h],i)=>{P(new THREE.CylinderGeometry(r,br,h+.5,26),mat(r<5?0x86cc62:0x76b852),[1,1,1],[x,(h-.5)/2,z],world);MT.push({x,z,r,h,flat:1,br,sh:h+.5});});
    for(const H of HHL)if(H[3]>12)for(let i=0;i<9;i++){const q=i/9*PI*2+hx(-.3,.3),d=H[3]+hx(-.6,.8),sc=hx(.6,1.5);addI(GD,i%2?0x9a9a92:0x7f7c78,[H[0]+Math.cos(q)*d,.25,H[1]+Math.sin(q)*d],[sc,sc*.8,sc],[hx(0,3),hx(0,3),0]);}
    for(const v of IN.values())v.l=v.l.filter(e=>{const [x,y,z]=e[0];return y>3||e[1][0]>3||!NM.some(m=>Math.hypot(x-m[0],z-m[1])<m[2]*.85);});}
   // no tree growing out of the side of a mountain
-  for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(t.y0)continue;if(MT.some(m=>!m.float&&!m.flat&&Math.hypot(t.x-m.x,t.z-m.z)<m.r*.85+.3*t.s)){TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>12||e[1][0]>3||Math.hypot(e[0][0]-t.x,e[0][2]-t.z)>.8*t.s+.01);}}}
+  for(let k=TREES.length-1;k>=0;k--){const t=TREES[k];if(t.y0)continue;if(MT.some(m=>!m.float&&!m.flat&&Math.hypot(t.x-m.x,t.z-m.z)<m.r*.85+.3*t.s)){TREES.splice(k,1);for(const v of IN.values())v.l=v.l.filter(e=>e[0][1]>22/* v133: was 12, the tips of the tallest pines stayed in the air */||e[1][0]>3||Math.hypot(e[0][0]-t.x,e[0][2]-t.z)>.8*t.s+.01);}}}
  // ---- v72: paths with lanterns, waterfalls off the sky islands and rock cliffs, glowing mushrooms ----
  {const MOCC=[[8,11,4.2]],pathPts=[],cutT=[],onMtG=(x,z,pad=1)=>MT.some(m=>!m.float&&Math.hypot(x-m.x,z-m.z)<m.r+pad);// sky islands are in MT too, but they float high above the ground
   const okG=(x,z,r)=>hubIn(x,z,6+r)&&!onMtG(x,z,r)&&!inPlat(x,z,r)&&!lairNear(x,z,13+r)&&!clear(x,z,r)&&Math.hypot(x-8,z-11)>4.5+r&&Math.hypot(x,z-11)>5.5+r&&!(nearFall(Math.atan2(z,x))&&Math.hypot(x,z)>hubR(Math.atan2(z,x))-34)&&!MOCC.some(o=>Math.hypot(x-o[0],z-o[1])<o[2]+r);
@@ -5175,7 +5175,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=132;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=133;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
