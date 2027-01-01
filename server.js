@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const GAME_VER = 135;          // must match GAME_VER in public/index.html; older games are told to reload
+const GAME_VER = 137;          // must match GAME_VER in public/index.html; older games are told to reload
 const MAX = 6;               // players per lobby (one sky island each)
 const MAX_MSG = 8192;         // bytes per message
 const MAX_RATE = 40;         // messages per second per player
@@ -278,7 +278,7 @@ function join(c, want) {
   if (c.slot === undefined) c.slot = 0;
   send(c, { t: 'slot', n: c.slot });
   send(c, { t: 'cvopen', on: CVOPEN.has(name) ? 1 : 0 });
-  if (EV.on) send(c, evState());
+  c.evIn = 0;   // the game says again where it is
   if (XDROP && Date.now() - XDROP < 3600000) send(c, { t: 'xdrop', at: XDROP });
   if (XSTOP && Date.now() - XSTOP < 3600000) send(c, { t: 'xstop', at: XSTOP });
   if (WORLD.until > Date.now()) send(c, { t: 'world', w: WORLD });
@@ -661,55 +661,79 @@ function reportMsg(c, m) {
   }
 }
 
-// ---------- Sky Boss event: Tempest King every 90 minutes by the clock (so it runs even when nobody is online) ----------
-const EV_EVERY = 90 * 60e3, EV_FIGHT = 10 * 60e3, EV_HP = 450000;
+// ---------- v134: the Tempest King lives in his own secret map (Lantern Balloons). Every lobby has its own fight ----------
+// The game sends evin (0 = not in his map, 1 = in the map, 2 = on his tower) and evhit (damage). He wakes up when somebody steps onto his tower, goes back to
+// sleep when everyone is gone for 20 seconds or after 10 minutes, and is gone for 5 minutes after a win. His crown and birds can be won once every 90 minutes
+// per player (the same pace as when he came every 90 minutes).
+const EV_FIGHT = 10 * 60e3, EV_REST = 5 * 60e3, EV_AWAY = 20e3, EV_PRIZE = 90 * 60e3;
 const EV_BIRDS = ['toucan', 'peacock', 'pterodactyl', 'phoenix'], EV_COLORS = [4, 13, 14, 15, 16, 17];
-const EV = { on: false, id: 0, win: 0, hp: EV_HP, end: 0, dmg: new Map(), nextAtk: 0, lastK: -1 };
-const evState = () => ({ t: 'ev', on: EV.on, id: EV.id, hp: Math.max(0, Math.round(EV.hp)), max: EV_HP, end: EV.end, low: EV.hp < EV_HP * 0.25 });
+const EVLOB = new Map(), EVPAID = new Map();   // lobby -> its fight, device id -> when they last got a roll for a prize
+const evHpFor = n => Math.min(450000, 120000 + 60000 * Math.max(0, n - 1));
+function evGet(lobby) {
+  let E = EVLOB.get(lobby);
+  if (!E) EVLOB.set(lobby, E = { ph: 'sleep', id: 0, hp: 1, max: 1, end: 0, dmg: new Map(), nextAtk: 0, last: -1, away: 0, sync: 0 });
+  return E;
+}
+const evState = E => ({ t: 'ev', ph: E.ph, id: E.id, hp: Math.max(0, Math.round(E.hp)), max: E.max, end: E.end, low: E.hp < E.max * 0.25 });
 function sendAll(m) { const s = JSON.stringify(m); for (const c of wss.clients) if (c.lobby && c.readyState === 1) c.send(s); }
-function evStart(id, end) { EV.on = true; EV.id = id; EV.hp = EV_HP; EV.end = end; EV.dmg = new Map(); EV.nextAtk = Date.now() + 6000; EV.lastK = -1; sendAll(evState()); }
-function evTop() { return [...EV.dmg.values()].sort((a, b) => b.d - a.d).slice(0, 5).map(p => ({ nm: p.nm, d: Math.round(p.d) })); }
-function evFinish(won) {
-  EV.on = false; const top = evTop();
-  if (!won) { sendAll({ t: 'evlose', id: EV.id, top }); sendAll(evState()); return; }
-  const ranked = [...EV.dmg.entries()].sort((a, b) => b[1].d - a[1].d).map(e => e[0]);
-  for (const c of wss.clients) {
-    if (!c.lobby) continue;
+const evPeople = (lobby, z = 1) => [...(lobbies.get(lobby) || [])].filter(c => (c.evIn | 0) >= z && c.readyState === 1);
+function evTell(lobby, m) { const s = JSON.stringify(m); for (const c of evPeople(lobby)) c.send(s); }
+function evEnd(lobby, E, won, stopped) {
+  const now = Date.now(), top = [...E.dmg.values()].sort((a, b) => b.d - a.d).slice(0, 5).map(p => ({ nm: p.nm, d: Math.round(p.d) }));
+  E.ph = won ? 'dead' : 'sleep'; E.end = won ? now + EV_REST : 0; E.hp = E.max; E.away = 0;
+  if (!won) { evTell(lobby, { t: 'evlose', id: E.id, top, stopped: stopped ? 1 : undefined }); evTell(lobby, evState(E)); return; }
+  const ranked = [...E.dmg.entries()].sort((a, b) => b[1].d - a[1].d).map(e => e[0]);
+  for (const [k, at] of EVPAID) if (now - at > EV_PRIZE) EVPAID.delete(k);
+  const paid = new Set();
+  for (const c of lobbies.get(lobby) || []) {
     const i = c.did ? ranked.indexOf(c.did) : -1; let me = null;
-    if (i >= 0) {
-      const p = EV.dmg.get(c.did); if (p.paid) continue; p.paid = true;
-      me = { rank: i + 1, d: Math.round(p.d), pecs: 0, // Pecs can only be bought
-        cos: i === 0 || Math.random() < 0.2,
-        bird: Math.random() < 0.1 ? { id: EV_BIRDS[Math.floor(Math.random() * EV_BIRDS.length)], v: EV_COLORS[Math.floor(Math.random() * EV_COLORS.length)] } : null };
+    if (i >= 0 && !paid.has(c.did)) {
+      paid.add(c.did);
+      const wait = EVPAID.has(c.did) ? EVPAID.get(c.did) + EV_PRIZE - now : 0;
+      if (wait <= 0) EVPAID.set(c.did, now);
+      me = { rank: i + 1, d: Math.round(E.dmg.get(c.did).d), wait: Math.max(0, wait), cos: wait <= 0 && (i === 0 || Math.random() < 0.2),
+        bird: wait <= 0 && Math.random() < 0.1 ? { id: EV_BIRDS[Math.floor(Math.random() * EV_BIRDS.length)], v: EV_COLORS[Math.floor(Math.random() * EV_COLORS.length)] } : null };
     }
-    send(c, { t: 'evwin', id: EV.id, top, me });
+    if (me || c.evIn) send(c, { t: 'evwin', id: E.id, top, me });
   }
-  sendAll(evState());
+  evTell(lobby, evState(E));
 }
 function evMsg(c, m) {
-  if (m.t === 'evin') { c.evIn = !!m.on; return; }
-  if (!EV.on || m.id !== EV.id || !c.did) return;
+  if (!c.lobby) return;
+  const E = evGet(c.lobby), now = Date.now();
+  if (m.t === 'evin') { const was = c.evIn | 0; c.evIn = Math.max(0, Math.min(2, m.on | 0)); if (c.evIn && !was) send(c, evState(E)); return; }
+  if (E.ph !== 'fight' || m.id !== E.id || !c.did || !c.evIn) return;
   let n = Number(m.n); if (!Number.isFinite(n) || n <= 0) return;
   if (!AC.hit(c, n, 4000)) return;
   // cap damage per player: at most 4000 a second
-  const now = Date.now(); if (!c.evW || now - c.evW > 1000) { c.evW = now; c.evD = 0; }
+  if (!c.evW || now - c.evW > 1000) { c.evW = now; c.evD = 0; }
   n = Math.min(n, 4000 - c.evD); if (n <= 0) return; c.evD += n;
-  const p = EV.dmg.get(c.did) || { nm: nameOf(c), d: 0 }; p.nm = nameOf(c); p.d += n; EV.dmg.set(c.did, p);
-  EV.hp -= n; if (EV.hp <= 0) { EV.hp = 0; evFinish(true); }
+  const p = E.dmg.get(c.did) || { nm: nameOf(c), d: 0 }; p.nm = nameOf(c); p.d += n; E.dmg.set(c.did, p);
+  E.hp -= n; if (E.hp <= 0) evEnd(c.lobby, E, true);
 }
-let evLastSync = 0;
 setInterval(() => {
-  const now = Date.now(), ws = Math.floor(now / EV_EVERY) * EV_EVERY;
-  if (!EV.on && now - ws < EV_FIGHT && EV.win !== ws) { EV.win = ws; evStart(ws, ws + EV_FIGHT); }
-  if (!EV.on) return;
-  if (now >= EV.end) return evFinish(false);
-  if (now - evLastSync >= 500) { evLastSync = now; sendAll(evState()); }
-  if (now >= EV.nextAtk) {
-    const low = EV.hp < EV_HP * 0.25; EV.nextAtk = now + (low ? 1600 : 2400);
-    const tg = [...wss.clients].filter(c => c.evIn && c.lobby);
-    if (!tg.length) return;
-    let k = Math.floor(Math.random() * 5); if (k === EV.lastK) k = (k + 1 + Math.floor(Math.random() * 4)) % 5; EV.lastK = k;
-    sendAll({ t: 'evatk', k, tg: tg[Math.floor(Math.random() * tg.length)].id, s: Math.floor(Math.random() * 1e9) });
+  const now = Date.now();
+  for (const [lobby, E] of EVLOB) {
+    if (!lobbies.has(lobby)) { EVLOB.delete(lobby); continue; }
+    if (E.ph === 'dead' && now >= E.end) { E.ph = 'sleep'; evTell(lobby, evState(E)); }
+    const ft = evPeople(lobby, 2);
+    if (E.ph === 'sleep') {
+      if (!ft.length) continue;
+      E.ph = 'fight'; E.id = now; E.max = E.hp = evHpFor(ft.length); E.end = now + EV_FIGHT; E.dmg = new Map(); E.nextAtk = now + 5000; E.last = -1; E.away = 0; E.sync = now;
+      evTell(lobby, evState(E)); continue;
+    }
+    if (E.ph !== 'fight') continue;
+    if (now >= E.end) { evEnd(lobby, E, false); continue; }
+    if (!ft.length) { if (!E.away) E.away = now; if (now - E.away > EV_AWAY) evEnd(lobby, E, false); continue; }
+    E.away = 0;
+    const want = evHpFor(ft.length); if (want > E.max) { E.hp += want - E.max; E.max = want; }   // more fighters: he gets tougher (only goes up)
+    if (now - E.sync >= 500) { E.sync = now; evTell(lobby, evState(E)); }
+    if (now >= E.nextAtk) {
+      // an attack takes 1.6 to 2.1 s to land and 1.6 s to finish, so they never cut each other off
+      E.nextAtk = now + (E.hp < E.max * 0.25 ? 3000 : 3900);
+      let k = Math.floor(Math.random() * 5); if (k === E.last) k = (k + 1 + Math.floor(Math.random() * 4)) % 5; E.last = k;
+      evTell(lobby, { t: 'evatk', k, tg: ft[Math.floor(Math.random() * ft.length)].id, s: Math.floor(Math.random() * 1e9) });
+    }
   }
 }, 250);
 
@@ -1129,10 +1153,8 @@ function act(admin, m) {
     return say(admin, {msg: 'Santa event stopped.' });
   }
   if (m.a === 'evstop') {
-    if (!EV.on) return say(admin, {msg: 'The Sky Boss is not here right now.' });
-    EV.on = false; EV.win = Math.floor(Date.now() / EV_EVERY) * EV_EVERY;
-    sendAll({ t: 'evlose', id: EV.id, top: evTop(), stopped: 1 }); sendAll(evState());
-    return say(admin, {msg: 'Sky Boss stopped.' });
+    const E = EVLOB.get(admin.lobby); if (!E || E.ph !== 'fight') return say(admin, { msg: 'Nobody is fighting the Tempest King in your lobby.' });
+    evEnd(admin.lobby, E, false, true); return say(admin, { msg: 'Tempest King stopped.' });
   }
   if (m.a === 'unban') {
     const d = String(m.id || ''); const i = MOD.bans.indexOf(d); const nm1 = (MOD.banNames || {})[d] || 'Player';
@@ -1151,7 +1173,11 @@ function act(admin, m) {
     GR.win = Math.floor(Date.now() / GR_EVERY) * GR_EVERY; grFinish(false, true);
     return say(admin, { msg: 'Grumpus stopped.' });
   }
-  if (m.a === 'evstart') { if (EV.on) return say(admin, {msg: 'The Sky Boss is already here.' }); evStart(Date.now(), Date.now() + EV_FIGHT); return say(admin, {msg: 'Sky Boss is starting!' }); }
+  if (m.a === 'evstart') {
+    if (!admin.lobby) return; const E = evGet(admin.lobby);
+    if (E.ph === 'fight') return say(admin, { msg: 'The Tempest King is already awake.' });
+    E.ph = 'sleep'; evTell(admin.lobby, evState(E)); return say(admin, { msg: 'The Tempest King is ready. The fight starts when someone steps onto his tower.' });
+  }
   if (m.a === 'ordclear' || m.a === 'ordback') {
     // orders the game already gave out: clear once the payment is in Cash App, or take the item back if it never came
     const code = String(m.id || '').toUpperCase(), o = MOD.orders[code];
@@ -1293,7 +1319,7 @@ function stats() {
     const o = r.k === 'rep' && r.tdid ? deliverTo(r.tdid) : null, on = !!(o && o.lobby);
     return { id: r.id, k: r.k, by: r.by, nm: r.nm, tx: r.tx, t: r.t, l: r.lobby, trk: r.trk || 0, on: on ? 1 : 0, pid: on ? o.id : undefined, lk: on ? o.lobby : undefined, ol: on ? lobName(o.lobby) : undefined, bn: r.tdid && banLeft(r.tdid) >= 0 ? 1 : 0 };
   });
-  return { t: 'stats', reps, log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.filter(d => banLeft(d) >= 0).slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player', u: (MOD.banUntil || {})[d] || 0, to: (MOD.banTO || {})[d] ? 1 : 0 })), world: WORLD, ev: EV.on ? 1 : 0, gr: GR.ph, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
+  return { t: 'stats', reps, log: LOG.slice(0, 8).map(l => ({ nm: l.nm, msg: l.msg, t: l.t })), total: wss.clients.size, lobbies: list, bans: MOD.bans.filter(d => banLeft(d) >= 0).slice(-60).reverse().map(d => ({ d, nm: (MOD.banNames || {})[d] || 'Player', u: (MOD.banUntil || {})[d] || 0, to: (MOD.banTO || {})[d] ? 1 : 0 })), world: WORLD, ev: [...EVLOB.values()].some(E => E.ph === 'fight') ? 1 : 0, gr: GR.ph, orders: Object.values(MOD.orders).sort((a, b) => a.t - b.t).slice(0, 40).map(o => ({ c: o.c, nm: o.nm, it: ORDER_ITEMS[o.i], t: o.t, g: o.given ? 1 : 0 })) };
 }
 function statsFor(c, s) { return c.admin ? s : Object.assign({}, s, { orders: [] }); }
 setInterval(() => { let s = null; for (const c of wss.clients) if (rankOf(c) > 0) send(c, statsFor(c, s || (s = stats()))); }, 2000);
