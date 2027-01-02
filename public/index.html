@@ -623,16 +623,60 @@ const solK=(i,j)=>(i+4000)*8000+(j+4000);
 function solSet(key,list,vis){if(list&&list.length){if(vis)for(const o of list)o.v=vis;SOL.sets.set(key,list);}else SOL.sets.delete(key);SOL.dirty=true;}
 function solCyl(x,z,r,y0,y1,pad=.25){return {t:'c',x,z,r:r+pad,y0,y1,p:pad};}
 function solBox(x,z,hw,hd,yaw,y0,y1,pad=.25){return {t:'b',x,z,hw:hw+pad,hd:hd+pad,c:Math.cos(yaw),s:Math.sin(yaw),y0,y1,p:pad};}
-function solGrid(){SOL.grid.clear();SOL.dirty=false;for(const L of SOL.sets.values())for(const o of L){const R=o.t==='c'?o.r:Math.hypot(o.hw,o.hd);
+function solGrid(){SOL.grid.clear();SOL.dirty=false;for(const L of SOL.sets.values())for(const o of L){const R=o.t!=='b'?o.r:Math.hypot(o.hw,o.hd);
   const i0=Math.floor((o.x-R)/SOLC),i1=Math.floor((o.x+R)/SOLC),j0=Math.floor((o.z-R)/SOLC),j1=Math.floor((o.z+R)/SOLC);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=solK(i,j);let c=SOL.grid.get(k);if(!c)SOL.grid.set(k,c=[]);c.push(o);}}}
 function solCell(x,z){if(SOL.dirty)solGrid();return SOL.grid.get(solK(Math.floor(x/SOLC),Math.floor(z/SOLC)));}
 // is the point (x,z) between heights fy and hy inside a solid prop? (ext: use this margin instead of the body padding, e.g. a hand's radius)
-function solHit(x,z,fy,hy,ext){const L=solCell(x,z);if(!L)return null;for(const o of L){if(o.st||hy<=o.y0||fy>=o.y1||(o.v&&!o.v.visible))continue;const dx=x-o.x,dz=z-o.z,m=ext==null?0:o.p-ext;
+function solHit(x,z,fy,hy,ext){const L=solCell(x,z);if(!L)return null;for(const o of L){if(hy<=o.y0||fy>=o.y1||o.st&&!(o.fl&&ext==null&&fy<o.y1-.8)||(o.v&&!o.v.visible)||SOLX&&SOLX.includes(o))continue;if(solTall(o)){if(ext==null&&solBody(o,x,z,fy,hy))return o;continue;}/* v136: a hand asks solHand */const dx=x-o.x,dz=z-o.z,m=ext==null?0:o.p-ext;
   if(o.t==='c'){const r=o.r-m;if(dx*dx+dz*dz<r*r)return o;}else{const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;if(Math.abs(lx)<o.hw-m&&Math.abs(lz)<o.hd-m)return o;}}return null;}
 // colliders from the real meshes of a built thing: upright parts become turned boxes (round ones cylinders); flat, tiny, see-through, glowing-screen,
 // ring and overhead parts are skipped. Parts (and their children) with userData.nocol are left out.
 const _sv=new V3();
+// v136 (Kyle: the treehouse's collision was messed up): shapes that follow the real thing instead of blocks standing near it. Each one answers "between which two heights
+// is it solid, straight above (x,z)?" (SLB.a to SLB.b). s = a branch between two points, e = a ball of leaves, h = a cone roof, q = a slanted roof, w = one turn of the winding stairs (a smooth ramp over the steps, so arms and feet don't catch on them), t = the hollow trunk
+// with its ridges and doors (solTrunk). fl:1 on a floor (st:1) means it also stops you from below: heads, birds and hands no longer go up through it.
+// stepping up onto y would put your head into something above (a branch right under a floor), and where you came from it doesn't
+function lowRoof(x,z,y,tall,px,pz,y0){return !!solHit(x,z,y+.01,y+tall)&&solNew(x-(rig.position.x-px),z-(rig.position.z-pz),y0,x,z,y+.01,tall-.01);}
+let SOLX=null,LIFTD=false;// LIFTD: coming down with the Sky Lift, which goes through the leaves (you used to be set down on top of the tree, 60 m up)
+// going from (x,y,z) to (a,b,c): does that run into something you weren't already inside of?
+function solNew(x,z,y,a,c,b,tall){SOLX=[];for(let o,k=0;k<20&&(o=solHit(x,z,y,y+tall));k++)SOLX.push(o);const w=solHit(a,c,b,b+tall);SOLX=null;return !!w;}
+const SLB={a:0,b:0},solTall=o=>o.t!=='c'&&o.t!=='b';
+function solSegs(x0,y0,z0,x1,y1,z1,w,pad=.25){const L=Math.hypot(x1-x0,y1-y0,z1-z0),n=Math.max(1,Math.ceil(L/6)),O=[];for(let i=0;i<n;i++){const A=i/n,B=(i+1)/n,ax=x0+(x1-x0)*A,ay=y0+(y1-y0)*A,az=z0+(z1-z0)*A,bx=x0+(x1-x0)*B,by=y0+(y1-y0)*B,bz=z0+(z1-z0)*B;
+  O.push({t:'s',x:(ax+bx)/2,z:(az+bz)/2,r:Math.hypot(bx-ax,bz-az)/2+w+pad,y0:Math.min(ay,by)-w,y1:Math.max(ay,by)+w,p:pad,ax,ay,az,ux:(x1-x0)/L,uy:(y1-y0)/L,uz:(z1-z0)/L,L:L/n,w});}return O;}
+// m: the matrix that turns a unit ball into this one
+function solBall(m,pad=.25){const e=m.elements,f=i=>Math.hypot(e[i],e[i+4],e[i+8]),rx=f(0),ry=f(1),rz=f(2);return {t:'e',x:e[12],y:e[13],z:e[14],r:Math.max(rx,rz)+pad,y0:e[13]-ry,y1:e[13]+ry,p:pad,k:1+pad/Math.min(rx,ry,rz),M:m.clone().invert().elements.slice()};}
+function solSlab(o,x,z,m){// m: room to add round it
+ if(o.t==='s'){const r=o.w+m,X=x-o.ax,Z=z-o.az,h=X*o.ux+Z*o.uz,A=1-o.uy*o.uy;if(A<.02){if(X*X+Z*Z>r*r)return false;SLB.a=Math.min(o.ay,o.ay+o.uy*o.L);SLB.b=Math.max(o.ay,o.ay+o.uy*o.L);return true;}
+  const B=-o.uy*h,D=B*B-A*(X*X+Z*Z-h*h-r*r);if(D<0)return false;const q=Math.sqrt(D);let a=(-B-q)/A,b=(-B+q)/A;const mid=(a+b)/2*o.uy+h;if(mid<-.3||mid>o.L+.3)return false;SLB.a=o.ay+a;SLB.b=o.ay+b;return true;}
+ if(o.t==='e'){const M=o.M,X=x-o.x,Z=z-o.z,k=m?o.k:1,qx=M[0]*X+M[8]*Z,qy=M[1]*X+M[9]*Z,qz=M[2]*X+M[10]*Z,A=M[4]*M[4]+M[5]*M[5]+M[6]*M[6],B=qx*M[4]+qy*M[5]+qz*M[6],D=B*B-A*(qx*qx+qy*qy+qz*qz-k*k);if(D<0)return false;const q=Math.sqrt(D);SLB.a=o.y+(-B-q)/A;SLB.b=o.y+(-B+q)/A;return true;}
+ if(o.t==='h'){const d=Math.hypot(x-o.x,z-o.z);if(d>o.R+m)return false;const y=o.ya+(o.yb-o.ya)*Math.max(0,1-d/o.R);SLB.a=y-o.th;SLB.b=y+o.th;return true;}
+ if(o.t==='q'){const dx=x-o.x,dz=z-o.z,lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;if(Math.abs(lx)>o.hw+m||Math.abs(lz)>o.hd+m)return false;const y=o.yc+lz*o.k;SLB.a=y-o.th;SLB.b=y+o.th;return true;}
+ if(o.t==='w'){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz);if(d<.6||d>5.35)return false;const u=((Math.atan2(dz,dx)-o.th)/o.dq-.5)%o.n,b=((u<0?u+o.n:u)+.5+o.k)*o.rise+.05;SLB.b=b;SLB.a=b-.45;return true;}
+ return false;}
+// the trunk: how deep is (x,y,z) in its wood with r room round it? 0 = not at all. SLB.a is 1 when the nearest way out is outward, -1 when it is into the hollow middle
+function solTrunk(o,x,y,z,r){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz);if(d>o.r||y<o.y0||y>=o.y1)return 0;const a=Math.atan2(dz,dx),hol=y<o.hol;if(hol&&d<=o.ri-r)return 0;
+ const N=o.n,u=((a/(PI*2)+1)%1)*N,i=Math.floor(u)%N,fu=u-Math.floor(u),j=Math.max(0,Math.min(o.T.length-2,Math.floor(y))),fv=Math.max(0,Math.min(1,y-j)),T=o.T,i2=(i+1)%N,R=(T[j][i]*(1-fu)+T[j][i2]*fu)*(1-fv)+(T[j+1][i]*(1-fu)+T[j+1][i2]*fu)*fv;
+ const out=R+r-d;if(out<=0)return 0;for(const q of o.D)if(y>=q.y0-.05&&y<q.y1&&Math.abs(Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a)))<q.w)return 0;
+ const inn=hol?d-(o.ri-r):99;SLB.a=inn<out?-1:1;return Math.min(inn,out);}
+// does the new kind of shape o stop a body standing at (x,z) from fy up to hy?
+function solBody(o,x,z,fy,hy){const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>o.r*o.r)return false;if(o.t==='t'){for(let y=fy+.3;;y=Math.min(hy,y+.6)){if(solTrunk(o,x,y,z,o.p))return true;if(y>=hy)return false;}}
+ return solSlab(o,x,z,o.p)&&fy<SLB.b-(o.t==='s'||o.t==='e'?.8:.5)&&hy>SLB.a;}
+// a hand (a ball of radius r at p, before this step at f) against one of the new shapes: how deep, and GTN = which way it pushes back
+function solHand(o,p,r,f){const dx=p.x-o.x,dz=p.z-o.z;if(dx*dx+dz*dz>o.r*o.r||p.y+r<o.y0||p.y-r>o.y1)return 0;
+ if(o.t==='t'){const d=solTrunk(o,p.x,p.y,p.z,r);if(!d)return 0;if(f)for(const q of o.D)if(f.y<q.y1-r+.03&&p.y>q.y1-.1&&Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-q.a),Math.cos(Math.atan2(dz,dx)-q.a)))<q.w){GTN.set(0,-1,0);return Math.max(.01,Math.min(.3,p.y+r-q.y1));}
+  const h=(Math.hypot(dx,dz)||1)*SLB.a;GTN.set(dx/h,0,dz/h);return Math.min(.5,d);}
+ if(o.t==='s'){const X=p.x-o.ax,Y=p.y-o.ay,Z=p.z-o.az,t=Math.max(0,Math.min(o.L,X*o.ux+Y*o.uy+Z*o.uz)),nx=X-o.ux*t,ny=Y-o.uy*t,nz=Z-o.uz*t,d=Math.hypot(nx,ny,nz)||1e-3;if(d>=o.w+r)return 0;GTN.set(nx/d,ny/d,nz/d);return Math.min(.5,o.w+r-d);}
+ if(o.t==='e'){const M=o.M,Y=p.y-o.y,a=M[0]*dx+M[4]*Y+M[8]*dz,b=M[1]*dx+M[5]*Y+M[9]*dz,c=M[2]*dx+M[6]*Y+M[10]*dz,q=Math.hypot(a,b,c)||1e-3,gx=(M[0]*a+M[1]*b+M[2]*c)/q,gy=(M[4]*a+M[5]*b+M[6]*c)/q,gz=(M[8]*a+M[9]*b+M[10]*c)/q,g=Math.hypot(gx,gy,gz)||1e-3,e=r-(q-1)/g;if(e<=0)return 0;GTN.set(gx/g,gy/g,gz/g);return Math.min(.5,e);}
+ if(!solSlab(o,p.x,p.z,0)||p.y+r<=SLB.a||p.y-r>=SLB.b)return 0;const m=(SLB.a+SLB.b)/2;if((f||p).y<m){GTN.set(0,-1,0);return Math.min(.3,p.y+r-SLB.a);}GTN.set(0,1,0);return Math.min(.5,SLB.b-(p.y-r));}
+// the way out for a body that is already a little inside something (you leaned your real head into a wall): which way (SPU) and how far. 0 = deep inside or unknown
+const SPU=new V3();
+function solOut(x,z,fy,hy){const o=solHit(x,z,fy,hy);if(!o||o.st)return 0;const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz)||1e-3;
+ if(o.t==='c'){SPU.set(dx/d,0,dz/d);return o.r-d;}
+ if(o.t==='b'){const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,ex=o.hw-Math.abs(lx),ez=o.hd-Math.abs(lz);if(ex<ez){const q=Math.sign(lx)||1;SPU.set(q*o.c,0,-q*o.s);return ex;}const q=Math.sign(lz)||1;SPU.set(q*o.s,0,q*o.c);return ez;}
+ if(o.t==='t'){let m=0,g=1;for(let y=fy+.3;;y=Math.min(hy,y+.6)){const q=solTrunk(o,x,y,z,o.p);if(q>m){m=q;g=SLB.a;}if(y>=hy)break;}SPU.set(dx/d*g,0,dz/d*g);return m;}
+ if(o.t==='s'){const X=x-o.ax,Z=z-o.az,h=Math.hypot(o.ux,o.uz)||1,a=-o.uz/h,b=o.ux/h,e=X*a+Z*b,q=Math.sign(e)||1;SPU.set(a*q,0,b*q);return o.w+o.p-Math.abs(e);}
+ return 0;}
 function solMeshes(root,o={}){root.updateMatrixWorld(true);const base=o.base??root.getWorldPosition(new V3()).y,out=[],pad=o.pad??.25,minH=o.minH??.4,maxR=o.maxR??6,maxY=o.maxY??base+4,minY=o.minY??-1e9;
  const one=(geo,mw)=>{if(!geo.boundingBox)geo.computeBoundingBox();const b=geo.boundingBox;let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
   for(let i=0;i<8;i++){_sv.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(mw);y0=Math.min(y0,_sv.y);y1=Math.max(y1,_sv.y);x0=Math.min(x0,_sv.x);x1=Math.max(x1,_sv.x);z0=Math.min(z0,_sv.z);z1=Math.max(z1,_sv.z);}
@@ -658,14 +702,14 @@ function solidAt(x,z,fy,tall){const hy=fy+tall;if(FCON&&Math.hypot(x-FCC.x,z-FCC
  for(const m of MT){if(!m.float)continue;const d=Math.hypot(x-m.x,z-m.z);if(d>=m.r+.3)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);if(fy<m.h-1.6&&hy>bot)return true;}
  for(const t of TREES){const dx=x-t.x,dz=z-t.z;if(Math.abs(dx)>3.2*t.s||Math.abs(dz)>3.2*t.s)continue;const d=Math.hypot(dx,dz),b=t.y0||0,s=t.s;
   if(d<.28*s+.3&&fy<b+1.6*s&&hy>b)return true;if(d<1.25*s&&d>.8*s&&!PL.holding&&fy<b+4.4*s-.3&&hy>b+1.9*s)return true;}return false;}// v63: inside the leaves (near the trunk) is open, and while you're climbing (holding on) the leaves never block you
-const TREE_TOP=4.4,TRG={k:'',g:new Map(),off:false};// TRG.off: hands check tree tops themselves (handHit), only from above
+const TREE_TOP=4.4,TRG={k:'',g:new Map(),off:false,hy:0};// TRG.off: hands check tree tops themselves (handHit), only from above
 function treeCell(x,z){const k=TREES.length+':'+(TREES.length?TREES[TREES.length-1].x:0);if(TRG.k!==k){TRG.k=k;TRG.g.clear();for(const t of TREES){const i=Math.floor(t.x/4),j=Math.floor(t.z/4);
  for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const kk=solK(i+a,j+c);let L=TRG.g.get(kk);if(!L)TRG.g.set(kk,L=[]);L.push(t);}}}return TRG.g.get(solK(Math.floor(x/4),Math.floor(z/4)));}
 function groundY(x,z,cy){if(FCON&&Math.hypot(x-FCC.x,z-FCC.z)<650)return fcGround(x,z,cy);{const R=mwAt(x,z);if(R)return mwGround(R,x,z,cy);}let y=0;if(!TRG.off){const L=treeCell(x,z);if(L)for(const t of L){const top=(t.y0||0)+TREE_TOP*t.s*(t.hk||1);if(cy>=top-.15&&top>y&&Math.hypot(x-t.x,z-t.z)<.8*t.s)y=top;}}// v63: you can stand on top of a tree you climbed
 const RM=rlmOf({x,z},14);for(let li=0;li<(RM&&RM.mt?2:1);li++)for(const m of li?RM.mt:MT){const mr=m.br||m.r,mx=x-m.x;if(mx>=mr||-mx>=mr)continue;const d=Math.hypot(mx,z-m.z);if(d>=mr)continue;if(d>=m.r){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;y=Math.max(y,-.5+m.sh*(m.br-d)/(m.br-m.r));continue;}// v59: a rock plateau's sloped side is rock too (you used to walk inside it)
  if(m.cave&&cy<m.cave.ceil&&npCaveIn(m,x,z))continue;if(m.flat){if(m.room&&ROOM.ok&&cy<m.h-.6&&roomIn(m,x,z))continue;if(!m.float||cy>=m.h-1.6)y=Math.max(y,m.h);}else y=Math.max(y,m.h*(1-d/m.r)-1);}
  // v59: low steps (rocks, platforms) are ground; the top of any solid prop is ground once you're up there (land on a bench, a stall, a stone)
- {const L=solCell(x,z);if(L)for(const o of L){if(o.y1<=y||(o.v&&!o.v.visible)||!(o.st?cy>=o.y0-.8:cy>=o.y1-.5))continue;/* v60: a low step only counts when you're at its height (the Sky Boss Island's floor used to count as ground under it and walled off the trading table) */const dx=x-o.x,dz=z-o.z,m=o.p;if(o.t==='c'?dx*dx+dz*dz<(o.r-m)*(o.r-m):Math.abs(dx*o.c-dz*o.s)<o.hw-m&&Math.abs(dx*o.s+dz*o.c)<o.hd-m)y=o.y1;}}return y;}
+ {const L=solCell(x,z);if(L)for(const o of L){if(o.y1<=y||(o.v&&!o.v.visible))continue;if(solTall(o)){if(o.t!=='t'&&!LIFTD&&cy>=o.y0-.5&&!TRG.off&&solSlab(o,x,z,0)&&SLB.b>y&&cy>=SLB.b-.5)y=SLB.b;continue;}if(!(o.fl&&(TRG.off?TRG.hy<o.y0+.02:cy<o.y1-.9)?0:o.st?cy>=o.y0-.8:cy>=o.y1-.5))continue;/* v136: a floor you are under is a ceiling, not ground *//* v60: a low step only counts when you're at its height (the Sky Boss Island's floor used to count as ground under it and walled off the trading table) */const dx=x-o.x,dz=z-o.z,m=o.p;if(o.t==='c'?dx*dx+dz*dz<(o.r-m)*(o.r-m):Math.abs(dx*o.c-dz*o.s)<o.hw-m&&Math.abs(dx*o.s+dz*o.c)<o.hd-m)y=o.y1;}}return y;}
 {
  const isl=new THREE.CylinderGeometry(ISLAND,ISLAND*.55,14,180,2);
  const pos=isl.attributes.position;
@@ -945,7 +989,7 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
   put(key,geo,col,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],[w,L,d??w],[_e.x,_e.y,_e.z],o);};
  const at=(a,d,y=0)=>[Math.cos(a)*d,y,Math.sin(a)*d],face=a=>PI/2-a;// face(a): turn a part so its +z points out from the trunk along angle a
  const W=(x,z)=>[x+C.x,z+C.z];
- const SL=SOLM,box=(x,z,hw,hd,yaw,y0,y1,st)=>{const [wx,wz]=W(x,z);const o=solBox(wx,wz,hw,hd,yaw,y0,y1,st?0:.25);if(st)o.st=1;SL.push(o);return o;},cyl=(x,z,rr,y0,y1,st)=>{const [wx,wz]=W(x,z);const o=solCyl(wx,wz,rr,y0,y1,st?0:.25);if(st)o.st=1;SL.push(o);return o;};
+ const SL=SOLM,box=(x,z,hw,hd,yaw,y0,y1,st)=>{const [wx,wz]=W(x,z);const o=solBox(wx,wz,hw,hd,yaw,y0,y1,st?0:.25);if(st)o.st=1;if(st===2)o.fl=1;/* v136: 2 = a floor, solid from below too */SL.push(o);return o;},cyl=(x,z,rr,y0,y1,st)=>{const [wx,wz]=W(x,z);const o=solCyl(wx,wz,rr,y0,y1,st?0:.25);if(st)o.st=1;if(st===2)o.fl=1;SL.push(o);return o;},segC=(a,b,w)=>{SL.push(...solSegs(a[0]+C.x,a[1],a[2]+C.z,b[0]+C.x,b[1],b[2]+C.z,w));};
  // solBox yaw: the box's local x runs along (cos yaw, -sin yaw)... use the same rule as solMeshes: yaw = atan2(-e[2],e[0]) of the part's matrix -> rotation.y
  const lamp=(x,y,z,s=1)=>{const [wx,wz]=W(x,z);MFX.lamps.push([wx,y,wz]);MFX.halos.push(wx,y,wz,1,.72,.32,2.4*s);};
  const shroom=(x,y,z,s,ci)=>{const [wx,wz]=W(x,z);put('plain',GY,0xf3ead8,[x,y+s*.5,z],[s*.22,s,s*.22]);MFX.caps[ci].push([wx,y+s,wz,s*.9]);if(r()<.5){const cl=[[.35,.95,1],[1,.45,.9],[.7,1,.35]][ci];MFX.halos.push(wx,y+s,wz,cl[0],cl[1],cl[2],1.6);}};
@@ -956,6 +1000,8 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
  const doorAt=(a,y)=>T0.doors.some(d=>y>=d.y0&&y<d.y1&&Math.abs(Math.atan2(Math.sin(a-d.a),Math.cos(a-d.a)))<d.w);
  {const NA=40,NY=Math.round(TOP),pos=[],uv=[],col=[];const rid=(a,y)=>.38*Math.sin(a*7+y*.18)+.22*Math.sin(a*13-y*.31)+.15*Math.sin(a*23+y*.7);
   const quad=(A,B,Cc,D,cA,inner)=>{for(const v of(inner?[A,B,Cc,A,Cc,D]:[A,Cc,B,A,D,Cc])){pos.push(v[0],v[1],v[2]);uv.push(v[3],v[4]);col.push(...cA);}};
+  // v136: the trunk you bump into is the very same shape (its ridges, its doors, all the way up), not a ring of boxes
+  {const T=[];for(let j=0;j<=NY;j++){T.push([]);for(let i=0;i<NA;i++)T[j].push(RT(j)+rid(i/NA*PI*2,j));}SL.push({t:'t',x:C.x,z:C.z,r:11,y0:-1,y1:TOP,p:.25,T,n:NA,ri:RIN,hol:T0.HOL,D:T0.doors});}
   for(let j=0;j<NY;j++)for(let i=0;i<NA;i++){const a=i/NA*PI*2,b=(i+1)/NA*PI*2,y=j,y2=j+1,am=(a+b)/2,ym=y+.5;
    const o=(q,h)=>{const rr=RT(h)+rid(q,h);return [Math.cos(q)*rr,h,Math.sin(q)*rr,q*RT(h)/2.2,h/3];};
    const k=.82+.18*((Math.sin(i*1.7+j*.9)+1)/2),cl=[.42*k,.29*k,.19*k];
@@ -972,7 +1018,7 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
   for(const d of T0.doors){const rr=RT(d.y0+1)+.15,h=d.y1-d.y0;for(const e of[-1,1]){const q=d.a+e*(d.w+.02),[x,,z]=at(q,rr);put('wood',GB,DK,[x,d.y0+h/2,z],[.34,h,.5],[0,face(q),0]);}
    const [x,,z]=at(d.a,rr+.05);put('wood',GB,DK,[x,d.y1+.1,z],[d.w*2*rr+.8,.36,.55],[0,face(d.a),0]);
    // floor of the doorway
-   const [fx,,fz]=at(d.a,(RIN+rr)/2);put('wood',GB,0x7a5232,[fx,d.y0-.1,fz],[d.w*2*RIN+.3,.2,rr-RIN+.6],[0,face(d.a),0]);box(fx,fz,(d.w*2*RIN+.3)/2,(rr-RIN+.6)/2,face(d.a),d.y0-.3,d.y0,1);}
+   const [fx,,fz]=at(d.a,(RIN+rr)/2);put('wood',GB,0x7a5232,[fx,d.y0-.1,fz],[d.w*2*RIN+.3,.2,rr-RIN+.6],[0,face(d.a),0]);box(fx,fz,(d.w*2*RIN+.3)/2,(rr-RIN+.6)/2,face(d.a),d.y0-.3,d.y0,2);}
   // v87 (Kyle: the doorway looked weird and see-through): every doorway gets a solid wooden lining through the trunk's thickness:
   // thick jambs on both sides, a lintel on top and a wedge-shaped floor, covering the gaps where you could see grass and sky through the bark
   {const annS=(r0,r1,q0,q1,y0,y1,n=6)=>{const P=[],F=(a,b,c,d)=>{P.push(...a,...b,...c,...a,...c,...d);},V=(rr,q,y)=>[Math.cos(q)*rr,y,Math.sin(q)*rr];
@@ -985,21 +1031,16 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
      for(let k=0;k<=4;k++){const [x,,z]=at(d.a+e*(d.w+jw*.6),ri+(ro-ri)*k/4);cyl(x,z,.22,d.y0,d.y1);}}
     put('wood',annS(ri,ro,d.a-d.w-jw,d.a+d.w+jw,d.y1,d.y1+.45,4),DK,[0,0,0],[1,1,1],null,{jit:.03});
     put('wood',annS(RIN-.5,ro+.5,d.a-d.w-jw,d.a+d.w+jw,d.y0-.16,d.y0+.01,4),0x7a5232,[0,0,0],[1,1,1],null,{jit:.03});}}
-  // trunk walls you bump into (inside and out), with gaps at the doors
-  const NS=28;for(let i=0;i<NS;i++){const a=(i+.5)/NS*PI*2;const bands=[[-1,3.4],[3.4,T0.L1],[T0.L1,T0.L1+3],[T0.L1+3,T0.L2],[T0.L2,T0.L2+3],[T0.L2+3,T0.L3],[T0.L3,T0.L3+3],[T0.L3+3,T0.HOL+.5]];
-   for(const [y0,y1] of bands){if(doorAt(a,(y0+y1)/2))continue;const ro=RT(Math.max(0,y0)),rm=(RIN+ro)/2+.1,dep=ro-RIN+.1,[x,,z]=at(a,rm);box(x,z,PI*2*rm/NS/2+.1,dep/2,face(a),y0,y1);}
-   const [x,,z]=at(a,RT(TOP*.7)*.6);}
-  cyl(0,0,RT(T0.HOL+8)-.2,T0.HOL+.5,TOP);cyl(0,0,RIN-.1,T0.HOL-.1,T0.HOL+.5,1);
+  cyl(0,0,RIN-.1,T0.HOL-.2,T0.HOL+.5,2);
   // big roots spreading over the ground (between the shops, never in a doorway or the fountain)
   for(let k=0;k<11;k++){const a=k/11*PI*2+.17+R(-.06,.06);if(T0.busy(a,.32))continue;const L=R(4,6.2),h=R(1,1.6);
-   let p=[...at(a,RT(1.2)-.6,h)];for(let s=0;s<3;s++){const q=a+R(-.12,.12),d=RT(1.2)-.6+(s+1)*L/3,np=[...at(q,d,Math.max(.25,h*(1-(s+1)/3.2)))],w=(1.5-s*.38)*h;seg('bark',GY,0x5e3e26,p,np,w,w*.8,{us:.4,vs:.4});
-    if(s<2){const [wx,wz]=W(np[0],np[2]);SL.push(solCyl(wx,wz,w*.55,0,np[1]+w*.4));}p=np;}}
+   let p=[...at(a,RT(1.2)-.6,h)];for(let s=0;s<3;s++){const q=a+R(-.12,.12),d=RT(1.2)-.6+(s+1)*L/3,np=[...at(q,d,Math.max(.25,h*(1-(s+1)/3.2)))],w=(1.5-s*.38)*h;seg('bark',GY,0x5e3e26,p,np,w,w*.8,{us:.4,vs:.4});segC(p,np,w*.86);p=np;}}
   // birdhouses, a little round window and moss patches on the trunk
   for(let k=0;k<16;k++){const a=R(0,PI*2),y=R(28,56);const [x,,z]=at(a,RT(y)+.3,y);birdhouse(x,y,z,a,R(1,1.6));}
   for(let k=0;k<30;k++){const a=R(0,PI*2),y=R(1,TOP-4);if(doorAt(a,y))continue;const [x,,z]=at(a,RT(y)+.4,y);put('leaf',GS0,LEAF[k%5],[x,y,z],[R(.5,1.1),R(.4,.9),R(.3,.5)],[0,face(a),0]);}
   // the hanging vines down the trunk
   for(let k=0;k<16;k++){const a=R(0,PI*2),y=R(6,24);if(doorAt(a,y)||doorAt(a,y-4))continue;vine(...at(a,RT(y)+.25,y),R(2,5));}}
- function birdhouse(x,y,z,a,s){const c=[0xd8b07a,0xb8e0f0,0xf0b0c0,0xc8e09a,0xf4e2a0][(r()*5)|0];put('wood',GB,c,[x,y,z],[.6*s,.7*s,.6*s],[0,face(a),0],{jit:.02});
+ function birdhouse(x,y,z,a,s){const c=[0xd8b07a,0xb8e0f0,0xf0b0c0,0xc8e09a,0xf4e2a0][(r()*5)|0];put('wood',GB,c,[x,y,z],[.6*s,.7*s,.6*s],[0,face(a),0],{jit:.02});if(s>=1)cyl(x,z,.33*s,y-.35*s,y+.7*s);
   put('plain',GC,0xa8402e,[x,y+.55*s,z],[.55*s,.42*s,.55*s],[0,face(a)+PI/4,0]);put('plain',GY,0x2a1a10,[x+Math.cos(a)*.31*s,y+.06*s,z+Math.sin(a)*.31*s],[.13*s,.03*s,.13*s],[PI/2,face(a),0],{jit:0});
   put('wood',GY,DK,[x+Math.cos(a)*.36*s,y-.16*s,z+Math.sin(a)*.36*s],[.03*s,.22*s,.03*s],[PI/2,face(a),0]);}
  function vine(x,y,z,L){const n=Math.ceil(L/.5);for(let i=0;i<n;i++){const yy=y-i*.5;put('leaf',GB,0x2e6a2c,[x+Math.sin(i*1.3)*.06,yy-.25,z],[.06,.52,.06]);if(i%2)put('leaf',GS0,LEAF[(i+((x*7)|0))%5],[x+Math.sin(i)*.12,yy-.2,z+Math.cos(i)*.12],[.16,.12,.16]);}}
@@ -1011,25 +1052,25 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
     for(const hy of[.55,1.05])seg('wood',GB,wd(),[p0[0],y+hy,p0[2]],[p1[0],y+hy,p1[2]],.1,.12);const [mx,,mz]=at(am,r0);box(mx,mz,Math.hypot(p1[0]-p0[0],p1[2]-p0[2])/2,.12,face(am),y,y+1.15);}}}
  // ring floor (an annulus of planks) from radius r0 to r1 at height y, with a gap at the front
  function ringFloor(y,r0,r1,gaps,th=.35){const n=Math.round(PI*2*r1/1.2);const inGap=a=>gaps.some(([g,w])=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<w);
-  for(let i=0;i<n;i++){const a=(i+.5)/n*PI*2;if(inGap(a))continue;const rm=(r0+r1)/2,[x,,z]=at(a,rm),wdt=PI*2*rm/n+.08;put('wood',GB,wd(),[x,y-th/2,z],[wdt*1.08,th,r1-r0],[0,face(a),0],{us:.5,vs:.7});box(x,z,wdt/2+.05,(r1-r0)/2,face(a),y-.4,y,1);}
+  for(let i=0;i<n;i++){const a=(i+.5)/n*PI*2;if(inGap(a))continue;const rm=(r0+r1)/2,[x,,z]=at(a,rm),wdt=PI*2*rm/n+.08;put('wood',GB,wd(),[x,y-th/2,z],[wdt*1.08,th,r1-r0],[0,face(a),0],{us:.5,vs:.7});box(x,z,wdt/2+.05,(r1-r0)/2,face(a),y-.4,y,2);}
   // v85: a railing along each side of a gap, so you can't walk off the edge into it
   for(const [g,w] of gaps)for(const e of[-1,1]){const a=g+e*w,p0=at(a,r0+.3),p1=at(a,r1-.1);for(const hy of[.55])seg('wood',GB,wd(),[p0[0],y+hy,p0[2]],[p1[0],y+hy,p1[2]],.1,.12);/* (the top rail was already there) */
    for(let k=0;k<=3;k++){const [px,,pz]=at(a,r0+.3+(r1-r0-.4)*k/3);put('wood',GB,DK,[px,y+.55,pz],[.16,1.1,.16]);}const [mx,,mz]=at(a,(r0+r1)/2);box(mx,mz,.12,(r1-r0)/2,face(a),y,y+1.15);}
   // beams and diagonal braces under it, into the trunk
-  for(let i=0;i<12;i++){const a=(i+.5)/12*PI*2;if(inGap(a))continue;seg('wood',GB,DK,at(a,r0-.2,y-th-.15),at(a,r1,y-th-.15),.3,.25);seg('wood',GB,DK,at(a,T0.RT(y-4)-.3,y-4),at(a,r1*.8,y-th-.2),.24,.24);}}
+  for(let i=0;i<12;i++){const a=(i+.5)/12*PI*2;if(inGap(a))continue;seg('wood',GB,DK,at(a,r0-.2,y-th-.15),at(a,r1,y-th-.15),.3,.25);seg('wood',GB,DK,at(a,T0.RT(y-4)-.3,y-4),at(a,r1*.8,y-th-.2),.24,.24);segC(at(a,T0.RT(y-4)-.3,y-4),at(a,r1*.8,y-th-.2),.13);}}
  // round platform (planks in rows) centred at (x,z), radius rr, at height y
  function roundFloor(x,z,y,rr,th=.4,col){const n=Math.ceil(rr*2/.9);for(let i=0;i<n;i++){const u=-rr+(i+.5)*rr*2/n,half=Math.sqrt(Math.max(0,rr*rr-u*u));if(half<.2)continue;
    put('wood',GB,col||wd(),[x+u,y-th/2,z],[rr*2/n-.04,th,half*2],[0,0,0],{us:.5,vs:.7});}
-  put('wood',new THREE.CylinderGeometry(rr+.15,rr+.15,.3,40,1,true),DK,[x,y-th-.05,z],[1,1,1]);const o=cyl(x,z,rr,y-.45,y,1);return o;}
+  put('wood',new THREE.CylinderGeometry(rr+.15,rr+.15,.3,40,1,true),DK,[x,y-th-.05,z],[1,1,1]);const o=cyl(x,z,rr,y-.45,y,2);return o;}
  // rope bridge from p to q (both [x,y,z] on the floors), width w
  function bridge(p,q,w=2.4){const dx=q[0]-p[0],dz=q[2]-p[2],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,nx=-uz,nz=ux,n=Math.max(3,Math.round(L/.45)),sag=Math.min(.5,L*.04)*(Math.abs(q[1]-p[1])<.3?1:0);
   const Y=t=>p[1]+(q[1]-p[1])*t-Math.sin(t*PI)*sag;const yaw=Math.atan2(ux,uz);
-  for(let i=0;i<n;i++){const t=(i+.5)/n,x=p[0]+dx*t,z=p[2]+dz*t,y=Y(t);put('wood',GB,wd(),[x,y-.08,z],[w,.12,L/n-.06],[0,yaw,0],{us:.5,vs:1});box(x,z,w/2,L/n/2+.05,yaw,y-.5,y,1);}
+  for(let i=0;i<n;i++){const t=(i+.5)/n,x=p[0]+dx*t,z=p[2]+dz*t,y=Y(t);put('wood',GB,wd(),[x,y-.08,z],[w,.12,L/n-.06],[0,yaw,0],{us:.5,vs:1});box(x,z,w/2,L/n/2+.05,yaw,y-.25,y,2);}
   for(const s of[-1,1]){const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push([p[0]+dx*t+nx*s*w/2,Y(t)+1.05-Math.sin(t*PI)*.1,p[2]+dz*t+nz*s*w/2]);}
    for(let i=0;i<8;i++){seg('plain',GY,ROPE,pts[i],pts[i+1],.045);const b=[pts[i][0],pts[i][1]-1.05+Math.sin(i/8*PI)*.1,pts[i][2]];seg('plain',GY,ROPE,b,pts[i],.03);
     const mx=(pts[i][0]+pts[i+1][0])/2,mz=(pts[i][2]+pts[i+1][2])/2;box(mx,mz,Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][2]-pts[i][2])/2+.05,.1,Math.atan2(-(pts[i+1][2]-pts[i][2]),pts[i+1][0]-pts[i][0]),(pts[i][1]+pts[i+1][1])/2-1.05,(pts[i][1]+pts[i+1][1])/2+.1);}
    for(const e of[p,q])put('wood',GB,DK,[e[0]+nx*s*w/2,e[1]+.7,e[2]+nz*s*w/2],[.22,1.5,.22]);}}
- T0.helpers={put,shade:f=>{PR=f||r;},seg,at,face,box,cyl,lamp,lantern,birdhouse,vine,shroom,railRing,roundFloor,bridge,R,wd,DK,ROPE,LEAF};
+ T0.helpers={put,segC,shade:f=>{PR=f||r;},seg,at,face,box,cyl,lamp,lantern,birdhouse,vine,shroom,railRing,roundFloor,bridge,R,wd,DK,ROPE,LEAF};
  // ---------- ground deck ----------
  {const DR=T0.DECK;const n=Math.ceil(DR*2/1.1);for(let i=0;i<n;i++){const u=-DR+(i+.5)*DR*2/n,half=Math.sqrt(Math.max(0,DR*DR-u*u));if(half<.3)continue;
    // planks in short pieces so the grain/colour changes along a row
@@ -1049,7 +1090,7 @@ function thBuild(root){TH.paths=RLM.list.map(R=>Math.atan2(R.u.z*(ISLAND-13)-THC
   cyl(fx,fz,FR+.1,0,.85);T0.fount=[wfx,wfz,FR];
   for(let k=0;k<10;k++){const a=k/10*PI*2;MFX.mist.push(wfx+Math.cos(a)*1.1,.6,wfz+Math.sin(a)*1.1,R(0,1),.6);}
   // the waterfall: a wooden trough sticks out of the trunk at 9 m, water pours down into a small basin and runs into the fountain
-  const fy=T0.WFY,rr=RT(fy)+.2,[tx,,tz]=at(a0,rr+.9);put('wood',GB,DK,[tx,fy-.2,tz],[1.7,.25,2.2],[0,face(a0),0]);for(const e of[-1,1]){const [sx,,sz]=at(a0+e*.15,rr+.9);put('wood',GB,DK,[sx,fy+.1,sz],[.15,.5,2.2],[0,face(a0),0]);}
+  const fy=T0.WFY,rr=RT(fy)+.2,[tx,,tz]=at(a0,rr+.9);put('wood',GB,DK,[tx,fy-.2,tz],[1.7,.25,2.2],[0,face(a0),0]);box(tx,tz,.85,1.1,face(a0),fy-.33,fy+.35);/* v136: the water trough */for(const e of[-1,1]){const [sx,,sz]=at(a0+e*.15,rr+.9);put('wood',GB,DK,[sx,fy+.1,sz],[.15,.5,2.2],[0,face(a0),0]);}
 const [ex,ez]=W(at(a0,rr+1.95)[0],at(a0,rr+1.95)[2]);const tq=a0+PI/2,hw=.75;
   const F=MFX.falls;const q4=[[ex+Math.cos(tq)*hw,fy-.1,ez+Math.sin(tq)*hw,0,0],[ex-Math.cos(tq)*hw,fy-.1,ez-Math.sin(tq)*hw,1,0],[ex-Math.cos(tq)*hw,.55,ez-Math.sin(tq)*hw,1,fy/2.5],[ex+Math.cos(tq)*hw,.55,ez+Math.sin(tq)*hw,0,fy/2.5]];
   for(const i of[0,1,2,0,2,3])F.push(...q4[i]);
@@ -1066,13 +1107,13 @@ const [ex,ez]=W(at(a0,rr+1.95)[0],at(a0,rr+1.95)[2]);const tq=a0+PI/2,hw=.75;
   for(let k=0;k<12;k++){const a=a0+.6+k/12*(PI*2-1.2);const [x,,z]=at(a,T0.R2-.4);lantern(x,T0.L2-1.2,z,.8);const [x3,,z3]=at(a,T0.R3-.4);lantern(x3,T0.L3-1.2,z3,.8);}
   for(let k=0;k<8;k++){const a=a0+.7+k/8*(PI*2-1.4);if(Math.abs(Math.atan2(Math.sin(a-T0.aT),Math.cos(a-T0.aT)))<.3||Math.abs(Math.atan2(Math.sin(a-T0.aA),Math.cos(a-T0.aA)))<.3)continue;const [x,,z]=at(a,T0.R1-.9);planter(x,T0.L1,z,face(a));}
   for(let k=0;k<12;k++){const a=R(0,PI*2);if(Math.abs(Math.atan2(Math.sin(a-a0),Math.cos(a-a0)))<.5)continue;vine(...at(a,T0.R1-.15,T0.L1-.4),R(1.5,3.5));}}
- function planter(x,y,z,yaw){put('wood',GB,0x6e4526,[x,y+.25,z],[1.3,.5,.55],[0,yaw,0]);for(let i=0;i<6;i++){const u=(i-2.5)*.2;put('leaf',GS0,LEAF[i%5],[x+Math.cos(yaw)*u,y+.6,z-Math.sin(yaw)*u],[.2,.22,.2]);
+ function planter(x,y,z,yaw){put('wood',GB,0x6e4526,[x,y+.25,z],[1.3,.5,.55],[0,yaw,0]);if(y>1)box(x,z,.65,.28,yaw,y,y+.7);/* v136 */for(let i=0;i<6;i++){const u=(i-2.5)*.2;put('leaf',GS0,LEAF[i%5],[x+Math.cos(yaw)*u,y+.6,z-Math.sin(yaw)*u],[.2,.22,.2]);
    if(i%2)put('glow',GS0,[0xff7aa0,0xffd84a,0xc9a2ff,0xffffff][(i/2)|0],[x+Math.cos(yaw)*u,y+.8,z-Math.sin(yaw)*u],[.09,.09,.09],null,{jit:0});}}
  T0.helpers.planter=planter;
  // ---------- the spiral staircase inside the trunk ----------
  {const n=Math.round(T0.L3/T0.rise),dq=PI*2/Math.round(T0.L1/T0.rise);put('wood',GY,0x6a4428,[0,T0.HOL/2,0],[.7,T0.HOL,.7]);cyl(0,0,.7,0,T0.HOL);
   for(let k=1;k<=n;k++){const q=T0.th0+k*dq,y=k*T0.rise,[x,,z]=at(q,3.05);put('wood',GB,wd(),[x,y-.12,z],[1.2,.24,4.5],[0,face(q),0],{us:.6,vs:.6});
-   put('wood',GB,DK,[x*.98,y-.5,z*.98],[.25,.5,4.5],[0,face(q),0]);box(x,z,.62,2.25,face(q),y-T0.rise-.05,y,1);
+   put('wood',GB,DK,[x*.98,y-.5,z*.98],[.25,.5,4.5],[0,face(q),0]);if(k%23===1)SL.push({t:'w',x:C.x,z:C.z,r:5.5,y0:(k-1)*T0.rise-.4,y1:(k+22.5)*T0.rise+.1,p:.25,th:T0.th0,dq,n:23,k:k-1,rise:T0.rise});/* v136 */
    if(k%2===0){const [px,,pz]=at(q,RIN-.15);put('wood',GY,DK,[px,y+.5,pz],[.05,1,.05]);}if(k%3===0){const [lx,,lz]=at(q,RIN-.35);lantern(lx,y+2.2,lz,0);}}
   // handrail along the inner post
   for(let k=1;k<n;k++){const q=T0.th0+k*dq,q2=q+dq;seg('wood',GY,DK,at(q,1.05,k*T0.rise+.95),at(q2,1.05,(k+1)*T0.rise+.95),.05);}
@@ -1083,10 +1124,10 @@ const [ex,ez]=W(at(a0,rr+1.95)[0],at(a0,rr+1.95)[2]);const tq=a0+PI/2,hw=.75;
    for(let k=0;k<7;k++){const q=T0.doors[0].a+.7+k*.75;if(doorAt(q,1.5))continue;const [x,,z]=at(q,RIN-.25);lantern(x,2.4,z,0);
     // little window: warm light through glass, with a cross frame
     const [wx,,wz]=at(q+.37,RIN-.04);put('glow',GB,0xffcf7a,[wx,4.4,wz],[.9,1.1,.04],[0,face(q+.37),0],{jit:0});put('wood',GB,DK,[wx,4.4,wz],[.08,1.2,.08],[0,face(q+.37),0]);put('wood',GB,DK,[wx,4.4,wz],[1,.08,.08],[0,face(q+.37),0]);}
-   for(const q of[T0.doors[0].a+1.6,T0.doors[0].a+3.6]){const [x,,z]=at(q,RIN-.35);for(const h of[1.2,2.1])put('wood',GB,0x6e4526,[x,h,z],[1.6,.08,.4],[0,face(q),0]);
+   for(const q of[T0.doors[0].a+1.6,T0.doors[0].a+3.6]){const [x,,z]=at(q,RIN-.35);for(const h of[1.2,2.1])put('wood',GB,0x6e4526,[x,h,z],[1.6,.08,.4],[0,face(q),0]);box(x,z,.8,.2,face(q),1.15,2.6);/* v136: the shelves are solid */
     for(let i=0;i<3;i++){const t=(i-1)*.5,[px,,pz]=at(q+t/RIN,RIN-.35);put('plain',GY,0xb8653a,[px,1.36,pz],[.1,.22,.1]);put('leaf',GS0,LEAF[i],[px,1.55,pz],[.17,.17,.17]);birdhouse(px,2.4,pz,q+PI,.45);}}
    for(const q of[T0.doors[0].a-.55,T0.doors[0].a+2.6]){const [x,,z]=at(q,RIN-.7);put('wood',GY,0x7a4e2c,[x,.45,z],[.38,.9,.38]);put('plain',GY,0x3a3a3a,[x,.25,z],[.4,.05,.4]);put('plain',GY,0x3a3a3a,[x,.7,z],[.4,.05,.4]);cyl(x,z,.38,0,.95);}}
-  for(const d of T0.doors){if(d.y0<1)continue;const q=d.a,[x,,z]=at(q,RIN-1.2);put('wood',GB,0x7a5232,[x,d.y0-.15,z],[2.8,.3,2.4],[0,face(q),0]);box(x,z,1.4,1.2,face(q),d.y0-.5,d.y0,1);}}
+  for(const d of T0.doors){if(d.y0<1)continue;const q=d.a,[x,,z]=at(q,RIN-1.2);put('wood',GB,0x7a5232,[x,d.y0-.15,z],[2.8,.3,2.4],[0,face(q),0]);box(x,z,1.4,1.2,face(q),d.y0-.5,d.y0,2);}}
  // ---------- branches and the leaf canopy ----------
  {const BR=[];for(let k=0;k<12;k++){const a=k/12*PI*2+R(-.12,.12)+.3,y=R(30,50),L=R(24,36),up=R(8,16);BR.push({a,y,L,up});}
   for(const b of BR){let p=[...at(b.a,RT(b.y)-1,b.y)],w=R(2.2,2.8);const N=4;for(let s=1;s<=N;s++){const t=s/N,q=b.a+Math.sin(t*3+b.a)*.12,np=[...at(q,RT(b.y)-1+b.L*t,b.y+b.up*Math.pow(t,.8))];
@@ -1099,8 +1140,9 @@ const [ex,ez]=W(at(a0,rr+1.95)[0],at(a0,rr+1.95)[2]);const tq=a0+PI/2,hw=.75;
   // a big crown of leaves over the top
   for(let k=0;k<16;k++){const a=k/16*PI*2,d=R(8,22);leafBall(...at(a,d,R(52,64)),R(8,11));}leafBall(0,TOP+4,0,12);
   // v85 (Kyle: "give the treehouse a collision"): branches and leaves are solid all along, not just at their joints
-  function solSeg(a,b,w){const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.max(1,Math.ceil(L/Math.max(.8,w*.9)));for(let i=0;i<=n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;if(Math.hypot(x,z)<RT(y)-.5)continue;cyl(x,z,w*.85,y-w,y+w);}}
-  function leafBall(x,y,z,s){cyl(x,z,s*.8,y-s*.5,y+s*.55);for(let i=0;i<5;i++){const ox=i?R(-.7,.7)*s:0,oy=i?R(-.35,.35)*s:0,oz=i?R(-.7,.7)*s:0,k=i?R(.45,.7):1;put('leaf',GS,LEAF[(r()*5)|0],[x+ox,y+oy,z+oz],[s*k,s*k*.6,s*k],[R(0,3),R(0,3),0],{jit:.08});}
+  // v136: with the real shapes: round branches and the real balls of leaves
+  function solSeg(a,b,w){segC(a,b,w*.95);}
+  function leafBall(x,y,z,s){for(let i=0;i<5;i++){const ox=i?R(-.7,.7)*s:0,oy=i?R(-.35,.35)*s:0,oz=i?R(-.7,.7)*s:0,k=i?R(.45,.7):1;put('leaf',GS,LEAF[(r()*5)|0],[x+ox,y+oy,z+oz],[s*k,s*k*.6,s*k],[R(0,3),R(0,3),0],{jit:.08});/* (put leaves its matrix in _m) */{const m=_m.clone();m.elements[12]+=C.x;m.elements[14]+=C.z;m.scale(_s.set(.93,.93,.93));SL.push(solBall(m));}}
    if(y<50&&r()<.5)vine(x,y-s*.5,z,R(2,5));}}
  // ---------- glowing mushrooms, flowers and plants around the roots ----------
  for(let k=0;k<26;k++){const a=R(0,PI*2);if(T0.busy(a,.12))continue;const d=RT(.5)+R(-.2,1.6);const [x,,z]=at(a,d);shroom(x,.12,z,R(.25,.6),k%3);}
@@ -4644,7 +4686,7 @@ const GTN=new V3(),GTQ=new V3(),GTP=new V3();
 function handHit(p,r,from){// from: where the hand was before this move (lets a tree top only catch hands coming from above)
  {const R=mwAt(p.x,p.z);if(R){const h=mwHand(R,p,r);if(h>0||walkIn(p.x,p.z,1.2))return h;}}
  {const RM=ROOM.m;if(RM&&ROOM.ok&&p.y<RM.h-.6&&roomIn(RM,p.x,p.z)){if(p.y+r>RM.room.top){GTN.set(0,-1,0);return Math.min(.3,p.y+r-RM.room.top);}if(p.y-r<0){GTN.set(0,1,0);return Math.min(.5,r-p.y);}}}
- if(groundAt(p)){TRG.off=true;const gy=groundY(p.x,p.z,p.y+.3);if(p.y-r<gy){const e=.12,ax=groundY(p.x-e,p.z,p.y+.3)-groundY(p.x+e,p.z,p.y+.3),az=groundY(p.x,p.z-e,p.y+.3)-groundY(p.x,p.z+e,p.y+.3);TRG.off=false;GTN.set(ax,2*e,az).normalize();return Math.min(.5,gy-(p.y-r));}TRG.off=false;}
+ if(groundAt(p)){TRG.off=true;TRG.hy=(from||p).y;const gy=groundY(p.x,p.z,p.y+.3);if(p.y-r<gy){const e=.12,ax=groundY(p.x-e,p.z,p.y+.3)-groundY(p.x+e,p.z,p.y+.3),az=groundY(p.x,p.z-e,p.y+.3)-groundY(p.x,p.z+e,p.y+.3);TRG.off=false;GTN.set(ax,2*e,az).normalize();return Math.min(.5,gy-(p.y-r));}TRG.off=false;}
  for(const m of MT){if(!m.float)continue;const dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz);if(d>=m.r+r)continue;const bot=m.h-1-m.under*Math.max(0,1-d/m.r);
   if(p.y<m.h-1.4&&p.y+r>bot){if(d>m.r-.5){GTN.set(dx/d,0,dz/d);return m.r+r-d;}GTN.set(dx/(d||1)*.4,-1,dz/(d||1)*.4).normalize();return Math.min(.3,p.y+r-bot);}}
  for(const t of TREES){const dx=p.x-t.x,dz=p.z-t.z,s=t.s,b=t.y0||0;if(Math.abs(dx)>1.4*s+r||Math.abs(dz)>1.4*s+r)continue;const d=Math.hypot(dx,dz)||1e-3;
@@ -4655,6 +4697,8 @@ function handHit(p,r,from){// from: where the hand was before this move (lets a 
   if(d<.8*s&&p.y-r<top&&p.y>top-.3&&(!from||from.y-r>top-.06)){GTN.set(0,1,0);return Math.min(.3,top-(p.y-r));}
   const cy=b+3*s,dy=(p.y-cy)/1.6;if(p.y>b+1.7*s&&p.y<top){const R=1.2*s*(1-Math.max(0,(p.y-cy))/(1.8*s)*.6);if(d<R+r&&d>R-.3&&(!from||Math.hypot(from.x-t.x,from.z-t.z)>R-.05)){GTN.set(dx,dy*s*.5,dz).normalize();return R+r-d;}/* only from outside: a hand inside the leaves never gets stuck on them */}}
  // v59: solid props (shops, stones, signs...): push off their sides, or stand on their tops
+ {const L=solCell(p.x,p.z);if(L){const fh=(from||p).y;for(const o of L){if(o.v&&!o.v.visible)continue;if(solTall(o)){const h=solHand(o,p,r,from);if(h>0)return h;}
+  else if(o.fl&&fh<o.y0+.02&&p.y+r>o.y0&&p.y<o.y1){const dx=p.x-o.x,dz=p.z-o.z;if(o.t==='c'?dx*dx+dz*dz<o.r*o.r:Math.abs(dx*o.c-dz*o.s)<o.hw&&Math.abs(dx*o.s+dz*o.c)<o.hd){GTN.set(0,-1,0);return Math.min(.3,p.y+r-o.y0);}}}}}// v136: the underside of a floor
  {const o=solHit(p.x,p.z,p.y-r,p.y+r,r);if(o){if(p.y>o.y1-.3){GTN.set(0,1,0);return Math.min(.5,o.y1-(p.y-r));}const dx=p.x-o.x,dz=p.z-o.z;
   if(o.t==='c'){const d=Math.hypot(dx,dz)||1e-3;GTN.set(dx/d,0,dz/d);return Math.min(.5,o.r-o.p+r-d);}
   const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,ex=o.hw-o.p+r-Math.abs(lx),ez=o.hd-o.p+r-Math.abs(lz);
@@ -4795,19 +4839,28 @@ if(Math.abs(turn)>.2&&S.turn)MN.turnT=T+.2;mnUpdate(dt);
  if(RD.on){rdMove(dt,vr,NPV);PL.vel.set(0,0,0);PL.grounded=false;camera.getWorldPosition(headW);PL.gy=Math.max(0,groundY(headW.x,headW.z,rig.position.y));feet.set(headW.x,rig.position.y,headW.z);}
  else{npSkate(dt,px,pz);
  const lift=RIDE.on?RIDE.back:0;
- if(RIDE.on&&RIDE.fly){PL.vel.set(0,0,0);{camera.getWorldPosition(tmp);const fy=rig.position.y-lift;if(groundAt(tmp)&&groundY(tmp.x,tmp.z,fy)>fy+.6){rig.position.x=px;rig.position.z=pz;}}rig.position.y=Math.min(EVTOP+30/* v85: was 70; high enough to fly to Sky Boss Island (Kyle) */,Math.max(groundAt(rig.position)?groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift-.05:mwAt(rig.position.x,rig.position.z)?-90:-12,rig.position.y));
+ if(RIDE.on&&RIDE.fly){PL.vel.set(0,0,0);{camera.getWorldPosition(tmp);const fy=rig.position.y-lift;if(groundAt(tmp)){const g=groundY(tmp.x,tmp.z,fy);if(g>fy+.6||g>fy+.03&&lowRoof(tmp.x,tmp.z,g,1.7+lift,px,pz,py-lift)){rig.position.x=px;rig.position.z=pz;}}}rig.position.y=Math.min(EVTOP+30/* v85: was 70; high enough to fly to Sky Boss Island (Kyle) */,Math.max(groundAt(rig.position)?groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift-.05:mwAt(rig.position.x,rig.position.z)?-90:-12,rig.position.y));
   // not climbing and close to the ground: the bird settles down and lands instead of hovering
   if(rig.position.y<=py+1e-4&&groundAt(rig.position)){const g0=groundY(rig.position.x,rig.position.z,rig.position.y-lift)+lift,hh=rig.position.y-g0;if(hh>0&&hh<1.6)rig.position.y=Math.max(g0-.05,rig.position.y-Math.max(.8,hh*3)*dt);}}
  else if(!PL.holding&&!RIDE.on&&mwWet(rig.position.x,rig.position.y+.9,rig.position.z)){swimStep(dt,vr);rig.position.addScaledVector(PL.vel,dt);}
  else if(!PL.holding){PL.vel.y-=(vr?MV.g:15)*(PL.moonT>T?.3:1)*dt;if(vr&&!PL.grounded){const af=Math.exp(-MV.air*dt);PL.vel.x*=af;PL.vel.z*=af;}rig.position.addScaledVector(PL.vel,dt);}
- {const fy=rig.position.y-lift,tall=1.7+lift;camera.getWorldPosition(tmp);const ox=tmp.x-(rig.position.x-px),oz=tmp.z-(rig.position.z-pz);
+ {let fy=rig.position.y-lift;const tall=1.7+lift;camera.getWorldPosition(tmp);const ox=tmp.x-(rig.position.x-px),oz=tmp.z-(rig.position.z-pz);
+  // v136: up and down first: a floor above your head stops you there, and the top of something under you holds you, before anything sideways is looked at
+  {const q=py-lift;if(fy!==q&&solidAt(ox,oz,fy,tall)&&!solidAt(ox,oz,q,tall)){const g=fy<q?groundY(ox,oz,q):-1e9;fy=g>fy&&g<=q?g:q;rig.position.y=fy+lift;if(PL.vel.y>0||fy===g)PL.vel.y=0;else PL.vel.y=Math.max(-2,PL.vel.y);}
+   else if(fy!==q&&solHit(ox,oz,fy,fy+tall)&&solNew(ox,oz,q,ox,oz,fy,tall)){fy=q;rig.position.y=py;PL.vel.y=0;}}
+  // a fast bird moves over half a meter a picture: look along the way too, so it can't skip through a wall
+  {const mx2=tmp.x-ox,mz2=tmp.z-oz,L=Math.hypot(mx2,mz2);if(L>.3&&L<8&&!solidAt(ox,oz,fy,tall)){const n=Math.ceil(L/.25);for(let k=1;k<n;k++)if(solidAt(ox+mx2*k/n,oz+mz2*k/n,fy,tall)){rig.position.x=px+(rig.position.x-px)*k/n;rig.position.z=pz+(rig.position.z-pz)*k/n;tmp.x=ox+mx2*k/n;tmp.z=oz+mz2*k/n;break;}}}
   const hitN=solidAt(tmp.x,tmp.z,fy,tall);
-  if(hitN){const hitO=solidAt(ox,oz,fy,tall);if(!hitO&&vr&&MV.arm&&!RIDE.on&&gtSlide(tmp,ox,oz,px,pz,fy,tall)){}else if(!hitO){rig.position.x=px;rig.position.z=pz;if(vr&&!PL.holding&&Math.hypot(PL.vel.x,PL.vel.z)>3){PL.vel.x*=-MV.bounce;PL.vel.z*=-MV.bounce;if(MV.bounce>0)sfx(160,.08,'triangle',.04);}}else if(solidAt(ox,oz,py-lift,tall)===false){rig.position.y=py;if(PL.vel.y>0)PL.vel.y=0;}}}
+  if(hitN){const hitO=solidAt(ox,oz,fy,tall);if(!hitO&&/* v136: everyone slides along walls now, birds too, instead of stopping dead */gtSlide(tmp,ox,oz,px,pz,fy,tall)){}else if(!hitO){rig.position.x=px;rig.position.z=pz;if(vr&&!PL.holding&&Math.hypot(PL.vel.x,PL.vel.z)>3){PL.vel.x*=-MV.bounce;PL.vel.z*=-MV.bounce;if(MV.bounce>0)sfx(160,.08,'triangle',.04);}}
+   /* v136: your real head is inside a wall (you leaned in). This used to switch the wall off, so you could walk right through. Now it gently pushes you back out */
+   else if(solNew(ox,oz,fy,tmp.x,tmp.z,fy,tall)){rig.position.x=px;rig.position.z=pz;}
+   else{let d=solOut(tmp.x,tmp.z,fy,fy+tall);const d0=solOut(ox,oz,fy,fy+tall);if(d0>0&&d0<.75&&d>d0+.02){rig.position.x=px;rig.position.z=pz;d=d0;}else if(d!==d0)solOut(tmp.x,tmp.z,fy,fy+tall);if(d>0&&d<.75){const iw=(rig.position.x-px)*SPU.x+(rig.position.z-pz)*SPU.z,k=(iw<0?-iw:0)+Math.min(d+.01,4*dt);rig.position.x+=SPU.x*k;rig.position.z+=SPU.z*k;}
+    /* (deep inside something: you can always move out of it, but not on into the next thing) */}}}
  {camera.getWorldPosition(tmp);if(NPON||S.tut<TUT.length||!walkIn(tmp.x,tmp.z,1.5)){const ox=tmp.x-(rig.position.x-px),oz=tmp.z-(rig.position.z-pz);if(!(NPON||S.tut<TUT.length)&&walkIn(ox,oz,1.5)){rig.position.x=px;rig.position.z=pz;}else{const I0=npIsle(),c=I0.c,m=I0.r-1.5;const tx=tmp.x-c.x,tz=tmp.z-c.z,tr=Math.hypot(tx,tz);if(tr>m){rig.position.x-=tx*(1-m/tr);rig.position.z-=tz*(1-m/tr);}}}}
  if(FCON)fcClamp(px,pz,lift);else{tunClamp(px,pz,lift);mwClamp(px,pz,py,lift);entStep(dt);}
  camera.getWorldPosition(headW);
  let gy=groundAt(headW)?groundY(headW.x,headW.z,rig.position.y-lift):-999;
- if(gy>rig.position.y-lift+.8){rig.position.x=px;rig.position.z=pz;camera.getWorldPosition(headW);gy=groundAt(headW)?groundY(headW.x,headW.z,rig.position.y-lift):-999;}
+ if(gy>rig.position.y-lift+.8||gy>rig.position.y-lift+.03&&lowRoof(headW.x,headW.z,gy,1.7+lift,px,pz,py-lift)){rig.position.x=px;rig.position.z=pz;if(gy<=rig.position.y-lift+.8)rig.position.y=Math.min(rig.position.y,py);camera.getWorldPosition(headW);gy=groundAt(headW)?groundY(headW.x,headW.z,rig.position.y-lift):-999;}
  PL.gy=mwAt(headW.x,headW.z)?(gy>-900?gy:rig.position.y-lift-6):Math.max(0,gy);
  const armW=vr&&MV.arm&&!RIDE.on&&!SK.on;
  // v93: walking down a slope (or settling after a push) follows the ground smoothly instead of tiny falls
@@ -5126,6 +5179,7 @@ function evUpdate(dt,vr){
  EV.rune.emissive.setHex(EV.on?(EV.low?0xff4040:0x3aa0ff):0x1a5080);EV.beam.material.opacity=.2+Math.sin(T*3)*.08;
  // sky lift
  const lx=EV.lift.x,lz=EV.lift.z,dl=Math.hypot(feet.x-lx,feet.z-lz);
+ LIFTD=EVL.mode==='down';
  if(EVL.mode==='up'){rig.position.y+=13*dt;PL.vel.set(0,0,0);if(Math.random()<dt*8)burst(feet.clone(),0x7fe0ff,1,1);
   if(rig.position.y>EVTOP+1.5){const dx=EVX-lx,dz=EVZ-lz,L=Math.hypot(dx,dz);rig.position.x+=dx/L*6;rig.position.z+=dz/L*6;rig.position.y=EVTOP+.4;EVL.mode=null;toast('Welcome to Sky Boss Island!',2.5,'#7fe0ff');}}
  else if(EVL.mode==='down'){rig.position.y-=14*dt;PL.vel.set(0,0,0);const gy=groundY(feet.x,feet.z,rig.position.y);if(rig.position.y<=gy+.3){rig.position.y=gy+.05;EVL.mode=null;EVL.cool=true;}}
@@ -5175,7 +5229,7 @@ if(Object.keys(S.owned).length||nest.length){$('play').textContent='Continue';}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // ---------- multiplayer: see everyone who has the game open right now ----------
-const GAME_VER=135;// bump with server.js GAME_VER on every multiplayer change
+const GAME_VER=136;// bump with server.js GAME_VER on every multiplayer change
 function needUpdate(){NET.blocked='update';updOnline();const last=+(sessionStorage.getItem('peiro-upd')||0);
  if(!renderer.xr.isPresenting&&Date.now()-last>30000){sessionStorage.setItem('peiro-upd',Date.now());toast('Peiro was updated. Loading the new version...',3,'#7dff9a');setTimeout(()=>location.reload(),1200);}
  else toast('Peiro was updated. Leave VR and reload the page to keep playing online.',6,'#ffd27a');}
@@ -8779,7 +8833,7 @@ function drawPet(x,bt){const W=1024,H=700;rr(x,0,0,W,H,34,'rgba(16,40,44,.96)');
   x.fillText(own?'✓ Owned':PETS.confirm===id?'Tap to confirm':`Buy · ${PETS.price.toLocaleString()} Pecs`,cx+w/2,cy+401);});
  x.textAlign='center';x.fillStyle=PETS.msg&&T<PETS.msgT?PETS.msgC:'#8fb8b0';x.font='800 24px Nunito,sans-serif';x.fillText(PETS.msg&&T<PETS.msgT?PETS.msg:'Bought birds go to your stone hedge. Pet Shop birds can be traded.',W/2,H-60);}
 function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=true;}}
-{const TH0=TH,C=THC,h=TH.helpers,{put,seg,at,face,box,cyl,lantern,birdhouse,vine,shroom,railRing,roundFloor,bridge,planter,R,wd,DK,ROPE,LEAF}=h;const a0=TH.a0;
+{const TH0=TH,C=THC,h=TH.helpers,{put,segC,seg,at,face,box,cyl,lantern,birdhouse,vine,shroom,railRing,roundFloor,bridge,planter,R,wd,DK,ROPE,LEAF}=h;const a0=TH.a0;
  const root=new THREE.Group();root.position.set(C.x,0,C.z);world.add(root);TH.rooms=root;
  // ---- sign texts (one atlas texture for every sign: 2 columns x 6 rows of 512x128, then the PEIRO VR logo at the bottom) ----
  const SG=document.createElement('canvas');SG.width=1024;SG.height=1024;const sx=SG.getContext('2d');
@@ -8795,14 +8849,15 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
  const PL=new THREE.PlaneGeometry(1,1);
  const uvr=i=>{const X=(i%2)*.5,Y=Math.floor(i/2)*128/1024;return [X,1-Y-128/1024,X+.5,1-Y];};
  // a sign: a wooden board with the text on its face (two-sided if both), turned by yaw, w wide
- function sign(i,x,y,z,yaw,w,both){const hh=w/4,og=i===5,sk=og?'ogSign':'sign';put(og?'ogWood':'wood',GB,DK,[x,y,z],[w+.25,hh+.25,.16],[0,yaw,0]);const n=[Math.sin(yaw),Math.cos(yaw)];
+ function sign(i,x,y,z,yaw,w,both){const hh=w/4,og=i===5,sk=og?'ogSign':'sign';put(og?'ogWood':'wood',GB,DK,[x,y,z],[w+.25,hh+.25,.16],[0,yaw,0]);if(!og)box(x,z,w/2+.1,.08,yaw,y-hh/2-.1,y+hh/2+.1);/* v136: the boards are solid */const n=[Math.sin(yaw),Math.cos(yaw)];
   put(sk,PL,0xffffff,[x+n[0]*.09,y,z+n[1]*.09],[w,hh,1],[0,yaw,0],{uvr:uvr(i),jit:0});if(both)put(sk,PL,0xffffff,[x-n[0]*.09,y,z-n[1]*.09],[w,hh,1],[0,yaw+PI,0],{uvr:uvr(i),jit:0});}
  TH.sign=sign;
  // where a direction sign points: a plank with an arrow tip, its text along it, readable from both sides
  function arrowSign(i,x,y,z,tx,tz,w=2.2){const dx=tx-x,dz=tz-z,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,th=Math.atan2(-uz,ux),cx=x+ux*(w/2+.15),cz=z+uz*(w/2+.15);
-  put('wood',GB,0x6e4526,[cx,y,cz],[w,.5,.12],[0,th,0]);put('wood',GB,0x6e4526,[cx+ux*(w/2+.2),y,cz+uz*(w/2+.2)],[.42,.42,.12],[0,th,PI/4]);
+  put('wood',GB,0x6e4526,[cx,y,cz],[w,.5,.12],[0,th,0]);box(cx+ux*.15,cz+uz*.15,w/2+.2,.06,th,y-.25,y+.25);put('wood',GB,0x6e4526,[cx+ux*(w/2+.2),y,cz+uz*(w/2+.2)],[.42,.42,.12],[0,th,PI/4]);
   const n=[Math.sin(th),Math.cos(th)];for(const s of[1,-1])put('sign',PL,0xffffff,[cx+n[0]*.07*s,y,cz+n[1]*.07*s],[w-.1,(w-.1)/4,1],[0,th+(s<0?PI:0),0],{uvr:uvr(i),jit:0});}
  // ---- shop rooms around the trunk: floor, back wall with windows, side walls, a slanted roof, a big sign and lanterns. The shops inside are the same as before ----
+ const roofC2=(x,z,hw,hd,yaw,yc,k)=>SOLM.push({t:'q',x:x+C.x,z:z+C.z,r:Math.hypot(hw,hd)+.25,hw,hd,c:Math.cos(yaw),s:Math.sin(yaw),yc,k,th:.09,y0:yc-hd*k-.1,y1:yc+hd*k+.1,p:.25});
  function room(ang,hw,si,o={}){const R0=12.7/* v85: was 12.2; off the trunk's flared foot */,O=at(ang,R0),xv=[-Math.sin(ang),Math.cos(ang)],zv=[-Math.cos(ang),-Math.sin(ang)],yaw=face(ang)+PI;// v85: turned round (Kyle): the back wall is on the trunk side and the shop opens to the outside
   const F=(lx,lz)=>[O[0]+xv[0]*lx+zv[0]*lz,O[2]+xv[1]*lx+zv[1]*lz];const roofC=o.roof||0x8a3a2a;
   {const [x,z]=F(0,.1);put('wood',GB,0x8a6040,[x,.16,z],[hw*2,.08,4.6],[0,yaw,0],{us:.5,vs:.7});}
@@ -8811,7 +8866,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
    for(const s of[-1,1]){const [x2,z2]=F(s*hw,.8);put('wood',GB,wd(),[x2,2.2,z2],[.25,4.4,3.3],[0,yaw,0]);box(x2,z2,.13,1.65,yaw,0,4.4);}}
   for(const s of[-1,1])for(const lz of[-2.25,2.45]){const [x,z]=F(s*hw,lz);put('wood',GY,DK,[x,2.4,z],[.2,4.8,.2]);cyl(x,z,.18,0,4.6);}
   // roof: planks, sloping down to the front, with a leafy edge
-  {const n=Math.round(hw*2/.7);for(let i=0;i<n;i++){const lx=-hw-.3+(i+.5)*(hw*2+.6)/n,[x,z]=F(lx,.1);put('wood',GB,roofC,[x,4.85,z],[(hw*2+.6)/n-.03,.14,5.6],[-.15,yaw,0],{ord:'YXZ',jit:.1,us:.5,vs:.8});}{const [x,z]=F(0,.1);box(x,z,hw+.3,2.8,yaw,4.4,5.3);}/* v85: solid roof */
+  {const n=Math.round(hw*2/.7);for(let i=0;i<n;i++){const lx=-hw-.3+(i+.5)*(hw*2+.6)/n,[x,z]=F(lx,.1);put('wood',GB,roofC,[x,4.85,z],[(hw*2+.6)/n-.03,.14,5.6],[-.15,yaw,0],{ord:'YXZ',jit:.1,us:.5,vs:.8});}roofC2(...F(0,.1),hw+.3,2.77,yaw,4.85,.15);/* v85: solid roof, v136: with its slant */
    for(let i=0;i<Math.round(hw*2.6);i++){const lx=-hw+(i+.5)*hw*2/Math.round(hw*2.6),[x,z]=F(lx,-2.7);put('leaf',GS0,LEAF[i%5],[x,4.5,z],[.5,.35,.5],[0,i,0]);if(i%3===1)vine(x,4.4,z,R(.6,1.6));}}
   {const [x,z]=F(0,-2.55);sign(si,x,4.05,z,yaw+PI,Math.min(4.2,hw*1.5));}
   for(const s of[-1,1]){const [x,z]=F(s*(hw-.3),-2.3);lantern(x,3.5,z,.9);}
@@ -8823,7 +8878,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
  // the billboard corner: an open pavilion over the Rules board and the Bug reports board (Report a player, Join our Discord)
  {const ang=PI*.75+.64,hw=4.6,R0=12.7,O=at(ang,R0),xv=[Math.sin(ang),-Math.cos(ang)],zv=[Math.cos(ang),Math.sin(ang)],yaw=face(ang),F=(lx,lz)=>[O[0]+xv[0]*lx+zv[0]*lz,O[2]+xv[1]*lx+zv[1]*lz];
   for(const s of[-1,1])for(const lz of[-1.9,1.6]){const [x,z]=F(s*hw,lz);put('wood',GY,DK,[x,2.7,z],[.22,5.4,.22]);cyl(x,z,.2,0,5.2);}
-  const n=Math.round(hw*2/.7);for(let i=0;i<n;i++){const lx=-hw-.3+(i+.5)*(hw*2+.6)/n,[x,z]=F(lx,-.15);put('wood',GB,0x3a6a8a,[x,5.5,z],[(hw*2+.6)/n-.03,.14,4.4],[-.12,yaw,0],{ord:'YXZ',jit:.1,us:.5,vs:.8});}{const [x,z]=F(0,-.15);box(x,z,hw+.3,2.2,yaw,5.1,5.9);}/* v85: solid roof */
+  const n=Math.round(hw*2/.7);for(let i=0;i<n;i++){const lx=-hw-.3+(i+.5)*(hw*2+.6)/n,[x,z]=F(lx,-.15);put('wood',GB,0x3a6a8a,[x,5.5,z],[(hw*2+.6)/n-.03,.14,4.4],[-.12,yaw,0],{ord:'YXZ',jit:.1,us:.5,vs:.8});}roofC2(...F(0,-.15),hw+.3,2.18,yaw,5.5,.12);/* v85: solid roof */
   {const [x,z]=F(0,1.85);sign(7,x,4.75,z,yaw,4.4);}/* v85: faces out, like the boards */for(const s of[-1,1]){const [x,z]=F(s*(hw-.4),1.4);lantern(x,4.2,z,.9);}
   for(let i=0;i<9;i++){const lx=-hw+i*hw/4,[x,z]=F(lx,-2.3);put('leaf',GS0,LEAF[i%5],[x,5.15,z],[.5,.35,.5]);if(i%2)vine(x,5.05,z,R(.6,1.4));}}
  // ---- the fountain plaza: Welcome sign and PEIRO VR logo on the trunk, benches, perches, direction signs, flower beds, barrels and big decorative eggs ----
@@ -8882,8 +8937,8 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
    for(let k=0;k<4;k++){const q=PI/4+k*PI/2,[lx,lz]=[tx+Math.cos(q)*4.6,tz+Math.sin(q)*4.6];put('wood',GY,DK,[lx,y+1.1,lz],[.1,2.2,.1]);lantern(lx,y+2.35,lz,0);cyl(lx,lz,.12,y,y+2.3);}}
   // roof on 8 big posts: a cone of planks with leaves on top
   for(let k=0;k<8;k++){const q=back+.35+k/8*PI*2,[px,,pz]=[hx+Math.cos(q)*(rT-.5),0,hz+Math.sin(q)*(rT-.5)];if(Math.abs(Math.atan2(Math.sin(q-back),Math.cos(q-back)))<.42)continue;/* v87: wider way in (Kyle) */put('wood',GY,DK,[px,y+3.4,pz],[.28,6.8,.28]);cyl(px,pz,.28,y,y+6.8);}
-  for(let k=0;k<26;k++){const q=k/26*PI*2,e=[hx+Math.cos(q)*(rT+1.2),y+6.6,hz+Math.sin(q)*(rT+1.2)];seg('wood',GB,k%2?0x8a3a2a:0x9a4a32,e,[hx,y+11,hz],2.6,.18,{us:.5,vs:.8});}
-  for(let j=0;j<5;j++){const t0=j/5,t1=(j+1)/5;cyl(hx,hz,(rT+1.2)*(1-t0),y+6.6+4.4*t0,y+6.6+4.4*t1);}// v85: the roof is solid
+  for(let k=0;k<26;k++){const q=k/26*PI*2,e=[hx+Math.cos(q)*(rT+1.2),y+6.6,hz+Math.sin(q)*(rT+1.2)];put('wood',GB,k%2?0x8a3a2a:0x9a4a32,[(e[0]+hx)/2,y+8.8,(e[2]+hz)/2],[2.7,.18,Math.hypot(rT+1.2,4.4)],[Math.atan2(4.4,rT+1.2),PI/2-q,0],{ord:'YXZ',us:.5,vs:.8});}/* v136: the roof boards lie flat all the way round (on two sides they stood on edge, with holes you could see but not fly through) */
+  SOLM.push({t:'h',x:hx+C.x,z:hz+C.z,r:rT+1.5,R:rT+1.2,ya:y+6.6,yb:y+11,th:.12,y0:y+6.4,y1:y+11.2,p:.25});// v85: the roof is solid. v136: a real cone, open underneath
   for(let k=0;k<7;k++){const a1=R(-2,2),a2=R(0,2),a3=R(-2,2),s1=R(1.6,2.6),s2=R(1.2,2),s3=R(1.6,2.6),r1=R(0,3),r2=R(0,3);}// v85: no leaf bush sitting on the roof's tip (looked like a floating tree); the R() calls keep the rest of the layout the same
   for(let k=0;k<10;k++){const q=k/10*PI*2+.2;lantern(hx+Math.cos(q)*(rT-1.6),y+5,hz+Math.sin(q)*(rT-1.6),1.4);}
   // perches all round the room
@@ -8893,7 +8948,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   {const [ex,,ez]=at(TH.aT,TH.dT-rT+.2);for(const s of[-1,1]){const q=TH.aT+s*.11,[px,,pz]=at(q,TH.dT-rT+.2);put('wood',GY,DK,[px,y+2,pz],[.2,4,.2]);}put('wood',GB,DK,[ex,y+4,ez],[4.6,.3,.3],[0,face(TH.aT)+PI/2,0]);sign(1,ex,y+4.65,ez,face(TH.aT)+PI,3.6,true);}
   bridge([...at(TH.aT,TH.R1-.35,y)],[...at(TH.aT,TH.dT-rT+.3,y)],3.6);/* v87: wider, easier to walk in (Kyle) */
   // a giant branch holds it up, plus three log legs
-  seg('bark',GY,0x5a3b24,at(TH.aT,TH.RT(3)-1,3),[hx*.9,y-2.7,hz*.9],2,2,{us:.4,vs:.3});/* v85: was poking up through the hall floor (Kyle) */for(let k=0;k<3;k++){const q=TH.aT+PI/2+k*PI*2/3,[lx,lz]=[hx+Math.cos(q)*rT*.62,hz+Math.sin(q)*rT*.62];seg('bark',GY,0x5e3e26,[lx,0,lz],[lx,y-.4,lz],.6,.6,{us:.4,vs:.3});cyl(lx,lz,.6,0,y-.5);seg('wood',GB,DK,[lx,y*.45,lz],[(lx+hx)/2,y-.45,(lz+hz)/2],.25,.25);}
+  seg('bark',GY,0x5a3b24,at(TH.aT,TH.RT(3)-1,3),[hx*.9,y-2.7,hz*.9],2,2,{us:.4,vs:.3});segC(at(TH.aT,TH.RT(3)-1,3),[hx*.9,y-2.7,hz*.9],1.9);/* v85: was poking up through the hall floor (Kyle) */for(let k=0;k<3;k++){const q=TH.aT+PI/2+k*PI*2/3,[lx,lz]=[hx+Math.cos(q)*rT*.62,hz+Math.sin(q)*rT*.62];seg('bark',GY,0x5e3e26,[lx,0,lz],[lx,y-.4,lz],.6,.6,{us:.4,vs:.3});cyl(lx,lz,.6,0,y-.5);seg('wood',GB,DK,[lx,y*.45,lz],[(lx+hx)/2,y-.45,(lz+hz)/2],.25,.25);segC([lx,y*.45,lz],[(lx+hx)/2,y-.45,(lz+hz)/2],.13);}
   // big sign on the hall facing the plaza
   {const q=TH.aT-.55,[x,,z]=[hx+Math.cos(q-1)*(rT+.6),0,hz+Math.sin(q-1)*(rT+.6)];}}
  // ---- the Battle Arena on its giant branch (level 1): wooden platform, spectator stands, flags, lanterns ----
@@ -8907,9 +8962,9 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
   bridge([...at(TH.aA,TH.R1-.35,y)],[...at(TH.aA,TH.dA-PRr+.4,y)],3.6);
   {const [ex,,ez]=at(TH.aA,TH.dA-PRr+.3);for(const s of[-1,1]){const q=TH.aA+s*.11,[px,,pz]=at(q,TH.dA-PRr+.3);put('wood',GY,DK,[px,y+2,pz],[.22,4,.22]);}put('wood',GB,DK,[ex,y+4,ez],[4.6,.3,.3],[0,face(TH.aA)+PI/2,0]);sign(2,ex,y+4.65,ez,face(TH.aA)+PI,3.8,true);}
   // the giant branch under it and log legs
-  seg('bark',GY,0x5a3b24,at(TH.aA,TH.RT(2)-1,2),[ax*.6,y-3.5,az*.6],3,3,{us:.4,vs:.3});seg('bark',GY,0x5a3b24,[ax*.6,y-3.5,az*.6],[ax*1.02,y-2.4,az*1.02],2,2,{us:.4,vs:.3});/* v87: lower, it poked up through the bridge */
+  seg('bark',GY,0x5a3b24,at(TH.aA,TH.RT(2)-1,2),[ax*.6,y-3.5,az*.6],3,3,{us:.4,vs:.3});segC(at(TH.aA,TH.RT(2)-1,2),[ax*.6,y-3.5,az*.6],2.85);segC([ax*.6,y-3.5,az*.6],[ax*1.02,y-2.4,az*1.02],1.9);seg('bark',GY,0x5a3b24,[ax*.6,y-3.5,az*.6],[ax*1.02,y-2.4,az*1.02],2,2,{us:.4,vs:.3});/* v87: lower, it poked up through the bridge */
   for(let k=0;k<6;k++){const q=ent+.5+k/6*PI*2,[lx,lz]=[ax+Math.cos(q)*PRr*.7,az+Math.sin(q)*PRr*.7];seg('bark',GY,0x5e3e26,[lx,0,lz],[lx,y-.5,lz],.75,.75,{us:.4,vs:.3});cyl(lx,lz,.75,0,y-.6);
-   seg('wood',GB,DK,[lx,y*.4,lz],[lx+(ax-lx)*.3,y-.5,lz+(az-lz)*.3],.3,.3);for(let j=0;j<3;j++)put('leaf',GS0,LEAF[(k+j)%5],[lx+R(-1,1),R(.2,.5),lz+R(-1,1)],[R(.5,.9),R(.4,.7),R(.5,.9)]);}
+   seg('wood',GB,DK,[lx,y*.4,lz],[lx+(ax-lx)*.3,y-.5,lz+(az-lz)*.3],.3,.3);segC([lx,y*.4,lz],[lx+(ax-lx)*.3,y-.5,lz+(az-lz)*.3],.16);for(let j=0;j<3;j++)put('leaf',GS0,LEAF[(k+j)%5],[lx+R(-1,1),R(.2,.5),lz+R(-1,1)],[R(.5,.9),R(.4,.7),R(.5,.9)]);}
   for(let k=0;k<8;k++){const q=k/8*PI*2,[vx,vz]=[ax+Math.cos(q)*(PRr+.1),az+Math.sin(q)*(PRr+.1)];vine(vx,y-.5,vz,R(1.5,3.5));}}
  // a railing round a platform centred at (cx,cz), radius rr, with an opening at angle g (half width w)
  function railRing2(cx,cz,y,rr,g,w){const n=Math.round(PI*2*rr/2);for(let i=0;i<n;i++){const a=i/n*PI*2,b=(i+1)/n*PI*2,am=(a+b)/2;const off=q=>Math.abs(Math.atan2(Math.sin(q-g),Math.cos(q-g)))<w;if(off(am))continue;
@@ -8920,7 +8975,7 @@ function petPress(a){if(a[0]==='buy'){buyPet(a[1]);PETS.msgT=T+6;PETS.ui.dirty=t
  {const [hx,,hz]=at(TH.aT,TH.dT);railRing2(hx,hz,TH.L1,TH.rT-.1,TH.aT+PI,.22);/* v87: wider way in */}
  // ---- bird nests on level 2: round branch platforms with birdhouses, perches and a hidden egg ----
  for(const n of TH.nests){const [nx,,nz]=at(n.a,n.d),y=TH.L2;roundFloor(nx,nz,y,n.r);railRing2(nx,nz,y,n.r-.1,n.a+PI,.3);bridge([...at(n.a,TH.R2-.35,y)],[...at(n.a,n.d-n.r+.3,y)],2.2);
-  seg('bark',GY,0x5a3b24,at(n.a,TH.RT(y-5)-1,y-5),[nx,y-.8,nz],1.6,1.6,{us:.4,vs:.3});
+  seg('bark',GY,0x5a3b24,at(n.a,TH.RT(y-5)-1,y-5),[nx,y-.8,nz],1.6,1.6,{us:.4,vs:.3});segC(at(n.a,TH.RT(y-5)-1,y-5),[nx,y-.8,nz],1.5);
   for(let k=0;k<5;k++){const q=n.a+PI+.7+k/5*(PI*2-1.4),[px,pz]=[nx+Math.cos(q)*(n.r-.8),nz+Math.sin(q)*(n.r-.8)];if(k%2){put('wood',GY,DK,[px,y+1,pz],[.08,2,.08]);birdhouse(px,y+2.3,pz,q,1.1);cyl(px,pz,.12,y,y+2);}else{put('wood',GY,DK,[px,y+.7,pz],[.07,1.4,.07]);put('wood',GY,0x8a5a34,[px,y+1.4,pz],[.05,1,.05],[0,q,PI/2]);cyl(px,pz,.09,y,y+1.4);}}
   {const [ex,,ez]=[nx+Math.cos(n.a+PI)*(n.r-.3),0,nz+Math.sin(n.a+PI)*(n.r-.3)];sign(10,ex,y+2.6,ez,face(n.a)+PI,2.6,true);}
   put('wood',new THREE.TorusGeometry(.9,.3,5,14),0xb08a50,[nx,y+.3,nz],[1,1,1],[PI/2,0,0]);put('plain',GS,0xc9a2ff,[nx,y+.95,nz],[.55,.78,.55]);for(let i=0;i<6;i++)put('plain',GS0,0xffc23a,[nx+Math.cos(i)*.45,y+.8+Math.sin(i*2)*.3,nz+Math.sin(i)*.45],[.09,.09,.09]);cyl(nx,nz,.9,y,y+1.6);
